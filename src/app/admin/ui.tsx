@@ -1,0 +1,50 @@
+const TONOS: Record<string, string> = {
+  verde: "bg-green-soft",
+  rojo: "bg-red-soft text-red",
+  ambar: "bg-amber-soft text-amber",
+  azul: "bg-blue-soft text-blue",
+  gris: "bg-track",
+};
+
+export function Etiqueta({ tono = "gris", children }: { tono?: string; children: React.ReactNode }) {
+  return <span className={`inline-block px-2 py-1 text-sm font-semibold ${TONOS[tono]}`}>{children}</span>;
+}
+
+export function Tabla({
+  columnas,
+  vacio,
+  children,
+}: {
+  columnas: string[];
+  vacio?: string;
+  children: React.ReactNode[] | React.ReactNode;
+}) {
+  const filas = Array.isArray(children) ? children : [children];
+  return (
+    <div className="overflow-x-auto border-2 border-navy bg-surface">
+      <table className="w-full min-w-[640px] text-left text-sm">
+        <thead className="border-b-2 border-navy bg-track">
+          <tr>
+            {columnas.map((c) => (
+              <th key={c} className="p-3 font-extrabold">
+                {c}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>{filas.length ? filas : null}</tbody>
+      </table>
+      {!filas.length && <p className="p-4 text-mute">{vacio ?? "Sin registros."}</p>}
+    </div>
+  );
+}
+
+export const celda = "p-3 border-b border-line align-top";
+export const campo = "mt-1 min-h-11 w-full border-2 border-navy bg-bg px-3";
+export const botonPrimario =
+  "min-h-11 border-2 border-navy bg-green px-6 font-extrabold text-[#132c4b] shadow-[4px_4px_0_var(--navy)]";
+export const botonSecundario = "min-h-11 border-2 border-navy bg-surface px-3 text-sm font-extrabold";
+
+export function Titulo({ children }: { children: React.ReactNode }) {
+  return <h1 className="mb-6 text-3xl">{children}</h1>;
+}

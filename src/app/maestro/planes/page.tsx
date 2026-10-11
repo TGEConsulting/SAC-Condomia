@@ -1,0 +1,68 @@
+import { createClient } from "@/lib/supabase/server";
+import { botonPrimario, campo } from "@/app/admin/ui";
+import { guardarPlan } from "../acciones";
+
+type Plan = {
+  id: string;
+  nombre: string;
+  precio_mensual: number | null;
+  nota: string;
+  puntos: string[];
+  destacado: boolean;
+  activo: boolean;
+  orden: number;
+};
+
+function FormularioPlan({ plan }: { plan?: Plan }) {
+  return (
+    <form
+      action={guardarPlan.bind(null, plan?.id ?? null)}
+      className="grid gap-4 border-2 border-navy bg-surface p-5 md:grid-cols-2"
+    >
+      <h2 className="text-xl md:col-span-2">{plan ? plan.nombre : "Nuevo plan"}</h2>
+      <label className="block text-sm font-semibold">
+        Nombre
+        <input name="nombre" required defaultValue={plan?.nombre} className={campo} />
+      </label>
+      <label className="block text-sm font-semibold">
+        Precio mensual (MXN). Vacío = «a la medida»
+        <input name="precio" type="number" min={0} step="0.01" defaultValue={plan?.precio_mensual ?? ""} className={campo} />
+      </label>
+      <label className="block text-sm font-semibold">
+        Nota bajo el precio
+        <input name="nota" defaultValue={plan?.nota} placeholder="MXN al mes + IVA" className={campo} />
+      </label>
+      <label className="block text-sm font-semibold">
+        Orden
+        <input name="orden" type="number" defaultValue={plan?.orden ?? 0} className={campo} />
+      </label>
+      <label className="block text-sm font-semibold md:col-span-2">
+        Qué incluye (una línea por punto)
+        <textarea name="puntos" rows={4} defaultValue={plan?.puntos.join("\n")} className={`${campo} py-2`} />
+      </label>
+      <div className="flex flex-wrap items-center gap-6 md:col-span-2">
+        <label className="flex min-h-11 items-center gap-3 font-semibold">
+          <input type="checkbox" name="destacado" defaultChecked={plan?.destacado} className="size-5 accent-[#8cc56f]" />
+          Destacado
+        </label>
+        <label className="flex min-h-11 items-center gap-3 font-semibold">
+          <input type="checkbox" name="activo" defaultChecked={plan?.activo ?? true} className="size-5 accent-[#8cc56f]" />
+          Visible en la landing
+        </label>
+        <button className={`${botonPrimario} ml-auto`}>Guardar</button>
+      </div>
+    </form>
+  );
+}
+
+export default async function Planes() {
+  const supabase = await createClient();
+  const { data } = await supabase.from("planes").select("*").order("orden");
+  return (
+    <div className="space-y-6">
+      <p className="text-sm text-mute">Los cambios se reflejan de inmediato en la landing.</p>
+      {(data as Plan[] | null)?.map((p) => <FormularioPlan key={p.id} plan={p} />)}
+      <FormularioPlan />
+    </div>
+  );
+}

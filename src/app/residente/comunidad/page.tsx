@@ -1,0 +1,108 @@
+import { contextoRol } from "@/lib/contexto";
+import { fechaCorta, hoyISO } from "@/lib/fechas";
+import { botonPrimario, campo, Etiqueta } from "@/app/admin/ui";
+import { Resultados } from "@/app/resultados";
+import { confirmarLectura, solicitarReservacion, votar } from "../acciones";
+import { Tarjeta } from "../tarjeta";
+
+const TONO: Record<string, string> = { solicitada: "ambar", aprobada: "verde", rechazada: "rojo", cancelada: "gris" };
+
+export default async function Comunidad() {
+  const { supabase, user, condominioId } = await contextoRol(["residente"]);
+  const hoy = hoyISO();
+  const [{ data: coms }, { data: leidos }, { data: reservas }, { data: encuestas }, { data: misVotos }] = await Promise.all([
+    supabase.from("comunicados").select("*").eq("condominio_id", condominioId).order("creado_en", { ascending: false }).limit(20),
+    supabase.from("comunicado_lecturas").select("comunicado_id").eq("user_id", user.id),
+    supabase.from("reservaciones").select("*").eq("residente_id", user.id).order("fecha", { ascending: false }).limit(10),
+    supabase.from("encuestas").select("*").eq("condominio_id", condominioId).order("creado_en", { ascending: false }).limit(5),
+    supabase.from("encuesta_votos").select("encuesta_id").eq("user_id", user.id),
+  ]);
+  const ya = new Set(leidos?.map((l) => l.comunicado_id));
+  const votadas = new Set(misVotos?.map((v) => v.encuesta_id));
+
+  return (
+    <>
+      <h1 className="text-2xl">Comunicados</h1>
+      {coms?.length ? (
+        coms.map((c) => (
+          <Tarjeta key={c.id}>
+            <p className="font-extrabold">{c.titulo}</p>
+            <p className="text-xs text-mute">{fechaCorta(c.creado_en)}</p>
+            {c.cuerpo && <p className="mt-2 whitespace-pre-line text-sm">{c.cuerpo}</p>}
+            {c.confirmar_lectura &&
+              (ya.has(c.id) ? (
+                <div className="mt-3">
+                  <Etiqueta tono="verde">Lectura confirmada</Etiqueta>
+                </div>
+              ) : (
+                <form action={confirmarLectura.bind(null, c.id)}>
+                  <button className="mt-3 min-h-11 w-full border-2 border-navy bg-green font-extrabold text-[#132c4b]">
+                    Confirmar lectura
+                  </button>
+                </form>
+              ))}
+          </Tarjeta>
+        ))
+      ) : (
+        <Tarjeta>
+          <p className="text-mute">Aún no hay comunicados.</p>
+        </Tarjeta>
+      )}
+
+      {!!encuestas?.length && <h2 className="pt-2 text-2xl">Encuestas</h2>}
+      {encuestas?.map((e) => (
+        <Tarjeta key={e.id} titulo={e.pregunta}>
+          {votadas.has(e.id) || !e.abierta ? (
+            <Resultados encuestaId={e.id} opciones={e.opciones as string[]} />
+          ) : (
+            <ul className="space-y-2">
+              {(e.opciones as string[]).map((o, i) => (
+                <li key={o}>
+                  <form action={votar.bind(null, e.id, i)}>
+                    <button className="min-h-11 w-full border-2 border-navy bg-surface px-3 text-left font-semibold">{o}</button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Tarjeta>
+      ))}
+
+      <h2 className="pt-2 text-2xl">Reservaciones</h2>
+      <Tarjeta titulo="Solicitar un área común">
+        <form action={solicitarReservacion} className="space-y-3">
+          <label className="block text-sm font-semibold">
+            Área
+            <select name="area" className={campo}>
+              {["Salón de eventos", "Alberca", "Asador", "Gimnasio", "Cancha"].map((a) => (
+                <option key={a}>{a}</option>
+              ))}
+            </select>
+          </label>
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block text-sm font-semibold">
+              Fecha
+              <input name="fecha" type="date" min={hoy} required className={campo} />
+            </label>
+            <label className="block text-sm font-semibold">
+              Horario
+              <input name="horario" placeholder="14:00–18:00" className={campo} />
+            </label>
+          </div>
+          <p className="text-xs text-mute">Tu administrador debe aprobar la solicitud.</p>
+          <button className={`${botonPrimario} w-full`}>Solicitar</button>
+        </form>
+      </Tarjeta>
+      {reservas?.map((r) => (
+        <Tarjeta key={r.id}>
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-semibold">
+              {r.area} · {fechaCorta(`${r.fecha}T12:00:00`)}
+            </span>
+            <Etiqueta tono={TONO[r.estado]}>{r.estado}</Etiqueta>
+          </div>
+        </Tarjeta>
+      ))}
+    </>
+  );
+}

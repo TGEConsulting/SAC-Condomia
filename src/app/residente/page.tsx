@@ -1,0 +1,122 @@
+import Link from "next/link";
+import { contextoRol } from "@/lib/contexto";
+import { fechaCorta, hoyISO } from "@/lib/fechas";
+import { Etiqueta } from "@/app/admin/ui";
+import { confirmarPaquete } from "./acciones";
+import { pagosConfigurados } from "@/lib/mercadopago";
+import { BotonPagar } from "./boton-pagar";
+import { Tarjeta } from "./tarjeta";
+
+const MXN = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
+
+export default async function Inicio() {
+  const { supabase, user, condominioId, unidad } = await contextoRol(["residente"]);
+  const hoy = hoyISO();
+
+  const [aviso, paquete, cuota, reserva, incidencia] = await Promise.all([
+    supabase.from("comunicados").select("titulo, creado_en").eq("condominio_id", condominioId).order("creado_en", { ascending: false }).limit(1),
+    supabase.from("paquetes").select("id, mensajeria, estado, modo").eq("residente_id", user.id).in("estado", ["esperado", "recibido"]).order("creado_en", { ascending: false }).limit(1),
+    supabase.from("cuotas").select("id, concepto, monto, vence, estado").eq("condominio_id", condominioId).eq("unidad", unidad ?? "").neq("estado", "pagada").order("vence").limit(1),
+    supabase.from("reservaciones").select("area, fecha, estado").eq("residente_id", user.id).gte("fecha", hoy).order("fecha").limit(1),
+    supabase.from("incidencias").select("categoria, estado").eq("reportada_por", user.id).not("estado", "in", "(resuelta,cerrada)").order("creado_en", { ascending: false }).limit(1),
+  ]);
+
+  const a = aviso.data?.[0];
+  const p = paquete.data?.[0];
+  const c = cuota.data?.[0];
+  const r = reserva.data?.[0];
+  const i = incidencia.data?.[0];
+  const vencida = c && c.vence < hoy;
+
+  return (
+    <>
+      <Tarjeta titulo="Aviso">
+        {a ? (
+          <>
+            <p className="font-extrabold">{a.titulo}</p>
+            <p className="text-sm text-mute">{fechaCorta(a.creado_en)}</p>
+            <Link href="/residente/comunidad" className="mt-2 inline-block text-sm font-semibold underline">
+              Ver comunicados
+            </Link>
+          </>
+        ) : (
+          <p className="text-mute">Sin avisos nuevos.</p>
+        )}
+      </Tarjeta>
+
+      <Tarjeta titulo="Paquetería">
+        {p ? (
+          <div className="space-y-2">
+            <p className="font-extrabold">{p.mensajeria ?? "Paquete"}</p>
+            {p.estado === "recibido" ? (
+              <>
+                <Etiqueta tono="azul">Ya llegó</Etiqueta>
+                <form action={confirmarPaquete.bind(null, p.id)}>
+                  <button className="mt-2 min-h-11 w-full border-2 border-navy bg-green font-extrabold text-[#132c4b]">
+                    Confirmar recepción
+                  </button>
+                </form>
+              </>
+            ) : (
+              <Etiqueta tono="ambar">Esperado</Etiqueta>
+            )}
+          </div>
+        ) : (
+          <p className="text-mute">No esperas paquetes.</p>
+        )}
+        <Link href="/residente/visitas" className="mt-2 inline-block text-sm font-semibold underline">
+          Avisar un paquete
+        </Link>
+      </Tarjeta>
+
+      <Tarjeta titulo="Próximo pago">
+        {c ? (
+          <>
+            <p className="text-3xl font-extrabold">{MXN.format(Number(c.monto))}</p>
+            <p className="text-sm">{c.concepto}</p>
+            <div className="mt-1 flex items-center gap-2">
+              <span className="text-sm text-mute">Vence {fechaCorta(`${c.vence}T12:00:00`)}</span>
+              {vencida && <Etiqueta tono="rojo">Vencida</Etiqueta>}
+            </div>
+            {pagosConfigurados() ? (
+              <BotonPagar cuotaId={c.id} />
+            ) : (
+              <p className="mt-2 text-sm text-mute">
+                El pago en línea aún no está disponible. Tu administrador registra el pago y emite el folio.
+              </p>
+            )}
+          </>
+        ) : (
+          <p className="text-mute">Estás al corriente.</p>
+        )}
+      </Tarjeta>
+
+      <Tarjeta titulo="Reservaciones">
+        {r ? (
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-semibold">
+              {r.area} · {fechaCorta(`${r.fecha}T12:00:00`)}
+            </span>
+            <Etiqueta tono={r.estado === "aprobada" ? "verde" : "ambar"}>{r.estado}</Etiqueta>
+          </div>
+        ) : (
+          <p className="text-mute">Sin reservaciones próximas.</p>
+        )}
+        <Link href="/residente/comunidad" className="mt-2 inline-block text-sm font-semibold underline">
+          Solicitar una reservación
+        </Link>
+      </Tarjeta>
+
+      <Tarjeta titulo="Incidencia activa">
+        {i ? (
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-semibold">{i.categoria}</span>
+            <Etiqueta tono="azul">{i.estado.replace("_", " ")}</Etiqueta>
+          </div>
+        ) : (
+          <p className="text-mute">No tienes incidencias abiertas.</p>
+        )}
+      </Tarjeta>
+    </>
+  );
+}

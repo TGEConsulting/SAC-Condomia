@@ -1,0 +1,180 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
+
+const MAX = 1280;
+
+async function reducir(archivo: File): Promise<Blob> {
+  const img = await createImageBitmap(archivo);
+  const escala = Math.min(1, MAX / Math.max(img.width, img.height));
+  const lienzo = document.createElement("canvas");
+  lienzo.width = Math.round(img.width * escala);
+  lienzo.height = Math.round(img.height * escala);
+  lienzo.getContext("2d")!.drawImage(img, 0, 0, lienzo.width, lienzo.height);
+  return new Promise((ok, fallo) =>
+    lienzo.toBlob((b) => (b ? ok(b) : fallo(new Error("No se pudo procesar la imagen"))), "image/jpeg", 0.8),
+  );
+}
+
+async function subir(blob: Blob, condominioId: string, carpeta: string, ext: "jpg" | "png") {
+  const ruta = `${condominioId}/${carpeta}/${crypto.randomUUID()}.${ext}`;
+  const { error } = await createClient()
+    .storage.from("evidencias")
+    .upload(ruta, blob, { contentType: ext === "jpg" ? "image/jpeg" : "image/png" });
+  if (error) throw error;
+  return ruta;
+}
+
+/** Foto desde cámara o galería, reducida en el dispositivo. Deja la ruta en un input oculto `name`. */
+export function FotoInput({
+  name,
+  condominioId,
+  carpeta,
+  etiqueta = "Foto",
+}: {
+  name: string;
+  condominioId: string;
+  carpeta: string;
+  etiqueta?: string;
+}) {
+  const [ruta, setRuta] = useState("");
+  const [estado, setEstado] = useState<"" | "subiendo" | "listo" | "error">("");
+  const [vista, setVista] = useState("");
+  const [detalle, setDetalle] = useState("");
+
+  async function elegir(e: React.ChangeEvent<HTMLInputElement>) {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    setEstado("subiendo");
+    setDetalle("");
+    try {
+      let blob: Blob;
+      try {
+        blob = await reducir(f);
+      } catch {
+        // Si el navegador no puede reducirla, se sube tal cual cuando es JPG o PNG de tamaño razonable
+        if ((f.type === "image/jpeg" || f.type === "image/png") && f.size <= 5 * 1024 * 1024) blob = f;
+        else throw new Error(`Formato no compatible (${f.type || "desconocido"}, ${Math.round(f.size / 1024)} KB). Usa JPG o PNG.`);
+      }
+      setRuta(await subir(blob, condominioId, carpeta, blob.type === "image/png" ? "png" : "jpg"));
+      setVista(URL.createObjectURL(blob));
+      setEstado("listo");
+    } catch (err) {
+      console.error("Error al subir la foto", err);
+      setRuta("");
+      setDetalle(err instanceof Error ? err.message : typeof err === "object" && err && "message" in err ? String((err as { message: unknown }).message) : "Error desconocido");
+      setEstado("error");
+    }
+  }
+
+  return (
+    <div className="space-y-2">
+      <label className="block text-sm font-semibold">
+        {etiqueta}
+        <input
+          type="file"
+          accept="image/*"
+          capture="environment"
+          onChange={elegir}
+          className="mt-1 block min-h-11 w-full border-2 border-navy bg-surface p-2 text-sm"
+        />
+      </label>
+      <input type="hidden" name={name} value={ruta} />
+      {estado === "subiendo" && <p role="status" className="text-sm text-mute">Subiendo…</p>}
+      {estado === "error" && (
+        <p role="alert" className="text-sm font-semibold text-red">
+          No se pudo subir la foto. Intenta de nuevo.
+          {detalle && <span className="mt-1 block text-xs font-normal">Detalle técnico: {detalle}</span>}
+        </p>
+      )}
+      {estado === "listo" && vista && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={vista} alt="Vista previa" className="max-h-40 border-2 border-navy" />
+      )}
+    </div>
+  );
+}
+
+/** Firma con el dedo o el mouse. Se guarda como PNG y deja la ruta en un input oculto `name`. */
+export function FirmaInput({ name, condominioId }: { name: string; condominioId: string }) {
+  const lienzo = useRef<HTMLCanvasElement>(null);
+  const dibujando = useRef(false);
+  const [ruta, setRuta] = useState("");
+  const [estado, setEstado] = useState<"" | "subiendo" | "listo" | "error">("");
+
+  function punto(e: React.PointerEvent<HTMLCanvasElement>) {
+    const c = lienzo.current!;
+    const r = c.getBoundingClientRect();
+    return { x: ((e.clientX - r.left) / r.width) * c.width, y: ((e.clientY - r.top) / r.height) * c.height };
+  }
+
+  function inicio(e: React.PointerEvent<HTMLCanvasElement>) {
+    dibujando.current = true;
+    lienzo.current!.setPointerCapture(e.pointerId);
+    const ctx = lienzo.current!.getContext("2d")!;
+    const p = punto(e);
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y);
+    setRuta("");
+    setEstado("");
+  }
+
+  function trazo(e: React.PointerEvent<HTMLCanvasElement>) {
+    if (!dibujando.current) return;
+    const ctx = lienzo.current!.getContext("2d")!;
+    ctx.lineWidth = 3;
+    ctx.lineCap = "round";
+    ctx.strokeStyle = "#132c4b";
+    const p = punto(e);
+    ctx.lineTo(p.x, p.y);
+    ctx.stroke();
+  }
+
+  function limpiar() {
+    const c = lienzo.current!;
+    c.getContext("2d")!.clearRect(0, 0, c.width, c.height);
+    setRuta("");
+    setEstado("");
+  }
+
+  async function guardar() {
+    setEstado("subiendo");
+    try {
+      const c = lienzo.current!;
+      const blob = await new Promise<Blob>((ok, fallo) => c.toBlob((b) => (b ? ok(b) : fallo(new Error())), "image/png"));
+      setRuta(await subir(blob, condominioId, "firmas", "png"));
+      setEstado("listo");
+    } catch {
+      setEstado("error");
+    }
+  }
+
+  return (
+    <div className="space-y-2">
+      <p className="text-sm font-semibold">Firma digital</p>
+      <canvas
+        ref={lienzo}
+        width={600}
+        height={220}
+        onPointerDown={inicio}
+        onPointerMove={trazo}
+        onPointerUp={() => (dibujando.current = false)}
+        aria-label="Área para firmar"
+        className="w-full touch-none border-2 border-navy bg-white"
+      />
+      <div className="flex gap-2">
+        <button type="button" onClick={limpiar} className="min-h-11 border-2 border-navy px-4 text-sm font-extrabold">
+          Borrar
+        </button>
+        <button type="button" onClick={guardar} className="min-h-11 border-2 border-navy bg-surface px-4 text-sm font-extrabold">
+          Guardar firma
+        </button>
+      </div>
+      <input type="hidden" name={name} value={ruta} />
+      {estado === "subiendo" && <p role="status" className="text-sm text-mute">Guardando…</p>}
+      {estado === "listo" && <p role="status" className="text-sm font-semibold">Firma guardada.</p>}
+      {estado === "error" && <p role="alert" className="text-sm font-semibold text-red">No se pudo guardar la firma.</p>}
+    </div>
+  );
+}

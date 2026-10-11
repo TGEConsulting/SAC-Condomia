@@ -1,0 +1,168 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { contextoRol } from "@/lib/contexto";
+import { rutaValida } from "@/lib/fotos";
+import { crearPreferencia, pagosConfigurados } from "@/lib/mercadopago";
+import { adminClient } from "@/lib/supabase/admin";
+
+const TIPOS_VISITA = ["unica", "recurrente", "proveedor"];
+const MODOS = ["puerta", "vigilancia", "llamar"];
+const PRIORIDADES = ["baja", "media", "alta"];
+
+const texto = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
+
+export async function avisarVisita(formData: FormData) {
+  const { supabase, user, condominioId, unidad } = await contextoRol(["residente"]);
+  const visitante = texto(formData, "visitante");
+  const fecha = texto(formData, "fecha");
+  const tipo = texto(formData, "tipo");
+  if (!visitante || !fecha || !TIPOS_VISITA.includes(tipo)) return;
+  await supabase.from("visitas").insert({
+    condominio_id: condominioId,
+    residente_id: user.id,
+    unidad,
+    visitante,
+    tipo,
+    fecha,
+    horario: texto(formData, "horario") || null,
+    vehiculo: texto(formData, "vehiculo") || null,
+  });
+  revalidatePath("/residente/visitas");
+  revalidatePath("/residente");
+}
+
+export async function cancelarVisita(id: string) {
+  const { supabase, user, condominioId } = await contextoRol(["residente"]);
+  // Solo se cancela una visita propia que aún no ingresó (RLS permite actualizar a admin/vigilante,
+  // por eso la cancelación del residente pasa por esta acción con filtros estrictos).
+  await supabase
+    .from("visitas")
+    .update({ estado: "cancelada" })
+    .eq("id", id)
+    .eq("residente_id", user.id)
+    .eq("condominio_id", condominioId)
+    .eq("estado", "pendiente");
+  revalidatePath("/residente/visitas");
+}
+
+export async function avisarPaquete(formData: FormData) {
+  const { supabase, user, condominioId, unidad } = await contextoRol(["residente"]);
+  const modo = texto(formData, "modo");
+  if (!MODOS.includes(modo)) return;
+  await supabase.from("paquetes").insert({
+    condominio_id: condominioId,
+    residente_id: user.id,
+    unidad,
+    mensajeria: texto(formData, "mensajeria") || null,
+    guia: texto(formData, "guia") || null,
+    fecha_estimada: texto(formData, "fecha_estimada") || null,
+    modo,
+  });
+  revalidatePath("/residente/visitas");
+  revalidatePath("/residente");
+}
+
+export async function confirmarPaquete(id: string) {
+  const { supabase, user } = await contextoRol(["residente"]);
+  await supabase
+    .from("paquetes")
+    .update({ estado: "entregado" })
+    .eq("id", id)
+    .eq("residente_id", user.id)
+    .eq("estado", "recibido");
+  revalidatePath("/residente");
+  revalidatePath("/residente/visitas");
+}
+
+export async function reportarIncidencia(formData: FormData) {
+  const { supabase, user, condominioId } = await contextoRol(["residente"]);
+  const categoria = texto(formData, "categoria");
+  const prioridad = texto(formData, "prioridad");
+  if (!categoria || !PRIORIDADES.includes(prioridad)) return;
+  await supabase.from("incidencias").insert({
+    condominio_id: condominioId,
+    reportada_por: user.id,
+    categoria,
+    ubicacion: texto(formData, "ubicacion") || null,
+    descripcion: texto(formData, "descripcion") || null,
+    prioridad,
+    foto_url: rutaValida(texto(formData, "foto"), condominioId),
+  });
+  revalidatePath("/residente/reportar");
+  revalidatePath("/residente");
+}
+
+export async function solicitarReservacion(formData: FormData) {
+  const { supabase, user, condominioId } = await contextoRol(["residente"]);
+  const area = texto(formData, "area");
+  const fecha = texto(formData, "fecha");
+  if (!area || !fecha) return;
+  await supabase.from("reservaciones").insert({
+    condominio_id: condominioId,
+    residente_id: user.id,
+    area,
+    fecha,
+    horario: texto(formData, "horario") || null,
+  });
+  revalidatePath("/residente/comunidad");
+  revalidatePath("/residente");
+}
+
+export async function votar(encuestaId: string, opcion: number) {
+  const { supabase, user } = await contextoRol(["residente"]);
+  await supabase
+    .from("encuesta_votos")
+    .upsert({ encuesta_id: encuestaId, user_id: user.id, opcion }, { onConflict: "encuesta_id,user_id", ignoreDuplicates: true });
+  revalidatePath("/residente/comunidad");
+}
+
+export async function confirmarLectura(comunicadoId: string) {
+  const { supabase, user } = await contextoRol(["residente"]);
+  await supabase
+    .from("comunicado_lecturas")
+    .upsert({ comunicado_id: comunicadoId, user_id: user.id }, { onConflict: "comunicado_id,user_id", ignoreDuplicates: true });
+  revalidatePath("/residente/comunidad");
+}
+
+/** Crea el pago y manda al residente a Mercado Pago. El monto sale siempre de la base de datos. */
+export async function iniciarPago(cuotaId: string) {
+  if (!pagosConfigurados()) redirect("/residente/perfil?pago=no_disponible");
+  const { supabase, user, condominioId, unidad, condominio } = await contextoRol(["residente"]);
+
+  // Solo cuotas de la unidad del residente, en su condominio y aún sin pagar
+  const { data: cuota } = await supabase
+    .from("cuotas")
+    .select("id, concepto, monto, estado")
+    .eq("id", cuotaId)
+    .eq("condominio_id", condominioId)
+    .eq("unidad", unidad ?? "")
+    .maybeSingle();
+  if (!cuota || cuota.estado === "pagada") redirect("/residente/perfil?pago=invalida");
+
+  const h = await headers();
+  const origen = `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}`;
+  const db = adminClient();
+  const { data: pago } = await db
+    .from("pagos")
+    .insert({ condominio_id: condominioId, cuota_id: cuota.id, user_id: user.id, monto: cuota.monto })
+    .select("id")
+    .single();
+  if (!pago) redirect("/residente/perfil?pago=error");
+
+  const pref = await crearPreferencia({
+    pagoId: pago.id,
+    titulo: `${cuota.concepto} · ${condominio.nombre} · Unidad ${unidad}`,
+    monto: Number(cuota.monto),
+    correo: user.email,
+    origen,
+  });
+  if (!pref) {
+    await db.from("pagos").update({ estado: "revisar", detalle: "No se pudo crear la preferencia en Mercado Pago" }).eq("id", pago.id);
+    redirect("/residente/perfil?pago=error");
+  }
+  await db.from("pagos").update({ mp_preference_id: pref.id }).eq("id", pago.id);
+  redirect(pref.url);
+}

@@ -1,26 +1,87 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --navy: #132c4b;
+  --white: #ffffff;
+  --bg: #f3f2f2;
+  --line: #c9ccd3;
+  --track: #e1e3e8;
+  --mute: #3b4660;
+  --orange: #f08a3c;
+  --orange-dark: #c2540a;
+  --green: #8cc56f;
+  --green-soft: #d3eddf;
+  --blue: #2a7ba0;
+  --blue-soft: #d6ebf2;
+  --red: #a1260f;
+  --red-soft: #fde3de;
+  --amber: #7a4b00;
+  --amber-soft: #fde9c8;
+}
+
+[data-theme="dark"] {
+  --navy: #e8eef5;
+  --white: #14233a;
+  --bg: #0a1424;
+  --line: #33465f;
+  --track: #2a3b52;
+  --mute: #a9b6c9;
+  --green-soft: #1d3b34;
+  --red-soft: #4a2620;
+  --amber-soft: #4a3a1c;
+  --blue-soft: #1d3a4a;
+  --blue: #6ab6d8;
+  --red: #ff9a86;
+  --amber: #ffd27a;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-navy: var(--navy);
+  --color-surface: var(--white);
+  --color-bg: var(--bg);
+  --color-line: var(--line);
+  --color-track: var(--track);
+  --color-mute: var(--mute);
+  --color-orange: var(--orange);
+  --color-orange-dark: var(--orange-dark);
+  --color-green: var(--green);
+  --color-green-soft: var(--green-soft);
+  --color-blue: var(--blue);
+  --color-blue-soft: var(--blue-soft);
+  --color-red: var(--red);
+  --color-red-soft: var(--red-soft);
+  --color-amber: var(--amber);
+  --color-amber-soft: var(--amber-soft);
+  --font-sans: var(--font-archivo);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--bg);
+  color: var(--navy);
+  font-family: var(--font-archivo), sans-serif;
+  font-size: 16px;
+}
+
+h1, h2, h3 {
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+
+/* Fondo dinámico del hero de la landing: alterna dos fotos (16 s) con acercamiento lento */
+@keyframes fondo-alterna {
+  0%, 42% { opacity: 1; }
+  50%, 92% { opacity: 0; }
+  100% { opacity: 1; }
+}
+@keyframes fondo-zoom {
+  from { transform: scale(1); }
+  to { transform: scale(1.12); }
+}
+.fondo-capa { animation: fondo-alterna 16s ease-in-out infinite; }
+.fondo-capa-b { animation-delay: -8s; }
+.fondo-zoom { animation: fondo-zoom 16s ease-in-out infinite alternate; }
+
+@media (prefers-reduced-motion: reduce) {
+  .fondo-capa, .fondo-zoom { animation: none; }
+  .fondo-capa-b { opacity: 0; }
 }

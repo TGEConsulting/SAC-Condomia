@@ -1,0 +1,56 @@
+# Pendientes · TGE Comunidad
+
+Producción: https://tge-comunidad.vercel.app · Base de datos: Supabase `pqwrcvhavonrjhjapiil` · Publicar: `npx vercel deploy --prod` desde la raíz del repositorio.
+
+## Envío de recordatorios de cobranza
+
+- [ ] **Configurar correo con Resend** (te toca a ti)
+  - Crear una cuenta en [resend.com](https://resend.com) y verificar el dominio de TGE.
+  - Cargar `RESEND_API_KEY` y `RESEND_FROM` en las variables de entorno del proyecto `tge-comunidad` en Vercel (Production) y volver a publicar. Claude no maneja llaves.
+  - Hasta entonces los recordatorios quedan como «pendiente de envío». Sin un dominio verificado, Resend solo permite enviar correos a quien creó la cuenta.
+- [ ] **Conectar WhatsApp** y **notificaciones en la app**: aún no están integrados. Los recordatorios con esos canales quedan pendientes de envío. Falta elegir proveedor.
+
+## Correos de acceso (Supabase)
+
+- [ ] **Configurar SMTP propio en Supabase** (te toca a ti). El servicio de correo incluido permite muy pocos mensajes por hora y solo entrega a miembros del equipo; con eso fallan los registros (`over_email_send_rate_limit`) y los correos de recuperar contraseña. Se resuelve con la misma cuenta de Resend de la sección anterior: Supabase → Authentication → Emails → SMTP Settings (host `smtp.resend.com`, usuario `resend`, contraseña = la llave de Resend).
+  - **No sirve usar `tge.consulting@outlook.com` por SMTP de Outlook:** Microsoft retiró el acceso con usuario y contraseña (también con contraseña de aplicación) y Supabase solo soporta ese método.
+  - **Opción recomendada:** Resend con un dominio propio de TGE verificado (envía desde `no-responder@tudominio.mx`).
+  - **Opción rápida sin dominio:** Brevo (gratis, 300 correos al día), verificando `tge.consulting@outlook.com` como remitente; SMTP `smtp-relay.brevo.com`, puerto 587. Los correos pueden caer en spam con un remitente @outlook.com.
+- [ ] Mientras tanto, para pruebas: desactivar «Confirm email» en Authentication → Providers → Email y volver a activarlo al terminar.
+
+## Pago en línea
+
+Proveedor elegido: **Mercado Pago** (Checkout Pro). La integración ya está publicada pero **apagada** hasta cargar las llaves; mientras tanto el administrador registra los pagos a mano.
+
+- [ ] **Crear la aplicación en Mercado Pago** (te toca a ti): en [Mercado Pago Developers](https://www.mercadopago.com.mx/developers) crear una aplicación de «Checkout Pro». Empezar con las **credenciales de prueba** y usuarios de prueba.
+- [ ] **Cargar en Vercel** (proyecto `tge-comunidad`, Production) y volver a publicar:
+  - `MP_ACCESS_TOKEN`: token de acceso de la aplicación (de prueba al inicio).
+  - `SUPABASE_SERVICE_ROLE_KEY`: llave de servicio, en Supabase → Project Settings → API. Es secreta: solo va en Vercel, nunca en el código ni en el navegador.
+  - `MP_WEBHOOK_SECRET` (recomendada): clave secreta de los avisos, en Mercado Pago → Webhooks.
+- [ ] **Configurar el aviso (webhook)** en Mercado Pago apuntando a `https://tge-comunidad.vercel.app/api/mercadopago/webhook`, con el evento «Pagos».
+- [ ] **Probar un pago de punta a punta** con tarjetas y usuarios de prueba: el botón «Pagar en línea» del residente, el regreso a la app y que la cuota quede «pagada» con folio `MP-…`. **Esto no se ha podido probar sin llaves.**
+- [ ] **Pasar a producción**: reemplazar el token de prueba por el real después de la prueba y de que Mercado Pago apruebe la cuenta.
+- [ ] Definir con TGE cómo se concilian y reembolsan los pagos (hoy un reembolso marca el pago como «revisar» y no cambia la cuota).
+
+## Retención de datos y respaldos
+
+- [ ] **Confirmar los plazos de conservación** con asesor legal (hoy: fotos 90 días, bitácoras 12 meses, recordatorios 12 meses, demostraciones 24 meses) y **activarlos** en Panel maestro → Retención. Están construidos y probados pero **todas las políticas están desactivadas**.
+- [ ] Para que la retención corra a diario: cargar en Vercel `CRON_SECRET` (una cadena larga aleatoria) y `SUPABASE_SERVICE_ROLE_KEY`, y volver a publicar.
+- [ ] **Subir el código a GitHub** (repositorio privado) y guardar el esquema de la base en `supabase/schema.sql`.
+- [ ] **Respaldos:** pasar Supabase a Pro, o hacer un respaldo manual semanal. Ver [SEGURIDAD_Y_RESPALDOS.md](SEGURIDAD_Y_RESPALDOS.md).
+
+## Legal
+
+- [ ] **Revisión legal del aviso de privacidad** (`/privacidad`). Resumen técnico para quien lo revise: [REVISION_LEGAL.md](REVISION_LEGAL.md). Faltan razón social, domicilio y plazos definitivos.
+- [ ] **Términos y condiciones** (`/terminos`): hay un borrador. Falta revisión legal, razón social, domicilio, jurisdicción, política de cobro y límite de responsabilidad.
+
+## Antes de operar con clientes reales
+
+- [ ] Confirmar planes y precios en el Panel maestro → Planes (los actuales son los del prototipo).
+- [ ] Confirmar que TGE puede respaldar las cifras de la landing («148 unidades promedio», «−60 % tiempo de registro», «24/7», «1 día para operar»); hoy se muestran sin etiqueta de ejemplo. Se editan en `contenido.ts`.
+- [ ] Cargar testimonios reales en `contenido.ts` (la sección se oculta mientras no haya).
+- [ ] Decidir qué hacer con los datos «(demo)» de Condominio Demo.
+- [ ] Verificar en Supabase: Site URL y Redirect URLs con `https://tge-comunidad.vercel.app/**`, y la protección contra contraseñas filtradas (el asesor de seguridad aún la marca como desactivada).
+- [ ] **Pruebas de proveedor y comité** (omitidas el 11 oct, por hacer): código de proveedor para Bosque `D943C810B95C` (vence el 18 oct, de un solo uso; generar otro si vence), asignar una incidencia, aceptar y completar la orden, aprobar y rechazar gastos, votar y ver resultados de la encuesta. Ya probados con éxito: residente, vigilante (validar pase de un solo uso, SOS), registro e invitaciones.
+- [ ] Probar con cuentas reales cada rol (residente, vigilante, comité, proveedor) y un registro por invitación desde producción.
+- [ ] Probar en un teléfono la cámara para QR y la subida de fotos y firma. **Estado:** la subida de fotos falló en la primera prueba (11 oct) sin dejar rastro en Supabase; el 11 oct se hizo la subida más tolerante y con «Detalle técnico» en pantalla. Falta repetir la prueba: paquete con foto (vigilante), incidencia con foto (residente), ronda con 2 fotos y firma, evidencia del proveedor.

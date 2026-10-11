@@ -1,0 +1,56 @@
+import { createClient } from "@/lib/supabase/server";
+import { revocarInscripcion } from "../acciones";
+
+const ESTADO: Record<string, string> = {
+  invitado: "bg-amber-soft text-amber",
+  activo: "bg-green-soft",
+  revocado: "bg-red-soft text-red",
+};
+
+export default async function Inscripciones() {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("inscripciones")
+    .select("id, rol, unidad, estado, user_id, condominios(nombre)")
+    .order("creado_en", { ascending: false });
+
+  const ids = [...new Set(data?.map((i) => i.user_id))];
+  const { data: perfiles } = await supabase.from("perfiles").select("id, nombre").in("id", ids);
+  const nombres = new Map(perfiles?.map((p) => [p.id, p.nombre]));
+
+  return (
+    <div className="overflow-x-auto border-2 border-navy bg-surface">
+      <table className="w-full min-w-[720px] text-left text-sm">
+        <thead className="border-b-2 border-navy bg-track">
+          <tr>
+            {["Usuario", "Condominio", "Rol", "Unidad", "Estado", ""].map((h) => (
+              <th key={h} className="p-3 font-extrabold">
+                {h}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {data?.map((i) => (
+            <tr key={i.id} className="border-b border-line">
+              <td className="p-3 font-semibold">{nombres.get(i.user_id) ?? "—"}</td>
+              <td className="p-3">{(i.condominios as unknown as { nombre: string } | null)?.nombre}</td>
+              <td className="p-3 capitalize">{i.rol}</td>
+              <td className="p-3">{i.unidad ?? "—"}</td>
+              <td className="p-3">
+                <span className={`px-2 py-1 font-semibold capitalize ${ESTADO[i.estado]}`}>{i.estado}</span>
+              </td>
+              <td className="p-3">
+                {i.estado !== "revocado" && (
+                  <form action={revocarInscripcion.bind(null, i.id)}>
+                    <button className="min-h-11 border-2 border-navy px-3 font-extrabold">Revocar</button>
+                  </form>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}

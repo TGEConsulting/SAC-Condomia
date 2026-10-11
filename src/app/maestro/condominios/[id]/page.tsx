@@ -1,0 +1,151 @@
+import Link from "next/link";
+import { headers } from "next/headers";
+import { notFound } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { alternarModulo, crearInvitacion } from "../../acciones";
+
+const ETIQUETAS: Record<string, string> = {
+  visitas: "Visitas",
+  paqueteria: "Paquetería",
+  incidencias: "Incidencias",
+  rondas: "Rondas de vigilancia",
+  comunicados: "Comunicados y encuestas",
+  reservaciones: "Reservaciones",
+  cobranza: "Cobranza",
+};
+
+const ROLES: Record<string, string> = {
+  administrador: "Administrador",
+  vigilante: "Vigilante",
+  residente: "Residente",
+  comite: "Comité",
+  proveedor: "Proveedor",
+};
+
+const marcaDeTiempo = () => Date.now();
+
+export default async function Detalle({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const supabase = await createClient();
+  const [{ data: c }, { data: ins }, { data: invs }] = await Promise.all([
+    supabase.from("condominios").select("*").eq("id", id).single(),
+    supabase.from("inscripciones").select("rol").eq("condominio_id", id).eq("estado", "activo"),
+    supabase
+      .from("invitaciones")
+      .select("id, codigo, rol, unidad, expira_en, usada_por")
+      .eq("condominio_id", id)
+      .order("creado_en", { ascending: false })
+      .limit(20),
+  ]);
+  if (!c) notFound();
+
+  const porRol: Record<string, number> = {};
+  ins?.forEach((i) => (porRol[i.rol] = (porRol[i.rol] ?? 0) + 1));
+  const modulos = c.modulos as Record<string, boolean>;
+  const ahora = marcaDeTiempo();
+  const h = await headers();
+  const origen = `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}`;
+
+  return (
+    <div className="space-y-8">
+      <div>
+        <Link href="/maestro" className="text-sm underline">
+          ← Condominios
+        </Link>
+        <h2 className="mt-2 text-3xl">{c.nombre}</h2>
+        <p className="text-mute capitalize">
+          Plan {c.plan} · {c.unidades} unidades · {c.estatus}
+        </p>
+      </div>
+
+      <section className="grid gap-6 md:grid-cols-2">
+        <div className="border-2 border-navy bg-surface p-5">
+          <h3 className="mb-3 text-xl">Módulos</h3>
+          <ul className="space-y-2">
+            {Object.entries(ETIQUETAS).map(([k, etiqueta]) => (
+              <li key={k}>
+                <form action={alternarModulo.bind(null, id, k, !modulos[k])}>
+                  <button className="flex min-h-11 w-full items-center justify-between border-2 border-navy px-3 text-left font-semibold">
+                    {etiqueta}
+                    <span className={`px-2 py-0.5 text-sm font-extrabold ${modulos[k] ? "bg-green text-[#132c4b]" : "bg-track"}`}>
+                      {modulos[k] ? "Activo" : "Inactivo"}
+                    </span>
+                  </button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="border-2 border-navy bg-surface p-5">
+          <h3 className="mb-3 text-xl">Usuarios por rol</h3>
+          <ul className="space-y-2">
+            {Object.entries(ROLES).map(([k, etiqueta]) => (
+              <li key={k} className="flex justify-between border-b border-line py-2">
+                <span>{etiqueta}</span>
+                <span className="font-extrabold">{porRol[k] ?? 0}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <section className="border-2 border-navy bg-surface p-5">
+        <h3 className="mb-3 text-xl">Invitaciones</h3>
+        <form
+          action={crearInvitacion.bind(null, id)}
+          className="mb-5 grid gap-4 md:grid-cols-[1fr_1fr_auto] md:items-end"
+        >
+          <label className="block">
+            <span className="text-sm font-semibold">Rol</span>
+            <select name="rol" className="mt-1 min-h-11 w-full border-2 border-navy bg-bg px-3">
+              {Object.entries(ROLES).map(([k, v]) => (
+                <option key={k} value={k}>
+                  {v}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block">
+            <span className="text-sm font-semibold">Unidad (opcional)</span>
+            <input name="unidad" className="mt-1 min-h-11 w-full border-2 border-navy bg-bg px-3" />
+          </label>
+          <button className="min-h-11 border-2 border-navy bg-green px-6 font-extrabold text-[#132c4b] shadow-[4px_4px_0_var(--navy)]">
+            Generar código
+          </button>
+        </form>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[520px] text-left text-sm">
+            <thead>
+              <tr className="border-b-2 border-navy">
+                {["Código", "Enlace de registro", "Rol", "Unidad", "Estado"].map((h) => (
+                  <th key={h} className="p-2 font-extrabold">
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {invs?.map((i) => {
+                const estado = i.usada_por
+                  ? "Usada"
+                  : new Date(i.expira_en).getTime() < ahora
+                    ? "Vencida"
+                    : `Vigente hasta ${new Date(i.expira_en).toLocaleDateString("es-MX")}`;
+                return (
+                  <tr key={i.id} className="border-b border-line">
+                    <td className="p-2 font-mono font-extrabold tracking-widest">{i.codigo}</td>
+                    <td className="p-2 break-all text-xs">{`${origen}/registro?codigo=${i.codigo}`}</td>
+                    <td className="p-2">{ROLES[i.rol]}</td>
+                    <td className="p-2">{i.unidad ?? "—"}</td>
+                    <td className="p-2">{estado}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  );
+}

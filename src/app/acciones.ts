@@ -1,0 +1,36 @@
+"use server";
+
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+
+/** Fija la inscripción activa de la sesión (validada contra la BD) y entra al panel. */
+export async function elegirCondominio(inscripcionId: string) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+
+  const { data } = await supabase
+    .from("inscripciones")
+    .select("id")
+    .eq("id", inscripcionId)
+    .eq("user_id", user.id)
+    .eq("estado", "activo")
+    .single();
+  if (!data) redirect("/seleccionar-condominio");
+
+  (await cookies()).set("inscripcion_activa", inscripcionId, {
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/",
+  });
+  redirect("/panel");
+}
+
+export async function cerrarSesion() {
+  await (await createClient()).auth.signOut();
+  (await cookies()).delete("inscripcion_activa");
+  redirect("/login");
+}

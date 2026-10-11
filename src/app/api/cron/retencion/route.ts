@@ -1,0 +1,56 @@
+import { timingSafeEqual } from "node:crypto";
+import { adminClient } from "@/lib/supabase/admin";
+
+/**
+ * Retención de datos. Vercel Cron la invoca a diario (ver vercel.json) con
+ * `Authorization: Bearer $CRON_SECRET`. Solo actúa sobre las políticas ACTIVAS de la tabla
+ * `politica_retencion`; si no hay ninguna activa, no borra nada.
+ */
+function autorizado(request: Request): boolean {
+  const secreto = process.env.CRON_SECRET;
+  if (!secreto) return false;
+  const recibido = request.headers.get("authorization") ?? "";
+  const esperado = `Bearer ${secreto}`;
+  const a = Buffer.from(recibido);
+  const b = Buffer.from(esperado);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+export async function GET(request: Request) {
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY || !process.env.CRON_SECRET) {
+    return Response.json({ error: "Retención no configurada (faltan CRON_SECRET o SUPABASE_SERVICE_ROLE_KEY)" }, { status: 503 });
+  }
+  if (!autorizado(request)) return Response.json({ error: "No autorizado" }, { status: 401 });
+
+  const db = adminClient();
+  const resultado: { fotosEliminadas: number; referenciasLimpiadas: number; filas: Record<string, number>; errores: string[] } = {
+    fotosEliminadas: 0,
+    referenciasLimpiadas: 0,
+    filas: {},
+    errores: [],
+  };
+
+  // 1) Fotos: primero se borra el archivo y solo después se quita la referencia
+  const { data: vencidas, error: errFotos } = await db.rpc("retencion_fotos_vencidas");
+  if (errFotos) resultado.errores.push(`fotos: ${errFotos.message}`);
+  const rutas = ((vencidas ?? []) as { ruta: string }[]).map((r) => r.ruta);
+  for (let i = 0; i < rutas.length; i += 100) {
+    const lote = rutas.slice(i, i + 100);
+    const { error } = await db.storage.from("evidencias").remove(lote);
+    if (error) {
+      resultado.errores.push(`almacenamiento: ${error.message}`);
+      continue; // si no se pudo borrar el archivo, la referencia se conserva
+    }
+    resultado.fotosEliminadas += lote.length;
+    const { data: n, error: errMarca } = await db.rpc("retencion_fotos_marcar", { p_rutas: lote });
+    if (errMarca) resultado.errores.push(`referencias: ${errMarca.message}`);
+    else resultado.referenciasLimpiadas += Number(n ?? 0);
+  }
+
+  // 2) Registros vencidos de las demás políticas activas
+  const { data: filas, error: errFilas } = await db.rpc("retencion_aplicar_filas");
+  if (errFilas) resultado.errores.push(`filas: ${errFilas.message}`);
+  for (const f of (filas ?? []) as { clave: string; borrados: number }[]) resultado.filas[f.clave] = f.borrados;
+
+  return Response.json(resultado, { status: resultado.errores.length ? 207 : 200 });
+}

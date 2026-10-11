@@ -1,0 +1,55 @@
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+
+export type Rol = "administrador" | "vigilante" | "residente" | "comite" | "proveedor";
+
+export const RUTA_POR_ROL: Record<Rol, string> = {
+  administrador: "/admin",
+  vigilante: "/vigilante",
+  residente: "/residente",
+  comite: "/comite",
+  proveedor: "/proveedor",
+};
+
+/** Sesión + inscripción activa. Exige que el rol esté entre los permitidos. */
+export async function contextoRol(permitidos: Rol[]) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+
+  const id = (await cookies()).get("inscripcion_activa")?.value;
+  if (!id) redirect("/seleccionar-condominio");
+
+  const { data: ins } = await supabase
+    .from("inscripciones")
+    .select("condominio_id, rol, unidad, condominios(nombre, estatus, modulos)")
+    .eq("id", id)
+    .eq("user_id", user.id)
+    .eq("estado", "activo")
+    .single();
+  if (!ins) redirect("/seleccionar-condominio");
+
+  const rol = ins.rol as Rol;
+  if (!permitidos.includes(rol)) redirect(RUTA_POR_ROL[rol]);
+
+  const condo = ins.condominios as unknown as {
+    nombre: string;
+    estatus: string;
+    modulos: Record<string, boolean>;
+  };
+  if (condo.estatus === "suspendido") redirect("/seleccionar-condominio");
+
+  return {
+    supabase,
+    user,
+    condominioId: ins.condominio_id,
+    unidad: ins.unidad as string | null,
+    rol,
+    condominio: condo,
+  };
+}
+
+export const contextoAdmin = () => contextoRol(["administrador"]);

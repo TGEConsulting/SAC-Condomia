@@ -1,0 +1,105 @@
+# Lista de pruebas por rol · TGE Comunidad
+
+Sitio: https://tge-comunidad.vercel.app · Marca cada paso con ✅ o ❌ y anota qué viste. Al terminar, pásale a Claude los ❌.
+
+## 0. Preparación
+
+1. Entra con tu cuenta (superadmin y administradora de **Condominio Demo**) en https://tge-comunidad.vercel.app/login y elige Condominio Demo.
+2. Ve a **Usuarios → Invitar usuario** y genera 4 códigos: `residente` (unidad `A-101`), `vigilante`, `comite` y `proveedor`. Cada fila trae un **enlace de registro** listo para abrir.
+3. Necesitas 4 correos distintos. Con Gmail sirven alias de tu mismo buzón: `hyperactivo7+residente@gmail.com`, `+vigilante`, `+comite`, `+proveedor`.
+4. Usa una ventana de incógnito (o un navegador distinto) por rol, para no cerrar tu sesión de administradora.
+5. **Ojo con el correo de confirmación:** el envío de correos de Supabase tiene un límite bajo de mensajes por hora. Si no llegan, en Supabase → Authentication → Sign In / Providers → Email puedes desactivar «Confirm email» solo durante las pruebas (y volver a activarlo después).
+
+| # | Paso | Resultado esperado | ✅/❌ |
+|---|---|---|---|
+| 0.1 | Abrir el enlace de registro del residente, llenar nombre, correo y contraseña | Cuenta creada; si pide confirmar, llega el correo | |
+| 0.2 | Iniciar sesión con esa cuenta | Entra directo a la pantalla móvil del residente | |
+| 0.3 | Repetir 0.1 y 0.2 para vigilante, comité y proveedor | Cada uno cae en su propia pantalla (`/vigilante`, `/comite`, `/proveedor`) | |
+| 0.4 | Reusar un código ya usado en otro registro | La cuenta se crea pero sin condominio; en la selección aparece «sin inscripción» | |
+
+## 1. Residente (en el celular si puedes)
+
+| # | Paso | Resultado esperado | ✅/❌ |
+|---|---|---|---|
+| 1.1 | **Inicio** | Cinco tarjetas: aviso, paquete, próximo pago, reservaciones, incidencia | |
+| 1.2 | **Visitas → Avisar una visita** (fecha de hoy) | Aparece un pase con **QR y código** | |
+| 1.3 | **Visitas → Avisar un paquete**, modo «puerta» y luego «llamar» | Se crean dos avisos con estado «esperado» | |
+| 1.4 | **Reportar**: categoría, descripción y **foto** | Aparece en la lista con seguimiento de 5 pasos y la miniatura | |
+| 1.5 | **Comunidad**: solicita una reservación | Queda «solicitada» | |
+| 1.6 | **Perfil → Estado de cuenta** | Ves las cuotas de la unidad A-101 (no las de otras unidades) | |
+| 1.7 | Buscar el botón «Pagar en línea» | **No debe aparecer** hasta cargar las llaves de Mercado Pago | |
+
+## 2. Vigilante (en el celular, con cámara)
+
+| # | Paso | Resultado esperado | ✅/❌ |
+|---|---|---|---|
+| 2.1 | **Validar QR → Escanear con la cámara**, apuntando al QR de la pantalla del residente | Reconoce el código y muestra al visitante como «Válido» | |
+| 2.2 | «Registrar entrada» | Mensaje de éxito; el residente ve «Ya ingresó» al recargar | |
+| 2.3 | Escanear de nuevo el mismo QR | «Este pase ya fue utilizado» | |
+| 2.4 | Capturar a mano un código inexistente | «Código no encontrado en este condominio» | |
+| 2.5 | **Visita sin QR** (nombre y unidad) | Queda en la bitácora | |
+| 2.6 | **Paquetes esperados**: contador, aviso del modo de cada uno | Modo «llamar» muestra «No contestó» | |
+| 2.7 | «Registrar llegada» con **foto** del paquete | Pasa a «recibido»; el residente ve su foto | |
+| 2.8 | «No contestó» en el paquete de modo llamar | Queda «no recibido» | |
+| 2.9 | **Ronda**: iniciar, marcar los 5 puntos, 2 fotos, **firma con el dedo**, cerrar | La ronda queda cerrada | |
+| 2.10 | **SOS** | Mensaje de alerta enviada | |
+| 2.11 | **Bitácora** | Aparecen visitas, paquetes, ronda y SOS | |
+
+## 3. Administradora (tú)
+
+| # | Paso | Resultado esperado | ✅/❌ |
+|---|---|---|---|
+| 3.1 | **Resumen** | La alerta SOS aparece; los indicadores se actualizan | |
+| 3.2 | **Visitas** y **Paquetería** | Ves el ingreso del visitante y la foto del paquete | |
+| 3.3 | **Rondas** | Ves los puntos, las 2 fotos y la firma | |
+| 3.4 | **Incidencias** → asignar proveedor | El proveedor de prueba aparece en el selector; queda «asignada» | |
+| 3.5 | **Comunicados**: publica uno con «confirmación de lectura» | El residente lo ve y puede confirmarlo | |
+| 3.6 | **Reservaciones**: aprueba la solicitud | El residente la ve «aprobada» | |
+| 3.7 | **Cobranza**: «Registrar pago» en una cuota | Queda «pagada» con folio; el residente la ve pagada | |
+| 3.8 | **Cobranza → Cobranza automatizada**: guardar reglas y «Ejecutar ahora» | Historial con recordatorios **pendientes de envío** (el correo aún no está configurado) | |
+| 3.9 | **Cobranza**: envía un gasto al comité | Aparece en el comité | |
+
+## 4. Proveedor
+
+| # | Paso | Resultado esperado | ✅/❌ |
+|---|---|---|---|
+| 4.1 | Ver «Órdenes asignadas» | Solo la incidencia que le asignaste, ninguna otra | |
+| 4.2 | «Aceptar y comenzar» | Pasa a «en proceso» | |
+| 4.3 | Nota de evidencia + **foto** → «Subir evidencia y completar» | Pasa a resuelta; tú ves la evidencia y la foto en Incidencias | |
+
+## 5. Comité
+
+| # | Paso | Resultado esperado | ✅/❌ |
+|---|---|---|---|
+| 5.1 | Indicadores financieros | Cobrado, en mora, gasto aprobado y balance con cifras | |
+| 5.2 | Aprobar un gasto y rechazar otro | Cambian de estado y salen de pendientes | |
+| 5.3 | Crear una **encuesta** | El residente puede votar una sola vez; el comité ve los porcentajes | |
+| 5.4 | Actividad del personal | Aparecen las rondas y registros del vigilante | |
+
+## 6. Seguridad y generales
+
+| # | Paso | Resultado esperado | ✅/❌ |
+|---|---|---|---|
+| 6.1 | Con la cuenta de residente, abrir `/admin` en la barra de direcciones | Te regresa a tu pantalla de residente | |
+| 6.2 | Con el residente, abrir `/maestro` | Te regresa a tu pantalla | |
+| 6.3 | Sin sesión, abrir `/residente` | Te manda a `/login` | |
+| 6.4 | «¿Olvidaste tu contraseña?» con un correo de prueba | Llega el enlace y lleva a la pantalla de nueva contraseña | |
+| 6.5 | Botón de modo oscuro en cada pantalla | Cambia y recuerda la elección | |
+| 6.6 | «Cambiar condominio» (cuenta con dos inscripciones: la tuya) | Muestra la lista y cambia de condominio | |
+
+## 7. Panel maestro y landing (tú)
+
+| # | Paso | Resultado esperado | ✅/❌ |
+|---|---|---|---|
+| 7.1 | `/maestro` → **Planes**: cambia un precio | Se refleja en la landing al recargar | |
+| 7.2 | Landing: envía el formulario «Solicitar demostración» | Mensaje de gracias; aparece en **Demostraciones** | |
+| 7.3 | `/maestro` → suspender un condominio de prueba | Sus usuarios ya no pueden entrar; «Reactivar» lo devuelve | |
+| 7.4 | Landing en el celular | Fondo animado, menú legible, sin scroll horizontal | |
+| 7.5 | Instalar la app desde el navegador del teléfono («Agregar a la pantalla de inicio») | Se instala con el icono del logo | |
+
+## 8. Al terminar: limpieza
+
+1. En **Panel maestro → Inscripciones**, revoca las inscripciones de las cuentas de prueba.
+2. En Supabase → Authentication → Users, borra esos usuarios.
+3. Si desactivaste «Confirm email», vuelve a activarlo.
+4. Anota los ❌ y pásaselos a Claude.

@@ -1,0 +1,97 @@
+import { headers } from "next/headers";
+import { contextoAdmin } from "@/lib/contexto";
+import { fechaCorta, hoyISO } from "@/lib/fechas";
+import { invitarUsuario } from "../acciones";
+import { botonPrimario, campo, celda, Etiqueta, Tabla, Titulo } from "../ui";
+
+const ROLES: Record<string, string> = {
+  administrador: "Administrador",
+  vigilante: "Vigilante",
+  residente: "Residente",
+  comite: "Comité",
+  proveedor: "Proveedor",
+};
+
+export default async function Usuarios() {
+  const { supabase, condominioId } = await contextoAdmin();
+  const [{ data: ins }, { data: invs }] = await Promise.all([
+    supabase.from("inscripciones").select("id, user_id, rol, unidad, estado").eq("condominio_id", condominioId).order("creado_en"),
+    supabase
+      .from("invitaciones")
+      .select("id, codigo, rol, unidad, expira_en, usada_por")
+      .eq("condominio_id", condominioId)
+      .order("creado_en", { ascending: false })
+      .limit(20),
+  ]);
+  const ids = [...new Set(ins?.map((i) => i.user_id))];
+  const { data: perfiles } = await supabase.from("perfiles").select("id, nombre").in("id", ids);
+  const nombres = new Map(perfiles?.map((p) => [p.id, p.nombre]));
+  const hoy = hoyISO();
+  const h = await headers();
+  const origen = `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}`;
+
+  return (
+    <>
+      <Titulo>Usuarios</Titulo>
+
+      <form
+        action={invitarUsuario}
+        className="mb-6 grid gap-4 border-2 border-navy bg-surface p-5 md:grid-cols-[1fr_1fr_auto] md:items-end"
+      >
+        <h2 className="text-xl md:col-span-3">Invitar usuario</h2>
+        <label className="block">
+          <span className="text-sm font-semibold">Rol</span>
+          <select name="rol" defaultValue="residente" className={campo}>
+            {Object.entries(ROLES).map(([k, v]) => (
+              <option key={k} value={k}>
+                {v}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="block">
+          <span className="text-sm font-semibold">Unidad (opcional)</span>
+          <input name="unidad" className={campo} />
+        </label>
+        <button className={botonPrimario}>Generar código</button>
+      </form>
+
+      <h2 className="mb-3 text-xl">Inscripciones</h2>
+      <Tabla columnas={["Usuario", "Rol", "Unidad", "Estado"]} vacio="Sin usuarios.">
+        {(ins ?? []).map((i) => (
+          <tr key={i.id}>
+            <td className={`${celda} font-semibold`}>{nombres.get(i.user_id) ?? "—"}</td>
+            <td className={celda}>{ROLES[i.rol]}</td>
+            <td className={celda}>{i.unidad ?? "—"}</td>
+            <td className={celda}>
+              <Etiqueta tono={i.estado === "activo" ? "verde" : i.estado === "invitado" ? "ambar" : "rojo"}>
+                {i.estado}
+              </Etiqueta>
+            </td>
+          </tr>
+        ))}
+      </Tabla>
+
+      <h2 className="mb-3 mt-8 text-xl">Invitaciones</h2>
+      <Tabla columnas={["Código", "Enlace de registro", "Rol", "Unidad", "Estado"]} vacio="Sin invitaciones.">
+        {(invs ?? []).map((i) => (
+          <tr key={i.id}>
+            <td className={`${celda} font-mono font-extrabold tracking-widest`}>{i.codigo}</td>
+            <td className={`${celda} break-all text-xs`}>{`${origen}/registro?codigo=${i.codigo}`}</td>
+            <td className={celda}>{ROLES[i.rol]}</td>
+            <td className={celda}>{i.unidad ?? "—"}</td>
+            <td className={celda}>
+              {i.usada_por ? (
+                <Etiqueta tono="verde">Usada</Etiqueta>
+              ) : i.expira_en.slice(0, 10) < hoy ? (
+                <Etiqueta tono="gris">Vencida</Etiqueta>
+              ) : (
+                <Etiqueta tono="ambar">Vigente hasta {fechaCorta(i.expira_en)}</Etiqueta>
+              )}
+            </td>
+          </tr>
+        ))}
+      </Tabla>
+    </>
+  );
+}

@@ -1,0 +1,74 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  LayoutDashboard,
+  QrCode,
+  Package,
+  TriangleAlert,
+  Megaphone,
+  Calendar,
+  CreditCard,
+  Users,
+  LifeBuoy,
+  Flag,
+  Menu as IconoMenu,
+} from "lucide-react";
+
+const ITEMS = [
+  { href: "/admin", etiqueta: "Resumen", icono: LayoutDashboard },
+  { href: "/admin/visitas", etiqueta: "Visitas", icono: QrCode },
+  { href: "/admin/paqueteria", etiqueta: "Paquetería", icono: Package },
+  { href: "/admin/incidencias", etiqueta: "Incidencias", icono: TriangleAlert },
+  { href: "/admin/rondas", etiqueta: "Rondas", icono: Flag },
+  { href: "/admin/comunicados", etiqueta: "Comunicados", icono: Megaphone },
+  { href: "/admin/reservaciones", etiqueta: "Reservaciones", icono: Calendar },
+  { href: "/admin/cobranza", etiqueta: "Cobranza", icono: CreditCard },
+  { href: "/admin/usuarios", etiqueta: "Usuarios", icono: Users },
+  { href: "/admin/soporte", etiqueta: "Soporte", icono: LifeBuoy },
+];
+
+export function Menu({ condominio }: { condominio: string }) {
+  const [abierto, setAbierto] = useState(false);
+  const ruta = usePathname();
+
+  return (
+    <aside className="border-b-2 border-navy bg-surface md:w-60 md:shrink-0 md:border-b-0 md:border-r-2">
+      <div className="flex items-center justify-between p-4 pr-16 md:block md:pr-4">
+        <div>
+          <p className="text-xs font-semibold text-orange-dark">TGE Comunidad</p>
+          <p className="font-extrabold">{condominio}</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setAbierto(!abierto)}
+          aria-expanded={abierto}
+          className="flex min-h-11 items-center gap-2 border-2 border-navy px-3 font-extrabold md:hidden"
+        >
+          <IconoMenu size={18} /> Menú
+        </button>
+      </div>
+      <nav className={`${abierto ? "block" : "hidden"} px-2 pb-4 md:block`}>
+        {ITEMS.map(({ href, etiqueta, icono: Icono }) => {
+          const activo = href === "/admin" ? ruta === href : ruta.startsWith(href);
+          return (
+            <Link
+              key={href}
+              href={href}
+              onClick={() => setAbierto(false)}
+              aria-current={activo ? "page" : undefined}
+              className={`flex min-h-11 items-center gap-3 px-3 font-semibold ${
+                activo ? "bg-green text-[#132c4b]" : ""
+              }`}
+            >
+              <Icono size={18} />
+              {etiqueta}
+            </Link>
+          );
+        })}
+      </nav>
+    </aside>
+  );
+}
