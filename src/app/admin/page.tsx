@@ -12,7 +12,7 @@ export default async function Resumen() {
     supabase.from("visitas").select("id", { count: "exact", head: true }).eq("condominio_id", condominioId).eq("fecha", hoy),
     supabase.from("paquetes").select("id", { count: "exact", head: true }).eq("condominio_id", condominioId).in("estado", ["esperado", "recibido"]),
     supabase.from("incidencias").select("id, categoria, prioridad, ubicacion").eq("condominio_id", condominioId).neq("estado", "cerrada").neq("estado", "resuelta"),
-    supabase.from("cuotas").select("estado, vence").eq("condominio_id", condominioId).gte("vence", desde),
+    supabase.from("cuotas").select("estado, vence, monto, recargo, monto_pagado").eq("condominio_id", condominioId).neq("estado", "cancelada").gte("vence", desde),
     supabase.from("reservaciones").select("id", { count: "exact", head: true }).eq("condominio_id", condominioId).eq("estado", "solicitada"),
     supabase.from("comunicados").select("id, titulo, creado_en").eq("condominio_id", condominioId).order("creado_en", { ascending: false }).limit(4),
     supabase.from("reservaciones").select("id, area, fecha, estado").eq("condominio_id", condominioId).gte("fecha", hoy).order("fecha").limit(4),
@@ -20,10 +20,13 @@ export default async function Resumen() {
   ]);
 
   const lista = cuotas.data ?? [];
-  const esMoroso = (c: { estado: string; vence: string }) =>
-    c.estado === "vencida" || (c.estado === "pendiente" && c.vence < hoy);
-  const morosas = lista.filter(esMoroso);
-  const morosidad = lista.length ? Math.round((morosas.length / lista.length) * 100) : 0;
+  const saldoDe = (c: { monto: number; recargo: number; monto_pagado: number }) =>
+    Math.max(0, Number(c.monto) + Number(c.recargo) - Number(c.monto_pagado));
+  // Morosidad en dinero: saldo vencido entre lo facturado en el periodo
+  const morosas = lista.filter((c) => c.vence < hoy && saldoDe(c) > 0.009);
+  const facturado = lista.filter((c) => c.vence < hoy).reduce((s, c) => s + Number(c.monto) + Number(c.recargo), 0);
+  const vencido = morosas.reduce((s, c) => s + saldoDe(c), 0);
+  const morosidad = facturado ? Math.round((vencido / facturado) * 100) : 0;
   const porMes = meses.map((m) => ({
     m,
     n: morosas.filter((c) => c.vence.startsWith(m)).length,

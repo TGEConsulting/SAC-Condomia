@@ -1,0 +1,170 @@
+import ExcelJS from "exceljs";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import {
+  cargarEstadoFinanciero,
+  cargarMorosidad,
+  cargarPresupuesto,
+  MESES,
+  type Fila,
+} from "@/lib/finanzas";
+
+const AZUL = "FF132C4B";
+const GRIS = "FFE1E3E8";
+const NUM = '#,##0.00;[Red]-#,##0.00;"-"';
+
+function encabezado(ws: ExcelJS.Worksheet, fila: number) {
+  const r = ws.getRow(fila);
+  r.font = { bold: true, color: { argb: "FFFFFFFF" } };
+  r.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
+  r.eachCell((c) => (c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: AZUL } }));
+}
+
+function resaltar(ws: ExcelJS.Worksheet, fila: number) {
+  const r = ws.getRow(fila);
+  r.font = { bold: true };
+  r.eachCell((c) => (c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: GRIS } }));
+}
+
+/** Libro con las mismas hojas que el control financiero: estado mensual, base de gastos, morosidad, cuotas y presupuesto. */
+export async function construirLibro(
+  supabase: SupabaseClient,
+  condominioId: string,
+  condominio: string,
+  anio: number,
+): Promise<Buffer> {
+  const wb = new ExcelJS.Workbook();
+  wb.creator = "TGE Comunidad";
+  wb.created = new Date();
+
+  const ef = await cargarEstadoFinanciero(supabase, condominioId, anio);
+  const mesActual = anio === new Date().getFullYear() ? new Date().getMonth() + 1 : 12;
+
+  // ---------- 1. Estado financiero ----------
+  const h1 = wb.addWorksheet(`Estado financiero ${anio}`, { views: [{ state: "frozen", xSplit: 1, ySplit: 4 }] });
+  h1.addRow([condominio.toUpperCase()]).font = { bold: true, size: 14 };
+  h1.addRow(["ESTADO FINANCIERO"]).font = { bold: true };
+  h1.addRow([`EJERCICIO ${anio}`]).font = { bold: true };
+  h1.addRow(["CONCEPTO", ...MESES.map((m) => m.toUpperCase()), `TOTAL ${anio}`]);
+  encabezado(h1, 4);
+
+  const seccion = (titulo: string, filas: Fila[], subtotal: number[], etiqueta: string) => {
+    h1.addRow([titulo]).font = { bold: true, color: { argb: AZUL } };
+    filas.forEach((f) => h1.addRow([f.concepto, ...f.meses, f.total]));
+    const r = h1.addRow([etiqueta, ...subtotal, subtotal.reduce((a, b) => a + b, 0)]);
+    resaltar(h1, r.number);
+    h1.addRow([]);
+  };
+  seccion("INGRESOS", ef.ingresos, ef.totalIngresos, "TOTAL INGRESOS");
+  seccion("GASTOS FIJOS", ef.fijos, ef.subtotalFijos, "GASTOS FIJOS");
+  seccion("GASTOS VARIABLES", ef.variables, ef.subtotalVariables, "GASTOS VARIABLES");
+  seccion("OTROS EGRESOS", ef.otros, ef.subtotalOtros, "OTROS EGRESOS");
+  resaltar(h1, h1.addRow(["TOTAL GASTOS", ...ef.totalGastos, ef.totalGastos.reduce((a, b) => a + b, 0)]).number);
+  resaltar(h1, h1.addRow(["FLUJO", ...ef.flujo, ef.flujo.reduce((a, b) => a + b, 0)]).number);
+  h1.addRow([]);
+  h1.addRow(["RESUMEN"]).font = { bold: true, color: { argb: AZUL } };
+  h1.addRow(["SALDO INICIAL", ...ef.saldoInicial, ef.saldoInicial[0]]);
+  h1.addRow(["TOTAL INGRESOS", ...ef.totalIngresos, ef.totalIngresos.reduce((a, b) => a + b, 0)]);
+  h1.addRow(["TOTAL EGRESOS", ...ef.totalGastos, ef.totalGastos.reduce((a, b) => a + b, 0)]);
+  h1.addRow(["FLUJO", ...ef.flujo, ef.flujo.reduce((a, b) => a + b, 0)]);
+  resaltar(h1, h1.addRow(["SALDO", ...ef.saldoFinal, ef.saldoFinal[11]]).number);
+  h1.addRow([]);
+  h1.addRow(["RESUMEN BANCARIO (saldo al cierre de cada mes)"]).font = { bold: true, color: { argb: AZUL } };
+  ef.cuentas.forEach((c) => h1.addRow([c.concepto, ...c.meses, c.total]));
+  resaltar(h1, h1.addRow(["Total", ...ef.saldoFinal, ef.saldoFinal[11]]).number);
+  h1.getColumn(1).width = 38;
+  for (let i = 2; i <= 14; i++) h1.getColumn(i).width = 14;
+  h1.eachRow((r, n) => {
+    if (n > 4) r.eachCell((c, col) => { if (col > 1) c.numFmt = NUM; });
+  });
+
+  // ---------- 2. Base de gastos ----------
+  const { data: gastos } = await supabase
+    .from("gastos")
+    .select("fecha, concepto, monto, estado, proveedor, referencia, pagado_en, categorias_gasto(tipo, nombre)")
+    .eq("condominio_id", condominioId)
+    .gte("fecha", `${anio}-01-01`)
+    .lte("fecha", `${anio}-12-31`)
+    .order("fecha");
+  const h2 = wb.addWorksheet(`Gastos ${anio}`, { views: [{ state: "frozen", ySplit: 1 }] });
+  h2.addRow(["Fecha", "Concepto", "Categoría", "Sub-categoría", "Monto", "Mes", "Año", "Estado", "Proveedor", "Referencia", "Pagado el"]);
+  encabezado(h2, 1);
+  ((gastos ?? []) as unknown as {
+    fecha: string; concepto: string; monto: number; estado: string; proveedor: string | null; referencia: string | null;
+    pagado_en: string | null; categorias_gasto: { tipo: string; nombre: string } | null;
+  }[]).forEach((g) => {
+    const tipo = g.categorias_gasto?.tipo;
+    h2.addRow([
+      new Date(`${g.fecha}T12:00:00`),
+      g.concepto,
+      tipo === "fijo" ? "GASTOS FIJOS" : tipo === "variable" ? "GASTOS VARIABLES" : "OTROS EGRESOS",
+      g.categorias_gasto?.nombre ?? "Sin categoría",
+      Number(g.monto),
+      Number(g.fecha.slice(5, 7)),
+      anio,
+      g.estado,
+      g.proveedor ?? "",
+      g.referencia ?? "",
+      g.pagado_en ? new Date(`${g.pagado_en}T12:00:00`) : "",
+    ]);
+  });
+  h2.getColumn(1).numFmt = "dd/mm/yyyy";
+  h2.getColumn(11).numFmt = "dd/mm/yyyy";
+  h2.getColumn(5).numFmt = NUM;
+  [12, 48, 20, 30, 14, 6, 8, 12, 24, 18, 12].forEach((w, i) => (h2.getColumn(i + 1).width = w));
+  h2.autoFilter = { from: "A1", to: "K1" };
+
+  // ---------- 3. Morosidad ----------
+  const mor = await cargarMorosidad(supabase, condominioId, `${anio - 1}-01-01`);
+  const h3 = wb.addWorksheet("Morosidad", { views: [{ state: "frozen", ySplit: 3 }] });
+  h3.addRow([`${condominio.toUpperCase()} · Histórico de morosidad`]).font = { bold: true, size: 13 };
+  h3.addRow([]);
+  h3.addRow(["Mes", "Cuotas (incluye recargos)", "Cuotas cobradas", "Cuotas pendientes de cobrar", "% de morosidad"]);
+  encabezado(h3, 3);
+  mor.forEach((m) => {
+    const d = new Date(`${m.periodo}T12:00:00`);
+    h3.addRow([`${MESES[d.getMonth()]}-${String(d.getFullYear()).slice(2)}`, m.facturado, m.cobrado, m.pendiente, m.porcentaje / 100]);
+  });
+  const tf = mor.reduce((a, m) => a + m.facturado, 0);
+  const tc = mor.reduce((a, m) => a + m.cobrado, 0);
+  resaltar(h3, h3.addRow(["Total", tf, tc, tf - tc, tf ? (tf - tc) / tf : 0]).number);
+  for (let r = 4; r <= h3.rowCount; r++) {
+    [2, 3, 4].forEach((c) => (h3.getRow(r).getCell(c).numFmt = NUM));
+    h3.getRow(r).getCell(5).numFmt = "0.0%";
+  }
+  [14, 26, 18, 28, 16].forEach((w, i) => (h3.getColumn(i + 1).width = w));
+
+  // ---------- 4. Cuotas del año ----------
+  const { data: cuotas } = await supabase
+    .from("cuotas")
+    .select("unidad, concepto, tipo, periodo, vence, monto, recargo, monto_pagado, estado")
+    .eq("condominio_id", condominioId)
+    .gte("vence", `${anio}-01-01`)
+    .lte("vence", `${anio}-12-31`)
+    .order("unidad")
+    .order("vence");
+  const h4 = wb.addWorksheet(`Cuotas ${anio}`, { views: [{ state: "frozen", ySplit: 1 }] });
+  h4.addRow(["Unidad", "Concepto", "Tipo", "Periodo", "Vence", "Monto", "Recargo", "Pagado", "Saldo", "Estado"]);
+  encabezado(h4, 1);
+  ((cuotas ?? []) as { unidad: string; concepto: string; tipo: string; periodo: string | null; vence: string; monto: number; recargo: number; monto_pagado: number; estado: string }[]).forEach((c) => {
+    const saldo = c.estado === "cancelada" ? 0 : Number(c.monto) + Number(c.recargo) - Number(c.monto_pagado);
+    h4.addRow([c.unidad, c.concepto, c.tipo, c.periodo ? c.periodo.slice(0, 7) : "", new Date(`${c.vence}T12:00:00`), Number(c.monto), Number(c.recargo), Number(c.monto_pagado), saldo, c.estado]);
+  });
+  h4.getColumn(5).numFmt = "dd/mm/yyyy";
+  [6, 7, 8, 9].forEach((c) => (h4.getColumn(c).numFmt = NUM));
+  [10, 34, 14, 10, 12, 14, 12, 14, 14, 12].forEach((w, i) => (h4.getColumn(i + 1).width = w));
+  h4.autoFilter = { from: "A1", to: "J1" };
+
+  // ---------- 5. Presupuesto contra real ----------
+  const pres = await cargarPresupuesto(supabase, condominioId, anio, mesActual, ef);
+  const h5 = wb.addWorksheet(`Presupuesto ${anio}`);
+  h5.addRow([`Presupuesto contra gasto real, enero a ${MESES[mesActual - 1].toLowerCase()} de ${anio}`]).font = { bold: true, size: 13 };
+  h5.addRow([]);
+  h5.addRow(["Categoría", "Tipo", "Presupuesto mensual", "Presupuesto acumulado", "Gasto real", "Diferencia", "% ejercido"]);
+  encabezado(h5, 3);
+  pres.forEach((p) => h5.addRow([p.categoria, p.tipo, p.mensual, p.presupuestoAcumulado, p.real, p.diferencia, p.porcentaje === null ? "" : p.porcentaje / 100]));
+  [3, 4, 5, 6].forEach((c) => (h5.getColumn(c).numFmt = NUM));
+  h5.getColumn(7).numFmt = "0.0%";
+  [32, 12, 20, 22, 16, 16, 12].forEach((w, i) => (h5.getColumn(i + 1).width = w));
+
+  return Buffer.from(await wb.xlsx.writeBuffer());
+}

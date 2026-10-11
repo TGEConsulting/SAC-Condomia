@@ -62,7 +62,7 @@ supabase/                   (por agregar) esquema de la base como código
 
 ## Base de datos (Supabase)
 
-Proyecto `pqwrcvhavonrjhjapiil`, región us-west-1. Tablas principales: `condominios`, `perfiles`, `inscripciones`, `invitaciones`, `visitas`, `paquetes`, `incidencias`, `comunicados`, `comunicado_lecturas`, `encuestas`, `encuesta_votos`, `reservaciones`, `cuotas`, `pagos`, `gastos`, `rondas`, `alertas_sos`, `tickets`, `cobranza_reglas`, `cobranza_recordatorios`, `planes`, `solicitudes_demo`, `politica_retencion`. Archivos en el bucket privado `evidencias`.
+Proyecto `pqwrcvhavonrjhjapiil`, región us-west-1. Tablas principales: `unidades`, `cuentas`, `abonos`, `categorias_gasto`, `presupuestos`, `ingresos_varios`, `condominios`, `perfiles`, `inscripciones`, `invitaciones`, `visitas`, `paquetes`, `incidencias`, `comunicados`, `comunicado_lecturas`, `encuestas`, `encuesta_votos`, `reservaciones`, `cuotas`, `pagos`, `gastos`, `rondas`, `alertas_sos`, `tickets`, `cobranza_reglas`, `cobranza_recordatorios`, `planes`, `solicitudes_demo`, `politica_retencion`. Archivos en el bucket privado `evidencias`.
 
 Las migraciones se aplicaron con el asistente y viven en el historial de Supabase. **Pendiente:** exportar el esquema al repositorio (`npx supabase db dump --schema public -f supabase/schema.sql --db-url "<cadena>"`).
 
@@ -71,6 +71,7 @@ Funciones públicas relevantes: `aceptar_invitacion`, `resultados_encuesta`, `re
 ## Piezas con comportamiento especial
 
 - **Pagos:** el residente inicia el pago (`iniciarPago`); el monto sale de la base. Mercado Pago avisa a `/api/mercadopago/webhook`, que consulta el pago a la API (fuente de verdad) y marca la cuota como pagada con folio `MP-…`. También se concilia al regresar el usuario.
+- **Finanzas:** las cuotas (`cuotas`) se pagan con **abonos** (`abonos`, con folio consecutivo `R-AAAA-NNNNN` por condominio) mediante las funciones `registrar_abono` (administrador) y `abono_en_linea` (Mercado Pago, solo llave de servicio, idempotente por referencia). Los recargos se calculan con `aplicar_recargos`. Los reportes (`reporte_movimientos`, `reporte_saldos`, `reporte_morosidad`) son funciones de la base que validan el rol; `src/lib/finanzas.ts` arma el estado financiero y `src/lib/excel.ts` el libro de Excel. Los gastos requieren aprobación del comité; el administrador solo puede crear gastos ya aprobados si son una `importacion` histórica (`src/lib/importar.ts`).
 - **Recordatorios de cobranza:** `ejecutarCobranza` genera registros idempotentes por (cuota, tipo, canal) y los envía por correo si hay `RESEND_API_KEY`.
 - **Fotos y firma:** se reducen en el dispositivo y se suben directo a Storage (`FotoInput`/`FirmaInput`); solo se guardan rutas. Los enlaces para verlas son temporales y respetan el RLS de la fila.
 - **Retención de datos:** `vercel.json` programa `/api/cron/retencion` cada día (09:00 UTC). Solo actúa sobre políticas **activadas** en Panel maestro → Retención (todas nacen desactivadas) y borra primero los archivos y luego las referencias.

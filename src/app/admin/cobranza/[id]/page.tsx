@@ -1,0 +1,185 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { contextoAdmin } from "@/lib/contexto";
+import { fechaCorta, hoyISO } from "@/lib/fechas";
+import { mxn } from "@/lib/finanzas";
+import { cancelarCuota, editarCuota, registrarPago } from "../../finanzas-acciones";
+import { Aviso, botonPrimario, campo, celda, Etiqueta, Tabla, Titulo } from "../../ui";
+
+const METODOS: Record<string, string> = {
+  transferencia: "Transferencia",
+  efectivo: "Efectivo",
+  cheque: "Cheque",
+  tarjeta: "Tarjeta",
+  en_linea: "En línea",
+  otro: "Otro",
+};
+
+export default async function DetalleCuota({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ ok?: string; error?: string }>;
+}) {
+  const { id } = await params;
+  const { ok, error } = await searchParams;
+  const { supabase, condominioId } = await contextoAdmin();
+  const { data: c } = await supabase.from("cuotas").select("*").eq("id", id).eq("condominio_id", condominioId).maybeSingle();
+  if (!c) notFound();
+
+  const [{ data: abonos }, { data: cuentas }] = await Promise.all([
+    supabase.from("abonos").select("*").eq("cuota_id", id).order("creado_en"),
+    supabase.from("cuentas").select("id, nombre").eq("condominio_id", condominioId).eq("activa", true).order("nombre"),
+  ]);
+  const nombresCuenta = new Map((cuentas ?? []).map((x) => [x.id, x.nombre]));
+  const total = Number(c.monto) + Number(c.recargo);
+  const saldo = c.estado === "cancelada" ? 0 : total - Number(c.monto_pagado);
+  const saldada = c.estado !== "cancelada" && saldo <= 0.009;
+  const cancelada = c.estado === "cancelada";
+  const hoy = hoyISO();
+  const vencida = !cancelada && !saldada && c.vence < hoy;
+  const conPagos = Number(c.monto_pagado) > 0;
+
+  return (
+    <>
+      <Link href="/admin/cobranza" className="text-sm underline">
+        ← Cobranza
+      </Link>
+      <div className="mt-2 flex flex-wrap items-center gap-3">
+        <Titulo>
+          Unidad {c.unidad} · {c.concepto}
+        </Titulo>
+        {cancelada ? (
+          <Etiqueta tono="gris">Cancelada</Etiqueta>
+        ) : saldada ? (
+          <Etiqueta tono="verde">Pagada</Etiqueta>
+        ) : vencida ? (
+          <Etiqueta tono="rojo">Vencida</Etiqueta>
+        ) : conPagos ? (
+          <Etiqueta tono="azul">Pago parcial</Etiqueta>
+        ) : (
+          <Etiqueta tono="ambar">Pendiente</Etiqueta>
+        )}
+      </div>
+      <Aviso ok={ok} error={error} />
+
+      <div className="mb-6 grid gap-4 sm:grid-cols-4">
+        {[
+          ["Monto", mxn(Number(c.monto))],
+          ["Recargo", mxn(Number(c.recargo))],
+          ["Pagado", mxn(Number(c.monto_pagado))],
+          ["Saldo", mxn(saldo)],
+        ].map(([e, v]) => (
+          <div key={e} className="border-2 border-navy bg-surface p-4 shadow-[6px_6px_0_var(--navy)]">
+            <p className="text-sm font-semibold text-mute">{e}</p>
+            <p className="text-2xl font-extrabold">{v}</p>
+          </div>
+        ))}
+      </div>
+      <p className="mb-6 text-sm text-mute">
+        Vence el {fechaCorta(`${c.vence}T12:00:00`)}
+        {c.periodo ? ` · Periodo ${c.periodo.slice(0, 7)}` : ""}
+        {cancelada && c.cancelada_motivo ? ` · Motivo de la cancelación: ${c.cancelada_motivo}` : ""}
+      </p>
+
+      {!cancelada && !saldada && (
+        <form action={registrarPago.bind(null, id)} className="mb-6 grid gap-4 border-2 border-navy bg-surface p-5 md:grid-cols-3 md:items-end">
+          <h2 className="text-xl md:col-span-3">Registrar un pago</h2>
+          <label className="block text-sm font-semibold">
+            Monto (máximo {mxn(saldo)})
+            <input name="monto" type="number" min={0.01} max={saldo} step="0.01" defaultValue={saldo.toFixed(2)} required className={campo} />
+          </label>
+          <label className="block text-sm font-semibold">
+            Fecha del pago
+            <input name="fecha" type="date" defaultValue={hoy} max={hoy} required className={campo} />
+          </label>
+          <label className="block text-sm font-semibold">
+            Método
+            <select name="metodo" className={campo}>
+              {Object.entries(METODOS)
+                .filter(([k]) => k !== "en_linea")
+                .map(([k, v]) => (
+                  <option key={k} value={k}>
+                    {v}
+                  </option>
+                ))}
+            </select>
+          </label>
+          <label className="block text-sm font-semibold">
+            Cuenta donde se depositó
+            <select name="cuenta" className={campo}>
+              <option value="">Sin asignar</option>
+              {(cuentas ?? []).map((x) => (
+                <option key={x.id} value={x.id}>
+                  {x.nombre}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block text-sm font-semibold">
+            Referencia (cheque, transferencia)
+            <input name="referencia" className={campo} />
+          </label>
+          <label className="block text-sm font-semibold">
+            Nota
+            <input name="nota" className={campo} />
+          </label>
+          <button className={`${botonPrimario} md:col-span-3 md:justify-self-start`}>Registrar pago</button>
+        </form>
+      )}
+
+      <h2 className="mb-3 text-xl">Pagos recibidos</h2>
+      <Tabla columnas={["Folio", "Fecha", "Monto", "Método", "Cuenta", "Referencia", "Nota"]} vacio="Aún no hay pagos.">
+        {(abonos ?? []).map((a) => (
+          <tr key={a.id}>
+            <td className={`${celda} font-mono font-extrabold`}>{a.folio}</td>
+            <td className={celda}>{fechaCorta(`${a.fecha}T12:00:00`)}</td>
+            <td className={`${celda} font-extrabold`}>{mxn(Number(a.monto))}</td>
+            <td className={celda}>{METODOS[a.metodo]}</td>
+            <td className={celda}>{a.cuenta_id ? (nombresCuenta.get(a.cuenta_id) ?? "—") : "—"}</td>
+            <td className={celda}>{a.referencia ?? "—"}</td>
+            <td className={celda}>{a.nota ?? "—"}</td>
+          </tr>
+        ))}
+      </Tabla>
+
+      {!cancelada && (
+        <div className="mt-8 grid gap-6 lg:grid-cols-2">
+          <form action={editarCuota.bind(null, id)} className="grid gap-4 border-2 border-navy bg-surface p-5">
+            <h2 className="text-xl">Editar la cuota</h2>
+            <label className="block text-sm font-semibold">
+              Concepto
+              <input name="concepto" required defaultValue={c.concepto} className={campo} />
+            </label>
+            <label className="block text-sm font-semibold">
+              Monto {conPagos && <span className="font-normal text-mute">(no se cambia: ya tiene pagos)</span>}
+              <input name="monto" type="number" min={0.01} step="0.01" required defaultValue={Number(c.monto)} readOnly={conPagos} className={`${campo} ${conPagos ? "opacity-60" : ""}`} />
+            </label>
+            <label className="block text-sm font-semibold">
+              Vencimiento
+              <input name="vence" type="date" required defaultValue={c.vence} className={campo} />
+            </label>
+            <button className={botonPrimario}>Guardar cambios</button>
+          </form>
+
+          <form action={cancelarCuota.bind(null, id)} className="grid content-start gap-4 border-2 border-navy bg-surface p-5">
+            <h2 className="text-xl">Cancelar la cuota</h2>
+            {conPagos ? (
+              <p className="text-sm text-mute">Una cuota con pagos registrados no se puede cancelar.</p>
+            ) : (
+              <>
+                <p className="text-sm text-mute">La cuota deja de contar como pendiente. Queda registrada con su motivo y no se puede reactivar.</p>
+                <label className="block text-sm font-semibold">
+                  Motivo
+                  <input name="motivo" required minLength={3} className={campo} />
+                </label>
+                <button className="min-h-11 border-2 border-navy bg-red-soft px-6 font-extrabold text-red">Cancelar cuota</button>
+              </>
+            )}
+          </form>
+        </div>
+      )}
+    </>
+  );
+}

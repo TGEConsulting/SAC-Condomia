@@ -14,8 +14,8 @@ export default async function Comite() {
   const desde = haceDias(30);
 
   const [cuotas, gastos, encuestas, rondas, visitas] = await Promise.all([
-    supabase.from("cuotas").select("monto, estado, vence").eq("condominio_id", condominioId),
-    supabase.from("gastos").select("*").eq("condominio_id", condominioId).order("creado_en", { ascending: false }),
+    supabase.from("cuotas").select("monto, recargo, monto_pagado, estado, vence").eq("condominio_id", condominioId).neq("estado", "cancelada"),
+    supabase.from("gastos").select("*, categorias_gasto(nombre)").eq("condominio_id", condominioId).order("creado_en", { ascending: false }),
     supabase.from("encuestas").select("*").eq("condominio_id", condominioId).order("creado_en", { ascending: false }).limit(5),
     supabase.from("rondas").select("vigilante_id, cerrada_en").eq("condominio_id", condominioId).not("cerrada_en", "is", null).gte("cerrada_en", desde),
     supabase.from("visitas").select("registrada_por").eq("condominio_id", condominioId).not("registrada_por", "is", null).gte("creado_en", desde),
@@ -23,8 +23,10 @@ export default async function Comite() {
 
   const suma = (xs: { monto: number | string }[]) => xs.reduce((s, x) => s + Number(x.monto), 0);
   const lista = cuotas.data ?? [];
-  const cobrado = suma(lista.filter((c) => c.estado === "pagada"));
-  const enMora = suma(lista.filter((c) => c.estado === "vencida" || (c.estado === "pendiente" && c.vence < hoy)));
+  const cobrado = lista.reduce((s, c) => s + Number(c.monto_pagado), 0);
+  const enMora = lista
+    .filter((c) => c.vence < hoy)
+    .reduce((s, c) => s + Math.max(0, Number(c.monto) + Number(c.recargo) - Number(c.monto_pagado)), 0);
   const gs = gastos.data ?? [];
   const gastado = suma(gs.filter((g) => g.estado === "aprobado"));
   const pendientes = gs.filter((g) => g.estado === "pendiente");
@@ -53,6 +55,9 @@ export default async function Comite() {
           <h1 className="text-3xl">Comité</h1>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Link href="/comite/finanzas" className="flex min-h-11 items-center border-2 border-navy bg-orange px-4 font-extrabold text-[#132c4b] shadow-[4px_4px_0_var(--navy)]">
+            Reportes financieros
+          </Link>
           <Link href="/seleccionar-condominio?cambiar=1" className="flex min-h-11 items-center px-3 font-semibold underline">
             Cambiar de rol o usar un código
           </Link>
@@ -79,7 +84,10 @@ export default async function Comite() {
               <li key={g.id} className="flex flex-wrap items-center justify-between gap-3 border-2 border-navy bg-surface p-4">
                 <div>
                   <p className="font-extrabold">{g.concepto}</p>
-                  <p className="text-sm text-mute">{fechaCorta(g.creado_en)}</p>
+                  <p className="text-sm text-mute">
+                    {fechaCorta(`${g.fecha}T12:00:00`)}
+                    {[(g.categorias_gasto as { nombre: string } | null)?.nombre, g.proveedor, g.referencia].filter(Boolean).map((x) => ` · ${x}`).join("")}
+                  </p>
                 </div>
                 <p className="text-xl font-extrabold">{MXN.format(Number(g.monto))}</p>
                 <div className="flex gap-2">

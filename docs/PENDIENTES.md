@@ -32,6 +32,14 @@ Proveedor elegido: **Mercado Pago** (Checkout Pro). La integración ya está pub
 - [ ] **Pasar a producción**: reemplazar el token de prueba por el real después de la prueba y de que Mercado Pago apruebe la cuenta.
 - [ ] Definir con TGE cómo se concilian y reembolsan los pagos (hoy un reembolso marca el pago como «revisar» y no cambia la cuota).
 
+## Finanzas (nuevo, 12 oct)
+
+- [ ] **Definir las reglas reales con el comité:** cuota igual para todas las unidades o por coeficiente (indiviso), y si habrá **recargos por mora** (porcentaje o monto fijo, días de gracia). Hoy los recargos están en «sin recargo».
+- [ ] **Capturar las unidades y sus cuotas** de cada condominio en Administración → Unidades, y las **cuentas** con su saldo inicial en Finanzas → Cuentas, para que el saldo del reporte cuadre.
+- [ ] **Migrar el historial** de un condominio real: gastos con Gastos → «Importar gastos desde Excel» (el formato de la base de gastos se probó con 311 registros reales, sin errores). Los ingresos y la morosidad históricos no se importan: el reporte parte de lo capturado en el sistema.
+- [ ] Probar con un administrador real: generar las cuotas de un mes, registrar un pago parcial y otro completo, aplicar recargos, registrar un gasto, aprobarlo como comité y descargar el Excel (ver `PRUEBAS.md`, sección 7b).
+- [ ] Mejoras futuras: comprobantes en PDF (hoy solo foto), generación automática mensual de cuotas, conciliación contra estado de cuenta bancario, recibo de pago imprimible.
+
 ## Retención de datos y respaldos
 
 - [ ] **Confirmar los plazos de conservación** con asesor legal (hoy: fotos 90 días, bitácoras 12 meses, recordatorios 12 meses, demostraciones 24 meses) y **activarlos** en Panel maestro → Retención. Están construidos y probados pero **todas las políticas están desactivadas**.

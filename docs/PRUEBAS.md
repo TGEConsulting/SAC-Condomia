@@ -97,6 +97,22 @@ Sitio: https://tge-comunidad.vercel.app · Marca cada paso con ✅ o ❌ y anota
 | 7.4 | Landing en el celular | Fondo animado, menú legible, sin scroll horizontal | |
 | 7.5 | Instalar la app desde el navegador del teléfono («Agregar a la pantalla de inicio») | Se instala con el icono del logo | |
 
+## 7b. Finanzas (administrador y comité)
+
+| # | Paso | Resultado esperado | ✅/❌ |
+|---|---|---|---|
+| F.1 | **Unidades**: pega una lista `1; 1850` … y guarda | Las unidades aparecen con su cuota; arriba se ve el total mensual esperado | |
+| F.2 | **Cobranza → Generar las cuotas de un mes** | Se crean tantas cuotas como unidades; repetirlo no duplica | |
+| F.3 | Abrir una cuota → **Registrar un pago parcial** | Queda «Parcial», con folio `R-2026-…` y el saldo correcto | |
+| F.4 | Registrar el resto | Pasa a «Pagada»; no deja registrar más de lo que falta | |
+| F.5 | Recargos: configura 5 % con 0 días de gracia y pulsa **Aplicar recargos** en una cuota vencida | Se suma el recargo; repetir no lo duplica | |
+| F.6 | **Gastos**: registra uno con categoría y foto del comprobante | Queda pendiente; como comité lo apruebas y aparece en los reportes | |
+| F.7 | Revisa el reporte antes de que el comité apruebe el gasto | No cuenta hasta que el comité lo aprueba | |
+| F.8 | **Finanzas**: estado financiero del año | Ingresos, gastos fijos y variables, flujo, saldo y resumen bancario | |
+| F.9 | **Descargar Excel** | Archivo con 5 hojas; los totales coinciden con la pantalla | |
+| F.10 | **Gastos → Importar**: sube un Excel con «Solo validar» marcado y luego sin marcar | Primero solo informa; después importa y no duplica al repetir | |
+| F.11 | Cobranza → número de unidad → **Estado de cuenta** e Imprimir | Se ve limpio, sin menú | |
+
 ## 8. Al terminar: limpieza
 
 1. En **Panel maestro → Inscripciones**, revoca las inscripciones de las cuentas de prueba.

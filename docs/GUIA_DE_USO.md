@@ -28,7 +28,7 @@ La app tiene cinco secciones abajo: **Inicio, Visitas, Reportar, Comunidad y Per
   Cuando llegue, te aparece «Ya llegó» y confirmas la recepción. Si el vigilante tomó foto, la verás.
 - **Reportar una incidencia:** elige categoría, ubicación, descripción, prioridad y, si quieres, una foto. Sigue su avance en 5 pasos: Nueva, Asignada, En proceso, Resuelta y Cerrada.
 - **Comunidad:** lee los comunicados (confirma la lectura si lo piden), vota en las encuestas una sola vez y solicita reservaciones de áreas comunes; el administrador las aprueba.
-- **Perfil:** tu estado de cuenta con las cuotas de tu unidad y sus folios. Cuando esté activo el pago en línea, aparecerá «Pagar en línea» junto a cada cuota pendiente; mientras tanto, el administrador registra tu pago.
+- **Perfil:** tu estado de cuenta con las cuotas de tu unidad, sus recargos, lo que has pagado, tu saldo y los folios. Cuando esté activo el pago en línea, aparecerá «Pagar en línea» junto a cada cuota pendiente; mientras tanto, el administrador registra tu pago.
 
 ## Vigilante
 
@@ -43,19 +43,26 @@ Pantalla con botones grandes.
 
 ## Administrador
 
-Menú lateral: **Resumen, Visitas, Paquetería, Incidencias, Rondas, Comunicados, Reservaciones, Cobranza, Usuarios y Soporte.**
+Menú lateral: **Resumen, Visitas, Paquetería, Incidencias, Rondas, Comunicados, Reservaciones, Cobranza, Unidades, Gastos, Finanzas, Usuarios y Soporte.**
 
 - **Resumen:** visitas del día, paquetería pendiente, incidencias abiertas, morosidad y reservaciones por aprobar; alertas de seguridad (incluye SOS), gráfica de morosidad de 6 meses, comunicados y reservaciones.
 - **Incidencias:** avanza el estado, **asigna un proveedor** y revisa su evidencia. Una vez resuelta, la cierras.
 - **Comunicados:** redacta, publica y pide, si quieres, confirmación de lectura.
 - **Reservaciones:** aprueba o rechaza las solicitudes.
-- **Cobranza:** crea cuotas por unidad, **registra el pago** (se genera un folio) y envía gastos para aprobación del comité. En «Cobranza automatizada» defines cuántos días antes recordar y por qué canales; «Ejecutar ahora» genera los recordatorios. Los correos solo se envían cuando el servicio de correo está configurado; si no, quedan «pendientes de envío».
+- **Unidades:** el catálogo de unidades con su **cuota mensual** (y coeficiente, si lo usas). Puedes pegar la lista desde Excel (`número; cuota`) o aplicar la misma cuota a todas.
+- **Cobranza:**
+  - «Generar las cuotas de un mes» crea de una vez la cuota de todas las unidades (omite las que ya la tienen). También hay **cuotas extraordinarias** (mismo monto o repartidas por coeficiente) y cuotas individuales.
+  - Cada cuota tiene su detalle: ahí **registras pagos completos o parciales** (método, fecha, cuenta, referencia; se genera un **folio consecutivo**), **editas** el concepto o vencimiento (el monto solo si aún no tiene pagos) o **cancelas** con motivo.
+  - «Recordatorios y recargos»: define cuántos días antes recordar, los canales y el **recargo por mora** (porcentaje o monto fijo por cada mes de atraso, con días de gracia). Los recargos se calculan al pulsar «Aplicar recargos» y no se duplican.
+  - Pulsa el número de unidad para ver su **estado de cuenta** imprimible.
+- **Gastos:** registra cada gasto con **categoría** (fijo o variable), fecha, proveedor, referencia, cuenta y foto del comprobante. Queda pendiente hasta que el **comité lo apruebe**; solo los aprobados cuentan en los reportes. Después puedes marcarlo como pagado. Desde ahí también administras las **categorías**, el **presupuesto mensual por categoría** e **importas gastos históricos** desde Excel o CSV (columnas Fecha, Concepto, Categoría, Sub-categoría y Monto; con «Solo validar» revisas antes de guardar).
+- **Finanzas:** el **estado financiero mensual** del año (ingresos por tipo, gastos fijos y variables por categoría, flujo, saldo inicial y final y resumen bancario por cuenta), la **morosidad** por mes, el **presupuesto contra el gasto real** y un botón **«Descargar Excel»** con cinco hojas (estado financiero, gastos, morosidad, cuotas y presupuesto). En «Cuentas» capturas tus bancos y caja con su saldo inicial; en «Otros ingresos», lo que no es cuota (depósitos sin identificar, cheques devueltos, préstamos).
 - **Usuarios:** genera **códigos de invitación** (rol y unidad) con su enlace de registro, y revisa quién tiene acceso. **Cuida el condominio activo antes de generar el código**: el código pertenece al condominio donde lo creas.
 - **Soporte:** envía tickets al equipo de TGE.
 
 ## Comité
 
-- **Indicadores:** cobrado, en mora, gasto aprobado y balance.
+- **Indicadores:** cobrado, en mora, gasto aprobado y balance. El botón **«Reportes financieros»** abre el estado financiero, la morosidad y el presupuesto, con descarga a Excel.
 - **Gastos por aprobar:** aprueba o rechaza lo que envía el administrador.
 - **Encuestas:** publica una pregunta con 2 a 6 opciones y mira los porcentajes; ciérrala cuando termine.
 - **Actividad del personal:** rondas y registros de los vigilantes en los últimos 30 días.

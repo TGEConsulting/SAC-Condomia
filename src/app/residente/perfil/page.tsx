@@ -30,7 +30,7 @@ export default async function Perfil({
   const { supabase, user, condominioId, unidad, condominio } = await contextoRol(["residente"]);
   const [{ data: perfil }, { data: cuotas }] = await Promise.all([
     supabase.from("perfiles").select("nombre").eq("id", user.id).single(),
-    supabase.from("cuotas").select("*").eq("condominio_id", condominioId).eq("unidad", unidad ?? "").order("vence", { ascending: false }).limit(12),
+    supabase.from("cuotas").select("*").eq("condominio_id", condominioId).eq("unidad", unidad ?? "").neq("estado", "cancelada").order("vence", { ascending: false }).limit(12),
   ]);
 
   return (
@@ -62,8 +62,14 @@ export default async function Perfil({
                   </p>
                 </div>
                 <div className="text-right">
-                  <p className="font-extrabold">{MXN.format(Number(c.monto))}</p>
-                  <Etiqueta tono={c.estado === "pagada" ? "verde" : "ambar"}>{c.estado}</Etiqueta>
+                  <p className="font-extrabold">{MXN.format(Number(c.monto) + Number(c.recargo))}</p>
+                  {Number(c.recargo) > 0 && <p className="text-xs text-red">incluye recargo {MXN.format(Number(c.recargo))}</p>}
+                  {Number(c.monto_pagado) > 0 && c.estado !== "pagada" && (
+                    <p className="text-xs">pagado {MXN.format(Number(c.monto_pagado))} · saldo {MXN.format(Number(c.monto) + Number(c.recargo) - Number(c.monto_pagado))}</p>
+                  )}
+                  <Etiqueta tono={c.estado === "pagada" ? "verde" : Number(c.monto_pagado) > 0 ? "azul" : "ambar"}>
+                    {c.estado === "pagada" ? "pagada" : Number(c.monto_pagado) > 0 ? "parcial" : "pendiente"}
+                  </Etiqueta>
                 </div>
                 {c.estado !== "pagada" && <div className="basis-full"><BotonPagar cuotaId={c.id} /></div>}
               </li>

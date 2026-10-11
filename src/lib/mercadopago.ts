@@ -70,18 +70,24 @@ export async function conciliarPago(paymentId: string): Promise<{ ok: boolean; e
     detalle = `Mercado Pago reporta el pago como ${p.status}`;
   }
 
+  // El pago aprobado se aplica a la cuota como un abono con folio. La función es idempotente por referencia.
+  if (estado === "aprobado") {
+    const { error } = await db.rpc("abono_en_linea", {
+      p_cuota: pago.cuota_id,
+      p_monto: Number(p.transaction_amount),
+      p_referencia: `MP-${p.id}`,
+      p_fecha: String(p.date_approved ?? ahora).slice(0, 10),
+    });
+    if (error) {
+      estado = "revisar";
+      detalle = `No se pudo aplicar a la cuota: ${error.message}`;
+    }
+  }
+
   await db
     .from("pagos")
     .update({ estado, detalle, mp_payment_id: String(p.id), actualizado_en: ahora })
     .eq("id", pagoId);
-
-  if (estado === "aprobado") {
-    await db
-      .from("cuotas")
-      .update({ estado: "pagada", folio: `MP-${p.id}`, pagada_en: p.date_approved ?? ahora })
-      .eq("id", pago.cuota_id)
-      .neq("estado", "pagada");
-  }
   return { ok: true, estado };
 }
 

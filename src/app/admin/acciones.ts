@@ -66,17 +66,6 @@ export async function asignarProveedor(incidenciaId: string, formData: FormData)
   revalidatePath("/admin/incidencias");
 }
 
-export async function solicitarGasto(formData: FormData) {
-  const { supabase, user, condominioId } = await contextoAdmin();
-  const concepto = String(formData.get("concepto") ?? "").trim();
-  const monto = Number(formData.get("monto"));
-  if (!concepto || !(monto > 0)) return;
-  await supabase
-    .from("gastos")
-    .insert({ condominio_id: condominioId, concepto, monto, solicitado_por: user.id });
-  revalidatePath("/admin/cobranza");
-}
-
 export async function crearCuota(formData: FormData) {
   const { supabase, condominioId } = await contextoAdmin();
   const unidad = String(formData.get("unidad") ?? "").trim();
@@ -86,20 +75,7 @@ export async function crearCuota(formData: FormData) {
   if (!unidad || !concepto || !(monto > 0) || !vence) return;
   await supabase
     .from("cuotas")
-    .insert({ condominio_id: condominioId, unidad, concepto, monto, vence });
-  revalidatePath("/admin/cobranza");
-  revalidatePath("/admin");
-}
-
-export async function conciliarCuota(id: string) {
-  const { supabase, condominioId } = await contextoAdmin();
-  const folio = `F-${Date.now().toString(36).toUpperCase()}`;
-  await supabase
-    .from("cuotas")
-    .update({ estado: "pagada", folio, pagada_en: new Date().toISOString() })
-    .eq("id", id)
-    .eq("condominio_id", condominioId)
-    .neq("estado", "pagada");
+    .insert({ condominio_id: condominioId, unidad, concepto, monto, vence, periodo: `${vence.slice(0, 7)}-01`, tipo: "ordinaria" });
   revalidatePath("/admin/cobranza");
   revalidatePath("/admin");
 }
@@ -138,6 +114,9 @@ export async function guardarReglas(formData: FormData) {
     activa: formData.get("activa") === "on",
     dias_antes: dias,
     canales: canales.length ? canales : ["correo"],
+    recargo_tipo: ["ninguno", "porcentaje", "fijo"].includes(String(formData.get("recargo_tipo"))) ? String(formData.get("recargo_tipo")) : "ninguno",
+    recargo_valor: Math.max(0, Number(formData.get("recargo_valor")) || 0),
+    dias_gracia: Math.min(90, Math.max(0, Number(formData.get("dias_gracia")) | 0)),
     actualizado_en: new Date().toISOString(),
   });
   revalidatePath("/admin/cobranza/automatizada");
@@ -166,9 +145,9 @@ export async function ejecutarCobranza() {
 
   const { data: cuotas } = await supabase
     .from("cuotas")
-    .select("id, vence, estado")
+    .select("id, vence, estado, monto, recargo, monto_pagado")
     .eq("condominio_id", condominioId)
-    .neq("estado", "pagada")
+    .not("estado", "in", "(pagada,cancelada)")
     .lte("vence", hasta);
 
   const filas = (cuotas ?? []).flatMap((c) =>
@@ -192,22 +171,22 @@ async function enviarPendientes(supabase: SupabaseClient, condominioId: string, 
   if (!correoConfigurado()) return;
   const { data: pendientes } = await supabase
     .from("cobranza_recordatorios")
-    .select("id, tipo, cuotas(unidad, concepto, monto, vence, estado)")
+    .select("id, tipo, cuotas(unidad, concepto, monto, recargo, monto_pagado, vence, estado)")
     .eq("condominio_id", condominioId)
     .eq("canal", "correo")
     .eq("estado", "pendiente_envio")
     .limit(100);
 
   for (const r of pendientes ?? []) {
-    const c = r.cuotas as unknown as { unidad: string; concepto: string; monto: number; vence: string; estado: string } | null;
+    const c = r.cuotas as unknown as { unidad: string; concepto: string; monto: number; recargo: number; monto_pagado: number; vence: string; estado: string } | null;
     const marcar = (estado: string, detalle: string | null) =>
       supabase
         .from("cobranza_recordatorios")
         .update({ estado, detalle, enviado_en: estado === "enviado" ? new Date().toISOString() : null })
         .eq("id", r.id);
 
-    if (!c || c.estado === "pagada") {
-      await marcar("fallido", "La cuota ya está pagada");
+    if (!c || c.estado === "pagada" || c.estado === "cancelada") {
+      await marcar("fallido", "La cuota ya está pagada o cancelada");
       continue;
     }
     const { data: ins } = await supabase
@@ -230,7 +209,7 @@ async function enviarPendientes(supabase: SupabaseClient, condominioId: string, 
       condominio: nombreCondominio,
       unidad: c.unidad,
       concepto: c.concepto,
-      monto: Number(c.monto),
+      monto: Math.max(0, Number(c.monto) + Number(c.recargo) - Number(c.monto_pagado)),
       vence: c.vence,
       tipo: r.tipo as "previo" | "vencida",
     });

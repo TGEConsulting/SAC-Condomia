@@ -16,7 +16,7 @@ export default async function Inicio() {
   const [aviso, paquete, cuota, reserva, incidencia] = await Promise.all([
     supabase.from("comunicados").select("titulo, creado_en").eq("condominio_id", condominioId).order("creado_en", { ascending: false }).limit(1),
     supabase.from("paquetes").select("id, mensajeria, estado, modo").eq("residente_id", user.id).in("estado", ["esperado", "recibido"]).order("creado_en", { ascending: false }).limit(1),
-    supabase.from("cuotas").select("id, concepto, monto, vence, estado").eq("condominio_id", condominioId).eq("unidad", unidad ?? "").neq("estado", "pagada").order("vence").limit(1),
+    supabase.from("cuotas").select("id, concepto, monto, recargo, monto_pagado, vence, estado").eq("condominio_id", condominioId).eq("unidad", unidad ?? "").not("estado", "in", "(pagada,cancelada)").order("vence").limit(1),
     supabase.from("reservaciones").select("area, fecha, estado").eq("residente_id", user.id).gte("fecha", hoy).order("fecha").limit(1),
     supabase.from("incidencias").select("categoria, estado").eq("reportada_por", user.id).not("estado", "in", "(resuelta,cerrada)").order("creado_en", { ascending: false }).limit(1),
   ]);
@@ -72,7 +72,7 @@ export default async function Inicio() {
       <Tarjeta titulo="Próximo pago">
         {c ? (
           <>
-            <p className="text-3xl font-extrabold">{MXN.format(Number(c.monto))}</p>
+            <p className="text-3xl font-extrabold">{MXN.format(Number(c.monto) + Number(c.recargo) - Number(c.monto_pagado))}</p>
             <p className="text-sm">{c.concepto}</p>
             <div className="mt-1 flex items-center gap-2">
               <span className="text-sm text-mute">Vence {fechaCorta(`${c.vence}T12:00:00`)}</span>

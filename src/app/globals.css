@@ -85,3 +85,9 @@ h1, h2, h3 {
   .fondo-capa, .fondo-zoom { animation: none; }
   .fondo-capa-b { opacity: 0; }
 }
+
+/* Impresión del estado de cuenta: sin menús ni botones */
+@media print {
+  aside, nav, button, .fixed, [aria-label*="modo"] { display: none !important; }
+  body { background: #fff; color: #000; }
+}

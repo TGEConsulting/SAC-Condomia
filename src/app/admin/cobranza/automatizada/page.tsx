@@ -3,7 +3,8 @@ import { contextoAdmin } from "@/lib/contexto";
 import { correoConfigurado } from "@/lib/envio";
 import { fechaHora } from "@/lib/fechas";
 import { ejecutarCobranza, guardarReglas } from "../../acciones";
-import { botonPrimario, campo, celda, Etiqueta, Tabla, Titulo } from "../../ui";
+import { aplicarRecargos } from "../../finanzas-acciones";
+import { Aviso, botonPrimario, campo, celda, Etiqueta, Tabla, Titulo } from "../../ui";
 
 const CANALES = [
   ["correo", "Correo"],
@@ -11,7 +12,8 @@ const CANALES = [
   ["push", "Notificación en la app"],
 ] as const;
 
-export default async function Automatizada() {
+export default async function Automatizada({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
+  const { ok, error } = await searchParams;
   const { supabase, condominioId } = await contextoAdmin();
   const [{ data: reglas }, { data: historial }] = await Promise.all([
     supabase.from("cobranza_reglas").select("*").eq("condominio_id", condominioId).maybeSingle(),
@@ -22,7 +24,7 @@ export default async function Automatizada() {
       .order("generado_en", { ascending: false })
       .limit(40),
   ]);
-  const r = reglas ?? { activa: true, dias_antes: 3, canales: ["correo"] };
+  const r = reglas ?? { activa: true, dias_antes: 3, canales: ["correo"], recargo_tipo: "ninguno", recargo_valor: 0, dias_gracia: 0 };
   const pendientes = historial?.filter((h) => h.estado === "pendiente_envio").length ?? 0;
 
   return (
@@ -30,7 +32,8 @@ export default async function Automatizada() {
       <Link href="/admin/cobranza" className="text-sm underline">
         ← Cobranza
       </Link>
-      <Titulo>Cobranza automatizada</Titulo>
+      <Titulo>Recordatorios y recargos por mora</Titulo>
+      <Aviso ok={ok} error={error} />
 
       <p className="mb-6 border-2 border-navy bg-amber-soft p-3 text-sm font-semibold text-amber">
         {correoConfigurado()
@@ -66,6 +69,29 @@ export default async function Automatizada() {
           <p className="text-xs text-mute">
             Además del recordatorio previo, las cuotas ya vencidas reciben un recordatorio de mora.
           </p>
+
+          <fieldset className="space-y-3 border-t-2 border-navy pt-4">
+            <legend className="text-lg font-extrabold">Recargos por mora</legend>
+            <label className="block text-sm font-semibold">
+              Tipo de recargo
+              <select name="recargo_tipo" defaultValue={r.recargo_tipo} className={campo}>
+                <option value="ninguno">Sin recargo</option>
+                <option value="porcentaje">Porcentaje del monto, por cada mes de atraso</option>
+                <option value="fijo">Monto fijo, por cada mes de atraso</option>
+              </select>
+            </label>
+            <label className="block text-sm font-semibold">
+              Valor (% o pesos, según el tipo)
+              <input name="recargo_valor" type="number" min={0} step="0.01" defaultValue={Number(r.recargo_valor)} className={campo} />
+            </label>
+            <label className="block text-sm font-semibold">
+              Días de gracia después del vencimiento
+              <input name="dias_gracia" type="number" min={0} max={90} defaultValue={r.dias_gracia} className={campo} />
+            </label>
+            <p className="text-xs text-mute">
+              Cada mes de atraso (o fracción) suma un recargo. El recargo se calcula al pulsar «Aplicar recargos» y no se duplica si lo repites.
+            </p>
+          </fieldset>
           <button className={botonPrimario}>Guardar reglas</button>
         </form>
 
@@ -78,6 +104,15 @@ export default async function Automatizada() {
             <button className={botonPrimario}>Ejecutar ahora</button>
           </form>
           <p className="text-sm text-mute">{pendientes} recordatorios pendientes de envío.</p>
+          <div className="space-y-2 border-t-2 border-navy pt-4">
+            <h3 className="text-lg">Aplicar recargos</h3>
+            <p className="text-sm">
+              Calcula el recargo acumulado de todas las cuotas vencidas según la regla guardada. Los pagos posteriores se abonan primero al saldo con recargo.
+            </p>
+            <form action={aplicarRecargos}>
+              <button className={botonPrimario}>Aplicar recargos ahora</button>
+            </form>
+          </div>
         </div>
       </div>
 

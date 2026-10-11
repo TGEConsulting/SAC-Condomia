@@ -135,19 +135,20 @@ export async function iniciarPago(cuotaId: string) {
   // Solo cuotas de la unidad del residente, en su condominio y aún sin pagar
   const { data: cuota } = await supabase
     .from("cuotas")
-    .select("id, concepto, monto, estado")
+    .select("id, concepto, monto, recargo, monto_pagado, estado")
     .eq("id", cuotaId)
     .eq("condominio_id", condominioId)
     .eq("unidad", unidad ?? "")
     .maybeSingle();
-  if (!cuota || cuota.estado === "pagada") redirect("/residente/perfil?pago=invalida");
+  const saldo = cuota ? Math.round((Number(cuota.monto) + Number(cuota.recargo) - Number(cuota.monto_pagado)) * 100) / 100 : 0;
+  if (!cuota || cuota.estado === "pagada" || cuota.estado === "cancelada" || saldo <= 0) redirect("/residente/perfil?pago=invalida");
 
   const h = await headers();
   const origen = `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}`;
   const db = adminClient();
   const { data: pago } = await db
     .from("pagos")
-    .insert({ condominio_id: condominioId, cuota_id: cuota.id, user_id: user.id, monto: cuota.monto })
+    .insert({ condominio_id: condominioId, cuota_id: cuota.id, user_id: user.id, monto: saldo })
     .select("id")
     .single();
   if (!pago) redirect("/residente/perfil?pago=error");
@@ -155,7 +156,7 @@ export async function iniciarPago(cuotaId: string) {
   const pref = await crearPreferencia({
     pagoId: pago.id,
     titulo: `${cuota.concepto} · ${condominio.nombre} · Unidad ${unidad}`,
-    monto: Number(cuota.monto),
+    monto: saldo,
     correo: user.email,
     origen,
   });

@@ -1,0 +1,169 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+export const MESES = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+export const MESES_LARGO = [
+  "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+  "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre",
+];
+
+const FORMATO = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
+export const mxn = (n: number) => FORMATO.format(n);
+
+/** Orden y nombres de los ingresos, igual que el control financiero de referencia. */
+export const CONCEPTOS_INGRESO = [
+  "Mantenimiento",
+  "Fondo de reserva",
+  "Extraordinarios",
+  "Pago no identificado",
+  "Cheque devuelto",
+  "Préstamo",
+  "Otros ingresos",
+];
+
+export type Fila = { concepto: string; meses: number[]; total: number };
+
+export type EstadoFinanciero = {
+  anio: number;
+  ingresos: Fila[];
+  totalIngresos: number[];
+  fijos: Fila[];
+  subtotalFijos: number[];
+  variables: Fila[];
+  subtotalVariables: number[];
+  otros: Fila[];
+  subtotalOtros: number[];
+  totalGastos: number[];
+  flujo: number[];
+  saldoInicial: number[];
+  saldoFinal: number[];
+  cuentas: Fila[];
+};
+
+type Movimiento = { seccion: string; grupo: string; concepto: string; mes: number; monto: number | string };
+type Saldo = { cuenta: string; mes: number; saldo: number | string };
+
+const vacio = () => Array<number>(12).fill(0);
+const suma = (filas: number[][]) => vacio().map((_, i) => filas.reduce((s, f) => s + f[i], 0));
+const total = (m: number[]) => m.reduce((a, b) => a + b, 0);
+const fila = (concepto: string, meses: number[]): Fila => ({ concepto, meses, total: total(meses) });
+
+export async function cargarEstadoFinanciero(
+  supabase: SupabaseClient,
+  condominioId: string,
+  anio: number,
+): Promise<EstadoFinanciero> {
+  const [mov, saldos, saldosPrevio, cats] = await Promise.all([
+    supabase.rpc("reporte_movimientos", { p_condominio: condominioId, p_anio: anio }),
+    supabase.rpc("reporte_saldos", { p_condominio: condominioId, p_anio: anio }),
+    supabase.rpc("reporte_saldos", { p_condominio: condominioId, p_anio: anio - 1 }),
+    supabase.from("categorias_gasto").select("tipo, nombre, orden").eq("condominio_id", condominioId).order("orden"),
+  ]);
+
+  const movimientos = (mov.data ?? []) as Movimiento[];
+  const acumular = (filtro: (m: Movimiento) => boolean, concepto: string) => {
+    const v = vacio();
+    movimientos.filter((m) => filtro(m) && m.concepto === concepto).forEach((m) => (v[m.mes - 1] += Number(m.monto)));
+    return v;
+  };
+
+  const ingresos = CONCEPTOS_INGRESO.map((c) => fila(c, acumular((m) => m.seccion === "ingreso", c)));
+
+  const categorias = (cats.data ?? []) as { tipo: string; nombre: string }[];
+  const conceptosGasto = (tipo: string) => {
+    const nombres = categorias.filter((c) => c.tipo === tipo).map((c) => c.nombre);
+    // Incluye también categorías que aparezcan en los datos pero ya no existan (por ejemplo, «Sin categoría»)
+    movimientos
+      .filter((m) => m.seccion === "gasto" && m.grupo === tipo && !nombres.includes(m.concepto))
+      .forEach((m) => nombres.push(m.concepto));
+    return nombres;
+  };
+  const gastos = (tipo: string) =>
+    conceptosGasto(tipo).map((c) => fila(c, acumular((m) => m.seccion === "gasto" && m.grupo === tipo, c)));
+
+  const fijos = gastos("fijo");
+  const variables = gastos("variable");
+  const otros = gastos("otro");
+  const totalIngresos = suma(ingresos.map((f) => f.meses));
+  const subtotalFijos = suma(fijos.map((f) => f.meses));
+  const subtotalVariables = suma(variables.map((f) => f.meses));
+  const subtotalOtros = suma(otros.map((f) => f.meses));
+  const totalGastos = suma([subtotalFijos, subtotalVariables, subtotalOtros]);
+  const flujo = totalIngresos.map((v, i) => v - totalGastos[i]);
+
+  const porCuenta = new Map<string, number[]>();
+  ((saldos.data ?? []) as Saldo[]).forEach((s) => {
+    const v = porCuenta.get(s.cuenta) ?? vacio();
+    v[s.mes - 1] = Number(s.saldo);
+    porCuenta.set(s.cuenta, v);
+  });
+  const cuentas = [...porCuenta.entries()]
+    .filter(([nombre, v]) => nombre !== "Sin cuenta asignada" || v.some((x) => x !== 0))
+    .map(([nombre, v]) => ({ concepto: nombre, meses: v, total: v[11] }));
+  const saldoFinal = suma(cuentas.map((c) => c.meses));
+  const dicPrevio = ((saldosPrevio.data ?? []) as Saldo[]).filter((s) => s.mes === 12).reduce((a, s) => a + Number(s.saldo), 0);
+  const saldoInicial = saldoFinal.map((_, i) => (i === 0 ? dicPrevio : saldoFinal[i - 1]));
+
+  return {
+    anio, ingresos, totalIngresos, fijos, subtotalFijos, variables, subtotalVariables, otros, subtotalOtros,
+    totalGastos, flujo, saldoInicial, saldoFinal, cuentas,
+  };
+}
+
+export type FilaMorosidad = { periodo: string; facturado: number; cobrado: number; pendiente: number; porcentaje: number };
+
+export async function cargarMorosidad(supabase: SupabaseClient, condominioId: string, desde: string): Promise<FilaMorosidad[]> {
+  const { data } = await supabase.rpc("reporte_morosidad", { p_condominio: condominioId, p_desde: desde });
+  return ((data ?? []) as Record<string, string | number | null>[]).map((r) => ({
+    periodo: String(r.periodo),
+    facturado: Number(r.facturado),
+    cobrado: Number(r.cobrado),
+    pendiente: Number(r.pendiente),
+    porcentaje: Number(r.porcentaje ?? 0),
+  }));
+}
+
+export type FilaPresupuesto = {
+  categoria: string;
+  tipo: string;
+  mensual: number;
+  presupuestoAcumulado: number;
+  real: number;
+  diferencia: number;
+  porcentaje: number | null;
+};
+
+/** Presupuesto contra gasto real acumulado hasta el mes indicado. */
+export async function cargarPresupuesto(
+  supabase: SupabaseClient,
+  condominioId: string,
+  anio: number,
+  hastaMes: number,
+  estado?: EstadoFinanciero,
+): Promise<FilaPresupuesto[]> {
+  const ef = estado ?? (await cargarEstadoFinanciero(supabase, condominioId, anio));
+  const { data: pres } = await supabase
+    .from("presupuestos")
+    .select("monto_mensual, categorias_gasto(nombre, tipo)")
+    .eq("condominio_id", condominioId)
+    .eq("anio", anio);
+  const real = new Map<string, number>();
+  [...ef.fijos, ...ef.variables, ...ef.otros].forEach((f) => real.set(f.concepto, f.meses.slice(0, hastaMes).reduce((a, b) => a + b, 0)));
+
+  return ((pres ?? []) as unknown as { monto_mensual: number; categorias_gasto: { nombre: string; tipo: string } | null }[])
+    .filter((p) => p.categorias_gasto)
+    .map((p) => {
+      const mensual = Number(p.monto_mensual);
+      const presupuestoAcumulado = mensual * hastaMes;
+      const r = real.get(p.categorias_gasto!.nombre) ?? 0;
+      return {
+        categoria: p.categorias_gasto!.nombre,
+        tipo: p.categorias_gasto!.tipo,
+        mensual,
+        presupuestoAcumulado,
+        real: r,
+        diferencia: presupuestoAcumulado - r,
+        porcentaje: presupuestoAcumulado > 0 ? Math.round((r / presupuestoAcumulado) * 1000) / 10 : null,
+      };
+    })
+    .sort((a, b) => a.tipo.localeCompare(b.tipo) || a.categoria.localeCompare(b.categoria));
+}

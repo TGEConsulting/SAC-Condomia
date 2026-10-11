@@ -1,0 +1,217 @@
+import Link from "next/link";
+import { contextoAdmin } from "@/lib/contexto";
+import { fechaCorta, hoyISO } from "@/lib/fechas";
+import { urlsFirmadas } from "@/lib/fotos";
+import { mxn, MESES_LARGO } from "@/lib/finanzas";
+import { FotoInput } from "@/app/foto-input";
+import { Miniatura } from "@/app/miniatura";
+import { crearGasto, importarGastos, marcarGastoPagado } from "../finanzas-acciones";
+import { Aviso, botonPrimario, campo, celda, Etiqueta, Tabla, Titulo } from "../ui";
+
+const TONO: Record<string, string> = { pendiente: "ambar", aprobado: "verde", rechazado: "rojo" };
+
+export default async function Gastos({
+  searchParams,
+}: {
+  searchParams: Promise<{ ok?: string; error?: string; anio?: string; mes?: string; estado?: string }>;
+}) {
+  const { ok, error, anio, mes, estado } = await searchParams;
+  const { supabase, condominioId } = await contextoAdmin();
+  const hoy = hoyISO();
+  const a = Number(anio) >= 2020 && Number(anio) <= 2100 ? Number(anio) : Number(hoy.slice(0, 4));
+  const m = Number(mes) >= 1 && Number(mes) <= 12 ? Number(mes) : 0;
+
+  let consulta = supabase
+    .from("gastos")
+    .select("id, concepto, monto, fecha, estado, proveedor, referencia, comprobante, pagado_en, origen, cuenta_id, categorias_gasto(nombre, tipo)")
+    .eq("condominio_id", condominioId)
+    .gte("fecha", m ? `${a}-${String(m).padStart(2, "0")}-01` : `${a}-01-01`)
+    .lte("fecha", m ? `${a}-${String(m).padStart(2, "0")}-31` : `${a}-12-31`)
+    .order("fecha", { ascending: false })
+    .limit(500);
+  if (estado && ["pendiente", "aprobado", "rechazado"].includes(estado)) consulta = consulta.eq("estado", estado);
+  const [{ data }, { data: categorias }, { data: cuentas }] = await Promise.all([
+    consulta,
+    supabase.from("categorias_gasto").select("id, nombre, tipo").eq("condominio_id", condominioId).eq("activa", true).order("orden"),
+    supabase.from("cuentas").select("id, nombre").eq("condominio_id", condominioId).eq("activa", true).order("nombre"),
+  ]);
+  const gastos = (data ?? []) as unknown as {
+    id: string; concepto: string; monto: number; fecha: string; estado: string; proveedor: string | null; referencia: string | null;
+    comprobante: string | null; pagado_en: string | null; origen: string; cuenta_id: string | null;
+    categorias_gasto: { nombre: string; tipo: string } | null;
+  }[];
+  const comprobantes = await urlsFirmadas(supabase, gastos.map((g) => g.comprobante));
+  const aprobados = gastos.filter((g) => g.estado === "aprobado").reduce((s, g) => s + Number(g.monto), 0);
+  const pendientes = gastos.filter((g) => g.estado === "pendiente").reduce((s, g) => s + Number(g.monto), 0);
+  const nombresCuenta = new Map((cuentas ?? []).map((c) => [c.id, c.nombre]));
+
+  const grupos: Record<string, string> = { fijo: "Gastos fijos", variable: "Gastos variables", otro: "Otros egresos" };
+
+  return (
+    <>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <Titulo>Gastos</Titulo>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/admin/gastos/categorias" className="flex min-h-11 items-center border-2 border-navy bg-surface px-4 font-extrabold">
+            Categorías
+          </Link>
+          <Link href="/admin/gastos/presupuesto" className="flex min-h-11 items-center border-2 border-navy bg-surface px-4 font-extrabold">
+            Presupuesto
+          </Link>
+        </div>
+      </div>
+      <Aviso ok={ok} error={error} />
+
+      <div className="mb-6 grid gap-4 sm:grid-cols-3">
+        <div className="border-2 border-navy bg-surface p-4 shadow-[6px_6px_0_var(--navy)]">
+          <p className="text-sm font-semibold text-mute">Aprobados ({m ? MESES_LARGO[m - 1] : "todo el año"} {a})</p>
+          <p className="text-2xl font-extrabold">{mxn(aprobados)}</p>
+        </div>
+        <div className="border-2 border-navy bg-surface p-4 shadow-[6px_6px_0_var(--navy)]">
+          <p className="text-sm font-semibold text-mute">Por aprobar por el comité</p>
+          <p className="text-2xl font-extrabold">{mxn(pendientes)}</p>
+        </div>
+        <div className="border-2 border-navy bg-surface p-4 shadow-[6px_6px_0_var(--navy)]">
+          <p className="text-sm font-semibold text-mute">Registros</p>
+          <p className="text-2xl font-extrabold">{gastos.length}</p>
+        </div>
+      </div>
+
+      <div className="mb-6 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+        <form action={crearGasto} className="grid gap-4 border-2 border-navy bg-surface p-5 md:grid-cols-2">
+          <h2 className="text-xl md:col-span-2">Registrar un gasto</h2>
+          <p className="text-sm text-mute md:col-span-2">Queda pendiente hasta que el comité lo apruebe; solo los aprobados cuentan en los reportes.</p>
+          <label className="block text-sm font-semibold md:col-span-2">
+            Concepto
+            <input name="concepto" required minLength={3} placeholder="CH. 1745 Poda de jardín" className={campo} />
+          </label>
+          <label className="block text-sm font-semibold">
+            Categoría
+            <select name="categoria" className={campo}>
+              <option value="">Sin categoría</option>
+              {Object.entries(grupos).map(([tipo, titulo]) => (
+                <optgroup key={tipo} label={titulo}>
+                  {(categorias ?? []).filter((c) => c.tipo === tipo).map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.nombre}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+          </label>
+          <label className="block text-sm font-semibold">
+            Monto (MXN)
+            <input name="monto" type="number" min={0.01} step="0.01" required className={campo} />
+          </label>
+          <label className="block text-sm font-semibold">
+            Fecha
+            <input name="fecha" type="date" defaultValue={hoy} required className={campo} />
+          </label>
+          <label className="block text-sm font-semibold">
+            Proveedor
+            <input name="proveedor" className={campo} />
+          </label>
+          <label className="block text-sm font-semibold">
+            Referencia (cheque, factura)
+            <input name="referencia" className={campo} />
+          </label>
+          <label className="block text-sm font-semibold">
+            Cuenta de donde sale
+            <select name="cuenta" className={campo}>
+              <option value="">Sin asignar</option>
+              {(cuentas ?? []).map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.nombre}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="md:col-span-2">
+            <FotoInput name="comprobante" condominioId={condominioId} carpeta="gastos" etiqueta="Foto del comprobante o factura (opcional)" />
+          </div>
+          <button className={`${botonPrimario} md:col-span-2 md:justify-self-start`}>Enviar al comité</button>
+        </form>
+
+        <form action={importarGastos} className="space-y-3 border-2 border-navy bg-surface p-5">
+          <h2 className="text-xl">Importar gastos desde Excel</h2>
+          <p className="text-sm text-mute">
+            Archivo .xlsx o .csv con las columnas <strong>Fecha, Concepto, Categoría</strong> (GASTOS FIJOS o GASTOS VARIABLES), <strong>Sub-categoría</strong> y <strong>Monto</strong> en la primera fila, como en tu base de gastos.
+            Entran como aprobados y pagados, marcados como «importado». Si repites la importación no se duplican.
+          </p>
+          <input type="file" name="archivo" accept=".xlsx,.csv" required className="block min-h-11 w-full border-2 border-navy bg-bg p-2 text-sm" />
+          <label className="flex min-h-11 items-center gap-3 text-sm font-semibold">
+            <input type="checkbox" name="solo_validar" defaultChecked className="size-5 accent-[#8cc56f]" />
+            Solo validar (no guardar nada)
+          </label>
+          <button className={botonPrimario}>Revisar o importar</button>
+        </form>
+      </div>
+
+      <form action="/admin/gastos" className="mb-4 flex flex-wrap items-center gap-2">
+        <label className="text-sm font-semibold">
+          Año
+          <input name="anio" type="number" min={2020} max={2100} defaultValue={a} className="ml-2 min-h-11 w-24 border-2 border-navy bg-bg px-2" />
+        </label>
+        <select name="mes" defaultValue={m || ""} aria-label="Mes" className="min-h-11 border-2 border-navy bg-bg px-2">
+          <option value="">Todo el año</option>
+          {MESES_LARGO.map((n, i) => (
+            <option key={n} value={i + 1}>
+              {n}
+            </option>
+          ))}
+        </select>
+        <select name="estado" defaultValue={estado ?? ""} aria-label="Estado" className="min-h-11 border-2 border-navy bg-bg px-2">
+          <option value="">Todos los estados</option>
+          <option value="pendiente">Pendientes</option>
+          <option value="aprobado">Aprobados</option>
+          <option value="rechazado">Rechazados</option>
+        </select>
+        <button className="min-h-11 border-2 border-navy bg-surface px-4 font-extrabold">Filtrar</button>
+      </form>
+
+      <Tabla columnas={["Fecha", "Concepto", "Categoría", "Monto", "Estado", "Pago", "Comprobante"]} vacio="No hay gastos con este filtro.">
+        {gastos.map((g) => (
+          <tr key={g.id}>
+            <td className={celda}>{fechaCorta(`${g.fecha}T12:00:00`)}</td>
+            <td className={celda}>
+              {g.concepto}
+              <span className="block text-xs text-mute">
+                {[g.proveedor, g.referencia, g.origen === "importacion" ? "importado" : null].filter(Boolean).join(" · ")}
+              </span>
+            </td>
+            <td className={celda}>{g.categorias_gasto?.nombre ?? "Sin categoría"}</td>
+            <td className={`${celda} font-extrabold`}>{mxn(Number(g.monto))}</td>
+            <td className={celda}>
+              <Etiqueta tono={TONO[g.estado]}>{g.estado}</Etiqueta>
+            </td>
+            <td className={celda}>
+              {g.estado !== "aprobado" ? (
+                "—"
+              ) : g.pagado_en ? (
+                <span className="text-xs">
+                  Pagado el {fechaCorta(`${g.pagado_en}T12:00:00`)}
+                  {g.cuenta_id && <span className="block text-mute">{nombresCuenta.get(g.cuenta_id)}</span>}
+                </span>
+              ) : (
+                <form action={marcarGastoPagado.bind(null, g.id)} className="flex flex-wrap gap-1">
+                  <input name="fecha" type="date" defaultValue={hoy} max={hoy} required aria-label="Fecha de pago" className="min-h-11 border-2 border-navy bg-bg px-1 text-xs" />
+                  <select name="cuenta" defaultValue={g.cuenta_id ?? ""} aria-label="Cuenta" className="min-h-11 border-2 border-navy bg-bg px-1 text-xs">
+                    <option value="">Sin cuenta</option>
+                    {(cuentas ?? []).map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.nombre}
+                      </option>
+                    ))}
+                  </select>
+                  <button className="min-h-11 border-2 border-navy px-2 text-xs font-extrabold">Marcar pagado</button>
+                </form>
+              )}
+            </td>
+            <td className={celda}>{g.comprobante ? <Miniatura url={comprobantes.get(g.comprobante)} alt="Comprobante del gasto" /> : "—"}</td>
+          </tr>
+        ))}
+      </Tabla>
+    </>
+  );
+}

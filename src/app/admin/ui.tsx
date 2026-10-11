@@ -48,3 +48,17 @@ export const botonSecundario = "min-h-11 border-2 border-navy bg-surface px-3 te
 export function Titulo({ children }: { children: React.ReactNode }) {
   return <h1 className="mb-6 text-3xl">{children}</h1>;
 }
+
+/** Mensaje de resultado que llega en la dirección (?ok=… o ?error=…) tras una acción. */
+export function Aviso({ ok, error }: { ok?: string; error?: string }) {
+  if (!ok && !error) return null;
+  return error ? (
+    <p role="alert" className="mb-4 border-2 border-navy bg-red-soft p-3 text-sm font-semibold text-red">
+      {error}
+    </p>
+  ) : (
+    <p role="status" className="mb-4 border-2 border-navy bg-green-soft p-3 text-sm font-semibold">
+      {ok}
+    </p>
+  );
+}

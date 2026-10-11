@@ -14,6 +14,9 @@ import {
   Users,
   LifeBuoy,
   Flag,
+  Building2,
+  Wallet,
+  ChartColumn,
   Menu as IconoMenu,
 } from "lucide-react";
 
@@ -26,6 +29,9 @@ const ITEMS = [
   { href: "/admin/comunicados", etiqueta: "Comunicados", icono: Megaphone },
   { href: "/admin/reservaciones", etiqueta: "Reservaciones", icono: Calendar },
   { href: "/admin/cobranza", etiqueta: "Cobranza", icono: CreditCard },
+  { href: "/admin/unidades", etiqueta: "Unidades", icono: Building2 },
+  { href: "/admin/gastos", etiqueta: "Gastos", icono: Wallet },
+  { href: "/admin/finanzas", etiqueta: "Finanzas", icono: ChartColumn },
   { href: "/admin/usuarios", etiqueta: "Usuarios", icono: Users },
   { href: "/admin/soporte", etiqueta: "Soporte", icono: LifeBuoy },
 ];

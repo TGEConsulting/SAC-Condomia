@@ -1,0 +1,281 @@
+import Link from "next/link";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import {
+  cargarEstadoFinanciero,
+  cargarMorosidad,
+  cargarPresupuesto,
+  MESES,
+  mxn,
+  type EstadoFinanciero,
+  type Fila,
+} from "@/lib/finanzas";
+
+const celda = "whitespace-nowrap border-b border-line px-2 py-1.5 text-right text-xs tabular-nums";
+const etiqueta = "sticky left-0 z-10 whitespace-nowrap border-b border-line bg-surface px-2 py-1.5 text-left text-xs";
+
+const num = (n: number) => (n === 0 ? "–" : n < 0 ? `-${mxn(-n)}` : mxn(n));
+const clase = (n: number) => (n < 0 ? "text-red" : "");
+
+function FilaTabla({ f, fuerte }: { f: Fila; fuerte?: boolean }) {
+  return (
+    <tr className={fuerte ? "bg-track font-extrabold" : ""}>
+      <th scope="row" className={`${etiqueta} ${fuerte ? "bg-track font-extrabold" : "font-normal"}`}>
+        {f.concepto}
+      </th>
+      {f.meses.map((v, i) => (
+        <td key={i} className={`${celda} ${clase(v)}`}>
+          {num(v)}
+        </td>
+      ))}
+      <td className={`${celda} font-extrabold ${clase(f.total)}`}>{num(f.total)}</td>
+    </tr>
+  );
+}
+
+const suma = (m: number[]): Fila => ({ concepto: "", meses: m, total: m.reduce((a, b) => a + b, 0) });
+const titulo = (t: string) => (
+  <tr>
+    <th colSpan={14} className="border-b border-line bg-blue-soft px-2 py-1.5 text-left text-xs font-extrabold text-blue">
+      {t}
+    </th>
+  </tr>
+);
+
+export function TablaEstado({ ef }: { ef: EstadoFinanciero }) {
+  return (
+    <div className="overflow-x-auto border-2 border-navy bg-surface">
+      <table className="w-full min-w-[1100px] border-collapse">
+        <thead className="bg-navy text-surface">
+          <tr>
+            <th className="sticky left-0 z-10 bg-navy px-2 py-2 text-left text-xs">CONCEPTO</th>
+            {MESES.map((m) => (
+              <th key={m} className="px-2 py-2 text-right text-xs">
+                {m.toUpperCase()}
+              </th>
+            ))}
+            <th className="px-2 py-2 text-right text-xs">TOTAL {ef.anio}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {titulo("INGRESOS")}
+          {ef.ingresos.map((f) => (
+            <FilaTabla key={f.concepto} f={f} />
+          ))}
+          <FilaTabla f={{ ...suma(ef.totalIngresos), concepto: "TOTAL INGRESOS" }} fuerte />
+          {titulo("GASTOS FIJOS")}
+          {ef.fijos.map((f) => (
+            <FilaTabla key={f.concepto} f={f} />
+          ))}
+          <FilaTabla f={{ ...suma(ef.subtotalFijos), concepto: "GASTOS FIJOS" }} fuerte />
+          {titulo("GASTOS VARIABLES")}
+          {ef.variables.map((f) => (
+            <FilaTabla key={f.concepto} f={f} />
+          ))}
+          <FilaTabla f={{ ...suma(ef.subtotalVariables), concepto: "GASTOS VARIABLES" }} fuerte />
+          {ef.otros.some((f) => f.total !== 0) && (
+            <>
+              {titulo("OTROS EGRESOS")}
+              {ef.otros.map((f) => (
+                <FilaTabla key={f.concepto} f={f} />
+              ))}
+              <FilaTabla f={{ ...suma(ef.subtotalOtros), concepto: "OTROS EGRESOS" }} fuerte />
+            </>
+          )}
+          <FilaTabla f={{ ...suma(ef.totalGastos), concepto: "TOTAL GASTOS" }} fuerte />
+          <FilaTabla f={{ ...suma(ef.flujo), concepto: "FLUJO" }} fuerte />
+          {titulo("RESUMEN")}
+          <FilaTabla f={{ concepto: "SALDO INICIAL", meses: ef.saldoInicial, total: ef.saldoInicial[0] }} />
+          <FilaTabla f={{ ...suma(ef.totalIngresos), concepto: "TOTAL INGRESOS" }} />
+          <FilaTabla f={{ ...suma(ef.totalGastos), concepto: "TOTAL EGRESOS" }} />
+          <FilaTabla f={{ ...suma(ef.flujo), concepto: "FLUJO" }} />
+          <FilaTabla f={{ concepto: "SALDO", meses: ef.saldoFinal, total: ef.saldoFinal[11] }} fuerte />
+          {titulo("RESUMEN BANCARIO (saldo al cierre de cada mes)")}
+          {ef.cuentas.map((f) => (
+            <FilaTabla key={f.concepto} f={f} />
+          ))}
+          <FilaTabla f={{ concepto: "Total", meses: ef.saldoFinal, total: ef.saldoFinal[11] }} fuerte />
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+const MES_CORTO = (iso: string) => {
+  const d = new Date(`${iso}T12:00:00`);
+  return `${MESES[d.getMonth()]}-${String(d.getFullYear()).slice(2)}`;
+};
+
+type Vista = "estado" | "morosidad" | "presupuesto";
+
+export async function PanelFinanzas({
+  supabase,
+  condominioId,
+  base,
+  anio,
+  vista,
+}: {
+  supabase: SupabaseClient;
+  condominioId: string;
+  base: string;
+  anio: number;
+  vista: Vista;
+}) {
+  const hoy = new Date();
+  const mesActual = anio === hoy.getFullYear() ? hoy.getMonth() + 1 : 12;
+  const enlace = (v: Vista, a = anio) => `${base}?vista=${v}&anio=${a}`;
+  const pestana = (v: Vista, texto: string) => (
+    <Link
+      href={enlace(v)}
+      aria-current={vista === v ? "page" : undefined}
+      className={`flex min-h-11 items-center border-2 border-navy px-4 font-extrabold ${vista === v ? "bg-green text-[#132c4b]" : "bg-surface"}`}
+    >
+      {texto}
+    </Link>
+  );
+
+  let cuerpo: React.ReactNode;
+  if (vista === "morosidad") {
+    const mor = await cargarMorosidad(supabase, condominioId, `${anio - 1}-01-01`);
+    const tf = mor.reduce((a, m) => a + m.facturado, 0);
+    const tc = mor.reduce((a, m) => a + m.cobrado, 0);
+    cuerpo = (
+      <div className="overflow-x-auto border-2 border-navy bg-surface">
+        <table className="w-full min-w-[640px] text-left text-sm">
+          <thead className="bg-navy text-surface">
+            <tr>
+              {["Mes", "Cuotas (incluye recargos)", "Cuotas cobradas", "Pendientes de cobrar", "% de morosidad"].map((h) => (
+                <th key={h} className="px-3 py-2 text-xs">
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {mor.length === 0 && (
+              <tr>
+                <td colSpan={5} className="p-4 text-mute">
+                  Aún no hay cuotas para mostrar.
+                </td>
+              </tr>
+            )}
+            {mor.map((m) => (
+              <tr key={m.periodo} className="border-b border-line">
+                <td className="px-3 py-2 font-semibold">{MES_CORTO(m.periodo)}</td>
+                <td className="px-3 py-2">{mxn(m.facturado)}</td>
+                <td className="px-3 py-2">{mxn(m.cobrado)}</td>
+                <td className="px-3 py-2">{mxn(m.pendiente)}</td>
+                <td className={`px-3 py-2 font-extrabold ${m.porcentaje >= 10 ? "text-red" : ""}`}>{m.porcentaje}%</td>
+              </tr>
+            ))}
+            {mor.length > 0 && (
+              <tr className="bg-track font-extrabold">
+                <td className="px-3 py-2">Total</td>
+                <td className="px-3 py-2">{mxn(tf)}</td>
+                <td className="px-3 py-2">{mxn(tc)}</td>
+                <td className="px-3 py-2">{mxn(tf - tc)}</td>
+                <td className="px-3 py-2">{tf ? Math.round(((tf - tc) / tf) * 1000) / 10 : 0}%</td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    );
+  } else if (vista === "presupuesto") {
+    const pres = await cargarPresupuesto(supabase, condominioId, anio, mesActual);
+    cuerpo = (
+      <div className="space-y-3">
+        <p className="text-sm text-mute">
+          Enero a {MESES[mesActual - 1].toLowerCase()} de {anio}. El presupuesto se captura en Gastos → Presupuesto.
+        </p>
+        <div className="overflow-x-auto border-2 border-navy bg-surface">
+          <table className="w-full min-w-[720px] text-left text-sm">
+            <thead className="bg-navy text-surface">
+              <tr>
+                {["Categoría", "Presupuesto mensual", "Presupuesto acumulado", "Gasto real", "Diferencia", "% ejercido"].map((h) => (
+                  <th key={h} className="px-3 py-2 text-xs">
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {pres.length === 0 && (
+                <tr>
+                  <td colSpan={6} className="p-4 text-mute">
+                    Aún no hay presupuesto para {anio}.
+                  </td>
+                </tr>
+              )}
+              {pres.map((p) => (
+                <tr key={p.categoria} className="border-b border-line">
+                  <td className="px-3 py-2 font-semibold">{p.categoria}</td>
+                  <td className="px-3 py-2">{mxn(p.mensual)}</td>
+                  <td className="px-3 py-2">{mxn(p.presupuestoAcumulado)}</td>
+                  <td className="px-3 py-2">{mxn(p.real)}</td>
+                  <td className={`px-3 py-2 font-extrabold ${p.diferencia < 0 ? "text-red" : ""}`}>{mxn(p.diferencia)}</td>
+                  <td className={`px-3 py-2 ${p.porcentaje !== null && p.porcentaje > 100 ? "font-extrabold text-red" : ""}`}>
+                    {p.porcentaje === null ? "–" : `${p.porcentaje}%`}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    );
+  } else {
+    const ef = await cargarEstadoFinanciero(supabase, condominioId, anio);
+    const ti = ef.totalIngresos.reduce((a, b) => a + b, 0);
+    const tg = ef.totalGastos.reduce((a, b) => a + b, 0);
+    cuerpo = (
+      <div className="space-y-4">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            ["Ingresos del año", mxn(ti)],
+            ["Gastos del año", mxn(tg)],
+            ["Flujo", mxn(ti - tg)],
+            ["Saldo al cierre", mxn(ef.saldoFinal[mesActual - 1] ?? 0)],
+          ].map(([e, v]) => (
+            <div key={e} className="border-2 border-navy bg-surface p-4 shadow-[6px_6px_0_var(--navy)]">
+              <p className="text-sm font-semibold text-mute">{e}</p>
+              <p className="text-2xl font-extrabold">{v}</p>
+            </div>
+          ))}
+        </div>
+        <TablaEstado ef={ef} />
+        <p className="text-xs text-mute">
+          Los ingresos son los pagos recibidos (abonos) y los otros ingresos registrados; los gastos son los aprobados por el
+          comité. El saldo parte de los saldos iniciales de Finanzas → Cuentas.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center gap-3">
+        <nav aria-label="Reportes" className="flex flex-wrap gap-2">
+          {pestana("estado", "Estado financiero")}
+          {pestana("morosidad", "Morosidad")}
+          {pestana("presupuesto", "Presupuesto")}
+        </nav>
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          <Link href={enlace(vista, anio - 1)} className="flex min-h-11 items-center border-2 border-navy bg-surface px-3 font-extrabold" aria-label="Año anterior">
+            ‹
+          </Link>
+          <span className="min-w-14 text-center text-lg font-extrabold">{anio}</span>
+          <Link href={enlace(vista, anio + 1)} className="flex min-h-11 items-center border-2 border-navy bg-surface px-3 font-extrabold" aria-label="Año siguiente">
+            ›
+          </Link>
+          <a
+            href={`/finanzas/exportar?anio=${anio}`}
+            className="flex min-h-11 items-center border-2 border-navy bg-orange px-4 font-extrabold text-[#132c4b] shadow-[4px_4px_0_var(--navy)]"
+          >
+            Descargar Excel
+          </a>
+        </div>
+      </div>
+      {cuerpo}
+    </div>
+  );
+}

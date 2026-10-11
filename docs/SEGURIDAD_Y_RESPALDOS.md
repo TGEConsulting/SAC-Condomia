@@ -18,9 +18,11 @@ Estado al 11 de octubre de 2026. Describe lo que hay hoy, lo que falta y qué ha
 
 **Pagos.** Los datos de tarjeta nunca pasan por TGE Comunidad: el cobro ocurre en Mercado Pago. Cada pago se confirma consultando a Mercado Pago directamente, y el monto sale siempre de la base de datos.
 
-**Avisos del asesor de seguridad de Supabase** (revisados): quedan 4 advertencias, todas esperadas.
-1. `aceptar_invitacion`, 2. `resultados_encuesta` y 3. `retencion_resumen` pueden ser llamadas por usuarios con sesión; las tres validan permisos por dentro.
-4. «Contraseñas filtradas desactivado»: solo existe en el plan Pro de Supabase.
+**Control interno de las finanzas.** Los gastos los captura el administrador pero los aprueba el comité; la base impide que el administrador se auto-apruebe (solo permite gastos aprobados si son una importación histórica, marcada y visible). Los pagos solo se registran con funciones que validan el rol, generan folio consecutivo y no admiten abonos mayores al saldo. Un residente no ve cuentas, gastos, presupuestos ni ingresos.
+
+**Avisos del asesor de seguridad de Supabase** (revisados): quedan 10 advertencias, todas esperadas.
+1. Nueve funciones pueden ser llamadas por usuarios con sesión (`aceptar_invitacion`, `resultados_encuesta`, `retencion_resumen`, `registrar_abono`, `aplicar_recargos`, `gasto_marcar_pagado` y los tres `reporte_*`); todas validan permisos por dentro y ninguna es ejecutable sin iniciar sesión.
+2. «Contraseñas filtradas desactivado»: solo existe en el plan Pro de Supabase.
 
 ## 2. Respaldos: la situación real
 
