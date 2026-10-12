@@ -78,10 +78,10 @@ export default async function Unidades({ searchParams }: { searchParams: Promise
       </div>
 
       <div className="overflow-x-auto border-2 border-navy bg-surface">
-        <table className="w-full min-w-[760px] text-left text-sm">
+        <table className="w-full min-w-[960px] text-left text-sm">
           <thead className="border-b-2 border-navy bg-track">
             <tr>
-              {["Unidad", "Cuota mensual", "Coeficiente (%)", "Notas", "Activa", ""].map((h) => (
+              {["Unidad", "Propietario", "Cuota mensual", "Coeficiente (%)", "Notas", "Activa", ""].map((h) => (
                 <th key={h} className="p-3 font-extrabold">
                   {h}
                 </th>
@@ -91,7 +91,7 @@ export default async function Unidades({ searchParams }: { searchParams: Promise
           <tbody>
             {unidades.length === 0 && (
               <tr>
-                <td colSpan={6} className="p-4 text-mute">
+                <td colSpan={7} className="p-4 text-mute">
                   Aún no hay unidades. Impórtalas arriba o agrégalas una por una.
                 </td>
               </tr>
@@ -103,6 +103,9 @@ export default async function Unidades({ searchParams }: { searchParams: Promise
                   <td className="p-3 font-extrabold">
                     <form id={formId} action={actualizarUnidad.bind(null, u.id)} />
                     {u.numero}
+                  </td>
+                  <td className="p-2">
+                    <input form={formId} name="propietario" defaultValue={u.propietario ?? ""} aria-label={`Propietario de la unidad ${u.numero}`} className={campo} />
                   </td>
                   <td className="p-2">
                     <input form={formId} name="cuota_mensual" type="number" min={0} step="0.01" defaultValue={Number(u.cuota_mensual)} aria-label={`Cuota de la unidad ${u.numero}`} className={campo} />

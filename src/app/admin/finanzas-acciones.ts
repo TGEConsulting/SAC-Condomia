@@ -112,6 +112,7 @@ export async function actualizarUnidad(id: string, formData: FormData) {
       coeficiente: coef ? Number(coef) : null,
       activa: formData.get("activa") === "on",
       notas: texto(formData, "notas") || null,
+      propietario: texto(formData, "propietario") || null,
     })
     .eq("id", id)
     .eq("condominio_id", condominioId);

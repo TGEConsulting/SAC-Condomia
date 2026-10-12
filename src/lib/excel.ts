@@ -138,18 +138,49 @@ export async function construirLibro(
   const h3b = wb.addWorksheet("Morosidad por unidad", { views: [{ state: "frozen", ySplit: 3 }] });
   h3b.addRow([`${condominio.toUpperCase()} · Morosidad por unidad al ${new Date().toLocaleDateString("es-MX")}`]).font = { bold: true, size: 13 };
   h3b.addRow([]);
-  h3b.addRow(["Unidad", "Cuotas abiertas", "Cuotas vencidas", "Saldo vencido", "Saldo total", "Recargos", "Días de atraso", "Último pago"]);
+  h3b.addRow(["Unidad", "Propietario", "Cuotas abiertas", "Cuotas vencidas", "Saldo vencido", "Saldo total", "Recargos", "Días de atraso", "Último pago"]);
   encabezado(h3b, 3);
-  const pu = (porUnidad ?? []) as { unidad: string; cuotas_abiertas: number; cuotas_vencidas: number; saldo_vencido: number; saldo_total: number; recargos: number; dias_max_atraso: number | null; ultimo_pago: string | null }[];
+  const pu = (porUnidad ?? []) as { unidad: string; propietario: string | null; cuotas_abiertas: number; cuotas_vencidas: number; saldo_vencido: number; saldo_total: number; recargos: number; dias_max_atraso: number | null; ultimo_pago: string | null }[];
   pu.forEach((x) =>
-    h3b.addRow([x.unidad, Number(x.cuotas_abiertas), Number(x.cuotas_vencidas), Number(x.saldo_vencido), Number(x.saldo_total), Number(x.recargos), x.dias_max_atraso ?? "", x.ultimo_pago ? new Date(`${x.ultimo_pago}T12:00:00`) : ""]),
+    h3b.addRow([x.unidad, x.propietario ?? "", Number(x.cuotas_abiertas), Number(x.cuotas_vencidas), Number(x.saldo_vencido), Number(x.saldo_total), Number(x.recargos), x.dias_max_atraso ?? "", x.ultimo_pago ? new Date(`${x.ultimo_pago}T12:00:00`) : ""]),
   );
   if (pu.length) {
-    resaltar(h3b, h3b.addRow(["Total", "", "", pu.reduce((s, x) => s + Number(x.saldo_vencido), 0), pu.reduce((s, x) => s + Number(x.saldo_total), 0), pu.reduce((s, x) => s + Number(x.recargos), 0), "", ""]).number);
+    resaltar(h3b, h3b.addRow(["Total", "", "", "", pu.reduce((s, x) => s + Number(x.saldo_vencido), 0), pu.reduce((s, x) => s + Number(x.saldo_total), 0), pu.reduce((s, x) => s + Number(x.recargos), 0), "", ""]).number);
   }
-  [4, 5, 6].forEach((c) => (h3b.getColumn(c).numFmt = NUM));
-  h3b.getColumn(8).numFmt = "dd/mm/yyyy";
-  [10, 16, 16, 16, 16, 14, 16, 14].forEach((w, i) => (h3b.getColumn(i + 1).width = w));
+  [5, 6, 7].forEach((c) => (h3b.getColumn(c).numFmt = NUM));
+  h3b.getColumn(9).numFmt = "dd/mm/yyyy";
+  [10, 38, 16, 16, 16, 16, 14, 16, 14].forEach((w, i) => (h3b.getColumn(i + 1).width = w));
+
+  // ---------- 3c. Morosidad detallada (como la lista de la mesa directiva) ----------
+  const { data: detalle } = await supabase.rpc("reporte_morosidad_detalle", { p_condominio: condominioId });
+  const h3c = wb.addWorksheet("Morosidad detallada", { views: [{ state: "frozen", ySplit: 1 }] });
+  h3c.addRow(["Fecha", "Concepto", "Categoría", "Cargo", "Recargo", "Total"]);
+  encabezado(h3c, 1);
+  const det = (detalle ?? []) as { unidad: string; propietario: string | null; fecha: string; concepto: string; categoria: string; cargo: number; recargo: number; pagado: number; total: number }[];
+  const porU = new Map<string, typeof det>();
+  det.forEach((d) => porU.set(d.unidad, [...(porU.get(d.unidad) ?? []), d]));
+  let granC = 0;
+  let granR = 0;
+  porU.forEach((filas, unidad) => {
+    const t = h3c.addRow([`${unidad}  ${filas[0].propietario ?? ""}`]);
+    t.font = { bold: true, color: { argb: AZUL } };
+    let sc = 0;
+    let sr = 0;
+    filas.forEach((d) => {
+      const cargo = Number(d.cargo) - Number(d.pagado);
+      sc += cargo;
+      sr += Number(d.recargo);
+      h3c.addRow([new Date(`${d.fecha}T12:00:00`), d.concepto, d.categoria, cargo, Number(d.recargo), cargo + Number(d.recargo)]);
+    });
+    granC += sc;
+    granR += sr;
+    resaltar(h3c, h3c.addRow(["TOTAL", "", "", sc, sr, sc + sr]).number);
+    h3c.addRow([]);
+  });
+  if (porU.size) resaltar(h3c, h3c.addRow(["TOTAL GENERAL", "", "", granC, granR, granC + granR]).number);
+  h3c.getColumn(1).numFmt = "dd/mm/yyyy";
+  [4, 5, 6].forEach((c) => (h3c.getColumn(c).numFmt = NUM));
+  [14, 38, 18, 14, 12, 14].forEach((w, i) => (h3c.getColumn(i + 1).width = w));
 
   // ---------- 4. Cuotas del año ----------
   const { data: cuotas } = await supabase

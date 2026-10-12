@@ -76,3 +76,11 @@ Se activa por condominio en **Cobranza → Recordatorios y recargos → Automati
 - [ ] **Activar** la automatización en Bosque de Ahuehuetes cuando quieras que corra sola (hoy está apagada).
 - [ ] Para el envío de correos: `CRON_SECRET`, `SUPABASE_SERVICE_ROLE_KEY` y Resend (ver arriba). Sin eso, las cuotas y recargos sí corren; los recordatorios quedan «pendiente de envío».
 - [ ] Probar con la bitácora (botón «Ejecutar automatización ahora»): debe registrar cuántas cuotas/recargos/recordatorios generó, y repetirlo no debe duplicar nada.
+
+## Morosidad detallada (carga de agosto de 2026)
+
+Se cargó la lista «Morosidad detallada ahuehuetes agosto26» de la mesa directiva: 88 unidades, 393 cuotas, $709,344.85 de cargos + $38,200.00 de recargos = **$747,544.85** (cuadra con el total del archivo) y los nombres de los propietarios. Estas cuotas están marcadas como importadas: conservan el recargo de tu lista, **no** se les recalcula el recargo automático ni generan recordatorios, y no alteran el resumen mensual de morosidad (que sigue usando tus totales históricos).
+
+- [ ] Septiembre de 2026 no está en la lista (el archivo es de agosto) ni se generó en el sistema: si hay saldos de septiembre, hay que cargarlos.
+- [ ] Del 1 al 95 solo faltan propietario en las unidades sin adeudo (9, 39, 42, 45, 49, 53, 92 y otras que estén al corriente): captúralos en Unidades cuando quieras.
+- [ ] A partir de ahora, cuando un pago se registre, el saldo baja solo; el reporte mensual sale de **Finanzas → Morosidad por unidad / Morosidad detallada** y del Excel (hojas «Morosidad por unidad» y «Morosidad detallada»).

@@ -29,7 +29,7 @@ export default async function Finanzas({
         condominioId={condominioId}
         base="/admin/finanzas"
         anio={Number.isInteger(a) && a >= 2020 && a <= 2100 ? a : new Date().getFullYear()}
-        vista={vista === "morosidad" || vista === "unidades" || vista === "presupuesto" ? vista : "estado"}
+        vista={vista === "morosidad" || vista === "unidades" || vista === "detalle" || vista === "presupuesto" ? vista : "estado"}
       />
     </>
   );
