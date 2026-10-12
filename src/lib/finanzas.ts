@@ -17,6 +17,7 @@ export const CONCEPTOS_INGRESO = [
   "Pago no identificado",
   "Cheque devuelto",
   "Préstamo",
+  "Pago a proveedor devuelto",
   "Otros ingresos",
 ];
 
@@ -52,11 +53,12 @@ export async function cargarEstadoFinanciero(
   condominioId: string,
   anio: number,
 ): Promise<EstadoFinanciero> {
-  const [mov, saldos, saldosPrevio, cats] = await Promise.all([
+  const [mov, saldos, saldosPrevio, cats, listaCuentas] = await Promise.all([
     supabase.rpc("reporte_movimientos", { p_condominio: condominioId, p_anio: anio }),
     supabase.rpc("reporte_saldos", { p_condominio: condominioId, p_anio: anio }),
     supabase.rpc("reporte_saldos", { p_condominio: condominioId, p_anio: anio - 1 }),
     supabase.from("categorias_gasto").select("tipo, nombre, orden").eq("condominio_id", condominioId).order("orden"),
+    supabase.from("cuentas").select("nombre").eq("condominio_id", condominioId).order("creado_en"),
   ]);
 
   const movimientos = (mov.data ?? []) as Movimiento[];
@@ -96,7 +98,10 @@ export async function cargarEstadoFinanciero(
     v[s.mes - 1] = Number(s.saldo);
     porCuenta.set(s.cuenta, v);
   });
+  // Las cuentas salen en el orden en que se crearon; «Sin cuenta asignada» al final
+  const orden = new Map(((listaCuentas.data ?? []) as { nombre: string }[]).map((c, i) => [c.nombre, i]));
   const cuentas = [...porCuenta.entries()]
+    .sort((a, b) => (orden.get(a[0]) ?? 999) - (orden.get(b[0]) ?? 999))
     .filter(([nombre, v]) => nombre !== "Sin cuenta asignada" || v.some((x) => x !== 0))
     .map(([nombre, v]) => ({ concepto: nombre, meses: v, total: v[11] }));
   const saldoFinal = suma(cuentas.map((c) => c.meses));

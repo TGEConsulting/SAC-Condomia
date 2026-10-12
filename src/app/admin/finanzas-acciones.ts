@@ -49,7 +49,7 @@ export async function registrarIngreso(formData: FormData) {
   const monto = numero(formData, "monto");
   const fecha = texto(formData, "fecha");
   const concepto = texto(formData, "concepto");
-  if (!["pago_no_identificado", "cheque_devuelto", "prestamo", "otro"].includes(tipo) || !(monto > 0) || !fechaOk(fecha) || concepto.length < 2)
+  if (!["pago_no_identificado", "cheque_devuelto", "prestamo", "pago_proveedor_devuelto", "mantenimiento", "fondo_reserva", "extraordinario", "otro"].includes(tipo) || !(monto > 0) || !fechaOk(fecha) || concepto.length < 2)
     aviso("/admin/finanzas/ingresos", "error", "Revisa el concepto, el monto y la fecha.");
   const cuenta = texto(formData, "cuenta") || null;
   const { error } = await supabase
@@ -58,6 +58,23 @@ export async function registrarIngreso(formData: FormData) {
   revalidatePath("/admin/finanzas/ingresos");
   if (error) aviso("/admin/finanzas/ingresos", "error", "No se pudo registrar el ingreso.");
   aviso("/admin/finanzas/ingresos", "ok", "Ingreso registrado.");
+}
+
+export async function crearTraspaso(formData: FormData) {
+  const { supabase, user, condominioId } = await contextoAdmin();
+  const origen = texto(formData, "origen");
+  const destino = texto(formData, "destino");
+  const monto = numero(formData, "monto");
+  const fecha = texto(formData, "fecha");
+  if (!origen || !destino || origen === destino || !(monto > 0) || !fechaOk(fecha))
+    aviso("/admin/finanzas/cuentas", "error", "Elige dos cuentas distintas, un monto y una fecha válidos.");
+  const { error } = await supabase.from("traspasos").insert({
+    condominio_id: condominioId, cuenta_origen: origen, cuenta_destino: destino, monto, fecha,
+    concepto: texto(formData, "concepto") || null, registrado_por: user.id,
+  });
+  revalidatePath("/admin/finanzas/cuentas");
+  if (error) aviso("/admin/finanzas/cuentas", "error", "No se pudo registrar el traspaso.");
+  aviso("/admin/finanzas/cuentas", "ok", "Traspaso registrado.");
 }
 
 // ---------------- Unidades ----------------

@@ -1,12 +1,18 @@
 import Link from "next/link";
 import { contextoAdmin } from "@/lib/contexto";
 import { Aviso, botonPrimario, campo, Titulo } from "../../ui";
-import { actualizarCuenta, crearCuenta } from "../../finanzas-acciones";
+import { fechaCorta } from "@/lib/fechas";
+import { mxn } from "@/lib/finanzas";
+import { actualizarCuenta, crearCuenta, crearTraspaso } from "../../finanzas-acciones";
 
 export default async function Cuentas({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { ok, error } = await searchParams;
   const { supabase, condominioId } = await contextoAdmin();
-  const { data } = await supabase.from("cuentas").select("*").eq("condominio_id", condominioId).order("creado_en");
+  const [{ data }, { data: traspasos }] = await Promise.all([
+    supabase.from("cuentas").select("*").eq("condominio_id", condominioId).order("creado_en"),
+    supabase.from("traspasos").select("*").eq("condominio_id", condominioId).order("fecha", { ascending: false }).limit(15),
+  ]);
+  const nombres = new Map((data ?? []).map((c) => [c.id, c.nombre]));
   const hoy = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date());
 
   return (
@@ -69,6 +75,43 @@ export default async function Cuentas({ searchParams }: { searchParams: Promise<
           </form>
         ))}
       </div>
+
+      <form action={crearTraspaso} className="mt-8 grid gap-4 border-2 border-navy bg-surface p-5 md:grid-cols-5 md:items-end">
+        <h2 className="text-xl md:col-span-5">Traspaso entre cuentas</h2>
+        <p className="text-sm text-mute md:col-span-5">Mueve dinero de una cuenta a otra (por ejemplo, del banco a la caja chica). No cuenta como ingreso ni como gasto.</p>
+        <label className="block text-sm font-semibold">
+          De
+          <select name="origen" required className={campo}>
+            {(data ?? []).map((c) => (<option key={c.id} value={c.id}>{c.nombre}</option>))}
+          </select>
+        </label>
+        <label className="block text-sm font-semibold">
+          A
+          <select name="destino" required className={campo}>
+            {(data ?? []).map((c) => (<option key={c.id} value={c.id}>{c.nombre}</option>))}
+          </select>
+        </label>
+        <label className="block text-sm font-semibold">
+          Monto
+          <input name="monto" type="number" min={0.01} step="0.01" required className={campo} />
+        </label>
+        <label className="block text-sm font-semibold">
+          Fecha
+          <input name="fecha" type="date" defaultValue={hoy} required className={campo} />
+        </label>
+        <button className={botonPrimario}>Registrar</button>
+      </form>
+
+      {(traspasos ?? []).length > 0 && (
+        <ul className="mt-4 space-y-2 text-sm">
+          {(traspasos ?? []).map((t) => (
+            <li key={t.id} className="flex flex-wrap justify-between gap-2 border-b border-line py-2">
+              <span>{fechaCorta(`${t.fecha}T12:00:00`)} · {nombres.get(t.cuenta_origen)} → {nombres.get(t.cuenta_destino)}{t.concepto ? ` · ${t.concepto}` : ""}</span>
+              <span className="font-extrabold">{mxn(Number(t.monto))}</span>
+            </li>
+          ))}
+        </ul>
+      )}
     </>
   );
 }

@@ -9,6 +9,10 @@ const TIPOS: Record<string, string> = {
   pago_no_identificado: "Pago no identificado",
   cheque_devuelto: "Cheque devuelto",
   prestamo: "Préstamo",
+  pago_proveedor_devuelto: "Pago a proveedor devuelto",
+  mantenimiento: "Cuotas de mantenimiento (carga global)",
+  fondo_reserva: "Fondo de reserva (carga global)",
+  extraordinario: "Extraordinarios (carga global)",
   otro: "Otros ingresos",
 };
 
