@@ -7,6 +7,7 @@ import { contextoRol } from "@/lib/contexto";
 import { rutaValida } from "@/lib/fotos";
 import { crearPreferencia, pagosConfigurados } from "@/lib/mercadopago";
 import { crearSesionStripe, stripeConfigurado } from "@/lib/stripe";
+import { crearOrdenPaypal, paypalConfigurado } from "@/lib/paypal";
 import { adminClient } from "@/lib/supabase/admin";
 
 const TIPOS_VISITA = ["unica", "recurrente", "proveedor"];
@@ -129,8 +130,8 @@ export async function confirmarLectura(comunicadoId: string) {
 }
 
 /** Crea el pago y manda al residente al proveedor elegido (Mercado Pago o Stripe). El monto sale siempre de la base de datos. */
-export async function iniciarPago(cuotaId: string, proveedor: "mercadopago" | "stripe" = "mercadopago") {
-  if (proveedor === "stripe" ? !stripeConfigurado() : !pagosConfigurados()) redirect("/residente/perfil?pago=no_disponible");
+export async function iniciarPago(cuotaId: string, proveedor: "mercadopago" | "stripe" | "paypal" = "mercadopago") {
+  if (proveedor === "stripe" ? !stripeConfigurado() : proveedor === "paypal" ? !paypalConfigurado() : !pagosConfigurados()) redirect("/residente/perfil?pago=no_disponible");
   const { supabase, user, condominioId, unidad, condominio } = await contextoRol(["residente"]);
 
   // Solo cuotas de la unidad del residente, en su condominio y aún sin pagar
@@ -153,6 +154,16 @@ export async function iniciarPago(cuotaId: string, proveedor: "mercadopago" | "s
     .select("id")
     .single();
   if (!pago) redirect("/residente/perfil?pago=error");
+
+  if (proveedor === "paypal") {
+    const orden = await crearOrdenPaypal({ pagoId: pago.id, titulo: `${cuota.concepto} · ${condominio.nombre} · Unidad ${unidad}`, monto: saldo, origen });
+    if (!orden) {
+      await db.from("pagos").update({ estado: "revisar", detalle: "No se pudo crear la orden en PayPal" }).eq("id", pago.id);
+      redirect("/residente/perfil?pago=error");
+    }
+    await db.from("pagos").update({ paypal_order_id: orden.id }).eq("id", pago.id);
+    redirect(orden.url);
+  }
 
   if (proveedor === "stripe") {
     const sesion = await crearSesionStripe({

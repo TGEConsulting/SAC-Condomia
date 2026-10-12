@@ -4,6 +4,7 @@ import { fechaCorta } from "@/lib/fechas";
 import { Etiqueta } from "@/app/admin/ui";
 import { cerrarSesion } from "@/app/acciones";
 import { conciliarPago, pagosConfigurados } from "@/lib/mercadopago";
+import { conciliarOrdenPaypal, paypalConfigurado } from "@/lib/paypal";
 import { BotonPagar } from "../boton-pagar";
 import { DatosDePago } from "../datos-pago";
 import { Tarjeta } from "../tarjeta";
@@ -11,7 +12,7 @@ import { Tarjeta } from "../tarjeta";
 const MXN = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
 
 const AVISOS: Record<string, { tono: string; texto: string }> = {
-  ok: { tono: "bg-green-soft", texto: "Pago recibido. Tu cuota se marcará como pagada en cuanto Mercado Pago lo confirme." },
+  ok: { tono: "bg-green-soft", texto: "Pago recibido. Tu cuota se marcará como pagada en cuanto el proveedor lo confirme." },
   pendiente: { tono: "bg-amber-soft text-amber", texto: "Tu pago está pendiente de confirmación. Te avisaremos al acreditarse." },
   error: { tono: "bg-red-soft text-red", texto: "No se pudo completar el pago. Puedes intentarlo de nuevo." },
   invalida: { tono: "bg-red-soft text-red", texto: "Esa cuota ya no está disponible para pago." },
@@ -21,14 +22,19 @@ const AVISOS: Record<string, { tono: string; texto: string }> = {
 export default async function Perfil({
   searchParams,
 }: {
-  searchParams: Promise<{ pago?: string; payment_id?: string }>;
+  searchParams: Promise<{ pago?: string; payment_id?: string; proveedor?: string; token?: string }>;
 }) {
-  const { pago, payment_id } = await searchParams;
+  const { pago: pagoParam, payment_id, proveedor, token } = await searchParams;
+  let pago = pagoParam;
   // Al volver de Mercado Pago se concilia de inmediato, sin esperar el aviso en segundo plano
   if (payment_id && pagosConfigurados() && /^\d{1,20}$/.test(payment_id)) await conciliarPago(payment_id);
-  const aviso = pago ? AVISOS[pago] : undefined;
-
   const { supabase, user, condominioId, unidad, condominio } = await contextoRol(["residente"]);
+  // Al volver de PayPal se captura la orden aprobada y se aplica a la cuota
+  if (proveedor === "paypal" && token && paypalConfigurado()) {
+    const r = await conciliarOrdenPaypal(token, user.id);
+    pago = !r.ok ? "error" : r.estado === "aprobado" ? "ok" : r.estado === "pendiente" ? "pendiente" : "error";
+  }
+  const aviso = pago ? AVISOS[pago] : undefined;
   const [{ data: perfil }, { data: cuotas }] = await Promise.all([
     supabase.from("perfiles").select("nombre").eq("id", user.id).single(),
     supabase.from("cuotas").select("*").eq("condominio_id", condominioId).eq("unidad", unidad ?? "").neq("estado", "cancelada").order("vence", { ascending: false }).limit(12),

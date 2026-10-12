@@ -31,6 +31,7 @@ En Windows, si PowerShell bloquea `npx`, usa `npx.cmd`.
 | `MP_WEBHOOK_SECRET` | Solo Vercel | **Sí** | Firma de los avisos de Mercado Pago (recomendada) |
 | `STRIPE_SECRET_KEY` | Solo Vercel | **Sí** | Stripe (pago en línea) |
 | `STRIPE_WEBHOOK_SECRET` | Solo Vercel | **Sí** | Firma de los avisos de Stripe |
+| `PAYPAL_CLIENT_ID`, `PAYPAL_SECRET` | Solo Vercel | **Sí** | PayPal (pago en línea); `PAYPAL_ENV=live` en producción |
 | `RESEND_API_KEY`, `RESEND_FROM` | Solo Vercel | **Sí** | Correos de cobranza |
 | `CRON_SECRET` | Solo Vercel | **Sí** | Autoriza la tarea diaria de retención de datos |
 

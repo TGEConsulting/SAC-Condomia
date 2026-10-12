@@ -1,5 +1,6 @@
 import { pagosConfigurados } from "@/lib/mercadopago";
 import { stripeConfigurado } from "@/lib/stripe";
+import { paypalConfigurado } from "@/lib/paypal";
 import { iniciarPago } from "./acciones";
 
 const estilo = "mt-2 min-h-11 w-full border-2 border-navy bg-green font-extrabold text-[#132c4b] shadow-[4px_4px_0_var(--navy)]";
@@ -8,12 +9,18 @@ const estilo = "mt-2 min-h-11 w-full border-2 border-navy bg-green font-extrabol
 export function BotonPagar({ cuotaId }: { cuotaId: string }) {
   const mp = pagosConfigurados();
   const st = stripeConfigurado();
-  if (!mp && !st) return null;
+  const pp = paypalConfigurado();
+  if (!mp && !st && !pp) return null;
   return (
     <div className="space-y-1">
       {mp && (
         <form action={iniciarPago.bind(null, cuotaId, "mercadopago")}>
           <button className={estilo}>Pagar con Mercado Pago</button>
+        </form>
+      )}
+      {pp && (
+        <form action={iniciarPago.bind(null, cuotaId, "paypal")}>
+          <button className={estilo}>Pagar con PayPal</button>
         </form>
       )}
       {st && (
@@ -25,4 +32,4 @@ export function BotonPagar({ cuotaId }: { cuotaId: string }) {
   );
 }
 
-export const pagoEnLineaDisponible = () => pagosConfigurados() || stripeConfigurado();
+export const pagoEnLineaDisponible = () => pagosConfigurados() || stripeConfigurado() || paypalConfigurado();
