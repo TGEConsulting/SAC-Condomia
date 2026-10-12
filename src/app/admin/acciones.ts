@@ -114,7 +114,7 @@ export async function guardarReglas(formData: FormData) {
     activa: formData.get("activa") === "on",
     dias_antes: dias,
     canales: canales.length ? canales : ["correo"],
-    recargo_tipo: ["ninguno", "porcentaje", "fijo"].includes(String(formData.get("recargo_tipo"))) ? String(formData.get("recargo_tipo")) : "ninguno",
+    recargo_tipo: ["ninguno", "porcentaje", "fijo", "fijo_unico"].includes(String(formData.get("recargo_tipo"))) ? String(formData.get("recargo_tipo")) : "ninguno",
     recargo_valor: Math.max(0, Number(formData.get("recargo_valor")) || 0),
     dias_gracia: Math.min(90, Math.max(0, Number(formData.get("dias_gracia")) | 0)),
     actualizado_en: new Date().toISOString(),

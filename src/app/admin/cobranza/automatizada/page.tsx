@@ -78,6 +78,7 @@ export default async function Automatizada({ searchParams }: { searchParams: Pro
                 <option value="ninguno">Sin recargo</option>
                 <option value="porcentaje">Porcentaje del monto, por cada mes de atraso</option>
                 <option value="fijo">Monto fijo, por cada mes de atraso</option>
+                <option value="fijo_unico">Monto fijo, una sola vez, al cumplir los días de atraso indicados abajo</option>
               </select>
             </label>
             <label className="block text-sm font-semibold">
@@ -85,11 +86,11 @@ export default async function Automatizada({ searchParams }: { searchParams: Pro
               <input name="recargo_valor" type="number" min={0} step="0.01" defaultValue={Number(r.recargo_valor)} className={campo} />
             </label>
             <label className="block text-sm font-semibold">
-              Días de gracia después del vencimiento
+              Días de gracia (en «una sola vez»: días de atraso en que se cobra)
               <input name="dias_gracia" type="number" min={0} max={90} defaultValue={r.dias_gracia} className={campo} />
             </label>
             <p className="text-xs text-mute">
-              Cada mes de atraso (o fracción) suma un recargo. El recargo se calcula al pulsar «Aplicar recargos» y no se duplica si lo repites.
+              Por mes de atraso: cada mes (o fracción) suma un recargo. Una sola vez: se cobra el monto fijo al cumplir los días indicados y no crece. En ambos casos el recargo se calcula al pulsar «Aplicar recargos» y no se duplica si lo repites.
             </p>
           </fieldset>
           <button className={botonPrimario}>Guardar reglas</button>
