@@ -88,3 +88,7 @@ Se cargó la lista «Morosidad detallada ahuehuetes agosto26» de la mesa direct
 ## Directorio
 
 Se cargó el «Directorio.xlsx»: 112 contactos (109 propietarios y 3 residentes) de las 95 unidades, con correo y teléfonos, en **Unidades → Directorio** (solo lo ve el administrador). Con eso se completaron los 7 propietarios que faltaban. Pendiente: 15 unidades sin correo, y decidir cuándo enviar las invitaciones para que los residentes creen su cuenta.
+
+## Invitaciones a propietarios
+
+En **Unidades → Directorio → Invitar por correo** el administrador envía las invitaciones de 25 en 25 (casilla de confirmación obligatoria). Cada propietario con correo válido recibe un correo con un enlace por unidad para crear su cuenta, vigente 30 días; al enviarse queda marcado «Invitado». Se omite el correo del propio administrador y los correos con formato dudoso (p. ej. `s@gmail.com`). Requiere `RESEND_API_KEY` y `RESEND_FROM` en Vercel (ya cargados).

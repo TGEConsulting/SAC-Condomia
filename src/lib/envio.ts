@@ -51,3 +51,23 @@ export function plantillaRecordatorio(o: {
     <p style="font-size:12px;color:#3b4660">Si ya realizaste el pago, ignora este mensaje. Enviado por SAC Condomia.</p></div>`;
   return { asunto, html };
 }
+
+export const URL_SITIO = process.env.NEXT_PUBLIC_SITE_URL ?? "https://condomia.mx";
+
+/** Invitación para crear la cuenta; un enlace por unidad. */
+export function plantillaInvitacion(o: { condominio: string; nombre: string; unidades: { unidad: string; codigo: string }[]; dias: number }) {
+  const enlaces = o.unidades
+    .map(
+      (u) =>
+        `<p style="margin:12px 0"><a href="${URL_SITIO}/registro?codigo=${encodeURIComponent(u.codigo)}" style="background:#8cc56f;color:#132c4b;font-weight:bold;padding:12px 18px;text-decoration:none;border:2px solid #132c4b;display:inline-block">Crear mi cuenta · Unidad ${escapar(u.unidad)}</a></p>
+         <p style="font-size:12px;color:#3b4660;margin:0">Si el botón no abre, entra a ${URL_SITIO}/registro y escribe el código <strong>${escapar(u.codigo)}</strong>.</p>`,
+    )
+    .join("");
+  const html = `<div style="font-family:Arial,sans-serif;color:#132c4b;max-width:520px">
+    <h2 style="margin:0 0 12px">${escapar(o.condominio)}</h2>
+    <p>Hola ${escapar(o.nombre)},</p>
+    <p>La administración de ${escapar(o.condominio)} te invita a <strong>SAC Condomia</strong>, donde podrás consultar tu estado de cuenta, los datos para pagar tu cuota, avisos y reservaciones.</p>
+    ${enlaces}
+    <p style="font-size:12px;color:#3b4660">La invitación vence en ${o.dias} días. Si no esperabas este correo, puedes ignorarlo. Enviado por SAC Condomia, una solución de TGE Consulting.</p></div>`;
+  return { asunto: `Te invitamos a SAC Condomia · ${o.condominio}`, html };
+}

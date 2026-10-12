@@ -1,14 +1,19 @@
 import Link from "next/link";
 import { contextoAdmin } from "@/lib/contexto";
 import { actualizarContacto, crearContacto, eliminarContacto } from "../../directorio-acciones";
+import { invitarDirectorio } from "../../invitar-directorio";
+import { pendientesDeInvitar } from "@/lib/invitar";
 import { Aviso, botonPrimario, campo, Titulo } from "../../ui";
+
+export const maxDuration = 60;
 
 export default async function Directorio({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { ok, error } = await searchParams;
-  const { supabase, condominioId } = await contextoAdmin();
+  const { supabase, user, condominioId } = await contextoAdmin();
+  const porInvitar = await pendientesDeInvitar(supabase, condominioId, user.email);
   const { data } = await supabase
     .from("contactos_unidad")
-    .select("id, unidad, nombre, tipo, correo, telefono, celular, verificado")
+    .select("id, unidad, nombre, tipo, correo, telefono, celular, verificado, invitado_en")
     .eq("condominio_id", condominioId);
   const filas = [...(data ?? [])].sort((a, b) => a.unidad.localeCompare(b.unidad, "es", { numeric: true }) || a.nombre.localeCompare(b.nombre, "es"));
   const sinCorreo = new Set(filas.map((f) => f.unidad)).size - new Set(filas.filter((f) => f.correo).map((f) => f.unidad)).size;
@@ -23,6 +28,20 @@ export default async function Directorio({ searchParams }: { searchParams: Promi
       <p className="mb-4 max-w-3xl text-sm text-mute">
         {filas.length} contactos. {sinCorreo} unidades no tienen ningún correo. Son datos personales: solo los ve el administrador del condominio.
       </p>
+
+      <form action={invitarDirectorio} className="mb-6 space-y-3 border-2 border-navy bg-surface p-4">
+        <h2 className="text-xl">Invitar por correo</h2>
+        <p className="text-sm">
+          {porInvitar.size} propietarios con correo por invitar ({filas.filter((f) => f.invitado_en).length} contactos ya invitados). Se envían de 25 en 25; cada correo lleva un enlace para crear su cuenta, vigente 30 días.
+        </p>
+        <label className="flex min-h-11 items-center gap-3 text-sm font-semibold">
+          <input type="checkbox" name="confirmo" className="size-5 accent-[#8cc56f]" />
+          Confirmo que se enviarán correos reales a los propietarios
+        </label>
+        <button className={botonPrimario} disabled={porInvitar.size === 0}>
+          Enviar siguiente lote
+        </button>
+      </form>
 
       <form action={crearContacto} className="mb-6 grid gap-3 border-2 border-navy bg-surface p-4 md:grid-cols-[80px_2fr_1fr_2fr_1fr_1fr_auto] md:items-end">
         <h2 className="text-xl md:col-span-7">Agregar contacto</h2>
@@ -60,7 +79,7 @@ export default async function Directorio({ searchParams }: { searchParams: Promi
         <table className="w-full min-w-[1100px] text-left text-sm">
           <thead className="border-b-2 border-navy bg-track">
             <tr>
-              {["Unidad", "Nombre", "Tipo", "Correo", "Teléfono", "Celular", "Verificado", "", ""].map((h, i) => (
+              {["Unidad", "Nombre", "Tipo", "Correo", "Teléfono", "Celular", "Verificado", "Invitado", "", ""].map((h, i) => (
                 <th key={i} className="p-3 font-extrabold">
                   {h}
                 </th>
@@ -70,7 +89,7 @@ export default async function Directorio({ searchParams }: { searchParams: Promi
           <tbody>
             {filas.length === 0 && (
               <tr>
-                <td colSpan={9} className="p-4 text-mute">
+                <td colSpan={10} className="p-4 text-mute">
                   Aún no hay contactos.
                 </td>
               </tr>
@@ -104,6 +123,7 @@ export default async function Directorio({ searchParams }: { searchParams: Promi
                   <td className="p-3">
                     <input form={formId} type="checkbox" name="verificado" defaultChecked={f.verificado} aria-label="Verificado" className="size-5 accent-[#8cc56f]" />
                   </td>
+                  <td className="p-3 text-xs">{f.invitado_en ? new Date(f.invitado_en).toLocaleDateString("es-MX") : "–"}</td>
                   <td className="p-2">
                     <button form={formId} className="min-h-11 border-2 border-navy px-3 text-sm font-extrabold">
                       Guardar
