@@ -223,7 +223,7 @@ export default async function Landing({
 
       <footer className="border-t-2 border-navy bg-surface">
         <div className="mx-auto flex w-full max-w-[1200px] flex-wrap items-center justify-between gap-3 px-6 py-6 text-sm">
-          <p>© TGE Consulting · SAC Condomia · {CONTACTO.correo}</p>
+          <p>SAC Condomia, una solución de TGE Consulting · © TGE Consulting · {CONTACTO.correo}</p>
           <span className="flex gap-4">
             <Link href="/terminos" className="underline">Términos y condiciones</Link>
             <Link href="/privacidad" className="underline">Aviso de privacidad</Link>

@@ -61,7 +61,7 @@ export default function Login() {
             Visitas, paquetería, incidencias y cobranza en un solo lugar.
           </p>
         </div>
-        <p className="text-sm text-[#a9b6c9]">TGE Consulting</p>
+        <p className="text-sm text-[#a9b6c9]">Una solución de TGE Consulting</p>
       </section>
 
       <section className="flex items-center justify-center p-6">
