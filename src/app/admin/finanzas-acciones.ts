@@ -211,9 +211,20 @@ export async function registrarPago(cuotaId: string, formData: FormData) {
   const ruta = `/admin/cobranza/${cuotaId}`;
   const fecha = texto(formData, "fecha");
   if (!fechaOk(fecha)) aviso(ruta, "error", "Fecha inválida.");
+  const { data: cuota } = await supabase.from("cuotas").select("monto, recargo, monto_pagado").eq("id", cuotaId).maybeSingle();
+  const condonar = texto(formData, "recargo") === "condonar";
+  if (cuota && Number(cuota.recargo) > 0 && !condonar && texto(formData, "recargo") !== "cobrar") aviso(ruta, "error", "Elige si cobras o cancelas el recargo.");
+  let monto = numero(formData, "monto");
+  if (cuota && condonar) {
+    // al pagar el total, el monto se ajusta al saldo que queda sin el recargo
+    const saldoAntes = Number(cuota.monto) + Number(cuota.recargo) - Number(cuota.monto_pagado);
+    const saldoSin = Number(cuota.monto) + Math.max(0, Number(cuota.monto_pagado) - Number(cuota.monto)) - Number(cuota.monto_pagado);
+    if (Math.abs(monto - saldoAntes) < 0.01) monto = Math.round(saldoSin * 100) / 100;
+  }
   const { data, error } = await supabase.rpc("registrar_abono", {
+    p_condonar_recargo: condonar,
     p_cuota: cuotaId,
-    p_monto: numero(formData, "monto"),
+    p_monto: monto,
     p_metodo: texto(formData, "metodo"),
     p_referencia: texto(formData, "referencia") || null,
     p_fecha: fecha,

@@ -125,6 +125,21 @@ export default async function DetalleCuota({
             Nota
             <input name="nota" className={campo} />
           </label>
+          {Number(c.recargo) > 0 && (
+            <label className="block text-sm font-semibold md:col-span-3">
+              Recargo de {mxn(Number(c.recargo))}
+              <select name="recargo" required defaultValue="" className={campo}>
+                <option value="" disabled>
+                  Elige qué hacer con el recargo…
+                </option>
+                <option value="cobrar">Cobrar el recargo</option>
+                <option value="condonar">Cancelar (condonar) el recargo</option>
+              </select>
+              <span className="mt-1 block text-xs font-normal text-mute">
+                Si lo cancelas, el recargo se quita de esta cuota, no se vuelve a aplicar y queda anotado en el pago. Si pagas el total, el monto se ajusta al saldo sin recargo.
+              </span>
+            </label>
+          )}
           <button className={`${botonPrimario} md:col-span-3 md:justify-self-start`}>Registrar pago</button>
         </form>
       )}

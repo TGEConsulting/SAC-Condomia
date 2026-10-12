@@ -128,3 +128,5 @@ Sitio: https://tge-comunidad.vercel.app · Marca cada paso con ✅ o ❌ y anota
 | G.2 | **Descargar Excel** | Hay una hoja «Morosidad por unidad» con los mismos números | |
 | G.3 | **Cobranza → Recordatorios y recargos**: activa las 3 opciones, guarda y pulsa «Ejecutar automatización ahora» | La bitácora muestra lo generado; repetirlo no duplica | |
 | G.4 | **Finanzas → Cuentas**: captura CLABE y marca «Mostrar a residentes»; entra como residente | Aparece «Cómo pagar» con la CLABE y la unidad como concepto | |
+
+| G.5 | Cobranza → una cuota con recargo → **Registrar un pago** | Obliga a elegir «Cobrar» o «Cancelar (condonar) el recargo»; al condonar, la cuota queda en $0 de recargo, el pago anota «Recargo condonado» y la automatización no lo vuelve a poner | |
