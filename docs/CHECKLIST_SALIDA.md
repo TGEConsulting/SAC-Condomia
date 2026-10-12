@@ -9,8 +9,8 @@ Marca cada punto cuando esté hecho. «Tú» = requiere tu cuenta o tu decisión
 
 ## 2. Infraestructura
 - [ ] **Tú:** Supabase → plan Pro (activa respaldos diarios). Sin esto no hay copia de los datos financieros.
-- [ ] **Tú:** correo propio (Resend con dominio, o Brevo) en Supabase → Authentication → SMTP; luego reactivar «Confirm email».
-- [ ] **Tú:** en Vercel cargar `RESEND_API_KEY`, `RESEND_FROM`, `CRON_SECRET` y `SUPABASE_SERVICE_ROLE_KEY`.
+- [x] **Tú:** correo propio (Resend con dominio, o Brevo) en Supabase → Authentication → SMTP; luego reactivar «Confirm email».
+- [x] **Tú:** en Vercel cargar `RESEND_API_KEY`, `RESEND_FROM`, `CRON_SECRET` y `SUPABASE_SERVICE_ROLE_KEY`.
 - [ ] **Tú:** Supabase → «Allow new users to sign up» activo y protección contra contraseñas filtradas (ya hecha).
 
 ## 3. Finanzas
@@ -30,8 +30,8 @@ Marca cada punto cuando esté hecho. «Tú» = requiere tu cuenta o tu decisión
 - [ ] **Tú:** crear el repositorio privado en GitHub y pasarme la URL para subir el código.
 
 ## 6. Dominio condomia.mx
-- [ ] **Tú:** comprar/registrar condomia.mx.
-- [ ] **Tú:** Vercel → proyecto → Settings → Domains → agregar `condomia.mx` (y `www`) y poner en tu registrador los registros DNS que Vercel indique.
+- [x] **Tú:** comprar/registrar condomia.mx.
+- [x] **Tú:** Vercel → proyecto → Settings → Domains → agregar `condomia.mx` (y `www`) y poner en tu registrador los registros DNS que Vercel indique.
 - [ ] **Tú:** Supabase → Authentication → URL Configuration: Site URL `https://condomia.mx` y agregar `https://condomia.mx/**` a Redirect URLs (dejar también la de vercel.app mientras pruebas).
-- [ ] **Tú:** Resend → Domains → agregar `condomia.mx` y crear los registros DNS (SPF/DKIM); luego `RESEND_FROM` = `SAC Condomia <avisos@condomia.mx>` en Vercel. Ese mismo dominio sirve de SMTP para Supabase.
+- [x] **Tú:** Resend → Domains → agregar `condomia.mx` y crear los registros DNS (SPF/DKIM); luego `RESEND_FROM` = `SAC Condomia <avisos@condomia.mx>` en Vercel. Ese mismo dominio sirve de SMTP para Supabase.
 - [ ] **Tú:** si quieres correo de contacto del dominio (p. ej. contacto@condomia.mx), avísame y lo cambio en la página y en los avisos legales.

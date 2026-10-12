@@ -84,3 +84,7 @@ Se cargó la lista «Morosidad detallada ahuehuetes agosto26» de la mesa direct
 - [ ] Septiembre de 2026 no está en la lista (el archivo es de agosto) ni se generó en el sistema: si hay saldos de septiembre, hay que cargarlos.
 - [ ] Del 1 al 95 solo faltan propietario en las unidades sin adeudo (9, 39, 42, 45, 49, 53, 92 y otras que estén al corriente): captúralos en Unidades cuando quieras.
 - [ ] A partir de ahora, cuando un pago se registre, el saldo baja solo; el reporte mensual sale de **Finanzas → Morosidad por unidad / Morosidad detallada** y del Excel (hojas «Morosidad por unidad» y «Morosidad detallada»).
+
+## Directorio
+
+Se cargó el «Directorio.xlsx»: 112 contactos (109 propietarios y 3 residentes) de las 95 unidades, con correo y teléfonos, en **Unidades → Directorio** (solo lo ve el administrador). Con eso se completaron los 7 propietarios que faltaban. Pendiente: 15 unidades sin correo, y decidir cuándo enviar las invitaciones para que los residentes creen su cuenta.

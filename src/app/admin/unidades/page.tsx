@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { contextoAdmin } from "@/lib/contexto";
 import { mxn } from "@/lib/finanzas";
 import { Aviso, botonPrimario, campo, Titulo } from "../ui";
@@ -20,7 +21,12 @@ export default async function Unidades({ searchParams }: { searchParams: Promise
 
   return (
     <>
-      <Titulo>Unidades y cuotas</Titulo>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <Titulo>Unidades y cuotas</Titulo>
+        <Link href="/admin/unidades/directorio" className="flex min-h-11 items-center border-2 border-navy bg-surface px-4 font-extrabold">
+          Directorio
+        </Link>
+      </div>
       <Aviso ok={ok} error={error} />
 
       <div className="mb-6 grid gap-4 sm:grid-cols-3">
