@@ -1,8 +1,52 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { correoConfigurado, enviarCorreo, plantillaRecordatorio } from "@/lib/envio";
+import { enviarWhatsApp, normalizarCelular, whatsappConfigurado } from "@/lib/whatsapp";
 
-/** Envía por correo los recordatorios pendientes de un condominio. Sin RESEND_API_KEY no hace nada. */
+/** Envía por WhatsApp (plantilla aprobada) los recordatorios pendientes, a los celulares del directorio de la unidad. */
+async function enviarWhatsAppPendientes(supabase: SupabaseClient, condominioId: string) {
+  if (!whatsappConfigurado()) return;
+  const { data: pendientes } = await supabase
+    .from("cobranza_recordatorios")
+    .select("id, cuotas(unidad, concepto, monto, recargo, monto_pagado, vence, estado)")
+    .eq("condominio_id", condominioId)
+    .eq("canal", "whatsapp")
+    .eq("estado", "pendiente_envio")
+    .limit(100);
+  for (const r of pendientes ?? []) {
+    const c = r.cuotas as unknown as { unidad: string; concepto: string; monto: number; recargo: number; monto_pagado: number; vence: string; estado: string } | null;
+    const marcar = (estado: string, detalle: string | null) =>
+      supabase.from("cobranza_recordatorios").update({ estado, detalle, enviado_en: estado === "enviado" ? new Date().toISOString() : null }).eq("id", r.id);
+    if (!c || c.estado === "pagada" || c.estado === "cancelada") {
+      await marcar("fallido", "La cuota ya está pagada o cancelada");
+      continue;
+    }
+    const { data: contactos } = await supabase.from("contactos_unidad").select("nombre, celular").eq("condominio_id", condominioId).eq("unidad", c.unidad);
+    const destinos = new Map<string, string>();
+    for (const k of contactos ?? []) {
+      const n = normalizarCelular(k.celular);
+      if (n && !destinos.has(n)) destinos.set(n, k.nombre);
+    }
+    if (!destinos.size) {
+      await marcar("fallido", "No hay un celular válido en el directorio de la unidad");
+      continue;
+    }
+    const saldo = Math.max(0, Number(c.monto) + Number(c.recargo) - Number(c.monto_pagado));
+    const monto = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(saldo);
+    let enviados = 0;
+    let ultimo = "";
+    for (const [numero, nombre] of destinos) {
+      const res = await enviarWhatsApp(numero, [nombre.split(" ")[0], c.concepto, monto, c.vence]);
+      if (res.ok) enviados++;
+      else ultimo = res.detalle ?? "Error al enviar";
+      await new Promise((ok) => setTimeout(ok, 300));
+    }
+    await marcar(enviados ? "enviado" : "fallido", enviados ? null : ultimo);
+  }
+}
+
+/** Envía por correo (y WhatsApp) los recordatorios pendientes de un condominio. Lo que no esté configurado no se envía. */
 export async function enviarPendientes(supabase: SupabaseClient, condominioId: string, nombreCondominio: string) {
+  await enviarWhatsAppPendientes(supabase, condominioId);
   if (!correoConfigurado()) return;
   const { data: pendientes } = await supabase
     .from("cobranza_recordatorios")

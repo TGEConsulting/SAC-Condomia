@@ -1,12 +1,19 @@
 import { contextoRol } from "@/lib/contexto";
+import Link from "next/link";
+import { Bell } from "lucide-react";
 import { NavInferior } from "./nav";
 
 export default async function ResidenteLayout({ children }: { children: React.ReactNode }) {
-  const { condominio, unidad } = await contextoRol(["residente"]);
+  const { supabase, user, condominio, unidad } = await contextoRol(["residente"]);
+  const { count } = await supabase.from("notificaciones").select("id", { count: "exact", head: true }).eq("user_id", user.id).is("leida_en", null);
   return (
     <div className="mx-auto min-h-screen w-full max-w-[420px] bg-bg pb-24">
       <header className="border-b-2 border-navy bg-navy px-4 py-3 pr-16 text-surface">
         <div className="flex items-center gap-3">
+          <Link href="/residente/notificaciones" aria-label={`Notificaciones${count ? `, ${count} sin leer` : ""}`} className="relative order-last ml-auto flex size-11 shrink-0 items-center justify-center">
+            <Bell size={22} />
+            {!!count && <span className="absolute right-0 top-0 flex min-w-5 items-center justify-center rounded-full bg-orange px-1 text-xs font-extrabold text-[#132c4b]">{count > 9 ? "9+" : count}</span>}
+          </Link>
           {condominio.logo_url && (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={condominio.logo_url} alt="" className="h-10 w-10 shrink-0 rounded bg-white object-contain p-0.5" />

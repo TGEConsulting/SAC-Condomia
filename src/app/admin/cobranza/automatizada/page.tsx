@@ -38,7 +38,7 @@ export default async function Automatizada({ searchParams }: { searchParams: Pro
 
       <p className="mb-6 border-2 border-navy bg-amber-soft p-3 text-sm font-semibold text-amber">
         {correoConfigurado()
-          ? "Envío por correo activo. WhatsApp y notificaciones en la app aún no están conectados: esos recordatorios quedan pendientes de envío."
+          ? "Envío por correo activo. Las notificaciones en la app llegan a los residentes con cuenta. WhatsApp se envía solo cuando está conectado con la API oficial (ver docs/NOTIFICACIONES.md)."
           : "El envío de correo aún no está configurado en el servidor. Los recordatorios se generan y quedan pendientes de envío."}
       </p>
 

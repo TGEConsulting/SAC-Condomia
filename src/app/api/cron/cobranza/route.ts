@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { adminClient } from "@/lib/supabase/admin";
 import { enviarPendientes } from "@/lib/recordatorios";
+import { despacharPush } from "@/lib/push";
 
 /**
  * Envío diario de recordatorios por correo. Las cuotas, los recargos y los recordatorios los
@@ -36,5 +37,6 @@ export async function GET(request: Request) {
     await enviarPendientes(db, r.condominio_id, c.nombre);
     condominios++;
   }
-  return Response.json({ condominios });
+  const push = await despacharPush();
+  return Response.json({ condominios, push });
 }

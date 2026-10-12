@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { contextoAdmin } from "@/lib/contexto";
 import { hoyISO } from "@/lib/fechas";
 import { enviarPendientes } from "@/lib/recordatorios";
+import { despacharPush } from "@/lib/push";
 
 const ROLES = ["administrador", "vigilante", "residente", "comite", "proveedor"];
 const ESTADOS_INCIDENCIA = ["nueva", "asignada", "en_proceso", "resuelta", "cerrada"];
@@ -19,6 +20,9 @@ export async function publicarComunicado(formData: FormData) {
     cuerpo: String(formData.get("cuerpo") ?? "").trim() || null,
     confirmar_lectura: formData.get("confirmar") === "on",
   });
+  // Aviso dentro de la aplicación (y push al teléfono si está configurado)
+  await supabase.rpc("notificar", { p_condominio: condominioId, p_titulo: `Nuevo comunicado: ${titulo}`, p_cuerpo: null, p_url: "/residente/comunidad", p_unidad: null });
+  await despacharPush().catch(() => 0);
   revalidatePath("/admin/comunicados");
   revalidatePath("/admin");
 }
