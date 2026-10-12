@@ -5,18 +5,24 @@
 El residente ve un botón por cada proveedor **activo** de su condominio. Todo pago aprobado se aplica solo a la cuota como un abono con folio, sin captura manual, y no se duplica aunque el proveedor avise varias veces. Un pago solo puede tocar cuotas del condominio al que pertenece.
 
 ## Una sola vez, por parte de TGE (Vercel)
-- [ ] Generar la llave de cifrado en tu terminal y cargarla en Vercel como  (Production), y volver a desplegar:
-    Guárdala en un lugar seguro: si se pierde, hay que volver a capturar las credenciales de todos los condominios.
-- [ ]  ya cargada (la usa también el cron).
+- [ ] Generar la llave de cifrado en tu terminal y cargarla en Vercel como `CREDENCIALES_KEY` (Production); después, volver a desplegar:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+```
+
+  Guárdala en un lugar seguro: si se pierde, hay que volver a capturar las credenciales de todos los condominios.
+- [ ] `SUPABASE_SERVICE_ROLE_KEY` ya cargada (la usa también el cron).
 
 ## Para cada condominio (lo hace su administrador)
-**Mercado Pago:** en mercadopago.com.mx/developers crea una aplicación «Checkout Pro» → pega el Access Token. Registra en Webhooks (evento «Pagos») la dirección que muestra la pantalla de Configuración (lleva el identificador del condominio) y pega la clave secreta.
-**Stripe:** pega la llave secreta (sk_test_… para probar, sk_live_… para cobrar); en Developers → Webhooks agrega la dirección que muestra la pantalla con los eventos checkout.session.completed y checkout.session.async_payment_succeeded, y pega el secreto whsec_….
-**PayPal:** en developer.paypal.com crea una app (Sandbox para probar, Live para cobrar) → pega Client ID y Secret y elige el modo. No requiere webhook.
+- **Mercado Pago:** en mercadopago.com.mx/developers crea una aplicación «Checkout Pro» y pega el Access Token. En Webhooks (evento «Pagos») registra la dirección que muestra la pantalla de Configuración (lleva el identificador del condominio) y pega la clave secreta.
+- **Stripe:** pega la llave secreta (`sk_test_…` para probar, `sk_live_…` para cobrar). En Developers → Webhooks agrega la dirección que muestra la pantalla, con los eventos `checkout.session.completed` y `checkout.session.async_payment_succeeded`, y pega el secreto `whsec_…`.
+- **PayPal:** en developer.paypal.com crea una app (Sandbox para probar, Live para cobrar), pega Client ID y Secret y elige el modo. No requiere webhook.
+
 Se puede empezar en modo de pruebas y luego reemplazar las credenciales por las reales.
 
 ## Cobro del servicio a los administradores (aparte)
-Esto es distinto: la cobranza del superadministrador es para cobrar **el servicio SAC Condomia a las administraciones**, con las cuentas propias de Condomia. Aún no está construida. Cuando se haga usará credenciales globales de Condomia (variables de Vercel), separadas de las de cada condominio.
+La cobranza del superadministrador es otra cosa: sirve para cobrar **el servicio SAC Condomia a las administraciones**, con las cuentas propias de Condomia. Aún no está construida. Cuando se haga usará credenciales globales de Condomia (variables de Vercel), separadas de las de cada condominio.
 
 ## Antes de cobrar de verdad
 - [ ] Cada administración debe tener su cuenta verificada con el proveedor y conocer su comisión por pago.

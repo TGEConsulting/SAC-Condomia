@@ -27,11 +27,7 @@ En Windows, si PowerShell bloquea `npx`, usa `npx.cmd`.
 | `NEXT_PUBLIC_SUPABASE_URL` | local y Vercel | No | URL del proyecto Supabase |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | local y Vercel | No (pública por diseño) | Llave pública de Supabase |
 | `SUPABASE_SERVICE_ROLE_KEY` | Solo Vercel | **Sí** | Pagos (webhook) y retención de datos; salta el RLS |
-| `MP_ACCESS_TOKEN` | Solo Vercel | **Sí** | Mercado Pago (Checkout Pro) |
-| `MP_WEBHOOK_SECRET` | Solo Vercel | **Sí** | Firma de los avisos de Mercado Pago (recomendada) |
-| `STRIPE_SECRET_KEY` | Solo Vercel | **Sí** | Stripe (pago en línea) |
-| `STRIPE_WEBHOOK_SECRET` | Solo Vercel | **Sí** | Firma de los avisos de Stripe |
-| `PAYPAL_CLIENT_ID`, `PAYPAL_SECRET` | Solo Vercel | **Sí** | PayPal (pago en línea); `PAYPAL_ENV=live` en producción |
+| `CREDENCIALES_KEY` | Solo Vercel | **Sí** | Llave (32 bytes, base64) que cifra las credenciales de cobro de cada condominio |
 | `RESEND_API_KEY`, `RESEND_FROM` | Solo Vercel | **Sí** | Correos de cobranza |
 | `CRON_SECRET` | Solo Vercel | **Sí** | Autoriza la tarea diaria de retención de datos |
 
