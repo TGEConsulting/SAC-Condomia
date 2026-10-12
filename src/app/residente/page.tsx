@@ -4,6 +4,7 @@ import { fechaCorta, hoyISO } from "@/lib/fechas";
 import { Etiqueta } from "@/app/admin/ui";
 import { confirmarPaquete } from "./acciones";
 import { DatosDePago } from "./datos-pago";
+import { BotonPagar } from "./boton-pagar";
 import { Tarjeta } from "./tarjeta";
 
 const MXN = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
@@ -77,6 +78,7 @@ export default async function Inicio() {
               <span className="text-sm text-mute">Vence {fechaCorta(`${c.vence}T12:00:00`)}</span>
               {vencida && <Etiqueta tono="rojo">Vencida</Etiqueta>}
             </div>
+            <BotonPagar cuotaId={c.id} />
             <DatosDePago supabase={supabase} condominioId={condominioId} unidad={unidad} />
           </>
         ) : (

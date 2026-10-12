@@ -1,13 +1,28 @@
 import { pagosConfigurados } from "@/lib/mercadopago";
+import { stripeConfigurado } from "@/lib/stripe";
 import { iniciarPago } from "./acciones";
 
+const estilo = "mt-2 min-h-11 w-full border-2 border-navy bg-green font-extrabold text-[#132c4b] shadow-[4px_4px_0_var(--navy)]";
+
+/** Botones de pago en línea: uno por cada proveedor configurado. Sin ninguno, no muestra nada. */
 export function BotonPagar({ cuotaId }: { cuotaId: string }) {
-  if (!pagosConfigurados()) return null;
+  const mp = pagosConfigurados();
+  const st = stripeConfigurado();
+  if (!mp && !st) return null;
   return (
-    <form action={iniciarPago.bind(null, cuotaId)}>
-      <button className="mt-2 min-h-11 w-full border-2 border-navy bg-green font-extrabold text-[#132c4b] shadow-[4px_4px_0_var(--navy)]">
-        Pagar en línea
-      </button>
-    </form>
+    <div className="space-y-1">
+      {mp && (
+        <form action={iniciarPago.bind(null, cuotaId, "mercadopago")}>
+          <button className={estilo}>Pagar con Mercado Pago</button>
+        </form>
+      )}
+      {st && (
+        <form action={iniciarPago.bind(null, cuotaId, "stripe")}>
+          <button className={estilo}>Pagar con tarjeta (Stripe)</button>
+        </form>
+      )}
+    </div>
   );
 }
+
+export const pagoEnLineaDisponible = () => pagosConfigurados() || stripeConfigurado();

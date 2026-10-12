@@ -29,6 +29,8 @@ En Windows, si PowerShell bloquea `npx`, usa `npx.cmd`.
 | `SUPABASE_SERVICE_ROLE_KEY` | Solo Vercel | **Sí** | Pagos (webhook) y retención de datos; salta el RLS |
 | `MP_ACCESS_TOKEN` | Solo Vercel | **Sí** | Mercado Pago (Checkout Pro) |
 | `MP_WEBHOOK_SECRET` | Solo Vercel | **Sí** | Firma de los avisos de Mercado Pago (recomendada) |
+| `STRIPE_SECRET_KEY` | Solo Vercel | **Sí** | Stripe (pago en línea) |
+| `STRIPE_WEBHOOK_SECRET` | Solo Vercel | **Sí** | Firma de los avisos de Stripe |
 | `RESEND_API_KEY`, `RESEND_FROM` | Solo Vercel | **Sí** | Correos de cobranza |
 | `CRON_SECRET` | Solo Vercel | **Sí** | Autoriza la tarea diaria de retención de datos |
 

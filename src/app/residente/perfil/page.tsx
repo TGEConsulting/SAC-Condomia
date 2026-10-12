@@ -3,6 +3,8 @@ import { contextoRol } from "@/lib/contexto";
 import { fechaCorta } from "@/lib/fechas";
 import { Etiqueta } from "@/app/admin/ui";
 import { cerrarSesion } from "@/app/acciones";
+import { conciliarPago, pagosConfigurados } from "@/lib/mercadopago";
+import { BotonPagar } from "../boton-pagar";
 import { DatosDePago } from "../datos-pago";
 import { Tarjeta } from "../tarjeta";
 
@@ -19,9 +21,11 @@ const AVISOS: Record<string, { tono: string; texto: string }> = {
 export default async function Perfil({
   searchParams,
 }: {
-  searchParams: Promise<{ pago?: string }>;
+  searchParams: Promise<{ pago?: string; payment_id?: string }>;
 }) {
-  const { pago } = await searchParams;
+  const { pago, payment_id } = await searchParams;
+  // Al volver de Mercado Pago se concilia de inmediato, sin esperar el aviso en segundo plano
+  if (payment_id && pagosConfigurados() && /^\d{1,20}$/.test(payment_id)) await conciliarPago(payment_id);
   const aviso = pago ? AVISOS[pago] : undefined;
 
   const { supabase, user, condominioId, unidad, condominio } = await contextoRol(["residente"]);
@@ -72,6 +76,7 @@ export default async function Perfil({
                     {c.estado === "pagada" ? "pagada" : Number(c.monto_pagado) > 0 ? "parcial" : "pendiente"}
                   </Etiqueta>
                 </div>
+                {c.estado !== "pagada" && <div className="basis-full"><BotonPagar cuotaId={c.id} /></div>}
               </li>
             ))}
           </ul>
