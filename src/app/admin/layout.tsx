@@ -12,7 +12,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     .single();
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
-      <Menu condominio={condominio.nombre} />
+      <Menu condominio={condominio.nombre} logo={condominio.logo_url} />
       <div className="min-w-0 flex-1 p-6">
         <div className="mb-6 flex flex-wrap justify-end gap-2 pr-14">
           {perfil?.es_superadmin && (

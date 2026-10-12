@@ -25,7 +25,7 @@ export async function contextoRol(permitidos: Rol[]) {
 
   const { data: ins } = await supabase
     .from("inscripciones")
-    .select("condominio_id, rol, unidad, condominios(nombre, estatus, modulos)")
+    .select("condominio_id, rol, unidad, condominios(nombre, estatus, modulos, logo_ruta)")
     .eq("id", id)
     .eq("user_id", user.id)
     .eq("estado", "activo")
@@ -39,6 +39,7 @@ export async function contextoRol(permitidos: Rol[]) {
     nombre: string;
     estatus: string;
     modulos: Record<string, boolean>;
+    logo_ruta: string | null;
   };
   if (condo.estatus === "suspendido") redirect("/seleccionar-condominio");
 
@@ -48,7 +49,10 @@ export async function contextoRol(permitidos: Rol[]) {
     condominioId: ins.condominio_id,
     unidad: ins.unidad as string | null,
     rol,
-    condominio: condo,
+    condominio: {
+      ...condo,
+      logo_url: condo.logo_ruta ? supabase.storage.from("logos").getPublicUrl(condo.logo_ruta).data.publicUrl : null,
+    },
   };
 }
 

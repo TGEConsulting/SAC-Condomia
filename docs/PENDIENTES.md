@@ -92,3 +92,8 @@ Se cargó el «Directorio.xlsx»: 112 contactos (109 propietarios y 3 residentes
 ## Invitaciones a propietarios
 
 En **Unidades → Directorio → Invitar por correo** el administrador envía las invitaciones de 25 en 25 (casilla de confirmación obligatoria). Cada propietario con correo válido recibe un correo con un enlace por unidad para crear su cuenta, vigente 30 días; al enviarse queda marcado «Invitado». Se omite el correo del propio administrador y los correos con formato dudoso (p. ej. `s@gmail.com`). Requiere `RESEND_API_KEY` y `RESEND_FROM` en Vercel (ya cargados).
+
+## Logo del condominio e ícono
+
+- **Admin → Configuración** permite subir el logo del condominio (PNG, JPG o WebP, hasta 1 MB). Se muestra en el menú del administrador, en la app del residente y en el estado de cuenta impreso. No aparece todavía en los correos.
+- El ícono de la pestaña y de la pantalla de inicio es el logo de SAC Condomia (edificio con hoja); se quitó el ícono por defecto de Next.js. Si tienes un ícono distinto, pásalo y lo cambio.

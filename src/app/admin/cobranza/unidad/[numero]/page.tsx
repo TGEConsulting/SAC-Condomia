@@ -35,6 +35,10 @@ export default async function EstadoDeCuenta({ params }: { params: Promise<{ num
         <p className="text-sm text-mute">Para imprimir o guardar como PDF usa Imprimir del navegador (Ctrl + P).</p>
       </div>
 
+      {condominio.logo_url && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={condominio.logo_url} alt="" className="mb-2 max-h-16 max-w-[220px] object-contain" />
+      )}
       <p className="text-sm font-semibold text-orange-dark">{condominio.nombre}</p>
       <Titulo>Estado de cuenta · Unidad {numero}</Titulo>
       <p className="mb-4 text-sm text-mute">Al {fechaCorta(`${hoy}T12:00:00`)}{unidad ? ` · Cuota mensual ${mxn(Number(unidad.cuota_mensual))}` : ""}</p>

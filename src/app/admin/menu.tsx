@@ -16,6 +16,7 @@ import {
   Flag,
   Building2,
   Wallet,
+  Settings,
   ChartColumn,
   Menu as IconoMenu,
 } from "lucide-react";
@@ -33,10 +34,11 @@ const ITEMS = [
   { href: "/admin/gastos", etiqueta: "Gastos", icono: Wallet },
   { href: "/admin/finanzas", etiqueta: "Finanzas", icono: ChartColumn },
   { href: "/admin/usuarios", etiqueta: "Usuarios", icono: Users },
+  { href: "/admin/configuracion", etiqueta: "Configuración", icono: Settings },
   { href: "/admin/soporte", etiqueta: "Soporte", icono: LifeBuoy },
 ];
 
-export function Menu({ condominio }: { condominio: string }) {
+export function Menu({ condominio, logo }: { condominio: string; logo?: string | null }) {
   const [abierto, setAbierto] = useState(false);
   const ruta = usePathname();
 
@@ -44,6 +46,10 @@ export function Menu({ condominio }: { condominio: string }) {
     <aside className="border-b-2 border-navy bg-surface md:w-60 md:shrink-0 md:border-b-0 md:border-r-2">
       <div className="flex items-center justify-between p-4 pr-16 md:block md:pr-4">
         <div>
+          {logo && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={logo} alt="" className="mb-2 max-h-14 max-w-[180px] object-contain" />
+          )}
           <p className="text-xs font-semibold text-orange-dark">SAC Condomia</p>
           <p className="font-extrabold">{condominio}</p>
         </div>
