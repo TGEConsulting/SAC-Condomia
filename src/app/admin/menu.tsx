@@ -44,7 +44,7 @@ export function Menu({ condominio }: { condominio: string }) {
     <aside className="border-b-2 border-navy bg-surface md:w-60 md:shrink-0 md:border-b-0 md:border-r-2">
       <div className="flex items-center justify-between p-4 pr-16 md:block md:pr-4">
         <div>
-          <p className="text-xs font-semibold text-orange-dark">TGE Comunidad</p>
+          <p className="text-xs font-semibold text-orange-dark">SAC Condomia</p>
           <p className="font-extrabold">{condominio}</p>
         </div>
         <button

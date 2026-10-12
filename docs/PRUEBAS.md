@@ -1,4 +1,4 @@
-# Lista de pruebas por rol · TGE Comunidad
+# Lista de pruebas por rol · SAC Condomia
 
 Sitio: https://tge-comunidad.vercel.app · Marca cada paso con ✅ o ❌ y anota qué viste. Al terminar, pásale a Claude los ❌.
 

@@ -25,7 +25,7 @@ export default async function Landing({
       <header className="mx-auto flex w-full max-w-[1200px] flex-wrap items-center justify-between gap-x-3 gap-y-3 px-6 py-5 pr-20 md:py-6">
         <p className="flex items-center gap-3 whitespace-nowrap text-xl font-extrabold min-[420px]:text-2xl md:gap-4 md:text-3xl lg:text-4xl">
           <Image src="/logo.png" alt="" width={64} height={78} priority className="h-[53px] w-[44px] md:h-[78px] md:w-[64px]" />
-          TGE Comunidad
+          SAC Condomia
         </p>
         <nav className="flex items-center gap-4 text-base font-semibold md:gap-6 md:text-lg lg:gap-8 lg:text-xl">
           <a href="#planes" className="hidden underline sm:inline">Planes</a>
@@ -167,7 +167,7 @@ export default async function Landing({
       <section className="bg-blue text-[#ffffff]" style={{ background: "#2a7ba0" }}>
         <div className="mx-auto w-full max-w-[1200px] px-6 py-14">
           <h2 className="text-4xl text-white">Menos llamadas, más control.</h2>
-          <p className="mt-2 max-w-xl text-white/90">Agenda una demostración y mira TGE Comunidad con los datos de tu condominio.</p>
+          <p className="mt-2 max-w-xl text-white/90">Agenda una demostración y mira SAC Condomia con los datos de tu condominio.</p>
         </div>
       </section>
 
@@ -223,7 +223,7 @@ export default async function Landing({
 
       <footer className="border-t-2 border-navy bg-surface">
         <div className="mx-auto flex w-full max-w-[1200px] flex-wrap items-center justify-between gap-3 px-6 py-6 text-sm">
-          <p>© TGE Consulting · TGE Comunidad · {CONTACTO.correo}</p>
+          <p>© TGE Consulting · SAC Condomia · {CONTACTO.correo}</p>
           <span className="flex gap-4">
             <Link href="/terminos" className="underline">Términos y condiciones</Link>
             <Link href="/privacidad" className="underline">Aviso de privacidad</Link>

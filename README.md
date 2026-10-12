@@ -1,4 +1,4 @@
-# TGE Comunidad (aplicación)
+# SAC Condomia (aplicación)
 
 Plataforma web y móvil (PWA) multi-condominio para administradoras y condominios en México. Next.js 16 + Supabase, publicada en Vercel. Idioma de la interfaz: español de México.
 

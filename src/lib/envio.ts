@@ -13,7 +13,7 @@ export async function enviarCorreo(para: string[], asunto: string, html: string)
       method: "POST",
       headers: { Authorization: `Bearer ${llave}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        from: process.env.RESEND_FROM ?? "TGE Comunidad <onboarding@resend.dev>",
+        from: process.env.RESEND_FROM ?? "SAC Condomia <onboarding@resend.dev>",
         to: para,
         subject: asunto,
         html,
@@ -48,6 +48,6 @@ export function plantillaRecordatorio(o: {
   const html = `<div style="font-family:Arial,sans-serif;color:#132c4b;max-width:520px">
     <h2 style="margin:0 0 12px">${escapar(o.condominio)}</h2>
     <p>${cuerpo}</p>
-    <p style="font-size:12px;color:#3b4660">Si ya realizaste el pago, ignora este mensaje. Enviado por TGE Comunidad.</p></div>`;
+    <p style="font-size:12px;color:#3b4660">Si ya realizaste el pago, ignora este mensaje. Enviado por SAC Condomia.</p></div>`;
   return { asunto, html };
 }

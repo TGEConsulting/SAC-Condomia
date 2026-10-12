@@ -1,4 +1,4 @@
-# Pendientes · TGE Comunidad
+# Pendientes · SAC Condomia
 
 Producción: https://tge-comunidad.vercel.app · Base de datos: Supabase `pqwrcvhavonrjhjapiil` · Publicar: `npx vercel deploy --prod` desde la raíz del repositorio.
 

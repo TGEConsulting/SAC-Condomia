@@ -28,3 +28,10 @@ Marca cada punto cuando esté hecho. «Tú» = requiere tu cuenta o tu decisión
 - [ ] **Tú:** confirmar planes, cifras y testimonios de la página de inicio (no inventar testimonios).
 - [ ] **Tú:** definir plazos de retención y activarlos en Panel maestro → Retención.
 - [ ] **Tú:** crear el repositorio privado en GitHub y pasarme la URL para subir el código.
+
+## 6. Dominio condomia.mx
+- [ ] **Tú:** comprar/registrar condomia.mx.
+- [ ] **Tú:** Vercel → proyecto → Settings → Domains → agregar `condomia.mx` (y `www`) y poner en tu registrador los registros DNS que Vercel indique.
+- [ ] **Tú:** Supabase → Authentication → URL Configuration: Site URL `https://condomia.mx` y agregar `https://condomia.mx/**` a Redirect URLs (dejar también la de vercel.app mientras pruebas).
+- [ ] **Tú:** Resend → Domains → agregar `condomia.mx` y crear los registros DNS (SPF/DKIM); luego `RESEND_FROM` = `SAC Condomia <avisos@condomia.mx>` en Vercel. Ese mismo dominio sirve de SMTP para Supabase.
+- [ ] **Tú:** si quieres correo de contacto del dominio (p. ej. contacto@condomia.mx), avísame y lo cambio en la página y en los avisos legales.

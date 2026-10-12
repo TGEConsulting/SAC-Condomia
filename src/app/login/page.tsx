@@ -53,7 +53,7 @@ export default function Login() {
           <span className="flex size-16 items-center justify-center bg-white p-1.5">
             <Image src="/logo.png" alt="" width={48} height={58} priority />
           </span>
-          <p className="text-xl font-extrabold">TGE Comunidad</p>
+          <p className="text-xl font-extrabold">SAC Condomia</p>
         </div>
         <div>
           <h1 className="text-4xl md:text-5xl">Tu condominio, bajo control.</h1>

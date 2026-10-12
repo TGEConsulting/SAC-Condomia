@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "TGE Comunidad",
-    short_name: "TGE",
+    name: "SAC Condomia",
+    short_name: "SAC",
     description: "Visitas, paquetería, incidencias y cobranza de tu condominio.",
     start_url: "/panel",
     display: "standalone",

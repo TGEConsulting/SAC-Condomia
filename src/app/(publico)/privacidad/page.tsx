@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { CONTACTO } from "../contenido";
 
-export const metadata = { title: "Aviso de privacidad · TGE Comunidad" };
+export const metadata = { title: "Aviso de privacidad · SAC Condomia" };
 
 const ULTIMA_ACTUALIZACION = "10 de octubre de 2026";
 
@@ -22,7 +22,7 @@ export default function Privacidad() {
       </Link>
       <div>
         <h1 className="text-4xl">Aviso de privacidad integral</h1>
-        <p className="mt-2 text-sm text-mute">TGE Comunidad · Última actualización: {ULTIMA_ACTUALIZACION}</p>
+        <p className="mt-2 text-sm text-mute">SAC Condomia · Última actualización: {ULTIMA_ACTUALIZACION}</p>
       </div>
 
       <p role="note" className="border-2 border-navy bg-amber-soft p-4 text-sm font-semibold text-amber">
@@ -34,7 +34,7 @@ export default function Privacidad() {
       <Seccion titulo="1. Responsable">
         <p>
           TGE Consulting (razón social y domicilio por confirmar), en adelante «TGE», es responsable del tratamiento de
-          tus datos personales a través de la plataforma TGE Comunidad. Para cualquier asunto de privacidad escribe a{" "}
+          tus datos personales a través de la plataforma SAC Condomia. Para cualquier asunto de privacidad escribe a{" "}
           <a className="underline" href={`mailto:${CONTACTO.correo}`}>
             {CONTACTO.correo}
           </a>{" "}
@@ -64,7 +64,7 @@ export default function Privacidad() {
           seguridad; dar soporte; y responder solicitudes de demostración.
         </p>
         <p>
-          <strong>Adicionales:</strong> enviarte información sobre mejoras o nuevos servicios de TGE Comunidad. Si no
+          <strong>Adicionales:</strong> enviarte información sobre mejoras o nuevos servicios de SAC Condomia. Si no
           deseas este tratamiento, escríbenos al correo indicado y lo dejaremos de hacer sin que ello afecte el servicio.
         </p>
       </Seccion>

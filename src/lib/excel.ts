@@ -33,7 +33,7 @@ export async function construirLibro(
   anio: number,
 ): Promise<Buffer> {
   const wb = new ExcelJS.Workbook();
-  wb.creator = "TGE Comunidad";
+  wb.creator = "SAC Condomia";
   wb.created = new Date();
 
   const ef = await cargarEstadoFinanciero(supabase, condominioId, anio);

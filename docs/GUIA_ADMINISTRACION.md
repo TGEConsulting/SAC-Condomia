@@ -1,6 +1,6 @@
 # Guía de administración de la plataforma (equipo de TGE)
 
-Para quien opera TGE Comunidad como **superadministrador**: dar de alta clientes, gestionar accesos y mantener el servicio. La guía por rol está en [GUIA_DE_USO.md](GUIA_DE_USO.md).
+Para quien opera SAC Condomia como **superadministrador**: dar de alta clientes, gestionar accesos y mantener el servicio. La guía por rol está en [GUIA_DE_USO.md](GUIA_DE_USO.md).
 
 Entrada: inicia sesión y, si eres superadministrador, usa «Panel maestro» (o `/maestro`).
 

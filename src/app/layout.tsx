@@ -10,7 +10,7 @@ const archivo = Archivo({
 });
 
 export const metadata: Metadata = {
-  title: "TGE Comunidad",
+  title: "SAC Condomia",
   description:
     "Plataforma para administradoras y condominios: visitas, paquetería, incidencias, cobranza y más.",
 };

@@ -1,4 +1,4 @@
-# Guía de uso por rol · TGE Comunidad
+# Guía de uso por rol · SAC Condomia
 
 Sitio: https://tge-comunidad.vercel.app. Funciona en el navegador de la computadora y del teléfono; en el teléfono se puede instalar como app («Agregar a la pantalla de inicio»).
 

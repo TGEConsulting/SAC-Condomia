@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { CONTACTO } from "../contenido";
 
-export const metadata = { title: "Términos y condiciones · TGE Comunidad" };
+export const metadata = { title: "Términos y condiciones · SAC Condomia" };
 
 const ULTIMA_ACTUALIZACION = "11 de octubre de 2026";
 
@@ -22,7 +22,7 @@ export default function Terminos() {
       </Link>
       <div>
         <h1 className="text-4xl">Términos y condiciones del servicio</h1>
-        <p className="mt-2 text-sm text-mute">TGE Comunidad · Última actualización: {ULTIMA_ACTUALIZACION}</p>
+        <p className="mt-2 text-sm text-mute">SAC Condomia · Última actualización: {ULTIMA_ACTUALIZACION}</p>
       </div>
 
       <p role="note" className="border-2 border-navy bg-amber-soft p-4 text-sm font-semibold text-amber">
@@ -32,7 +32,7 @@ export default function Terminos() {
 
       <Seccion titulo="1. Quiénes somos y qué es el servicio">
         <p>
-          TGE Comunidad es una plataforma web y móvil, por suscripción mensual, para administradoras y condominios en
+          SAC Condomia (Sistema de Administración de Condominios) es una plataforma web y móvil, por suscripción mensual, para administradoras y condominios en
           México. Permite gestionar visitas, paquetería, incidencias, rondas de vigilancia, comunicados, encuestas,
           reservaciones, cobranza y usuarios. La presta TGE Consulting (razón social y domicilio por confirmar), en
           adelante «TGE». Contacto:{" "}
@@ -98,7 +98,7 @@ export default function Terminos() {
 
       <Seccion titulo="7. Alcance y limitación de responsabilidad">
         <p>
-          TGE Comunidad es una herramienta de gestión y registro. No sustituye la vigilancia física, los protocolos de
+          SAC Condomia es una herramienta de gestión y registro. No sustituye la vigilancia física, los protocolos de
           seguridad, la atención de emergencias ni el criterio de las personas que operan el condominio. La alerta SOS y
           las notificaciones son un apoyo y no constituyen un servicio de emergencia. En la medida que lo permita la ley,
           TGE no será responsable por daños indirectos, pérdida de ingresos, ni por hechos derivados del uso indebido de la

@@ -1,4 +1,4 @@
-# Resumen para revisión legal · TGE Comunidad
+# Resumen para revisión legal · SAC Condomia
 
 Documento para quien revise el aviso de privacidad (`/privacidad`) conforme a la LFPDPPP. Describe qué datos trata la plataforma y dónde. Lo redactó el equipo técnico; no es opinión legal.
 

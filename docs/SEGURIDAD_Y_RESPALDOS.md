@@ -1,4 +1,4 @@
-# Seguridad, respaldos y plan de contingencia · TGE Comunidad
+# Seguridad, respaldos y plan de contingencia · SAC Condomia
 
 Estado al 11 de octubre de 2026. Describe lo que hay hoy, lo que falta y qué hacer si algo falla.
 
@@ -16,7 +16,7 @@ Estado al 11 de octubre de 2026. Describe lo que hay hoy, lo que falta y qué ha
 
 **Secretos.** Las llaves privadas (`SUPABASE_SERVICE_ROLE_KEY`, `MP_ACCESS_TOKEN`, `RESEND_API_KEY`, `CRON_SECRET`, `MP_WEBHOOK_SECRET`) viven solo en las variables de entorno de Vercel. La llave pública de Supabase (`sb_publishable_…`) sí va en el navegador por diseño. Nunca se guardan secretos en el código ni en el repositorio.
 
-**Pagos.** Los datos de tarjeta nunca pasan por TGE Comunidad: el cobro ocurre en Mercado Pago. Cada pago se confirma consultando a Mercado Pago directamente, y el monto sale siempre de la base de datos.
+**Pagos.** Los datos de tarjeta nunca pasan por SAC Condomia: el cobro ocurre en Mercado Pago. Cada pago se confirma consultando a Mercado Pago directamente, y el monto sale siempre de la base de datos.
 
 **Control interno de las finanzas.** Los gastos los captura el administrador pero los aprueba el comité; la base impide que el administrador se auto-apruebe (solo permite gastos aprobados si son una importación histórica, marcada y visible). Los pagos solo se registran con funciones que validan el rol, generan folio consecutivo y no admiten abonos mayores al saldo. Un residente no ve cuentas, gastos, presupuestos ni ingresos.
 
