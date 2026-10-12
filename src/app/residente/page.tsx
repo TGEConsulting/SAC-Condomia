@@ -3,8 +3,7 @@ import { contextoRol } from "@/lib/contexto";
 import { fechaCorta, hoyISO } from "@/lib/fechas";
 import { Etiqueta } from "@/app/admin/ui";
 import { confirmarPaquete } from "./acciones";
-import { pagosConfigurados } from "@/lib/mercadopago";
-import { BotonPagar } from "./boton-pagar";
+import { DatosDePago } from "./datos-pago";
 import { Tarjeta } from "./tarjeta";
 
 const MXN = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
@@ -78,13 +77,7 @@ export default async function Inicio() {
               <span className="text-sm text-mute">Vence {fechaCorta(`${c.vence}T12:00:00`)}</span>
               {vencida && <Etiqueta tono="rojo">Vencida</Etiqueta>}
             </div>
-            {pagosConfigurados() ? (
-              <BotonPagar cuotaId={c.id} />
-            ) : (
-              <p className="mt-2 text-sm text-mute">
-                El pago en línea aún no está disponible. Tu administrador registra el pago y emite el folio.
-              </p>
-            )}
+            <DatosDePago supabase={supabase} condominioId={condominioId} unidad={unidad} />
           </>
         ) : (
           <p className="text-mute">Estás al corriente.</p>

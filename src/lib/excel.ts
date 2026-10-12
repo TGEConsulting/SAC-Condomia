@@ -133,6 +133,24 @@ export async function construirLibro(
   }
   [14, 26, 18, 28, 16].forEach((w, i) => (h3.getColumn(i + 1).width = w));
 
+  // ---------- 3b. Morosidad por unidad ----------
+  const { data: porUnidad } = await supabase.rpc("reporte_morosidad_unidades", { p_condominio: condominioId });
+  const h3b = wb.addWorksheet("Morosidad por unidad", { views: [{ state: "frozen", ySplit: 3 }] });
+  h3b.addRow([`${condominio.toUpperCase()} · Morosidad por unidad al ${new Date().toLocaleDateString("es-MX")}`]).font = { bold: true, size: 13 };
+  h3b.addRow([]);
+  h3b.addRow(["Unidad", "Cuotas abiertas", "Cuotas vencidas", "Saldo vencido", "Saldo total", "Recargos", "Días de atraso", "Último pago"]);
+  encabezado(h3b, 3);
+  const pu = (porUnidad ?? []) as { unidad: string; cuotas_abiertas: number; cuotas_vencidas: number; saldo_vencido: number; saldo_total: number; recargos: number; dias_max_atraso: number | null; ultimo_pago: string | null }[];
+  pu.forEach((x) =>
+    h3b.addRow([x.unidad, Number(x.cuotas_abiertas), Number(x.cuotas_vencidas), Number(x.saldo_vencido), Number(x.saldo_total), Number(x.recargos), x.dias_max_atraso ?? "", x.ultimo_pago ? new Date(`${x.ultimo_pago}T12:00:00`) : ""]),
+  );
+  if (pu.length) {
+    resaltar(h3b, h3b.addRow(["Total", "", "", pu.reduce((s, x) => s + Number(x.saldo_vencido), 0), pu.reduce((s, x) => s + Number(x.saldo_total), 0), pu.reduce((s, x) => s + Number(x.recargos), 0), "", ""]).number);
+  }
+  [4, 5, 6].forEach((c) => (h3b.getColumn(c).numFmt = NUM));
+  h3b.getColumn(8).numFmt = "dd/mm/yyyy";
+  [10, 16, 16, 16, 16, 14, 16, 14].forEach((w, i) => (h3b.getColumn(i + 1).width = w));
+
   // ---------- 4. Cuotas del año ----------
   const { data: cuotas } = await supabase
     .from("cuotas")

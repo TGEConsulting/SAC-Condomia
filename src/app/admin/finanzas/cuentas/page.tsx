@@ -71,6 +71,25 @@ export default async function Cuentas({ searchParams }: { searchParams: Promise<
               <input type="checkbox" name="activa" defaultChecked={c.activa} className="size-5 accent-[#8cc56f]" />
               Activa
             </label>
+            <fieldset className="grid gap-3 border-t-2 border-line pt-3 md:col-span-5 md:grid-cols-[1fr_1fr_1fr_auto]">
+              <legend className="text-sm font-extrabold">Datos para que los residentes depositen</legend>
+              <label className="block text-sm font-semibold">
+                Banco
+                <input name="banco" defaultValue={c.banco ?? ""} className={campo} />
+              </label>
+              <label className="block text-sm font-semibold">
+                Titular
+                <input name="titular" defaultValue={c.titular ?? ""} className={campo} />
+              </label>
+              <label className="block text-sm font-semibold">
+                CLABE (18 dígitos)
+                <input name="clabe" inputMode="numeric" pattern="[0-9]{18}" maxLength={18} defaultValue={c.clabe ?? ""} className={campo} />
+              </label>
+              <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
+                <input type="checkbox" name="recibe_pagos" defaultChecked={c.recibe_pagos} className="size-5 accent-[#8cc56f]" />
+                Mostrar a residentes
+              </label>
+            </fieldset>
             <button className="min-h-11 border-2 border-navy px-4 font-extrabold">Guardar</button>
           </form>
         ))}

@@ -24,7 +24,7 @@ export default async function FinanzasComite({
         condominioId={condominioId}
         base="/comite/finanzas"
         anio={Number.isInteger(a) && a >= 2020 && a <= 2100 ? a : new Date().getFullYear()}
-        vista={vista === "morosidad" || vista === "presupuesto" ? vista : "estado"}
+        vista={vista === "morosidad" || vista === "unidades" || vista === "presupuesto" ? vista : "estado"}
       />
     </div>
   );

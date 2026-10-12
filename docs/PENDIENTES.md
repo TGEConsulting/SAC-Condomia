@@ -18,7 +18,11 @@ Producción: https://tge-comunidad.vercel.app · Base de datos: Supabase `pqwrcv
   - **Opción rápida sin dominio:** Brevo (gratis, 300 correos al día), verificando `tge.consulting@outlook.com` como remitente; SMTP `smtp-relay.brevo.com`, puerto 587. Los correos pueden caer en spam con un remitente @outlook.com.
 - [ ] Mientras tanto, para pruebas: desactivar «Confirm email» en Authentication → Providers → Email y volver a activarlo al terminar.
 
-## Pago en línea
+## Pagos (decisión: solo transferencia o captura del administrador)
+
+La aplicación **no** cobra en línea: el residente transfiere y el administrador captura el pago. El código de Mercado Pago quedó publicado pero apagado y sin botón visible; no hace falta configurarlo. Lo que sí falta: en **Finanzas → Cuentas**, llenar banco, titular y CLABE de la cuenta y marcar «Mostrar a residentes» (así aparece en «Cómo pagar»).
+
+### (Opcional, ya no se usa) Mercado Pago
 
 Proveedor elegido: **Mercado Pago** (Checkout Pro). La integración ya está publicada pero **apagada** hasta cargar las llaves; mientras tanto el administrador registra los pagos a mano.
 
@@ -64,3 +68,11 @@ Proveedor elegido: **Mercado Pago** (Checkout Pro). La integración ya está pub
 - [ ] **Pruebas de proveedor y comité** (omitidas el 11 oct, por hacer): código de proveedor para Bosque `D943C810B95C` (vence el 18 oct, de un solo uso; generar otro si vence), asignar una incidencia, aceptar y completar la orden, aprobar y rechazar gastos, votar y ver resultados de la encuesta. Ya probados con éxito: residente, vigilante (validar pase de un solo uso, SOS), registro e invitaciones.
 - [ ] Probar con cuentas reales cada rol (residente, vigilante, comité, proveedor) y un registro por invitación desde producción.
 - [ ] Probar en un teléfono la cámara para QR y la subida de fotos y firma. **Estado:** la subida de fotos falló en la primera prueba (11 oct) sin dejar rastro en Supabase; el 11 oct se hizo la subida más tolerante y con «Detalle técnico» en pantalla. Falta repetir la prueba: paquete con foto (vigilante), incidencia con foto (residente), ronda con 2 fotos y firma, evidencia del proveedor.
+
+## Automatización de finanzas (nueva)
+
+Se activa por condominio en **Cobranza → Recordatorios y recargos → Automatización diaria** (viene apagada). Cada día a las 6:00 (hora de México) la base de datos (pg_cron) puede: generar las cuotas del mes (desde el día elegido, solo si ese mes aún no tiene), aplicar los recargos y generar los recordatorios. A las 7:00 una tarea de Vercel manda los correos pendientes.
+
+- [ ] **Activar** la automatización en Bosque de Ahuehuetes cuando quieras que corra sola (hoy está apagada).
+- [ ] Para el envío de correos: `CRON_SECRET`, `SUPABASE_SERVICE_ROLE_KEY` y Resend (ver arriba). Sin eso, las cuotas y recargos sí corren; los recordatorios quedan «pendiente de envío».
+- [ ] Probar con la bitácora (botón «Ejecutar automatización ahora»): debe registrar cuántas cuotas/recargos/recordatorios generó, y repetirlo no debe duplicar nada.

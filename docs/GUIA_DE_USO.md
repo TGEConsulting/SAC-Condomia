@@ -28,7 +28,7 @@ La app tiene cinco secciones abajo: **Inicio, Visitas, Reportar, Comunidad y Per
   Cuando llegue, te aparece «Ya llegó» y confirmas la recepción. Si el vigilante tomó foto, la verás.
 - **Reportar una incidencia:** elige categoría, ubicación, descripción, prioridad y, si quieres, una foto. Sigue su avance en 5 pasos: Nueva, Asignada, En proceso, Resuelta y Cerrada.
 - **Comunidad:** lee los comunicados (confirma la lectura si lo piden), vota en las encuestas una sola vez y solicita reservaciones de áreas comunes; el administrador las aprueba.
-- **Perfil:** tu estado de cuenta con las cuotas de tu unidad, sus recargos, lo que has pagado, tu saldo y los folios. Cuando esté activo el pago en línea, aparecerá «Pagar en línea» junto a cada cuota pendiente; mientras tanto, el administrador registra tu pago.
+- **Perfil:** tu estado de cuenta con las cuotas de tu unidad, sus recargos, lo que has pagado, tu saldo y los folios. Los pagos se hacen por **transferencia** a la cuenta que muestra «Cómo pagar» (con «Unidad N» en el concepto); el administrador registra el pago al recibirlo y emite tu folio. No hay pago en línea con tarjeta.
 
 ## Vigilante
 

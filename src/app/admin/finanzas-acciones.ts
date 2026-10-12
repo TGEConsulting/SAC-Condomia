@@ -36,7 +36,16 @@ export async function actualizarCuenta(id: string, formData: FormData) {
   if (!fechaOk(fecha)) aviso("/admin/finanzas/cuentas", "error", "Fecha inválida.");
   await supabase
     .from("cuentas")
-    .update({ nombre: texto(formData, "nombre"), saldo_inicial: numero(formData, "saldo_inicial") || 0, fecha_saldo: fecha, activa: formData.get("activa") === "on" })
+    .update({
+      nombre: texto(formData, "nombre"),
+      saldo_inicial: numero(formData, "saldo_inicial") || 0,
+      fecha_saldo: fecha,
+      activa: formData.get("activa") === "on",
+      banco: texto(formData, "banco") || null,
+      titular: texto(formData, "titular") || null,
+      clabe: /^\d{18}$/.test(texto(formData, "clabe")) ? texto(formData, "clabe") : null,
+      recibe_pagos: formData.get("recibe_pagos") === "on",
+    })
     .eq("id", id)
     .eq("condominio_id", condominioId);
   revalidatePath("/admin/finanzas/cuentas");
@@ -148,34 +157,21 @@ export async function generarCuotasMes(formData: FormData) {
   const dia = Math.min(28, Math.max(1, Number(texto(formData, "dia")) || 10));
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(mes)) aviso("/admin/cobranza", "error", "Elige un mes válido.");
   const periodo = `${mes}-01`;
-  const vence = `${mes}-${String(dia).padStart(2, "0")}`;
   const [anio, m] = mes.split("-").map(Number);
   const nombreMes = new Date(Date.UTC(anio, m - 1, 1)).toLocaleDateString("es-MX", { month: "long", year: "numeric", timeZone: "UTC" });
-  const base = texto(formData, "concepto") || (tipo === "fondo_reserva" ? "Fondo de reserva" : "Cuota de mantenimiento");
-
-  const [{ data: unidades }, { data: existentes }] = await Promise.all([
-    supabase.from("unidades").select("numero, cuota_mensual").eq("condominio_id", condominioId).eq("activa", true).gt("cuota_mensual", 0),
-    supabase.from("cuotas").select("unidad").eq("condominio_id", condominioId).eq("periodo", periodo).eq("tipo", tipo).neq("estado", "cancelada"),
-  ]);
-  if (!unidades?.length) aviso("/admin/cobranza", "error", "Primero captura tus unidades y su cuota mensual en Unidades.");
-  const ya = new Set((existentes ?? []).map((e) => e.unidad));
-  const nuevas = unidades!
-    .filter((u) => !ya.has(u.numero))
-    .map((u) => ({
-      condominio_id: condominioId,
-      unidad: u.numero,
-      concepto: `${base} ${nombreMes}`,
-      monto: u.cuota_mensual,
-      vence,
-      periodo,
-      tipo,
-    }));
-  if (nuevas.length) {
-    const { error } = await supabase.from("cuotas").insert(nuevas);
-    if (error) aviso("/admin/cobranza", "error", "No se pudieron generar las cuotas.");
-  }
+  const { count } = await supabase.from("unidades").select("numero", { count: "exact", head: true }).eq("condominio_id", condominioId).eq("activa", true).gt("cuota_mensual", 0);
+  if (!count) aviso("/admin/cobranza", "error", "Primero captura tus unidades y su cuota mensual en Unidades.");
+  const { data: nuevas, error } = await supabase.rpc("generar_cuotas_mes", {
+    p_condominio: condominioId,
+    p_periodo: periodo,
+    p_dia: dia,
+    p_tipo: tipo,
+    p_concepto: texto(formData, "concepto") || null,
+  });
   revalidatePath("/admin/cobranza");
-  aviso("/admin/cobranza", "ok", `Se generaron ${nuevas.length} cuotas de ${nombreMes}${ya.size ? ` (${ya.size} unidades ya la tenían)` : ""}.`);
+  if (error) aviso("/admin/cobranza", "error", "No se pudieron generar las cuotas.");
+  const ya = (count ?? 0) - Number(nuevas ?? 0);
+  aviso("/admin/cobranza", "ok", `Se generaron ${nuevas} cuotas de ${nombreMes}${ya > 0 ? ` (${ya} unidades ya la tenían)` : ""}.`);
 }
 
 /** Cuota extraordinaria para todas las unidades: monto igual, o un total repartido por coeficiente. */
@@ -264,6 +260,16 @@ export async function cancelarCuota(cuotaId: string, formData: FormData) {
   revalidatePath("/admin/cobranza");
   if (!data?.length) aviso(ruta, "error", "No se puede cancelar una cuota que ya tiene pagos.");
   aviso(ruta, "ok", "Cuota cancelada.");
+}
+
+/** Corre ahora lo mismo que la tarea diaria, con la configuración guardada. */
+export async function ejecutarAutomatizacion() {
+  const { supabase, condominioId } = await contextoAdmin();
+  const { error } = await supabase.rpc("ejecutar_automatizacion", { p_condominio: condominioId });
+  revalidatePath("/admin/cobranza");
+  revalidatePath("/admin/cobranza/automatizada");
+  if (error) aviso("/admin/cobranza/automatizada", "error", mensajeDe(error));
+  aviso("/admin/cobranza/automatizada", "ok", "Automatización ejecutada. Revisa la bitácora.");
 }
 
 export async function aplicarRecargos() {

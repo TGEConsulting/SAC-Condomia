@@ -119,3 +119,12 @@ Sitio: https://tge-comunidad.vercel.app · Marca cada paso con ✅ o ❌ y anota
 2. En Supabase → Authentication → Users, borra esos usuarios.
 3. Si desactivaste «Confirm email», vuelve a activarlo.
 4. Anota los ❌ y pásaselos a Claude.
+
+## 7c. Automatización y morosidad por unidad
+
+| # | Qué hacer | Resultado esperado | ✓ |
+|---|---|---|---|
+| G.1 | **Finanzas → Morosidad por unidad** | Lista de unidades con saldo vencido, total, recargos, días de atraso y último pago; el comité también la ve | |
+| G.2 | **Descargar Excel** | Hay una hoja «Morosidad por unidad» con los mismos números | |
+| G.3 | **Cobranza → Recordatorios y recargos**: activa las 3 opciones, guarda y pulsa «Ejecutar automatización ahora» | La bitácora muestra lo generado; repetirlo no duplica | |
+| G.4 | **Finanzas → Cuentas**: captura CLABE y marca «Mostrar a residentes»; entra como residente | Aparece «Cómo pagar» con la CLABE y la unidad como concepto | |

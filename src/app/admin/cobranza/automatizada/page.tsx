@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { contextoAdmin } from "@/lib/contexto";
 import { correoConfigurado } from "@/lib/envio";
-import { fechaHora } from "@/lib/fechas";
+import { fechaCorta, fechaHora } from "@/lib/fechas";
 import { ejecutarCobranza, guardarReglas } from "../../acciones";
-import { aplicarRecargos } from "../../finanzas-acciones";
+import { aplicarRecargos, ejecutarAutomatizacion } from "../../finanzas-acciones";
 import { Aviso, botonPrimario, campo, celda, Etiqueta, Tabla, Titulo } from "../../ui";
 
 const CANALES = [
@@ -15,8 +15,9 @@ const CANALES = [
 export default async function Automatizada({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { ok, error } = await searchParams;
   const { supabase, condominioId } = await contextoAdmin();
-  const [{ data: reglas }, { data: historial }] = await Promise.all([
+  const [{ data: reglas }, { data: bitacora }, { data: historial }] = await Promise.all([
     supabase.from("cobranza_reglas").select("*").eq("condominio_id", condominioId).maybeSingle(),
+    supabase.from("automatizacion_log").select("id, fecha, accion, cantidad, detalle").eq("condominio_id", condominioId).order("creado_en", { ascending: false }).limit(15),
     supabase
       .from("cobranza_recordatorios")
       .select("id, tipo, canal, estado, detalle, generado_en, cuotas(unidad, concepto)")
@@ -24,7 +25,7 @@ export default async function Automatizada({ searchParams }: { searchParams: Pro
       .order("generado_en", { ascending: false })
       .limit(40),
   ]);
-  const r = reglas ?? { activa: true, dias_antes: 3, canales: ["correo"], recargo_tipo: "ninguno", recargo_valor: 0, dias_gracia: 0 };
+  const r = reglas ?? { activa: true, dias_antes: 3, canales: ["correo"], recargo_tipo: "ninguno", recargo_valor: 0, dias_gracia: 0, auto_generar_cuotas: false, dia_generacion: 1, dia_vencimiento: 10, auto_recargos: false, auto_recordatorios: false };
   const pendientes = historial?.filter((h) => h.estado === "pendiente_envio").length ?? 0;
 
   return (
@@ -93,6 +94,32 @@ export default async function Automatizada({ searchParams }: { searchParams: Pro
               Por mes de atraso: cada mes (o fracción) suma un recargo. Una sola vez: se cobra el monto fijo al cumplir los días indicados y no crece. En ambos casos el recargo se calcula al pulsar «Aplicar recargos» y no se duplica si lo repites.
             </p>
           </fieldset>
+          <fieldset className="space-y-2 border-t-2 border-navy pt-4">
+            <legend className="text-lg font-extrabold">Automatización diaria</legend>
+            <p className="text-xs text-mute">Cada día a las 6:00 (hora de México) el sistema hace lo que actives aquí. Todo es idempotente: nunca duplica cuotas, recargos ni recordatorios.</p>
+            <label className="flex min-h-11 items-center gap-3 font-semibold">
+              <input type="checkbox" name="auto_generar_cuotas" defaultChecked={r.auto_generar_cuotas} className="size-5 accent-[#8cc56f]" />
+              Generar las cuotas del mes automáticamente
+            </label>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="block text-sm font-semibold">
+                Generarlas el día
+                <input name="dia_generacion" type="number" min={1} max={28} defaultValue={r.dia_generacion} className={campo} />
+              </label>
+              <label className="block text-sm font-semibold">
+                Vencen el día
+                <input name="dia_vencimiento" type="number" min={1} max={28} defaultValue={r.dia_vencimiento} className={campo} />
+              </label>
+            </div>
+            <label className="flex min-h-11 items-center gap-3 font-semibold">
+              <input type="checkbox" name="auto_recargos" defaultChecked={r.auto_recargos} className="size-5 accent-[#8cc56f]" />
+              Aplicar los recargos por mora
+            </label>
+            <label className="flex min-h-11 items-center gap-3 font-semibold">
+              <input type="checkbox" name="auto_recordatorios" defaultChecked={r.auto_recordatorios} className="size-5 accent-[#8cc56f]" />
+              Generar y enviar los recordatorios
+            </label>
+          </fieldset>
           <button className={botonPrimario}>Guardar reglas</button>
         </form>
 
@@ -105,6 +132,26 @@ export default async function Automatizada({ searchParams }: { searchParams: Pro
             <button className={botonPrimario}>Ejecutar ahora</button>
           </form>
           <p className="text-sm text-mute">{pendientes} recordatorios pendientes de envío.</p>
+          <div className="space-y-2 border-t-2 border-navy pt-4">
+            <h3 className="text-lg">Automatización completa</h3>
+            <p className="text-sm">Corre ahora la tarea diaria (cuotas del mes, recargos y recordatorios) según lo que tengas activado.</p>
+            <form action={ejecutarAutomatizacion}>
+              <button className={botonPrimario}>Ejecutar automatización ahora</button>
+            </form>
+            <ul className="space-y-1 text-sm">
+              {(bitacora ?? []).length === 0 && <li className="text-mute">Aún no se ha ejecutado.</li>}
+              {(bitacora ?? []).map((b) => (
+                <li key={b.id} className="flex justify-between gap-2 border-b border-line py-1">
+                  <span>
+                    {fechaCorta(`${b.fecha}T12:00:00`)} ·{" "}
+                    {b.accion === "generar_cuotas" ? "Cuotas generadas" : b.accion === "aplicar_recargos" ? "Recargos aplicados" : b.accion === "recordatorios" ? "Recordatorios" : "Error"}
+                    {b.detalle ? ` · ${b.detalle}` : ""}
+                  </span>
+                  <span className="font-extrabold">{b.cantidad || ""}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
           <div className="space-y-2 border-t-2 border-navy pt-4">
             <h3 className="text-lg">Aplicar recargos</h3>
             <p className="text-sm">

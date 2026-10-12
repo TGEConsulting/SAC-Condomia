@@ -3,8 +3,7 @@ import { contextoRol } from "@/lib/contexto";
 import { fechaCorta } from "@/lib/fechas";
 import { Etiqueta } from "@/app/admin/ui";
 import { cerrarSesion } from "@/app/acciones";
-import { conciliarPago, pagosConfigurados } from "@/lib/mercadopago";
-import { BotonPagar } from "../boton-pagar";
+import { DatosDePago } from "../datos-pago";
 import { Tarjeta } from "../tarjeta";
 
 const MXN = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
@@ -20,11 +19,9 @@ const AVISOS: Record<string, { tono: string; texto: string }> = {
 export default async function Perfil({
   searchParams,
 }: {
-  searchParams: Promise<{ pago?: string; payment_id?: string }>;
+  searchParams: Promise<{ pago?: string }>;
 }) {
-  const { pago, payment_id } = await searchParams;
-  // Al volver de Mercado Pago se concilia de inmediato, sin esperar el aviso en segundo plano
-  if (payment_id && pagosConfigurados() && /^\d{1,20}$/.test(payment_id)) await conciliarPago(payment_id);
+  const { pago } = await searchParams;
   const aviso = pago ? AVISOS[pago] : undefined;
 
   const { supabase, user, condominioId, unidad, condominio } = await contextoRol(["residente"]);
@@ -49,6 +46,10 @@ export default async function Perfil({
         </p>
       </Tarjeta>
 
+      <Tarjeta titulo="Cómo pagar">
+        <DatosDePago supabase={supabase} condominioId={condominioId} unidad={unidad} />
+      </Tarjeta>
+
       <Tarjeta titulo="Estado de cuenta">
         {cuotas?.length ? (
           <ul className="space-y-2">
@@ -71,7 +72,6 @@ export default async function Perfil({
                     {c.estado === "pagada" ? "pagada" : Number(c.monto_pagado) > 0 ? "parcial" : "pendiente"}
                   </Etiqueta>
                 </div>
-                {c.estado !== "pagada" && <div className="basis-full"><BotonPagar cuotaId={c.id} /></div>}
               </li>
             ))}
           </ul>

@@ -105,7 +105,7 @@ const MES_CORTO = (iso: string) => {
   return `${MESES[d.getMonth()]}-${String(d.getFullYear()).slice(2)}`;
 };
 
-type Vista = "estado" | "morosidad" | "presupuesto";
+type Vista = "estado" | "morosidad" | "unidades" | "presupuesto";
 
 export async function PanelFinanzas({
   supabase,
@@ -178,6 +178,52 @@ export async function PanelFinanzas({
             )}
           </tbody>
         </table>
+      </div>
+    );
+  } else if (vista === "unidades") {
+    const { data } = await supabase.rpc("reporte_morosidad_unidades", { p_condominio: condominioId });
+    const filas = (data ?? []) as { unidad: string; cuotas_abiertas: number; cuotas_vencidas: number; saldo_total: number; saldo_vencido: number; recargos: number; dias_max_atraso: number | null; ultimo_pago: string | null }[];
+    const tv = filas.reduce((s, x) => s + Number(x.saldo_vencido), 0);
+    const tt = filas.reduce((s, x) => s + Number(x.saldo_total), 0);
+    cuerpo = (
+      <div className="space-y-3">
+        <p className="text-sm text-mute">
+          Unidades con saldo abierto a hoy, de mayor a menor adeudo vencido. {filas.filter((x) => Number(x.saldo_vencido) > 0).length} con saldo vencido: {mxn(tv)}. Saldo total por cobrar: {mxn(tt)}.
+        </p>
+        <div className="overflow-x-auto border-2 border-navy bg-surface">
+          <table className="w-full min-w-[720px] text-left text-sm">
+            <thead className="bg-navy text-surface">
+              <tr>
+                {["Unidad", "Cuotas abiertas", "Cuotas vencidas", "Saldo vencido", "Saldo total", "Recargos", "Días de atraso", "Último pago"].map((h) => (
+                  <th key={h} className="px-3 py-2 text-xs">
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {filas.length === 0 && (
+                <tr>
+                  <td colSpan={8} className="p-4 text-mute">
+                    Ninguna unidad tiene saldo abierto.
+                  </td>
+                </tr>
+              )}
+              {filas.map((x) => (
+                <tr key={x.unidad} className="border-b border-line">
+                  <td className="px-3 py-2 font-extrabold">{x.unidad}</td>
+                  <td className="px-3 py-2">{x.cuotas_abiertas}</td>
+                  <td className="px-3 py-2">{x.cuotas_vencidas}</td>
+                  <td className={`px-3 py-2 font-extrabold ${Number(x.saldo_vencido) > 0 ? "text-red" : ""}`}>{mxn(Number(x.saldo_vencido))}</td>
+                  <td className="px-3 py-2">{mxn(Number(x.saldo_total))}</td>
+                  <td className="px-3 py-2">{mxn(Number(x.recargos))}</td>
+                  <td className="px-3 py-2">{x.dias_max_atraso ?? "–"}</td>
+                  <td className="px-3 py-2">{x.ultimo_pago ? new Date(`${x.ultimo_pago}T12:00:00`).toLocaleDateString("es-MX") : "–"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     );
   } else if (vista === "presupuesto") {
@@ -257,6 +303,7 @@ export async function PanelFinanzas({
         <nav aria-label="Reportes" className="flex flex-wrap gap-2">
           {pestana("estado", "Estado financiero")}
           {pestana("morosidad", "Morosidad")}
+          {pestana("unidades", "Morosidad por unidad")}
           {pestana("presupuesto", "Presupuesto")}
         </nav>
         <div className="ml-auto flex flex-wrap items-center gap-2">
