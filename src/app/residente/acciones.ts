@@ -8,7 +8,7 @@ import { rutaValida } from "@/lib/fotos";
 import { crearPreferencia } from "@/lib/mercadopago";
 import { crearSesionStripe } from "@/lib/stripe";
 import { crearOrdenPaypal } from "@/lib/paypal";
-import { cargarConfig } from "@/lib/pagos-config";
+import { cargarConfig, pagosEnLineaHabilitados } from "@/lib/pagos-config";
 import { adminClient } from "@/lib/supabase/admin";
 
 const TIPOS_VISITA = ["unica", "recurrente", "proveedor"];
@@ -133,6 +133,7 @@ export async function confirmarLectura(comunicadoId: string) {
 /** Crea el pago y manda al residente al proveedor elegido, usando las cuentas de SU condominio. El monto sale siempre de la base de datos. */
 export async function iniciarPago(cuotaId: string, proveedor: "mercadopago" | "stripe" | "paypal" = "mercadopago") {
   const { supabase, user, condominioId, unidad, condominio } = await contextoRol(["residente"]);
+  if (!pagosEnLineaHabilitados()) redirect("/residente/perfil?pago=no_disponible");
   if (!["mercadopago", "stripe", "paypal"].includes(proveedor)) redirect("/residente/perfil?pago=error");
   const acceso = await cargarConfig(condominioId, proveedor);
   if (!acceso) redirect("/residente/perfil?pago=no_disponible");

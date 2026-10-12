@@ -1,6 +1,6 @@
 import { contextoAdmin } from "@/lib/contexto";
 import { adminClient } from "@/lib/supabase/admin";
-import { cifradoConfigurado } from "@/lib/pagos-config";
+import { cifradoConfigurado, pagosEnLineaHabilitados } from "@/lib/pagos-config";
 import { URL_SITIO } from "@/lib/envio";
 import { cambiarActivo, guardarProveedor, quitarProveedor } from "../pagos-acciones";
 import { quitarLogo, subirLogo } from "../logo-acciones";
@@ -12,6 +12,7 @@ export default async function Configuracion({ searchParams }: { searchParams: Pr
   const { data: configurados } = await adminClient().from("pagos_config").select("proveedor, modo, activo").eq("condominio_id", condominioId);
   const estado = new Map((configurados ?? []).map((c) => [c.proveedor as string, c]));
   const cifrado = cifradoConfigurado();
+  const cobroEnLinea = pagosEnLineaHabilitados();
   const campoSecreto = "mt-1 block w-full min-h-11 border-2 border-navy bg-white px-3";
 
   return (
@@ -43,6 +44,7 @@ export default async function Configuracion({ searchParams }: { searchParams: Pr
           <button className={botonPrimario}>Guardar logo</button>
         </form>
       </section>
+      {cobroEnLinea && (
       <section className="mt-8 max-w-3xl space-y-4 border-2 border-navy bg-surface p-5">
         <h2 className="text-xl">Cobro de cuotas en línea</h2>
         <p className="text-sm text-mute">
@@ -145,6 +147,7 @@ export default async function Configuracion({ searchParams }: { searchParams: Pr
           );
         })}
       </section>
+      )}
     </>
   );
 }

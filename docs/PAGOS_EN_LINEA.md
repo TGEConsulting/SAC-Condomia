@@ -28,3 +28,6 @@ La cobranza del superadministrador es otra cosa: sirve para cobrar **el servicio
 - [ ] Cada administración debe tener su cuenta verificada con el proveedor y conocer su comisión por pago.
 - [ ] Probar con tarjetas y credenciales de prueba antes de pasar a producción (PRUEBAS.md, 7b).
 - [ ] Actualizar términos y aviso de privacidad (terceros que procesan pagos).
+
+## Estado actual: APAGADO
+Por decisión, **por ahora solo se reciben pagos por transferencia y el administrador los registra a mano**. El cobro en línea está apagado con un interruptor: sin la variable `PAGOS_EN_LINEA=si` en Vercel no se muestran botones de pago a los residentes, no se puede iniciar un cobro y la sección «Cobro de cuotas en línea» no aparece en Configuración. Todo el código y las credenciales ya guardadas se conservaron (las credenciales quedaron pausadas). Para volver a encenderlo: definir `PAGOS_EN_LINEA=si` en Vercel, volver a desplegar y reactivar los proveedores en Configuración.

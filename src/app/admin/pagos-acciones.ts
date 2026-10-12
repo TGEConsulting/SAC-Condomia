@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { contextoAdmin } from "@/lib/contexto";
 import { adminClient } from "@/lib/supabase/admin";
-import { cifradoConfigurado, guardarConfig, PROVEEDORES, quitarConfig, type Proveedor } from "@/lib/pagos-config";
+import { cifradoConfigurado, guardarConfig, pagosEnLineaHabilitados, PROVEEDORES, quitarConfig, type Proveedor } from "@/lib/pagos-config";
 
 const RUTA = "/admin/configuracion";
 const aviso = (tipo: "ok" | "error", mensaje: string): never => redirect(`${RUTA}?${tipo}=${encodeURIComponent(mensaje)}`);
@@ -14,6 +14,7 @@ const NOMBRES: Record<Proveedor, string> = { mercadopago: "Mercado Pago", stripe
 /** Guarda las credenciales de cobro del propio condominio. Los valores se cifran y nunca se vuelven a mostrar. */
 export async function guardarProveedor(proveedor: Proveedor, formData: FormData) {
   const { condominioId } = await contextoAdmin();
+  if (!pagosEnLineaHabilitados()) aviso("error", "El cobro en línea está desactivado por ahora.");
   if (!PROVEEDORES.includes(proveedor)) aviso("error", "Proveedor desconocido.");
   if (!cifradoConfigurado()) aviso("error", "El servidor aún no tiene configurada la llave de cifrado (CREDENCIALES_KEY).");
 

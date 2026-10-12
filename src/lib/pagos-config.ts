@@ -2,6 +2,12 @@ import "server-only";
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import { adminClient } from "@/lib/supabase/admin";
 
+/**
+ * Interruptor general del cobro en línea. Por ahora está APAGADO: solo se reciben pagos por transferencia y el
+ * administrador los registra. Para volver a encenderlo, define PAGOS_EN_LINEA=si en Vercel y vuelve a desplegar.
+ */
+export const pagosEnLineaHabilitados = () => process.env.PAGOS_EN_LINEA === "si";
+
 export type Proveedor = "mercadopago" | "stripe" | "paypal";
 export const PROVEEDORES: Proveedor[] = ["mercadopago", "stripe", "paypal"];
 

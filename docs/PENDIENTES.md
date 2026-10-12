@@ -18,7 +18,7 @@ Producción: https://tge-comunidad.vercel.app · Base de datos: Supabase `pqwrcv
   - **Opción rápida sin dominio:** Brevo (gratis, 300 correos al día), verificando `tge.consulting@outlook.com` como remitente; SMTP `smtp-relay.brevo.com`, puerto 587. Los correos pueden caer en spam con un remitente @outlook.com.
 - [ ] Mientras tanto, para pruebas: desactivar «Confirm email» en Authentication → Providers → Email y volver a activarlo al terminar.
 
-## Pagos (transferencia siempre; en línea con Mercado Pago y Stripe, ver PAGOS_EN_LINEA.md)
+## Pagos (por ahora solo transferencia y registro manual; el cobro en línea está apagado, ver PAGOS_EN_LINEA.md)
 
 La aplicación **no** cobra en línea: el residente transfiere y el administrador captura el pago. El código de Mercado Pago quedó publicado pero apagado y sin botón visible; no hace falta configurarlo. Lo que sí falta: en **Finanzas → Cuentas**, llenar banco, titular y CLABE de la cuenta y marcar «Mostrar a residentes» (así aparece en «Cómo pagar»).
 
