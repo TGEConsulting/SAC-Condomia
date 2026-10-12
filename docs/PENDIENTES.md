@@ -97,3 +97,9 @@ En **Unidades → Directorio → Invitar por correo** el administrador envía la
 
 - **Admin → Configuración** permite subir el logo del condominio (PNG, JPG o WebP, hasta 1 MB). Se muestra en el menú del administrador, en la app del residente y en el estado de cuenta impreso. No aparece todavía en los correos.
 - El ícono de la pestaña y de la pantalla de inicio es el logo de SAC Condomia (edificio con hoja); se quitó el ícono por defecto de Next.js. Si tienes un ícono distinto, pásalo y lo cambio.
+
+## Actualización de septiembre de 2026 (BD información financiera)
+
+- **Gastos:** se compararon mes por mes los de julio de 2024 a agosto de 2026 contra el archivo nuevo: coinciden en número y monto. Se agregaron los 17 gastos de septiembre ($133,138.67), aprobados y asignados a Bancomer, como los demás importados.
+- **Morosidad histórica:** se actualizó con la hoja «Morosidad Total» (21 meses cambiaron por pagos posteriores) y se agregó septiembre de 2026 ($93,186.32 facturado, $70,327.19 cobrado, 24.5 % de morosidad). Los totales cuadran con el archivo: $2,785,265.03 / $2,214,579.77 / $570,685.26 pendiente.
+- [ ] El archivo nuevo ya no trae la hoja «Financieros x mes», así que **no hay ingresos ni saldos bancarios de septiembre**. Hasta cargarlos, el estado financiero de septiembre muestra solo gastos. Pasar los ingresos y los saldos de las cuentas al cierre de septiembre.
