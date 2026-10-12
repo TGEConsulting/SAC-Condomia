@@ -5,9 +5,10 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { contextoRol } from "@/lib/contexto";
 import { rutaValida } from "@/lib/fotos";
-import { crearPreferencia, pagosConfigurados } from "@/lib/mercadopago";
-import { crearSesionStripe, stripeConfigurado } from "@/lib/stripe";
-import { crearOrdenPaypal, paypalConfigurado } from "@/lib/paypal";
+import { crearPreferencia } from "@/lib/mercadopago";
+import { crearSesionStripe } from "@/lib/stripe";
+import { crearOrdenPaypal } from "@/lib/paypal";
+import { cargarConfig } from "@/lib/pagos-config";
 import { adminClient } from "@/lib/supabase/admin";
 
 const TIPOS_VISITA = ["unica", "recurrente", "proveedor"];
@@ -129,10 +130,12 @@ export async function confirmarLectura(comunicadoId: string) {
   revalidatePath("/residente/comunidad");
 }
 
-/** Crea el pago y manda al residente al proveedor elegido (Mercado Pago o Stripe). El monto sale siempre de la base de datos. */
+/** Crea el pago y manda al residente al proveedor elegido, usando las cuentas de SU condominio. El monto sale siempre de la base de datos. */
 export async function iniciarPago(cuotaId: string, proveedor: "mercadopago" | "stripe" | "paypal" = "mercadopago") {
-  if (proveedor === "stripe" ? !stripeConfigurado() : proveedor === "paypal" ? !paypalConfigurado() : !pagosConfigurados()) redirect("/residente/perfil?pago=no_disponible");
   const { supabase, user, condominioId, unidad, condominio } = await contextoRol(["residente"]);
+  if (!["mercadopago", "stripe", "paypal"].includes(proveedor)) redirect("/residente/perfil?pago=error");
+  const acceso = await cargarConfig(condominioId, proveedor);
+  if (!acceso) redirect("/residente/perfil?pago=no_disponible");
 
   // Solo cuotas de la unidad del residente, en su condominio y aún sin pagar
   const { data: cuota } = await supabase
@@ -156,7 +159,7 @@ export async function iniciarPago(cuotaId: string, proveedor: "mercadopago" | "s
   if (!pago) redirect("/residente/perfil?pago=error");
 
   if (proveedor === "paypal") {
-    const orden = await crearOrdenPaypal({ pagoId: pago.id, titulo: `${cuota.concepto} · ${condominio.nombre} · Unidad ${unidad}`, monto: saldo, origen });
+    const orden = await crearOrdenPaypal({ pagoId: pago.id, titulo: `${cuota.concepto} · ${condominio.nombre} · Unidad ${unidad}`, monto: saldo, origen }, acceso as Parameters<typeof crearOrdenPaypal>[1]);
     if (!orden) {
       await db.from("pagos").update({ estado: "revisar", detalle: "No se pudo crear la orden en PayPal" }).eq("id", pago.id);
       redirect("/residente/perfil?pago=error");
@@ -166,13 +169,10 @@ export async function iniciarPago(cuotaId: string, proveedor: "mercadopago" | "s
   }
 
   if (proveedor === "stripe") {
-    const sesion = await crearSesionStripe({
-      pagoId: pago.id,
-      titulo: `${cuota.concepto} · ${condominio.nombre} · Unidad ${unidad}`,
-      monto: saldo,
-      correo: user.email,
-      origen,
-    });
+    const sesion = await crearSesionStripe(
+      { pagoId: pago.id, titulo: `${cuota.concepto} · ${condominio.nombre} · Unidad ${unidad}`, monto: saldo, correo: user.email, origen },
+      acceso.cfg as Parameters<typeof crearSesionStripe>[1],
+    );
     if (!sesion) {
       await db.from("pagos").update({ estado: "revisar", detalle: "No se pudo crear la sesión en Stripe" }).eq("id", pago.id);
       redirect("/residente/perfil?pago=error");
@@ -181,13 +181,10 @@ export async function iniciarPago(cuotaId: string, proveedor: "mercadopago" | "s
     redirect(sesion.url);
   }
 
-  const pref = await crearPreferencia({
-    pagoId: pago.id,
-    titulo: `${cuota.concepto} · ${condominio.nombre} · Unidad ${unidad}`,
-    monto: saldo,
-    correo: user.email,
-    origen,
-  });
+  const pref = await crearPreferencia(
+    { pagoId: pago.id, titulo: `${cuota.concepto} · ${condominio.nombre} · Unidad ${unidad}`, monto: saldo, correo: user.email, origen, condominioId },
+    acceso.cfg as Parameters<typeof crearPreferencia>[1],
+  );
   if (!pref) {
     await db.from("pagos").update({ estado: "revisar", detalle: "No se pudo crear la preferencia en Mercado Pago" }).eq("id", pago.id);
     redirect("/residente/perfil?pago=error");

@@ -1,10 +1,18 @@
 import { contextoAdmin } from "@/lib/contexto";
+import { adminClient } from "@/lib/supabase/admin";
+import { cifradoConfigurado } from "@/lib/pagos-config";
+import { URL_SITIO } from "@/lib/envio";
+import { cambiarActivo, guardarProveedor, quitarProveedor } from "../pagos-acciones";
 import { quitarLogo, subirLogo } from "../logo-acciones";
 import { Aviso, botonPrimario, campo, Titulo } from "../ui";
 
 export default async function Configuracion({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { ok, error } = await searchParams;
-  const { condominio } = await contextoAdmin();
+  const { condominio, condominioId } = await contextoAdmin();
+  const { data: configurados } = await adminClient().from("pagos_config").select("proveedor, modo, activo").eq("condominio_id", condominioId);
+  const estado = new Map((configurados ?? []).map((c) => [c.proveedor as string, c]));
+  const cifrado = cifradoConfigurado();
+  const campoSecreto = "mt-1 block w-full min-h-11 border-2 border-navy bg-white px-3";
 
   return (
     <>
@@ -34,6 +42,108 @@ export default async function Configuracion({ searchParams }: { searchParams: Pr
           </label>
           <button className={botonPrimario}>Guardar logo</button>
         </form>
+      </section>
+      <section className="mt-8 max-w-3xl space-y-4 border-2 border-navy bg-surface p-5">
+        <h2 className="text-xl">Cobro de cuotas en línea</h2>
+        <p className="text-sm text-mute">
+          Los residentes pagan sus cuotas directo a <strong>las cuentas de este condominio</strong>: el dinero llega a tu cuenta de Mercado Pago, Stripe o PayPal, no a SAC Condomia. Configura una o varias; en la app del residente aparece un botón por cada una activa. Las credenciales se guardan cifradas y no se vuelven a mostrar; para cambiarlas, pega las nuevas. La transferencia con CLABE sigue disponible siempre.
+        </p>
+        {!cifrado && (
+          <p className="border-2 border-navy bg-amber-soft p-3 text-sm font-semibold text-amber">
+            El servidor aún no puede guardar credenciales (falta la llave de cifrado). Avisa a soporte de TGE.
+          </p>
+        )}
+
+        {([
+          ["mercadopago", "Mercado Pago"],
+          ["stripe", "Stripe"],
+          ["paypal", "PayPal"],
+        ] as const).map(([clave, nombre]) => {
+          const e = estado.get(clave);
+          return (
+            <details key={clave} className="border-2 border-navy" open={!e}>
+              <summary className="flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-2 px-3 py-2 font-extrabold">
+                <span>{nombre}</span>
+                <span className="text-sm font-semibold">
+                  {e ? `Configurado · ${e.modo === "prueba" ? "pruebas" : "producción"} · ${e.activo ? "activo" : "pausado"}` : "Sin configurar"}
+                </span>
+              </summary>
+              <div className="space-y-3 border-t-2 border-navy p-3">
+                {clave === "mercadopago" && (
+                  <p className="text-xs text-mute">
+                    En mercadopago.com.mx/developers crea una aplicación «Checkout Pro» con tu cuenta. En Webhooks (evento «Pagos») registra: <code className="break-all">{URL_SITIO}/api/mercadopago/webhook?c={condominioId}</code>
+                  </p>
+                )}
+                {clave === "stripe" && (
+                  <p className="text-xs text-mute">
+                    En Stripe → Developers → Webhooks, agrega <code className="break-all">{URL_SITIO}/api/stripe/webhook?c={condominioId}</code> con los eventos checkout.session.completed y checkout.session.async_payment_succeeded; de ahí sale el secreto whsec_.
+                  </p>
+                )}
+                {clave === "paypal" && (
+                  <p className="text-xs text-mute">En developer.paypal.com → Apps &amp; Credentials crea una app (Sandbox para probar, Live para cobrar). No requiere webhook.</p>
+                )}
+                <form action={guardarProveedor.bind(null, clave)} className="space-y-3">
+                  {clave === "mercadopago" && (
+                    <>
+                      <label className="block text-sm font-semibold">
+                        Access Token
+                        <input name="access_token" type="password" autoComplete="off" required className={campoSecreto} />
+                      </label>
+                      <label className="block text-sm font-semibold">
+                        Clave secreta del webhook (recomendada)
+                        <input name="webhook_secret" type="password" autoComplete="off" className={campoSecreto} />
+                      </label>
+                    </>
+                  )}
+                  {clave === "stripe" && (
+                    <>
+                      <label className="block text-sm font-semibold">
+                        Llave secreta (sk_test_… o sk_live_…)
+                        <input name="secret_key" type="password" autoComplete="off" required className={campoSecreto} />
+                      </label>
+                      <label className="block text-sm font-semibold">
+                        Secreto del webhook (whsec_…)
+                        <input name="webhook_secret" type="password" autoComplete="off" required className={campoSecreto} />
+                      </label>
+                    </>
+                  )}
+                  {clave === "paypal" && (
+                    <>
+                      <label className="block text-sm font-semibold">
+                        Client ID
+                        <input name="client_id" type="password" autoComplete="off" required className={campoSecreto} />
+                      </label>
+                      <label className="block text-sm font-semibold">
+                        Secret
+                        <input name="secret" type="password" autoComplete="off" required className={campoSecreto} />
+                      </label>
+                      <label className="block text-sm font-semibold">
+                        Modo
+                        <select name="modo" defaultValue={e?.modo ?? "prueba"} className={campoSecreto}>
+                          <option value="prueba">Pruebas (Sandbox)</option>
+                          <option value="produccion">Producción (Live)</option>
+                        </select>
+                      </label>
+                    </>
+                  )}
+                  <button className={botonPrimario} disabled={!cifrado}>
+                    {e ? "Reemplazar credenciales" : "Guardar credenciales"}
+                  </button>
+                </form>
+                {e && (
+                  <div className="flex flex-wrap gap-2">
+                    <form action={cambiarActivo.bind(null, clave, !e.activo)}>
+                      <button className="min-h-11 border-2 border-navy px-4 font-extrabold">{e.activo ? "Pausar" : "Activar"}</button>
+                    </form>
+                    <form action={quitarProveedor.bind(null, clave)}>
+                      <button className="min-h-11 border-2 border-navy px-4 font-extrabold text-red">Eliminar</button>
+                    </form>
+                  </div>
+                )}
+              </div>
+            </details>
+          );
+        })}
       </section>
     </>
   );

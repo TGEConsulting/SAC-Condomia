@@ -1,28 +1,23 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { adminClient } from "@/lib/supabase/admin";
+import type { ConfigMP } from "@/lib/pagos-config";
 
 const API = "https://api.mercadopago.com";
 
-/** El pago en línea necesita el token de Mercado Pago y la llave de servicio de Supabase. */
-export const pagosConfigurados = () => !!(process.env.MP_ACCESS_TOKEN && process.env.SUPABASE_SERVICE_ROLE_KEY);
-
-const cabeceras = () => ({
-  Authorization: `Bearer ${process.env.MP_ACCESS_TOKEN}`,
+const cabeceras = (cfg: ConfigMP) => ({
+  Authorization: `Bearer ${cfg.access_token}`,
   "Content-Type": "application/json",
 });
 
-export async function crearPreferencia(o: {
-  pagoId: string;
-  titulo: string;
-  monto: number;
-  correo?: string | null;
-  origen: string;
-}): Promise<{ id: string; url: string } | null> {
+export async function crearPreferencia(
+  o: { pagoId: string; titulo: string; monto: number; correo?: string | null; origen: string; condominioId: string },
+  cfg: ConfigMP,
+): Promise<{ id: string; url: string } | null> {
   const https = o.origen.startsWith("https://");
   const r = await fetch(`${API}/checkout/preferences`, {
     method: "POST",
-    headers: cabeceras(),
+    headers: cabeceras(cfg),
     body: JSON.stringify({
       items: [{ id: o.pagoId, title: o.titulo.slice(0, 250), quantity: 1, unit_price: o.monto, currency_id: "MXN" }],
       external_reference: o.pagoId,
@@ -32,7 +27,7 @@ export async function crearPreferencia(o: {
         failure: `${o.origen}/residente/perfil?pago=error`,
       },
       // Mercado Pago solo acepta avisos y regreso automático en direcciones públicas con https
-      ...(https ? { auto_return: "approved", notification_url: `${o.origen}/api/mercadopago/webhook` } : {}),
+      ...(https ? { auto_return: "approved", notification_url: `${o.origen}/api/mercadopago/webhook?c=${o.condominioId}` } : {}),
       ...(o.correo ? { payer: { email: o.correo } } : {}),
     }),
   });
@@ -42,18 +37,19 @@ export async function crearPreferencia(o: {
 }
 
 /**
- * Consulta el pago directamente a Mercado Pago (fuente de verdad) y concilia la cuota.
+ * Consulta el pago directamente a Mercado Pago (fuente de verdad) con las credenciales del condominio y concilia la cuota.
  * Es idempotente: se puede llamar desde el aviso (webhook) y desde el regreso del usuario.
  */
-export async function conciliarPago(paymentId: string): Promise<{ ok: boolean; estado?: string }> {
-  const r = await fetch(`${API}/v1/payments/${encodeURIComponent(paymentId)}`, { headers: cabeceras() });
+export async function conciliarPago(paymentId: string, condominioId: string, cfg: ConfigMP): Promise<{ ok: boolean; estado?: string }> {
+  const r = await fetch(`${API}/v1/payments/${encodeURIComponent(paymentId)}`, { headers: cabeceras(cfg) });
   if (!r.ok) return { ok: false };
   const p = await r.json();
   const pagoId = typeof p.external_reference === "string" ? p.external_reference : null;
   if (!pagoId) return { ok: false };
 
   const db = adminClient();
-  const { data: pago } = await db.from("pagos").select("*").eq("id", pagoId).maybeSingle();
+  // El pago debe pertenecer a este condominio: así un aviso no puede tocar cuotas de otro
+  const { data: pago } = await db.from("pagos").select("*").eq("id", pagoId).eq("condominio_id", condominioId).eq("proveedor", "mercadopago").maybeSingle();
   if (!pago) return { ok: false };
 
   const ahora = new Date().toISOString();
@@ -77,6 +73,7 @@ export async function conciliarPago(paymentId: string): Promise<{ ok: boolean; e
       p_monto: Number(p.transaction_amount),
       p_referencia: `MP-${p.id}`,
       p_fecha: String(p.date_approved ?? ahora).slice(0, 10),
+      p_proveedor: "Mercado Pago",
     });
     if (error) {
       estado = "revisar";
@@ -91,9 +88,8 @@ export async function conciliarPago(paymentId: string): Promise<{ ok: boolean; e
   return { ok: true, estado };
 }
 
-/** Valida la firma `x-signature` del aviso cuando MP_WEBHOOK_SECRET está definido. */
-export function firmaValida(request: Request, dataId: string): boolean {
-  const secreto = process.env.MP_WEBHOOK_SECRET;
+/** Valida la firma `x-signature` del aviso con la clave secreta del webhook del condominio (si la tiene). */
+export function firmaValida(request: Request, dataId: string, secreto: string | undefined): boolean {
   if (!secreto) return true;
   const firma = request.headers.get("x-signature") ?? "";
   const ts = /ts=([^,]+)/.exec(firma)?.[1];

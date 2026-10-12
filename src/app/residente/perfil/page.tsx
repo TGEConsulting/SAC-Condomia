@@ -3,8 +3,9 @@ import { contextoRol } from "@/lib/contexto";
 import { fechaCorta } from "@/lib/fechas";
 import { Etiqueta } from "@/app/admin/ui";
 import { cerrarSesion } from "@/app/acciones";
-import { conciliarPago, pagosConfigurados } from "@/lib/mercadopago";
-import { conciliarOrdenPaypal, paypalConfigurado } from "@/lib/paypal";
+import { conciliarPago } from "@/lib/mercadopago";
+import { conciliarOrdenPaypal } from "@/lib/paypal";
+import { cargarConfig } from "@/lib/pagos-config";
 import { BotonPagar } from "../boton-pagar";
 import { DatosDePago } from "../datos-pago";
 import { Tarjeta } from "../tarjeta";
@@ -26,12 +27,16 @@ export default async function Perfil({
 }) {
   const { pago: pagoParam, payment_id, proveedor, token } = await searchParams;
   let pago = pagoParam;
-  // Al volver de Mercado Pago se concilia de inmediato, sin esperar el aviso en segundo plano
-  if (payment_id && pagosConfigurados() && /^\d{1,20}$/.test(payment_id)) await conciliarPago(payment_id);
   const { supabase, user, condominioId, unidad, condominio } = await contextoRol(["residente"]);
   // Al volver de PayPal se captura la orden aprobada y se aplica a la cuota
-  if (proveedor === "paypal" && token && paypalConfigurado()) {
-    const r = await conciliarOrdenPaypal(token, user.id);
+  // Al volver de Mercado Pago se concilia de inmediato, sin esperar el aviso en segundo plano
+  if (payment_id && /^\d{1,20}$/.test(payment_id)) {
+    const mp = await cargarConfig(condominioId, "mercadopago");
+    if (mp) await conciliarPago(payment_id, condominioId, mp.cfg);
+  }
+  const pp = proveedor === "paypal" && token ? await cargarConfig(condominioId, "paypal") : null;
+  if (pp && token) {
+    const r = await conciliarOrdenPaypal(token, user.id, condominioId, pp);
     pago = !r.ok ? "error" : r.estado === "aprobado" ? "ok" : r.estado === "pendiente" ? "pendiente" : "error";
   }
   const aviso = pago ? AVISOS[pago] : undefined;

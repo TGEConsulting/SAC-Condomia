@@ -1,16 +1,17 @@
 import "server-only";
 import { adminClient } from "@/lib/supabase/admin";
+import type { ConfigPaypal } from "@/lib/pagos-config";
 
-/** PayPal necesita PAYPAL_CLIENT_ID, PAYPAL_SECRET y la llave de servicio de Supabase. PAYPAL_ENV=live para producción (por defecto, pruebas). */
-export const paypalConfigurado = () => !!(process.env.PAYPAL_CLIENT_ID && process.env.PAYPAL_SECRET && process.env.SUPABASE_SERVICE_ROLE_KEY);
+type Modo = "prueba" | "produccion";
+type Acceso = { cfg: ConfigPaypal; modo: Modo };
 
-const base = () => (process.env.PAYPAL_ENV === "live" ? "https://api-m.paypal.com" : "https://api-m.sandbox.paypal.com");
+const base = (modo: Modo) => (modo === "produccion" ? "https://api-m.paypal.com" : "https://api-m.sandbox.paypal.com");
 
-async function token(): Promise<string | null> {
-  const r = await fetch(`${base()}/v1/oauth2/token`, {
+async function token({ cfg, modo }: Acceso): Promise<string | null> {
+  const r = await fetch(`${base(modo)}/v1/oauth2/token`, {
     method: "POST",
     headers: {
-      Authorization: `Basic ${Buffer.from(`${process.env.PAYPAL_CLIENT_ID}:${process.env.PAYPAL_SECRET}`).toString("base64")}`,
+      Authorization: `Basic ${Buffer.from(`${cfg.client_id}:${cfg.secret}`).toString("base64")}`,
       "Content-Type": "application/x-www-form-urlencoded",
     },
     body: "grant_type=client_credentials",
@@ -20,25 +21,19 @@ async function token(): Promise<string | null> {
   return typeof j.access_token === "string" ? j.access_token : null;
 }
 
-async function api(ruta: string, init: RequestInit = {}) {
-  const t = await token();
+async function api(acceso: Acceso, ruta: string, init: RequestInit = {}) {
+  const t = await token(acceso);
   if (!t) return null;
-  return fetch(`${base()}${ruta}`, { ...init, headers: { Authorization: `Bearer ${t}`, "Content-Type": "application/json", ...(init.headers ?? {}) } });
+  return fetch(`${base(acceso.modo)}${ruta}`, { ...init, headers: { Authorization: `Bearer ${t}`, "Content-Type": "application/json", ...(init.headers ?? {}) } });
 }
 
-/** Crea la orden y devuelve la dirección de PayPal donde el residente aprueba el pago. */
-export async function crearOrdenPaypal(o: { pagoId: string; titulo: string; monto: number; origen: string }): Promise<{ id: string; url: string } | null> {
-  const r = await api("/v2/checkout/orders", {
+/** Crea la orden con la cuenta del condominio y devuelve la dirección de PayPal donde el residente aprueba el pago. */
+export async function crearOrdenPaypal(o: { pagoId: string; titulo: string; monto: number; origen: string }, acceso: Acceso): Promise<{ id: string; url: string } | null> {
+  const r = await api(acceso, "/v2/checkout/orders", {
     method: "POST",
     body: JSON.stringify({
       intent: "CAPTURE",
-      purchase_units: [
-        {
-          custom_id: o.pagoId,
-          description: o.titulo.slice(0, 127),
-          amount: { currency_code: "MXN", value: o.monto.toFixed(2) },
-        },
-      ],
+      purchase_units: [{ custom_id: o.pagoId, description: o.titulo.slice(0, 127), amount: { currency_code: "MXN", value: o.monto.toFixed(2) } }],
       payment_source: {
         paypal: {
           experience_context: {
@@ -60,20 +55,27 @@ export async function crearOrdenPaypal(o: { pagoId: string; titulo: string; mont
 
 /**
  * Al volver de PayPal: captura la orden aprobada (el cobro ocurre aquí) y aplica el pago a la cuota.
- * Solo atiende órdenes que pertenecen al usuario que regresa. Idempotente: si ya se capturó, no vuelve a cobrar.
+ * Solo atiende órdenes del usuario que regresa y de su condominio. Idempotente: si ya se capturó, no vuelve a cobrar.
  */
-export async function conciliarOrdenPaypal(ordenId: string, userId: string): Promise<{ ok: boolean; estado?: string }> {
+export async function conciliarOrdenPaypal(ordenId: string, userId: string, condominioId: string, acceso: Acceso): Promise<{ ok: boolean; estado?: string }> {
   if (!/^[A-Za-z0-9-]{8,40}$/.test(ordenId)) return { ok: false };
   const db = adminClient();
-  const { data: pago } = await db.from("pagos").select("*").eq("paypal_order_id", ordenId).eq("user_id", userId).eq("proveedor", "paypal").maybeSingle();
+  const { data: pago } = await db
+    .from("pagos")
+    .select("*")
+    .eq("paypal_order_id", ordenId)
+    .eq("user_id", userId)
+    .eq("condominio_id", condominioId)
+    .eq("proveedor", "paypal")
+    .maybeSingle();
   if (!pago) return { ok: false };
   if (pago.estado === "aprobado") return { ok: true, estado: "aprobado" };
 
-  let r = await api(`/v2/checkout/orders/${ordenId}`);
+  let r = await api(acceso, `/v2/checkout/orders/${ordenId}`);
   if (!r || !r.ok) return { ok: false };
   let orden = await r.json();
   if (orden.status === "APPROVED") {
-    r = await api(`/v2/checkout/orders/${ordenId}/capture`, { method: "POST", headers: { "PayPal-Request-Id": `cap-${pago.id}` }, body: "{}" });
+    r = await api(acceso, `/v2/checkout/orders/${ordenId}/capture`, { method: "POST", headers: { "PayPal-Request-Id": `cap-${pago.id}` }, body: "{}" });
     if (!r || !r.ok) {
       await db.from("pagos").update({ estado: "revisar", detalle: "No se pudo capturar el pago en PayPal", actualizado_en: new Date().toISOString() }).eq("id", pago.id);
       return { ok: true, estado: "revisar" };
@@ -93,7 +95,7 @@ export async function conciliarOrdenPaypal(ordenId: string, userId: string): Pro
       estado = "revisar";
       detalle = `El monto, la moneda o la referencia no coinciden (${captura.amount?.value} ${captura.amount?.currency_code})`;
     }
-  } else if (["VOIDED"].includes(orden.status)) {
+  } else if (orden.status === "VOIDED") {
     estado = "cancelado";
   }
 
