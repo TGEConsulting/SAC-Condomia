@@ -62,7 +62,7 @@ supabase/                   (por agregar) esquema de la base como código
 
 ## Base de datos (Supabase)
 
-Proyecto `pqwrcvhavonrjhjapiil`, región us-west-1. Tablas principales: `unidades`, `cuentas`, `traspasos`, `abonos`, `categorias_gasto`, `presupuestos`, `ingresos_varios`, `condominios`, `perfiles`, `inscripciones`, `invitaciones`, `visitas`, `paquetes`, `incidencias`, `comunicados`, `comunicado_lecturas`, `encuestas`, `encuesta_votos`, `reservaciones`, `cuotas`, `pagos`, `gastos`, `rondas`, `alertas_sos`, `tickets`, `cobranza_reglas`, `cobranza_recordatorios`, `planes`, `solicitudes_demo`, `politica_retencion`. Archivos en el bucket privado `evidencias`.
+Proyecto `pqwrcvhavonrjhjapiil`, región us-west-1. Tablas principales: `unidades`, `cuentas`, `traspasos`, `abonos`, `morosidad_historica`, `categorias_gasto`, `presupuestos`, `ingresos_varios`, `condominios`, `perfiles`, `inscripciones`, `invitaciones`, `visitas`, `paquetes`, `incidencias`, `comunicados`, `comunicado_lecturas`, `encuestas`, `encuesta_votos`, `reservaciones`, `cuotas`, `pagos`, `gastos`, `rondas`, `alertas_sos`, `tickets`, `cobranza_reglas`, `cobranza_recordatorios`, `planes`, `solicitudes_demo`, `politica_retencion`. Archivos en el bucket privado `evidencias`.
 
 Las migraciones se aplicaron con el asistente y viven en el historial de Supabase. **Pendiente:** exportar el esquema al repositorio (`npx supabase db dump --schema public -f supabase/schema.sql --db-url "<cadena>"`).
 

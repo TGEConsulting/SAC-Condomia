@@ -122,7 +122,7 @@ export async function construirLibro(
   encabezado(h3, 3);
   mor.forEach((m) => {
     const d = new Date(`${m.periodo}T12:00:00`);
-    h3.addRow([`${MESES[d.getMonth()]}-${String(d.getFullYear()).slice(2)}`, m.facturado, m.cobrado, m.pendiente, m.porcentaje / 100]);
+    h3.addRow([m.etiqueta ?? `${MESES[d.getMonth()]}-${String(d.getFullYear()).slice(2)}`, m.facturado, m.cobrado, m.pendiente, m.porcentaje / 100]);
   });
   const tf = mor.reduce((a, m) => a + m.facturado, 0);
   const tc = mor.reduce((a, m) => a + m.cobrado, 0);

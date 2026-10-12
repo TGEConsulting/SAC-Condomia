@@ -114,12 +114,13 @@ export async function cargarEstadoFinanciero(
   };
 }
 
-export type FilaMorosidad = { periodo: string; facturado: number; cobrado: number; pendiente: number; porcentaje: number };
+export type FilaMorosidad = { periodo: string; etiqueta: string | null; facturado: number; cobrado: number; pendiente: number; porcentaje: number };
 
 export async function cargarMorosidad(supabase: SupabaseClient, condominioId: string, desde: string): Promise<FilaMorosidad[]> {
   const { data } = await supabase.rpc("reporte_morosidad", { p_condominio: condominioId, p_desde: desde });
   return ((data ?? []) as Record<string, string | number | null>[]).map((r) => ({
     periodo: String(r.periodo),
+    etiqueta: r.etiqueta ? String(r.etiqueta) : null,
     facturado: Number(r.facturado),
     cobrado: Number(r.cobrado),
     pendiente: Number(r.pendiente),

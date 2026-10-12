@@ -160,7 +160,7 @@ export async function PanelFinanzas({
             )}
             {mor.map((m) => (
               <tr key={m.periodo} className="border-b border-line">
-                <td className="px-3 py-2 font-semibold">{MES_CORTO(m.periodo)}</td>
+                <td className="px-3 py-2 font-semibold">{m.etiqueta ?? MES_CORTO(m.periodo)}</td>
                 <td className="px-3 py-2">{mxn(m.facturado)}</td>
                 <td className="px-3 py-2">{mxn(m.cobrado)}</td>
                 <td className="px-3 py-2">{mxn(m.pendiente)}</td>
