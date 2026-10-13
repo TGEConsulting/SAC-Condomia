@@ -103,3 +103,28 @@ En **Unidades → Directorio → Invitar por correo** el administrador envía la
 - **Gastos:** se compararon mes por mes los de julio de 2024 a agosto de 2026 contra el archivo nuevo: coinciden en número y monto. Se agregaron los 17 gastos de septiembre ($133,138.67), aprobados y asignados a Bancomer, como los demás importados.
 - **Morosidad histórica:** se actualizó con la hoja «Morosidad Total» (21 meses cambiaron por pagos posteriores) y se agregó septiembre de 2026 ($93,186.32 facturado, $70,327.19 cobrado, 24.5 % de morosidad). Los totales cuadran con el archivo: $2,785,265.03 / $2,214,579.77 / $570,685.26 pendiente.
 - [ ] El archivo nuevo ya no trae la hoja «Financieros x mes», así que **no hay ingresos ni saldos bancarios de septiembre**. Hasta cargarlos, el estado financiero de septiembre muestra solo gastos. Pasar los ingresos y los saldos de las cuentas al cierre de septiembre.
+
+## Antes de abrir a los residentes (13 oct 2026)
+
+**Bloquean la invitación**
+- [ ] Supabase → Authentication → URL Configuration: Site URL `https://condomia.mx` y Redirect URLs con `https://condomia.mx/**`.
+- [ ] Pegar en Supabase las plantillas de correo en español (`docs/PLANTILLAS_CORREO.md`).
+- [ ] «Allow new users to sign up» activo y «Confirm email» encendido.
+- [ ] Pruebas con cuentas reales (`docs/PRUEBAS.md`, 7b, 7c y G): fotos y cámara, rol proveedor y rol comité.
+- [ ] Supabase plan Pro (respaldos diarios).
+
+**Importantes, no impiden invitar**
+- [ ] Revisión legal del aviso de privacidad y los términos (cambió el nombre, los pagos y los contactos).
+- [ ] Septiembre: ingresos y saldos bancarios, y la morosidad detallada por unidad. Con eso, reactivar los recargos automáticos (hoy pausados).
+- [ ] Definir y activar los plazos de retención de datos.
+- [ ] Subir el código a GitHub (falta la URL del repositorio privado).
+- [ ] Cobranza del superadmin: cobrar el servicio SAC Condomia a las administraciones, con cuentas propias de Condomia (no construido).
+- [ ] WhatsApp y push: construidos y apagados; faltan llaves y plantilla de Meta (`docs/NOTIFICACIONES.md`).
+
+## Brecha frente a CondoVive
+
+Detalle y fuentes en `docs/COMPARATIVO_CONDOVIVE.md`.
+
+- [ ] **Control administrativo (alta):** bitácora de auditoría; comprobante de pago del residente con cola de revisión; recibos y estados de cuenta en PDF con envío mensual masivo; conciliación bancaria; cierre de periodo.
+- [ ] **Control administrativo (media):** permisos finos por tipo de usuario; facturación CFDI; asambleas, votaciones con quórum y repositorio de documentos; órdenes de mantenimiento; reportes programados por correo; panel consolidado para administradoras.
+- [ ] **Estética amigable:** versión más suave del diseño en las pantallas del administrador; panel de inicio con indicadores y gráficas; lista de arranque guiada y estados vacíos; búsqueda, filtros y paginación en tablas; mensajes y ayudas en lenguaje claro; confirmación antes de eliminar; indicadores de carga; revisión de accesibilidad y pruebas en celulares.
