@@ -136,10 +136,47 @@ export async function PanelFinanzas({
 
   let cuerpo: React.ReactNode;
   if (vista === "morosidad") {
-    const mor = await cargarMorosidad(supabase, condominioId, `${anio - 1}-01-01`);
+    const inicioMes = `${new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date()).slice(0, 7)}-01`;
+    const mor = (await cargarMorosidad(supabase, condominioId, `${anio - 1}-01-01`)).filter((m) => m.periodo < inicioMes);
+    const serie = mor.filter((m) => !m.etiqueta);
+    const tope = Math.max(10, Math.ceil(Math.max(0, ...serie.map((m) => m.porcentaje)) / 5) * 5);
+    const color = (pct: number) => (pct >= 15 ? "var(--red)" : pct >= 10 ? "var(--orange)" : "var(--green)");
     const tf = mor.reduce((a, m) => a + m.facturado, 0);
     const tc = mor.reduce((a, m) => a + m.cobrado, 0);
     cuerpo = (
+      <div className="space-y-5">
+        {serie.length > 0 && (
+          <section className="border-2 border-navy bg-surface p-4">
+            <h2 className="text-xl">Morosidad por mes</h2>
+            <p className="mb-3 text-sm text-mute">
+              Porcentaje de las cuotas del mes que sigue sin cobrarse (sin recargos). En verde menos de 10 %, en naranja de 10 a 15 % y en rojo 15 % o más. El mes en curso aparece cuando termina.
+            </p>
+            <div className="overflow-x-auto">
+              <div role="img" aria-label={`Morosidad por mes: ${serie.map((m) => `${m.etiqueta ?? MES_CORTO(m.periodo)} ${m.porcentaje} por ciento`).join(", ")}`} className="relative ml-10 h-60" style={{ minWidth: serie.length * 38 }}>
+                {Array.from({ length: tope / 5 + 1 }, (_, i) => i * 5).map((g) => (
+                  <div key={g} className="absolute inset-x-0 border-t border-line" style={{ bottom: `${(g / tope) * 100}%` }}>
+                    <span className="absolute -left-10 w-8 -translate-y-1/2 text-right text-xs text-mute">{g}%</span>
+                  </div>
+                ))}
+                <div className="absolute inset-0 flex items-end gap-1.5 px-1">
+                  {serie.map((m) => (
+                    <div key={m.periodo} className="flex h-full flex-1 flex-col justify-end" title={`${MES_CORTO(m.periodo)}: ${m.porcentaje} %`}>
+                      <span className="mb-0.5 text-center text-[11px] font-extrabold leading-none">{m.porcentaje}</span>
+                      <div className="w-full rounded-t-md" style={{ height: `${(m.porcentaje / tope) * 100}%`, minHeight: 2, background: color(m.porcentaje) }} />
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div className="ml-10 mt-1 flex gap-1.5 px-1" style={{ minWidth: serie.length * 38 }}>
+                {serie.map((m) => (
+                  <span key={m.periodo} className="flex-1 text-center text-[11px] capitalize text-mute">
+                    {MES_CORTO(m.periodo)}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
       <div className="overflow-x-auto border-2 border-navy bg-surface">
         <table className="w-full min-w-[640px] text-left text-sm">
           <thead className="bg-navy text-surface">
@@ -179,6 +216,7 @@ export async function PanelFinanzas({
             )}
           </tbody>
         </table>
+      </div>
       </div>
     );
   } else if (vista === "unidades") {
