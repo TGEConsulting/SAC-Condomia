@@ -128,3 +128,10 @@ Detalle y fuentes en `docs/COMPARATIVO_CONDOVIVE.md`.
 - [ ] **Control administrativo (alta):** bitácora de auditoría; comprobante de pago del residente con cola de revisión; recibos y estados de cuenta en PDF con envío mensual masivo; conciliación bancaria; cierre de periodo.
 - [ ] **Control administrativo (media):** permisos finos por tipo de usuario; facturación CFDI; asambleas, votaciones con quórum y repositorio de documentos; órdenes de mantenimiento; reportes programados por correo; panel consolidado para administradoras.
 - [ ] **Estética amigable:** versión más suave del diseño en las pantallas del administrador; panel de inicio con indicadores y gráficas; lista de arranque guiada y estados vacíos; búsqueda, filtros y paginación en tablas; mensajes y ayudas en lenguaje claro; confirmación antes de eliminar; indicadores de carga; revisión de accesibilidad y pruebas en celulares.
+
+### Estética amigable: avance (13 oct 2026)
+- [x] Tema suave en el panel del administrador (bordes finos, esquinas redondeadas, sombras ligeras).
+- [x] Panel de inicio con cobrado del mes, vencido, morosidad y saldo en cuentas; «Para atender hoy» con acceso directo; lista «Para empezar» para un administrador nuevo.
+- [x] Buscador en Unidades y Directorio; confirmación antes de eliminar o cancelar; botones que muestran «Guardando…».
+- [ ] Pendiente: aplicar el tema suave a las pantallas del comité, búsqueda/filtros/paginación en el resto de tablas, ayudas junto a campos difíciles (CLABE, recargos), estados vacíos con ilustración, revisión de accesibilidad y pruebas en celulares reales.
+- [ ] **Revisar visualmente** el panel con sesión de administrador: las pantallas nuevas se compilaron pero no se vieron en un navegador.
