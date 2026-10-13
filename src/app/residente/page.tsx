@@ -102,6 +102,17 @@ export default async function Inicio() {
         </Link>
       </Tarjeta>
 
+      <Tarjeta titulo="Asambleas y documentos">
+        <div className="flex flex-wrap gap-4 text-sm font-semibold">
+          <Link href="/residente/asambleas" className="underline">
+            Asambleas y votaciones
+          </Link>
+          <Link href="/residente/documentos" className="underline">
+            Reglamento y documentos
+          </Link>
+        </div>
+      </Tarjeta>
+
       <Tarjeta titulo="Incidencia activa">
         {i ? (
           <div className="flex items-center justify-between gap-2">

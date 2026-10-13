@@ -1,0 +1,366 @@
+import Link from "next/link";
+import { contextoAdmin } from "@/lib/contexto";
+import { fechaCorta, hoyISO } from "@/lib/fechas";
+import { mxn } from "@/lib/finanzas";
+import { alternarActivo, alternarProgramado, cambiarEstadoOrden, cerrarOrden, crearActivo, crearOrden, crearProgramado } from "../mantenimiento-acciones";
+import { BotonConfirmar, BotonEnvio } from "../componentes";
+import { Aviso, botonPrimario, campo, celda, Etiqueta, Tabla, Titulo } from "../ui";
+
+const VISTAS: [string, string][] = [["ordenes", "Órdenes de trabajo"], ["programados", "Programados"], ["activos", "Activos"], ["proveedores", "Proveedores"]];
+const PRIORIDAD: Record<string, string> = { baja: "gris", media: "ambar", alta: "rojo" };
+const CATEGORIAS: Record<string, string> = { alberca: "Alberca", elevador: "Elevador", bomba: "Bomba de agua", jardin: "Jardín", seguridad: "Seguridad", electrico: "Eléctrico", otro: "Otro" };
+
+export default async function Mantenimiento({ searchParams }: { searchParams: Promise<{ vista?: string; ok?: string; error?: string; ver?: string }> }) {
+  const { vista: v, ok, error, ver } = await searchParams;
+  const vista = VISTAS.some(([k]) => k === v) ? (v as string) : "ordenes";
+  const { supabase, condominioId } = await contextoAdmin();
+  const hoy = hoyISO();
+
+  const [{ data: ordenes }, { data: activos }, { data: programados }, { data: incidencias }] = await Promise.all([
+    supabase.from("ordenes_trabajo").select("*").eq("condominio_id", condominioId).order("fecha_programada", { ascending: true, nullsFirst: false }).limit(300),
+    supabase.from("activos").select("*").eq("condominio_id", condominioId).order("nombre"),
+    supabase.from("mantenimientos_programados").select("*").eq("condominio_id", condominioId).order("proxima"),
+    supabase.from("incidencias").select("id, categoria, ubicacion").eq("condominio_id", condominioId).not("estado", "in", "(resuelta,cerrada)").limit(50),
+  ]);
+  const nombreActivo = new Map((activos ?? []).map((a) => [a.id as string, a.nombre as string]));
+  const todas = ordenes ?? [];
+  const historial = ver === "historial";
+  const abiertas = todas.filter((o) => o.estado === "abierta" || o.estado === "en_proceso");
+  const lista = historial ? todas.filter((o) => o.estado === "hecha" || o.estado === "cancelada").reverse() : abiertas;
+  const vencidas = abiertas.filter((o) => o.fecha_programada && o.fecha_programada < hoy).length;
+
+  // Evaluación de proveedores a partir de las órdenes cerradas
+  const porProveedor = new Map<string, { n: number; total: number; cal: number[]; costo: number }>();
+  for (const o of todas.filter((x) => x.estado === "hecha" && x.proveedor)) {
+    const p = porProveedor.get(o.proveedor as string) ?? { n: 0, total: 0, cal: [], costo: 0 };
+    p.n++;
+    p.costo += Number(o.costo_real ?? 0);
+    if (o.calificacion) p.cal.push(Number(o.calificacion));
+    porProveedor.set(o.proveedor as string, p);
+  }
+
+  return (
+    <>
+      <Titulo>Mantenimiento</Titulo>
+      <Aviso ok={ok} error={error} />
+      <nav className="mb-4 flex flex-wrap gap-2" aria-label="Secciones">
+        {VISTAS.map(([k, t]) => (
+          <Link key={k} href={`/admin/mantenimiento?vista=${k}`} className={`flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold ${vista === k ? "bg-green text-[#132c4b]" : "bg-surface"}`}>
+            {t}
+            {k === "ordenes" && abiertas.length > 0 ? ` (${abiertas.length})` : ""}
+          </Link>
+        ))}
+      </nav>
+
+      {vista === "ordenes" && (
+        <>
+          <div className="mb-4 grid gap-4 sm:grid-cols-3">
+            <div className="border-2 border-navy bg-surface p-4">
+              <p className="text-sm font-semibold text-mute">Órdenes abiertas</p>
+              <p className="text-3xl font-extrabold">{abiertas.length}</p>
+            </div>
+            <div className="border-2 border-navy bg-surface p-4">
+              <p className="text-sm font-semibold text-mute">Vencidas (pasó su fecha)</p>
+              <p className={`text-3xl font-extrabold ${vencidas ? "text-red" : ""}`}>{vencidas}</p>
+            </div>
+            <div className="border-2 border-navy bg-surface p-4">
+              <p className="text-sm font-semibold text-mute">Costo estimado abierto</p>
+              <p className="text-3xl font-extrabold">{mxn(abiertas.reduce((s, o) => s + Number(o.costo_estimado ?? 0), 0))}</p>
+            </div>
+          </div>
+
+          <details className="mb-6 border-2 border-navy bg-surface" open={abiertas.length === 0}>
+            <summary className="flex min-h-11 cursor-pointer items-center px-4 font-extrabold">Nueva orden de trabajo</summary>
+            <form action={crearOrden} className="grid gap-3 border-t border-line p-4 md:grid-cols-3">
+              <label className="block text-sm font-semibold md:col-span-2">
+                ¿Qué hay que hacer?
+                <input name="titulo" required placeholder="Reparar bomba de la cisterna" className={campo} />
+              </label>
+              <label className="block text-sm font-semibold">
+                Prioridad
+                <select name="prioridad" defaultValue="media" className={campo}>
+                  <option value="baja">Baja</option>
+                  <option value="media">Media</option>
+                  <option value="alta">Alta</option>
+                </select>
+              </label>
+              <label className="block text-sm font-semibold">
+                Activo
+                <select name="activo" defaultValue="" className={campo}>
+                  <option value="">Sin activo</option>
+                  {(activos ?? []).filter((a) => a.activo).map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.nombre}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block text-sm font-semibold">
+                Fecha programada
+                <input name="fecha_programada" type="date" className={campo} />
+              </label>
+              <label className="block text-sm font-semibold">
+                Proveedor
+                <input name="proveedor" className={campo} />
+              </label>
+              <label className="block text-sm font-semibold">
+                Costo estimado
+                <input name="costo_estimado" type="number" min={0} step="0.01" className={campo} />
+              </label>
+              <label className="block text-sm font-semibold">
+                Incidencia relacionada
+                <select name="incidencia" defaultValue="" className={campo}>
+                  <option value="">Ninguna</option>
+                  {(incidencias ?? []).map((i) => (
+                    <option key={i.id} value={i.id}>
+                      {i.categoria} · {i.ubicacion}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block text-sm font-semibold md:col-span-3">
+                Detalle
+                <input name="descripcion" className={campo} />
+              </label>
+              <BotonEnvio className={`${botonPrimario} md:justify-self-start`} pendiente="Creando…">
+                Crear orden
+              </BotonEnvio>
+            </form>
+          </details>
+
+          <nav className="mb-3 flex gap-2" aria-label="Estado">
+            <Link href="/admin/mantenimiento?vista=ordenes" className={`flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold ${!historial ? "bg-green text-[#132c4b]" : "bg-surface"}`}>
+              Abiertas
+            </Link>
+            <Link href="/admin/mantenimiento?vista=ordenes&ver=historial" className={`flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold ${historial ? "bg-green text-[#132c4b]" : "bg-surface"}`}>
+              Historial
+            </Link>
+          </nav>
+
+          {lista.length === 0 && <p className="border-2 border-navy bg-surface p-6 text-center text-mute">{historial ? "Aún no hay órdenes cerradas." : "No hay órdenes abiertas."}</p>}
+          <ul className="space-y-3">
+            {lista.map((o) => (
+              <li key={o.id} className="border-2 border-navy bg-surface p-4">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <p className="text-lg font-extrabold">{o.titulo}</p>
+                    <p className="text-sm text-mute">
+                      {o.activo_id ? `${nombreActivo.get(o.activo_id) ?? "Activo"} · ` : ""}
+                      {o.fecha_programada ? `Programada ${fechaCorta(`${o.fecha_programada}T12:00:00`)}` : "Sin fecha"}
+                      {o.proveedor ? ` · ${o.proveedor}` : ""}
+                      {o.programado_id ? " · automática" : ""}
+                    </p>
+                    {o.descripcion && <p className="mt-1 text-sm">{o.descripcion}</p>}
+                    {o.estado === "hecha" && (
+                      <p className="mt-1 text-sm">
+                        Cerrada {o.fecha_cierre ? fechaCorta(`${o.fecha_cierre}T12:00:00`) : ""}
+                        {o.costo_real ? ` · costo ${mxn(Number(o.costo_real))}` : ""}
+                        {o.calificacion ? ` · ${"★".repeat(o.calificacion)}${"☆".repeat(5 - o.calificacion)}` : ""}
+                        {o.comentario_cierre ? ` · «${o.comentario_cierre}»` : ""}
+                      </p>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Etiqueta tono={PRIORIDAD[o.prioridad]}>{o.prioridad}</Etiqueta>
+                    <Etiqueta tono={o.estado === "hecha" ? "verde" : o.estado === "cancelada" ? "gris" : o.estado === "en_proceso" ? "azul" : "ambar"}>{o.estado.replace("_", " ")}</Etiqueta>
+                    {o.fecha_programada && o.fecha_programada < hoy && (o.estado === "abierta" || o.estado === "en_proceso") && <Etiqueta tono="rojo">vencida</Etiqueta>}
+                  </div>
+                </div>
+                {(o.estado === "abierta" || o.estado === "en_proceso") && (
+                  <div className="mt-3 flex flex-wrap items-end gap-3">
+                    {o.estado === "abierta" && (
+                      <form action={cambiarEstadoOrden.bind(null, o.id, "en_proceso")}>
+                        <BotonEnvio className="min-h-11 rounded-lg border border-line px-3 font-semibold" pendiente="…">
+                          Iniciar
+                        </BotonEnvio>
+                      </form>
+                    )}
+                    <form action={cambiarEstadoOrden.bind(null, o.id, "cancelada")}>
+                      <BotonConfirmar className="min-h-11 rounded-lg border border-line px-3 font-semibold text-red" mensaje="¿Cancelar esta orden?">
+                        Cancelar
+                      </BotonConfirmar>
+                    </form>
+                    <details className="flex-1 basis-full">
+                      <summary className="flex min-h-11 cursor-pointer items-center font-semibold underline">Cerrar orden…</summary>
+                      <form action={cerrarOrden.bind(null, o.id)} className="mt-2 grid gap-3 sm:grid-cols-4 sm:items-end">
+                        <label className="block text-sm font-semibold">
+                          Costo real
+                          <input name="costo_real" type="number" min={0} step="0.01" defaultValue={o.costo_estimado ?? ""} className={campo} />
+                        </label>
+                        <label className="block text-sm font-semibold">
+                          Calificación del proveedor
+                          <select name="calificacion" defaultValue="" className={campo}>
+                            <option value="">Sin calificar</option>
+                            {[5, 4, 3, 2, 1].map((n) => (
+                              <option key={n} value={n}>
+                                {"★".repeat(n)} {n}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        <label className="block text-sm font-semibold sm:col-span-2">
+                          Comentario
+                          <input name="comentario" className={campo} />
+                        </label>
+                        <label className="flex min-h-11 items-center gap-2 text-sm font-semibold sm:col-span-3">
+                          <input type="checkbox" name="gasto" className="size-5 accent-[#8cc56f]" />
+                          Registrar el gasto (queda pendiente de aprobación del comité)
+                        </label>
+                        <BotonEnvio className={botonPrimario} pendiente="Cerrando…">
+                          Cerrar orden
+                        </BotonEnvio>
+                      </form>
+                    </details>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+
+      {vista === "programados" && (
+        <>
+          <p className="mb-4 max-w-3xl text-sm text-mute">Mantenimientos que se repiten (fumigación, limpieza de cisterna, revisión de elevador). Cuando se acerca la fecha, el sistema crea solo la orden de trabajo y programa la siguiente.</p>
+          <form action={crearProgramado} className="mb-6 grid gap-3 border-2 border-navy bg-surface p-4 md:grid-cols-3">
+            <label className="block text-sm font-semibold md:col-span-2">
+              Mantenimiento
+              <input name="titulo" required placeholder="Limpieza de cisterna" className={campo} />
+            </label>
+            <label className="block text-sm font-semibold">
+              Se repite cada (días)
+              <input name="cada_dias" type="number" min={1} max={1095} required defaultValue={180} className={campo} />
+            </label>
+            <label className="block text-sm font-semibold">
+              Próxima fecha
+              <input name="proxima" type="date" required className={campo} />
+            </label>
+            <label className="block text-sm font-semibold">
+              Activo
+              <select name="activo" defaultValue="" className={campo}>
+                <option value="">Sin activo</option>
+                {(activos ?? []).filter((a) => a.activo).map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.nombre}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block text-sm font-semibold">
+              Proveedor
+              <input name="proveedor" className={campo} />
+            </label>
+            <label className="block text-sm font-semibold md:col-span-3">
+              Detalle
+              <input name="descripcion" className={campo} />
+            </label>
+            <BotonEnvio className={`${botonPrimario} md:justify-self-start`} pendiente="Guardando…">
+              Programar
+            </BotonEnvio>
+          </form>
+          <Tabla columnas={["Mantenimiento", "Cada", "Próxima", "Proveedor", "Estado"]} vacio="Aún no hay mantenimientos programados.">
+            {(programados ?? []).map((p) => (
+              <tr key={p.id}>
+                <td className={celda}>
+                  <strong>{p.titulo}</strong>
+                  {p.activo_id && <span className="block text-xs text-mute">{nombreActivo.get(p.activo_id)}</span>}
+                </td>
+                <td className={celda}>{p.cada_dias} días</td>
+                <td className={celda}>{fechaCorta(`${p.proxima}T12:00:00`)}</td>
+                <td className={celda}>{p.proveedor ?? "—"}</td>
+                <td className={celda}>
+                  <form action={alternarProgramado.bind(null, p.id, !p.activo)}>
+                    <button className="min-h-11 text-left">
+                      <Etiqueta tono={p.activo ? "verde" : "gris"}>{p.activo ? "Activo" : "Pausado"}</Etiqueta>
+                    </button>
+                  </form>
+                </td>
+              </tr>
+            ))}
+          </Tabla>
+        </>
+      )}
+
+      {vista === "activos" && (
+        <>
+          <form action={crearActivo} className="mb-6 grid gap-3 border-2 border-navy bg-surface p-4 md:grid-cols-4 md:items-end">
+            <label className="block text-sm font-semibold md:col-span-2">
+              Nombre
+              <input name="nombre" required placeholder="Bomba de la cisterna" className={campo} />
+            </label>
+            <label className="block text-sm font-semibold">
+              Tipo
+              <select name="categoria" defaultValue="otro" className={campo}>
+                {Object.entries(CATEGORIAS).map(([k, t]) => (
+                  <option key={k} value={k}>
+                    {t}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block text-sm font-semibold">
+              Ubicación
+              <input name="ubicacion" className={campo} />
+            </label>
+            <label className="block text-sm font-semibold">
+              Proveedor habitual
+              <input name="proveedor" className={campo} />
+            </label>
+            <label className="block text-sm font-semibold">
+              Instalado el
+              <input name="fecha_instalacion" type="date" className={campo} />
+            </label>
+            <label className="block text-sm font-semibold">
+              Notas
+              <input name="notas" className={campo} />
+            </label>
+            <BotonEnvio className={botonPrimario} pendiente="…">
+              Agregar activo
+            </BotonEnvio>
+          </form>
+          <Tabla columnas={["Activo", "Tipo", "Ubicación", "Proveedor", "Órdenes", ""]} vacio="Aún no hay activos. Agrega la alberca, el elevador, las bombas…">
+            {(activos ?? []).map((a) => {
+              const os = todas.filter((o) => o.activo_id === a.id);
+              return (
+                <tr key={a.id} className={a.activo ? "" : "opacity-60"}>
+                  <td className={celda}>
+                    <strong>{a.nombre}</strong>
+                    {a.notas && <span className="block text-xs text-mute">{a.notas}</span>}
+                  </td>
+                  <td className={celda}>{CATEGORIAS[a.categoria] ?? a.categoria}</td>
+                  <td className={celda}>{a.ubicacion ?? "—"}</td>
+                  <td className={celda}>{a.proveedor ?? "—"}</td>
+                  <td className={celda}>{os.length} ({os.filter((o) => o.estado === "hecha").length} cerradas)</td>
+                  <td className={celda}>
+                    <form action={alternarActivo.bind(null, a.id, !a.activo)}>
+                      <button className="min-h-11 rounded-lg border border-line px-3 text-sm font-semibold">{a.activo ? "Dar de baja" : "Reactivar"}</button>
+                    </form>
+                  </td>
+                </tr>
+              );
+            })}
+          </Tabla>
+        </>
+      )}
+
+      {vista === "proveedores" && (
+        <>
+          <p className="mb-4 max-w-3xl text-sm text-mute">Resumen de los proveedores con trabajos cerrados: cuántos trabajos, cuánto se les ha pagado y su calificación promedio.</p>
+          <Tabla columnas={["Proveedor", "Trabajos", "Costo total", "Calificación"]} vacio="Aún no hay órdenes cerradas con proveedor.">
+            {[...porProveedor.entries()].sort((x, y) => y[1].n - x[1].n).map(([nombre, p]) => {
+              const prom = p.cal.length ? p.cal.reduce((s, n) => s + n, 0) / p.cal.length : null;
+              return (
+                <tr key={nombre}>
+                  <td className={`${celda} font-semibold`}>{nombre}</td>
+                  <td className={celda}>{p.n}</td>
+                  <td className={celda}>{mxn(p.costo)}</td>
+                  <td className={celda}>{prom ? `${prom.toFixed(1)} de 5 (${p.cal.length} calificaciones)` : "Sin calificar"}</td>
+                </tr>
+              );
+            })}
+          </Tabla>
+        </>
+      )}
+    </>
+  );
+}

@@ -1,0 +1,119 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { contextoAdmin } from "@/lib/contexto";
+
+const texto = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
+const ruta = (id: string) => `/admin/asambleas/${id}`;
+const aviso = (r: string, tipo: "ok" | "error", mensaje: string): never => redirect(`${r}?${tipo}=${encodeURIComponent(mensaje)}`);
+const mensajeDe = (e: { code?: string; message: string } | null) => (e && e.code === "P0001" ? e.message : "No se pudo completar la operación.");
+
+export async function crearAsamblea(formData: FormData) {
+  const { supabase, user, condominioId } = await contextoAdmin();
+  const titulo = texto(formData, "titulo");
+  const fecha = texto(formData, "fecha");
+  if (titulo.length < 3 || !fecha || Number.isNaN(Date.parse(fecha))) aviso("/admin/asambleas", "error", "Escribe el título y la fecha.");
+  const quorum = Math.min(100, Math.max(1, Number(texto(formData, "quorum")) || 50));
+  const { data, error } = await supabase
+    .from("asambleas")
+    .insert({
+      condominio_id: condominioId,
+      titulo,
+      tipo: texto(formData, "tipo") === "extraordinaria" ? "extraordinaria" : "ordinaria",
+      fecha: new Date(fecha).toISOString(),
+      lugar: texto(formData, "lugar") || null,
+      descripcion: texto(formData, "descripcion") || null,
+      quorum_pct: quorum,
+      creado_por: user.id,
+    })
+    .select("id")
+    .single();
+  if (error || !data) aviso("/admin/asambleas", "error", "No se pudo crear la asamblea.");
+  revalidatePath("/admin/asambleas");
+  redirect(ruta(data!.id));
+}
+
+export async function cambiarEstadoAsamblea(id: string, estado: "programada" | "en_curso" | "cerrada" | "cancelada") {
+  const { supabase, condominioId } = await contextoAdmin();
+  await supabase.from("asambleas").update({ estado }).eq("id", id).eq("condominio_id", condominioId);
+  if (estado === "cerrada") await supabase.from("asamblea_puntos").update({ abierta: false }).eq("asamblea_id", id);
+  revalidatePath(ruta(id));
+  aviso(ruta(id), "ok", estado === "en_curso" ? "Asamblea iniciada: los residentes ya pueden votar los puntos abiertos." : estado === "cerrada" ? "Asamblea cerrada." : "Asamblea actualizada.");
+}
+
+export async function agregarPunto(asambleaId: string, formData: FormData) {
+  const { supabase, condominioId } = await contextoAdmin();
+  const { data: a } = await supabase.from("asambleas").select("id").eq("id", asambleaId).eq("condominio_id", condominioId).maybeSingle();
+  if (!a) aviso("/admin/asambleas", "error", "Asamblea no encontrada.");
+  const titulo = texto(formData, "titulo");
+  if (titulo.length < 3) aviso(ruta(asambleaId), "error", "Escribe el punto del orden del día.");
+  const { count } = await supabase.from("asamblea_puntos").select("id", { count: "exact", head: true }).eq("asamblea_id", asambleaId);
+  await supabase.from("asamblea_puntos").insert({ asamblea_id: asambleaId, orden: (count ?? 0) + 1, titulo, descripcion: texto(formData, "descripcion") || null, votacion: formData.get("votacion") === "on" });
+  revalidatePath(ruta(asambleaId));
+  aviso(ruta(asambleaId), "ok", "Punto agregado.");
+}
+
+export async function quitarPunto(asambleaId: string, puntoId: string) {
+  const { supabase } = await contextoAdmin();
+  await supabase.from("asamblea_puntos").delete().eq("id", puntoId).eq("asamblea_id", asambleaId);
+  revalidatePath(ruta(asambleaId));
+  aviso(ruta(asambleaId), "ok", "Punto eliminado.");
+}
+
+export async function abrirVotacion(asambleaId: string, puntoId: string) {
+  const { supabase } = await contextoAdmin();
+  const { error } = await supabase.from("asamblea_puntos").update({ abierta: true }).eq("id", puntoId).eq("asamblea_id", asambleaId).eq("votacion", true).eq("cerrado", false);
+  revalidatePath(ruta(asambleaId));
+  if (error) aviso(ruta(asambleaId), "error", "No se pudo abrir la votación.");
+  aviso(ruta(asambleaId), "ok", "Votación abierta. La asamblea debe estar «en curso» para que los residentes voten.");
+}
+
+export async function cerrarVotacion(asambleaId: string, puntoId: string) {
+  const { supabase } = await contextoAdmin();
+  const { data, error } = await supabase.rpc("cerrar_votacion", { p_punto: puntoId });
+  revalidatePath(ruta(asambleaId));
+  if (error) aviso(ruta(asambleaId), "error", mensajeDe(error));
+  aviso(ruta(asambleaId), "ok", `Votación cerrada: ${data}.`);
+}
+
+/** Asistencia y voto de quien está presente en persona. */
+export async function registrarAsistencia(asambleaId: string, formData: FormData) {
+  const { supabase, user, condominioId } = await contextoAdmin();
+  const unidad = texto(formData, "unidad");
+  const { data: u } = await supabase.from("unidades").select("numero").eq("condominio_id", condominioId).eq("numero", unidad).maybeSingle();
+  if (!u) aviso(ruta(asambleaId), "error", "Esa unidad no existe.");
+  await supabase.from("asamblea_asistencia").upsert({ asamblea_id: asambleaId, unidad, asistente: texto(formData, "asistente") || null, presencial: true, registrado_por: user.id }, { onConflict: "asamblea_id,unidad" });
+  revalidatePath(ruta(asambleaId));
+  aviso(ruta(asambleaId), "ok", `Asistencia de la unidad ${unidad} registrada.`);
+}
+
+export async function quitarAsistencia(asambleaId: string, unidad: string) {
+  const { supabase } = await contextoAdmin();
+  await supabase.from("asamblea_asistencia").delete().eq("asamblea_id", asambleaId).eq("unidad", unidad);
+  revalidatePath(ruta(asambleaId));
+  aviso(ruta(asambleaId), "ok", `Asistencia de la unidad ${unidad} quitada.`);
+}
+
+export async function registrarVotoPresencial(asambleaId: string, puntoId: string, formData: FormData) {
+  const { supabase, user } = await contextoAdmin();
+  const unidad = texto(formData, "unidad");
+  const voto = texto(formData, "voto");
+  if (!["favor", "contra", "abstencion"].includes(voto)) aviso(ruta(asambleaId), "error", "Elige el voto.");
+  const { data: asiste } = await supabase.from("asamblea_asistencia").select("unidad").eq("asamblea_id", asambleaId).eq("unidad", unidad).maybeSingle();
+  if (!asiste) aviso(ruta(asambleaId), "error", "Primero registra la asistencia de esa unidad.");
+  const { data: p } = await supabase.from("asamblea_puntos").select("cerrado").eq("id", puntoId).eq("asamblea_id", asambleaId).maybeSingle();
+  if (!p || p.cerrado) aviso(ruta(asambleaId), "error", "La votación de este punto ya está cerrada.");
+  await supabase.from("asamblea_votos").upsert({ punto_id: puntoId, unidad, voto, registrado_por: user.id }, { onConflict: "punto_id,unidad" });
+  revalidatePath(ruta(asambleaId));
+  aviso(ruta(asambleaId), "ok", `Voto de la unidad ${unidad} registrado.`);
+}
+
+export async function vincularActa(asambleaId: string, formData: FormData) {
+  const { supabase, condominioId } = await contextoAdmin();
+  const doc = texto(formData, "documento");
+  if (!doc) aviso(ruta(asambleaId), "error", "Elige el documento del acta.");
+  await supabase.from("asambleas").update({ acta_documento: doc }).eq("id", asambleaId).eq("condominio_id", condominioId);
+  revalidatePath(ruta(asambleaId));
+  aviso(ruta(asambleaId), "ok", "Acta vinculada a la asamblea.");
+}
