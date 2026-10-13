@@ -150,3 +150,8 @@ Detalle y fuentes en `docs/COMPARATIVO_CONDOVIVE.md`.
 - [ ] Probar todo con cuentas reales (nada de esto se ha visto en un navegador): PRUEBAS.md, sección H.
 - [ ] Activar y revisar el reporte mensual (agregar los correos de la mesa directiva) y definir quién será contador.
 - [ ] Facturación CFDI: omitida por decisión.
+
+### Septiembre de 2026: ingresos y saldos cargados (13 oct)
+- Se validó el archivo actualizado de la mesa directiva: las 2,666 celdas de «Financieros x mes» hasta agosto no cambiaron respecto de lo ya cargado. Se cargaron los **ingresos de septiembre**: mantenimiento $83,987.54, fondo de reserva $39,705.70 y pago no identificado $950.00 (total $124,643.24, en Bancomer). Saldo en el sistema al cierre de septiembre: $79,412.67 (el archivo dice $79,412.43; la diferencia de $0.24 viene del propio libro desde diciembre de 2025).
+- ⚠ La hoja **«Aux. gastos» del archivo nuevo está dañada**: faltan los gastos de enero a septiembre de 2025 y los de 2026 aparecen repetidos (92 filas duplicadas, fuera de orden). **No usarla para importar.** Los gastos cargados en el sistema siguen coincidiendo con las tablas dinámicas («Gasto 2024», «Gastos 2025», «Gastos 2026»). Conviene corregir esa hoja en el libro.
+- [ ] Las cuotas de septiembre (95) siguen abiertas en el sistema aunque ya hay ingresos de septiembre; se corrigen con la lista de morosidad detallada de septiembre.
