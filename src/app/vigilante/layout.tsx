@@ -5,7 +5,7 @@ export default async function VigilanteLayout({ children }: { children: React.Re
   const { condominio } = await contextoRol(["vigilante"]);
   return (
     <div className="mx-auto min-h-screen w-full max-w-[420px] bg-bg">
-      <header className="flex items-center justify-between border-b-2 border-navy bg-navy px-4 py-3 pr-16 text-surface">
+      <header className="flex items-center justify-between rounded-b-2xl border-b-2 border-navy bg-navy px-4 py-3 pr-16 text-surface">
         <div>
           <p className="text-xs font-semibold opacity-80">Vigilancia</p>
           <p className="font-extrabold">{condominio.nombre}</p>

@@ -135,3 +135,7 @@ h1, h2, h3 {
   .suave article:hover,
   .suave a.border-2:hover { transform: none; }
 }
+
+/* Interfaz de celular: la barra inferior y los encabezados oscuros mantienen sus esquinas suaves */
+.suave .rounded-b-2xl { border-bottom-left-radius: 1rem; border-bottom-right-radius: 1rem; }
+nav[aria-label="Navegación principal"] { border-top-left-radius: 1rem; border-top-right-radius: 1rem; overflow: hidden; }

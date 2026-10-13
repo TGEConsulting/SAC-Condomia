@@ -50,7 +50,7 @@ export default function Login() {
     <main className="grid min-h-screen md:grid-cols-2">
       <section className="flex flex-col justify-between bg-[#132c4b] p-10 text-white">
         <div className="flex items-center gap-3">
-          <span className="flex size-16 items-center justify-center bg-white p-1.5">
+          <span className="flex size-16 items-center justify-center rounded-2xl bg-white p-1.5">
             <Image src="/logo.png" alt="" width={48} height={58} priority />
           </span>
           <p className="text-xl font-extrabold">SAC Condomia</p>

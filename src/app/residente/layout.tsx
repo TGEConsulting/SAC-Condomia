@@ -8,7 +8,7 @@ export default async function ResidenteLayout({ children }: { children: React.Re
   const { count } = await supabase.from("notificaciones").select("id", { count: "exact", head: true }).eq("user_id", user.id).is("leida_en", null);
   return (
     <div className="mx-auto min-h-screen w-full max-w-[420px] bg-bg pb-24">
-      <header className="border-b-2 border-navy bg-navy px-4 py-3 pr-16 text-surface">
+      <header className="rounded-b-2xl border-b-2 border-navy bg-navy px-4 py-3 pr-16 text-surface">
         <div className="flex items-center gap-3">
           <Link href="/residente/notificaciones" aria-label={`Notificaciones${count ? `, ${count} sin leer` : ""}`} className="relative order-last ml-auto flex size-11 shrink-0 items-center justify-center">
             <Bell size={22} />

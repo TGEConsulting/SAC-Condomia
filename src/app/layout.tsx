@@ -29,7 +29,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           }}
         />
       </head>
-      <body className="min-h-full flex flex-col">
+      <body className="suave min-h-full flex flex-col">
         <TemaToggle />
         {children}
       </body>
