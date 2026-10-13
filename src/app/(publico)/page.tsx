@@ -21,7 +21,7 @@ export default async function Landing({
   const MXN = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN", maximumFractionDigits: 0 });
 
   return (
-    <main>
+    <main className="suave">
       <header className="mx-auto flex w-full max-w-[1200px] flex-wrap items-center justify-between gap-x-3 gap-y-3 px-6 py-5 pr-20 md:py-6">
         <p className="flex items-center gap-3 whitespace-nowrap text-xl font-extrabold min-[420px]:text-2xl md:gap-4 md:text-3xl lg:text-4xl">
           <Image src="/logo.png" alt="" width={64} height={78} priority className="h-[53px] w-[44px] md:h-[78px] md:w-[64px]" />

@@ -115,3 +115,23 @@ h1, h2, h3 {
 .suave button:not(:disabled):hover { filter: brightness(0.97); }
 .suave details > summary { list-style-position: inside; }
 [data-theme="dark"] .suave [class*="shadow-["] { box-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 6px 16px rgb(0 0 0 / 0.35); }
+
+/* Detalles del tema suave para la página de inicio y las páginas legales */
+.suave .border-y-2 { border-top-width: 1px; border-bottom-width: 1px; }
+.suave article,
+.suave figure { border-radius: 1rem; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+.suave article:hover { transform: translateY(-3px); box-shadow: 0 2px 4px rgb(19 44 75 / 0.08), 0 14px 28px rgb(19 44 75 / 0.12); }
+.suave a.border-2,
+.suave button.border-2 { border-radius: 0.75rem; transition: transform 0.15s ease, filter 0.15s ease; }
+.suave a.border-2:hover { transform: translateY(-1px); }
+.suave input.border-2,
+.suave select.border-2,
+.suave textarea.border-2 { border-radius: 0.6rem; }
+@media (prefers-reduced-motion: reduce) {
+  .suave article,
+  .suave figure,
+  .suave a.border-2,
+  .suave button.border-2 { transition: none; }
+  .suave article:hover,
+  .suave a.border-2:hover { transform: none; }
+}

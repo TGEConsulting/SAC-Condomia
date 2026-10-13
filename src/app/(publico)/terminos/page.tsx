@@ -16,7 +16,7 @@ function Seccion({ titulo, children }: { titulo: string; children: React.ReactNo
 
 export default function Terminos() {
   return (
-    <main className="mx-auto w-full max-w-3xl space-y-8 px-6 py-12 pr-20 leading-relaxed">
+    <main className="suave mx-auto w-full max-w-3xl space-y-8 px-6 py-12 pr-20 leading-relaxed">
       <Link href="/" className="text-sm underline">
         ← Inicio
       </Link>
