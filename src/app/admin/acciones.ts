@@ -6,7 +6,7 @@ import { hoyISO } from "@/lib/fechas";
 import { enviarPendientes } from "@/lib/recordatorios";
 import { despacharPush } from "@/lib/push";
 
-const ROLES = ["administrador", "vigilante", "residente", "comite", "proveedor"];
+const ROLES = ["administrador", "vigilante", "residente", "comite", "proveedor", "contador"];
 const ESTADOS_INCIDENCIA = ["nueva", "asignada", "en_proceso", "resuelta", "cerrada"];
 
 export async function publicarComunicado(formData: FormData) {

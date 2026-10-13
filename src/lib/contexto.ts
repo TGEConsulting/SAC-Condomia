@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
-export type Rol = "administrador" | "vigilante" | "residente" | "comite" | "proveedor";
+export type Rol = "administrador" | "vigilante" | "residente" | "comite" | "proveedor" | "contador";
 
 export const RUTA_POR_ROL: Record<Rol, string> = {
   administrador: "/admin",
@@ -10,6 +10,7 @@ export const RUTA_POR_ROL: Record<Rol, string> = {
   residente: "/residente",
   comite: "/comite",
   proveedor: "/proveedor",
+  contador: "/contador",
 };
 
 /** Sesión + inscripción activa. Exige que el rol esté entre los permitidos. */

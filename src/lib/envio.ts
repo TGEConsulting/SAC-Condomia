@@ -26,7 +26,7 @@ export async function enviarCorreo(para: string[], asunto: string, html: string)
   }
 }
 
-const escapar = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+export const escapar = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 export function plantillaRecordatorio(o: {
   condominio: string;

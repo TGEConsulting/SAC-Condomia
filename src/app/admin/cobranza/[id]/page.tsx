@@ -151,7 +151,11 @@ export default async function DetalleCuota({
       <Tabla columnas={["Folio", "Fecha", "Monto", "Método", "Cuenta", "Referencia", "Nota"]} vacio="Aún no hay pagos.">
         {(abonos ?? []).map((a) => (
           <tr key={a.id}>
-            <td className={`${celda} font-mono font-extrabold`}>{a.folio}</td>
+            <td className={`${celda} font-mono font-extrabold`}>
+              <Link href={`/admin/cobranza/recibo/${encodeURIComponent(a.folio)}`} className="underline">
+                {a.folio}
+              </Link>
+            </td>
             <td className={celda}>{fechaCorta(`${a.fecha}T12:00:00`)}</td>
             <td className={`${celda} font-extrabold`}>{mxn(Number(a.monto))}</td>
             <td className={celda}>{METODOS[a.metodo]}</td>

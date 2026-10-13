@@ -9,6 +9,7 @@ const ROLES: Record<string, string> = {
   vigilante: "Vigilante",
   residente: "Residente",
   comite: "Comité",
+  contador: "Contador (solo lectura)",
   proveedor: "Proveedor",
 };
 

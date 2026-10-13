@@ -14,7 +14,7 @@ const MODULOS = [
   "cobranza",
 ] as const;
 
-const ROLES = ["administrador", "vigilante", "residente", "comite", "proveedor"];
+const ROLES = ["administrador", "vigilante", "residente", "comite", "proveedor", "contador"];
 const PLANES = ["esencial", "pro", "empresarial"];
 
 async function exigirSuperadmin() {

@@ -4,7 +4,7 @@ import { construirLibro } from "@/lib/excel";
 
 /** Descarga el libro de Excel del año. Disponible para administrador y comité del condominio activo. */
 export async function GET(request: NextRequest) {
-  const { supabase, condominioId, condominio } = await contextoRol(["administrador", "comite"]);
+  const { supabase, condominioId, condominio } = await contextoRol(["administrador", "comite", "contador"]);
   const crudo = Number(request.nextUrl.searchParams.get("anio"));
   const anio = Number.isInteger(crudo) && crudo >= 2020 && crudo <= 2100 ? crudo : new Date().getFullYear();
 

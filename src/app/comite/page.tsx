@@ -58,6 +58,9 @@ export default async function Comite() {
           <Link href="/comite/finanzas" className="flex min-h-11 items-center border-2 border-navy bg-orange px-4 font-extrabold text-[#132c4b] shadow-[4px_4px_0_var(--navy)]">
             Reportes financieros
           </Link>
+          <Link href="/comite/auditoria" className="flex min-h-11 items-center border-2 border-navy bg-surface px-4 font-extrabold">
+            Bitácora de cambios
+          </Link>
           <Link href="/seleccionar-condominio?cambiar=1" className="flex min-h-11 items-center px-3 font-semibold underline">
             Cambiar de rol o usar un código
           </Link>

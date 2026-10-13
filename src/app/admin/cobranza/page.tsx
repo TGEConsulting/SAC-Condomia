@@ -76,6 +76,9 @@ export default async function Cobranza({
           <Link href="/admin/unidades" className="flex min-h-11 items-center border-2 border-navy bg-surface px-4 font-extrabold">
             Unidades y cuotas
           </Link>
+          <Link href="/admin/cobranza/estados" className="flex min-h-11 items-center border-2 border-navy bg-surface px-4 font-extrabold">
+            Estados de cuenta
+          </Link>
           <Link href="/admin/cobranza/avisos" className="flex min-h-11 items-center border-2 border-navy bg-surface px-4 font-extrabold">
             Avisos de pago
           </Link>

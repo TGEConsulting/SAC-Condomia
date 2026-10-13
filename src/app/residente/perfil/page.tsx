@@ -139,7 +139,14 @@ export default async function Perfil({
                   <p className="font-semibold">{c.concepto}</p>
                   <p className="text-mute">
                     {fechaCorta(`${c.vence}T12:00:00`)}
-                    {c.folio ? ` · ${c.folio}` : ""}
+                    {c.folio && (
+                      <>
+                        {" · "}
+                        <Link href={`/residente/recibo/${encodeURIComponent(c.folio)}`} className="underline">
+                          recibo {c.folio}
+                        </Link>
+                      </>
+                    )}
                   </p>
                 </div>
                 <div className="text-right">
