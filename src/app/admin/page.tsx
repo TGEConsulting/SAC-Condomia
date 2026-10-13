@@ -13,7 +13,7 @@ export default async function Resumen() {
   const inicioMes = `${mesActual}-01`;
   const anio = Number(hoy.slice(0, 4));
 
-  const [visitas, paquetes, incidencias, cuotas, reservas, comunicados, proximas, sos, abonosMes, gastosPend, unidades, cuentaPagos, invitados, reglas, estado] = await Promise.all([
+  const [visitas, paquetes, incidencias, cuotas, reservas, comunicados, proximas, sos, abonosMes, gastosPend, avisosPend, unidades, cuentaPagos, invitados, reglas, estado] = await Promise.all([
     supabase.from("visitas").select("id", { count: "exact", head: true }).eq("condominio_id", condominioId).eq("fecha", hoy),
     supabase.from("paquetes").select("id", { count: "exact", head: true }).eq("condominio_id", condominioId).in("estado", ["esperado", "recibido"]),
     supabase.from("incidencias").select("id, categoria, prioridad, ubicacion").eq("condominio_id", condominioId).neq("estado", "cerrada").neq("estado", "resuelta"),
@@ -24,6 +24,7 @@ export default async function Resumen() {
     supabase.from("alertas_sos").select("id, creado_en").eq("condominio_id", condominioId).eq("atendida", false).order("creado_en", { ascending: false }).limit(5),
     supabase.from("abonos").select("monto").eq("condominio_id", condominioId).gte("fecha", inicioMes),
     supabase.from("gastos").select("id", { count: "exact", head: true }).eq("condominio_id", condominioId).eq("estado", "pendiente"),
+    supabase.from("avisos_pago").select("id", { count: "exact", head: true }).eq("condominio_id", condominioId).eq("estado", "pendiente"),
     supabase.from("unidades").select("cuota_mensual, activa").eq("condominio_id", condominioId),
     supabase.from("cuentas").select("id", { count: "exact", head: true }).eq("condominio_id", condominioId).eq("recibe_pagos", true).not("clabe", "is", null),
     supabase.from("contactos_unidad").select("id", { count: "exact", head: true }).eq("condominio_id", condominioId).not("invitado_en", "is", null),
@@ -59,6 +60,7 @@ export default async function Resumen() {
 
   // Lo que requiere atención hoy, con acceso directo
   const atender = [
+    { n: avisosPend.count ?? 0, texto: "avisos de pago por confirmar", href: "/admin/cobranza/avisos", tono: "azul" },
     { n: morosas.length, texto: "cuotas vencidas sin pagar", href: "/admin/cobranza", tono: "ambar" },
     { n: reservas.count ?? 0, texto: "reservaciones por aprobar", href: "/admin/reservaciones", tono: "ambar" },
     { n: gastosPend.count ?? 0, texto: "gastos pendientes de aprobación del comité", href: "/admin/gastos", tono: "azul" },

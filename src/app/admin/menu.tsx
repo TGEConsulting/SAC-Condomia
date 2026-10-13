@@ -17,6 +17,7 @@ import {
   Building2,
   Wallet,
   Settings,
+  History,
   ChartColumn,
   Menu as IconoMenu,
 } from "lucide-react";
@@ -34,6 +35,7 @@ const ITEMS = [
   { href: "/admin/gastos", etiqueta: "Gastos", icono: Wallet },
   { href: "/admin/finanzas", etiqueta: "Finanzas", icono: ChartColumn },
   { href: "/admin/usuarios", etiqueta: "Usuarios", icono: Users },
+  { href: "/admin/auditoria", etiqueta: "Bitácora", icono: History },
   { href: "/admin/configuracion", etiqueta: "Configuración", icono: Settings },
   { href: "/admin/soporte", etiqueta: "Soporte", icono: LifeBuoy },
 ];

@@ -9,6 +9,8 @@ import { cargarConfig } from "@/lib/pagos-config";
 import { BotonPagar } from "../boton-pagar";
 import { DatosDePago } from "../datos-pago";
 import { Tarjeta } from "../tarjeta";
+import { avisarPago } from "../avisos-acciones";
+import { BotonEnvio } from "@/app/admin/componentes";
 
 const MXN = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
 
@@ -23,9 +25,9 @@ const AVISOS: Record<string, { tono: string; texto: string }> = {
 export default async function Perfil({
   searchParams,
 }: {
-  searchParams: Promise<{ pago?: string; payment_id?: string; proveedor?: string; token?: string }>;
+  searchParams: Promise<{ pago?: string; payment_id?: string; proveedor?: string; token?: string; aviso_ok?: string; aviso_error?: string }>;
 }) {
-  const { pago: pagoParam, payment_id, proveedor, token } = await searchParams;
+  const { pago: pagoParam, payment_id, proveedor, token, aviso_ok, aviso_error } = await searchParams;
   let pago = pagoParam;
   const { supabase, user, condominioId, unidad, condominio } = await contextoRol(["residente"]);
   // Al volver de PayPal se captura la orden aprobada y se aplica a la cuota
@@ -40,10 +42,13 @@ export default async function Perfil({
     pago = !r.ok ? "error" : r.estado === "aprobado" ? "ok" : r.estado === "pendiente" ? "pendiente" : "error";
   }
   const aviso = pago ? AVISOS[pago] : undefined;
-  const [{ data: perfil }, { data: cuotas }] = await Promise.all([
+  const [{ data: perfil }, { data: cuotas }, { data: avisosPago }] = await Promise.all([
     supabase.from("perfiles").select("nombre").eq("id", user.id).single(),
     supabase.from("cuotas").select("*").eq("condominio_id", condominioId).eq("unidad", unidad ?? "").neq("estado", "cancelada").order("vence", { ascending: false }).limit(12),
+    supabase.from("avisos_pago").select("id, monto, fecha, estado, motivo, abono_folio, creado_en").eq("user_id", user.id).eq("condominio_id", condominioId).order("creado_en", { ascending: false }).limit(5),
   ]);
+  const abiertas = (cuotas ?? []).filter((c) => c.estado !== "pagada");
+  const hoyMx = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date());
 
   return (
     <>
@@ -63,6 +68,66 @@ export default async function Perfil({
 
       <Tarjeta titulo="Cómo pagar">
         <DatosDePago supabase={supabase} condominioId={condominioId} unidad={unidad} />
+      </Tarjeta>
+
+      <Tarjeta titulo="Avisar mi pago">
+        <p className="text-sm text-mute">¿Ya transferiste? Cuéntanos y adjunta tu comprobante; la administración lo confirmará y registrará tu pago.</p>
+        {aviso_ok && <p role="status" className="mt-2 rounded-lg bg-green-soft p-3 text-sm font-semibold">{aviso_ok}</p>}
+        {aviso_error && <p role="alert" className="mt-2 rounded-lg bg-red-soft p-3 text-sm font-semibold text-red">{aviso_error}</p>}
+        <form action={avisarPago} className="mt-3 space-y-3 text-sm">
+          <label className="block font-semibold">
+            Cuota que pagaste
+            <select name="cuota" className="mt-1 min-h-11 w-full rounded-lg border border-line bg-bg px-3">
+              <option value="">Varias o no estoy seguro</option>
+              {abiertas.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.concepto} · {MXN.format(Math.max(0, Number(c.monto) + Number(c.recargo) - Number(c.monto_pagado)))}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block font-semibold">
+              Monto
+              <input name="monto" type="number" min={1} step="0.01" required className="mt-1 min-h-11 w-full rounded-lg border border-line bg-bg px-3" />
+            </label>
+            <label className="block font-semibold">
+              Fecha
+              <input name="fecha" type="date" max={hoyMx} defaultValue={hoyMx} required className="mt-1 min-h-11 w-full rounded-lg border border-line bg-bg px-3" />
+            </label>
+          </div>
+          <label className="block font-semibold">
+            Clave de rastreo o referencia
+            <input name="referencia" maxLength={80} className="mt-1 min-h-11 w-full rounded-lg border border-line bg-bg px-3" />
+          </label>
+          <label className="block font-semibold">
+            Comprobante (foto o PDF, máx. 4 MB)
+            <input name="comprobante" type="file" accept="image/png,image/jpeg,image/webp,application/pdf" className="mt-1 w-full" />
+          </label>
+          <label className="block font-semibold">
+            Nota (opcional)
+            <input name="nota" maxLength={300} className="mt-1 min-h-11 w-full rounded-lg border border-line bg-bg px-3" />
+          </label>
+          <BotonEnvio className="min-h-11 w-full rounded-lg border border-navy bg-green font-extrabold text-[#132c4b]" pendiente="Enviando…">
+            Enviar aviso
+          </BotonEnvio>
+        </form>
+        {(avisosPago ?? []).length > 0 && (
+          <ul className="mt-4 space-y-2 border-t border-line pt-3 text-sm">
+            {(avisosPago ?? []).map((a) => (
+              <li key={a.id} className="flex flex-wrap items-center justify-between gap-2">
+                <span>
+                  {MXN.format(Number(a.monto))} · {fechaCorta(`${a.fecha}T12:00:00`)}
+                  {a.abono_folio ? ` · folio ${a.abono_folio}` : ""}
+                  {a.estado === "rechazado" && a.motivo ? ` · ${a.motivo}` : ""}
+                </span>
+                <Etiqueta tono={a.estado === "aprobado" ? "verde" : a.estado === "rechazado" ? "rojo" : "ambar"}>
+                  {a.estado === "aprobado" ? "registrado" : a.estado === "rechazado" ? "no confirmado" : "en revisión"}
+                </Etiqueta>
+              </li>
+            ))}
+          </ul>
+        )}
       </Tarjeta>
 
       <Tarjeta titulo="Estado de cuenta">

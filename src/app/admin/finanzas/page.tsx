@@ -19,6 +19,9 @@ export default async function Finanzas({
           <Link href="/admin/finanzas/cuentas" className="flex min-h-11 items-center border-2 border-navy bg-surface px-4 font-extrabold">
             Cuentas
           </Link>
+          <Link href="/admin/finanzas/cierres" className="flex min-h-11 items-center border-2 border-navy bg-surface px-4 font-extrabold">
+            Cierres de periodo
+          </Link>
           <Link href="/admin/finanzas/ingresos" className="flex min-h-11 items-center border-2 border-navy bg-surface px-4 font-extrabold">
             Otros ingresos
           </Link>

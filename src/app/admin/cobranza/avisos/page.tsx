@@ -1,0 +1,148 @@
+import Link from "next/link";
+import { contextoAdmin } from "@/lib/contexto";
+import { fechaCorta } from "@/lib/fechas";
+import { mxn } from "@/lib/finanzas";
+import { aprobarAviso, rechazarAviso } from "../../avisos-acciones";
+import { BotonConfirmar, BotonEnvio } from "../../componentes";
+import { Aviso, campo, Etiqueta, Titulo } from "../../ui";
+
+export default async function Avisos({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; ver?: string }> }) {
+  const { ok, error, ver } = await searchParams;
+  const { supabase, condominioId } = await contextoAdmin();
+  const resueltos = ver === "resueltos";
+  const [{ data: avisos }, { data: cuentas }] = await Promise.all([
+    supabase
+      .from("avisos_pago")
+      .select("id, unidad, cuota_id, monto, fecha, referencia, nota, comprobante, estado, motivo, abono_folio, creado_en")
+      .eq("condominio_id", condominioId)
+      .in("estado", resueltos ? ["aprobado", "rechazado"] : ["pendiente"])
+      .order("creado_en", { ascending: !resueltos })
+      .limit(100),
+    supabase.from("cuentas").select("id, nombre").eq("condominio_id", condominioId).eq("activa", true).order("nombre"),
+  ]);
+  const lista = avisos ?? [];
+  const unidades = [...new Set(lista.map((a) => a.unidad))];
+  const [{ data: cuotas }, { data: propietarios }] = await Promise.all([
+    unidades.length
+      ? supabase.from("cuotas").select("id, unidad, concepto, monto, recargo, monto_pagado").eq("condominio_id", condominioId).in("unidad", unidades).not("estado", "in", "(pagada,cancelada)").order("vence")
+      : Promise.resolve({ data: [] }),
+    unidades.length ? supabase.from("unidades").select("numero, propietario").eq("condominio_id", condominioId).in("numero", unidades) : Promise.resolve({ data: [] }),
+  ]);
+  const duenio = new Map((propietarios ?? []).map((u) => [u.numero as string, u.propietario as string | null]));
+  // Comprobantes: enlaces temporales de 1 hora
+  const enlaces = new Map<string, string>();
+  for (const a of lista) {
+    if (!a.comprobante) continue;
+    const { data } = await supabase.storage.from("evidencias").createSignedUrl(a.comprobante, 3600);
+    if (data?.signedUrl) enlaces.set(a.id, data.signedUrl);
+  }
+
+  return (
+    <>
+      <Link href="/admin/cobranza" className="text-sm underline">
+        ← Cobranza
+      </Link>
+      <Titulo>Avisos de pago de los residentes</Titulo>
+      <Aviso ok={ok} error={error} />
+      <nav className="mb-4 flex gap-2" aria-label="Estado">
+        <Link href="/admin/cobranza/avisos" className={`flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold ${!resueltos ? "bg-green text-[#132c4b]" : "bg-surface"}`}>
+          Pendientes
+        </Link>
+        <Link href="/admin/cobranza/avisos?ver=resueltos" className={`flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold ${resueltos ? "bg-green text-[#132c4b]" : "bg-surface"}`}>
+          Resueltos
+        </Link>
+      </nav>
+      <p className="mb-4 max-w-3xl text-sm text-mute">
+        Cuando un residente transfiere, avisa desde su perfil con el comprobante. Verifica el depósito en tu banco y confírmalo aquí: se registra el pago con folio y el residente recibe una notificación.
+      </p>
+
+      {lista.length === 0 && <p className="border-2 border-navy bg-surface p-6 text-center text-mute">{resueltos ? "Aún no hay avisos resueltos." : "No hay avisos pendientes. Todo al día."}</p>}
+
+      <ul className="space-y-4">
+        {lista.map((a) => {
+          const suyas = (cuotas ?? []).filter((c) => c.unidad === a.unidad);
+          return (
+            <li key={a.id} className="border-2 border-navy bg-surface p-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <p className="text-lg font-extrabold">
+                    Unidad {a.unidad} · {mxn(Number(a.monto))}
+                  </p>
+                  <p className="text-sm text-mute">
+                    {duenio.get(a.unidad) ?? "Sin propietario"} · transferencia del {fechaCorta(`${a.fecha}T12:00:00`)}
+                    {a.referencia ? ` · ref. ${a.referencia}` : ""}
+                  </p>
+                  {a.nota && <p className="mt-1 text-sm">«{a.nota}»</p>}
+                  {enlaces.get(a.id) ? (
+                    <a href={enlaces.get(a.id)} target="_blank" rel="noreferrer" className="mt-1 inline-block text-sm font-semibold underline">
+                      Ver comprobante
+                    </a>
+                  ) : (
+                    <p className="mt-1 text-sm text-mute">Sin comprobante adjunto.</p>
+                  )}
+                </div>
+                {a.estado !== "pendiente" && (
+                  <Etiqueta tono={a.estado === "aprobado" ? "verde" : "rojo"}>
+                    {a.estado === "aprobado" ? `Registrado · folio ${a.abono_folio}` : `Rechazado${a.motivo ? ` · ${a.motivo}` : ""}`}
+                  </Etiqueta>
+                )}
+              </div>
+
+              {a.estado === "pendiente" && (
+                <div className="mt-4 grid gap-4 lg:grid-cols-[2fr_1fr]">
+                  <form action={aprobarAviso.bind(null, a.id)} className="grid gap-3 sm:grid-cols-3 sm:items-end">
+                    <label className="block text-sm font-semibold sm:col-span-3">
+                      Aplicar a la cuota
+                      <select name="cuota" defaultValue={a.cuota_id ?? ""} required className={campo}>
+                        <option value="" disabled>
+                          Elige la cuota…
+                        </option>
+                        {suyas.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.concepto} · saldo {mxn(Math.max(0, Number(c.monto) + Number(c.recargo) - Number(c.monto_pagado)))}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="block text-sm font-semibold">
+                      Monto a registrar
+                      <input name="monto" type="number" step="0.01" min={0.01} defaultValue={Number(a.monto)} required className={campo} />
+                    </label>
+                    <label className="block text-sm font-semibold">
+                      Cuenta de depósito
+                      <select name="cuenta" className={campo}>
+                        <option value="">Sin asignar</option>
+                        {(cuentas ?? []).map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.nombre}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <BotonEnvio className="min-h-11 rounded-lg border border-navy bg-green px-4 font-extrabold text-[#132c4b]" pendiente="Registrando…">
+                      Confirmar y registrar
+                    </BotonEnvio>
+                  </form>
+                  <form action={rechazarAviso.bind(null, a.id)} className="space-y-2">
+                    <label className="block text-sm font-semibold">
+                      Motivo del rechazo
+                      <input name="motivo" required minLength={3} placeholder="No vemos el depósito" className={campo} />
+                    </label>
+                    <BotonConfirmar className="min-h-11 w-full rounded-lg border border-navy px-4 font-extrabold text-red" mensaje="¿Rechazar este aviso? Se le notificará al residente con el motivo.">
+                      Rechazar
+                    </BotonConfirmar>
+                  </form>
+                </div>
+              )}
+              {a.estado === "pendiente" && (
+                <p className="mt-2 text-xs text-mute">
+                  Si el residente pagó varias cuotas con una sola transferencia, confirma aquí la primera con su monto y registra el resto desde Cobranza.
+                </p>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </>
+  );
+}
