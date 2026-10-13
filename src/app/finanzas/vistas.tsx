@@ -143,7 +143,7 @@ export async function PanelFinanzas({
         <table className="w-full min-w-[640px] text-left text-sm">
           <thead className="bg-navy text-surface">
             <tr>
-              {["Mes", "Cuotas (incluye recargos)", "Cuotas cobradas", "Pendientes de cobrar", "% de morosidad"].map((h) => (
+              {["Mes", "Cuotas (sin recargos)", "Cuotas cobradas", "Pendientes de cobrar", "% de morosidad"].map((h) => (
                 <th key={h} className="px-3 py-2 text-xs">
                   {h}
                 </th>

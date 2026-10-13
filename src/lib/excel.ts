@@ -118,7 +118,7 @@ export async function construirLibro(
   const h3 = wb.addWorksheet("Morosidad", { views: [{ state: "frozen", ySplit: 3 }] });
   h3.addRow([`${condominio.toUpperCase()} · Histórico de morosidad`]).font = { bold: true, size: 13 };
   h3.addRow([]);
-  h3.addRow(["Mes", "Cuotas (incluye recargos)", "Cuotas cobradas", "Cuotas pendientes de cobrar", "% de morosidad"]);
+  h3.addRow(["Mes", "Cuotas (sin recargos)", "Cuotas cobradas", "Cuotas pendientes de cobrar", "% de morosidad"]);
   encabezado(h3, 3);
   mor.forEach((m) => {
     const d = new Date(`${m.periodo}T12:00:00`);
