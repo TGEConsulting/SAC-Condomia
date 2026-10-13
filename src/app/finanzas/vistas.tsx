@@ -4,6 +4,7 @@ import {
   cargarEstadoFinanciero,
   cargarMorosidad,
   cargarPresupuesto,
+  ultimoMesCerrado,
   MESES,
   mxn,
   type EstadoFinanciero,
@@ -289,11 +290,12 @@ export async function PanelFinanzas({
       </div>
     );
   } else if (vista === "presupuesto") {
-    const pres = await cargarPresupuesto(supabase, condominioId, anio, mesActual);
+    const mesCerrado = ultimoMesCerrado(anio);
+    const pres = mesCerrado > 0 ? await cargarPresupuesto(supabase, condominioId, anio, mesCerrado) : [];
     cuerpo = (
       <div className="space-y-3">
         <p className="text-sm text-mute">
-          Enero a {MESES[mesActual - 1].toLowerCase()} de {anio}. El presupuesto se captura en Gastos → Presupuesto.
+          {mesCerrado > 0 ? `Enero a ${MESES[mesCerrado - 1].toLowerCase()} de ${anio}; el mes en curso se incluye cuando termina.` : `Aún no hay un mes terminado en ${anio}.`} El presupuesto se captura en Gastos → Presupuesto.
         </p>
         <div className="overflow-x-auto border-2 border-navy bg-surface">
           <table className="w-full min-w-[720px] text-left text-sm">

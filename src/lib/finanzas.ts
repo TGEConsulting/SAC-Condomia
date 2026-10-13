@@ -173,3 +173,12 @@ export async function cargarPresupuesto(
     })
     .sort((a, b) => a.tipo.localeCompare(b.tipo) || a.categoria.localeCompare(b.categoria));
 }
+
+/** Último mes terminado del año: el mes en curso todavía no entra en el presupuesto contra gasto real. */
+export function ultimoMesCerrado(anio: number, hoy = new Date()): number {
+  const actual = Number(new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City", year: "numeric" }).format(hoy));
+  const mes = Number(new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City", month: "numeric" }).format(hoy));
+  if (anio < actual) return 12;
+  if (anio > actual) return 0;
+  return mes - 1;
+}

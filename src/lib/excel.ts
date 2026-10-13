@@ -4,6 +4,7 @@ import {
   cargarEstadoFinanciero,
   cargarMorosidad,
   cargarPresupuesto,
+  ultimoMesCerrado,
   MESES,
   type Fila,
 } from "@/lib/finanzas";
@@ -37,7 +38,6 @@ export async function construirLibro(
   wb.created = new Date();
 
   const ef = await cargarEstadoFinanciero(supabase, condominioId, anio);
-  const mesActual = anio === new Date().getFullYear() ? new Date().getMonth() + 1 : 12;
 
   // ---------- 1. Estado financiero ----------
   const h1 = wb.addWorksheet(`Estado financiero ${anio}`, { views: [{ state: "frozen", xSplit: 1, ySplit: 4 }] });
@@ -204,9 +204,10 @@ export async function construirLibro(
   h4.autoFilter = { from: "A1", to: "J1" };
 
   // ---------- 5. Presupuesto contra real ----------
-  const pres = await cargarPresupuesto(supabase, condominioId, anio, mesActual, ef);
+  const mesCerrado = ultimoMesCerrado(anio);
+  const pres = mesCerrado > 0 ? await cargarPresupuesto(supabase, condominioId, anio, mesCerrado, ef) : [];
   const h5 = wb.addWorksheet(`Presupuesto ${anio}`);
-  h5.addRow([`Presupuesto contra gasto real, enero a ${MESES[mesActual - 1].toLowerCase()} de ${anio}`]).font = { bold: true, size: 13 };
+  h5.addRow([mesCerrado > 0 ? `Presupuesto contra gasto real, enero a ${MESES[mesCerrado - 1].toLowerCase()} de ${anio}` : `Presupuesto ${anio}: aún no hay un mes terminado`]).font = { bold: true, size: 13 };
   h5.addRow([]);
   h5.addRow(["Categoría", "Tipo", "Presupuesto mensual", "Presupuesto acumulado", "Gasto real", "Diferencia", "% ejercido"]);
   encabezado(h5, 3);
