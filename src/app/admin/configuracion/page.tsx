@@ -4,6 +4,7 @@ import { cifradoConfigurado, pagosEnLineaHabilitados } from "@/lib/pagos-config"
 import { URL_SITIO } from "@/lib/envio";
 import { cambiarActivo, guardarProveedor, quitarProveedor } from "../pagos-acciones";
 import { quitarLogo, subirLogo } from "../logo-acciones";
+import { BotonConfirmar, BotonEnvio } from "../componentes";
 import { Aviso, botonPrimario, campo, Titulo } from "../ui";
 
 export default async function Configuracion({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
@@ -30,7 +31,7 @@ export default async function Configuracion({ searchParams }: { searchParams: Pr
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={condominio.logo_url} alt={`Logo de ${condominio.nombre}`} className="max-h-24 max-w-[200px] border-2 border-navy bg-white object-contain p-2" />
             <form action={quitarLogo}>
-              <button className="min-h-11 border-2 border-navy px-4 font-extrabold text-red">Quitar logo</button>
+              <BotonConfirmar className="min-h-11 border-2 border-navy px-4 font-extrabold text-red" mensaje="¿Quitar el logo del condominio?">Quitar logo</BotonConfirmar>
             </form>
           </div>
         ) : (
@@ -41,7 +42,7 @@ export default async function Configuracion({ searchParams }: { searchParams: Pr
             {condominio.logo_url ? "Reemplazar logo" : "Subir logo"}
             <input name="logo" type="file" accept="image/png,image/jpeg,image/webp" required className={campo} />
           </label>
-          <button className={botonPrimario}>Guardar logo</button>
+          <BotonEnvio className={botonPrimario} pendiente="Subiendo…">Guardar logo</BotonEnvio>
         </form>
       </section>
       {cobroEnLinea && (
@@ -138,7 +139,7 @@ export default async function Configuracion({ searchParams }: { searchParams: Pr
                       <button className="min-h-11 border-2 border-navy px-4 font-extrabold">{e.activo ? "Pausar" : "Activar"}</button>
                     </form>
                     <form action={quitarProveedor.bind(null, clave)}>
-                      <button className="min-h-11 border-2 border-navy px-4 font-extrabold text-red">Eliminar</button>
+                      <BotonConfirmar className="min-h-11 border-2 border-navy px-4 font-extrabold text-red" mensaje="¿Eliminar las credenciales de este proveedor? Tendrás que volver a pegarlas.">Eliminar</BotonConfirmar>
                     </form>
                   </div>
                 )}

@@ -4,6 +4,7 @@ import { contextoAdmin } from "@/lib/contexto";
 import { fechaCorta, hoyISO } from "@/lib/fechas";
 import { mxn } from "@/lib/finanzas";
 import { cancelarCuota, editarCuota, registrarPago } from "../../finanzas-acciones";
+import { BotonConfirmar, BotonEnvio } from "../../componentes";
 import { Aviso, botonPrimario, campo, celda, Etiqueta, Tabla, Titulo } from "../../ui";
 
 const METODOS: Record<string, string> = {
@@ -140,7 +141,9 @@ export default async function DetalleCuota({
               </span>
             </label>
           )}
-          <button className={`${botonPrimario} md:col-span-3 md:justify-self-start`}>Registrar pago</button>
+          <BotonEnvio className={`${botonPrimario} md:col-span-3 md:justify-self-start`} pendiente="Registrando…">
+            Registrar pago
+          </BotonEnvio>
         </form>
       )}
 
@@ -189,7 +192,7 @@ export default async function DetalleCuota({
                   Motivo
                   <input name="motivo" required minLength={3} className={campo} />
                 </label>
-                <button className="min-h-11 border-2 border-navy bg-red-soft px-6 font-extrabold text-red">Cancelar cuota</button>
+                <BotonConfirmar className="min-h-11 border-2 border-navy bg-red-soft px-6 font-extrabold text-red" mensaje="¿Cancelar esta cuota? Una cuota cancelada ya no se cobra y no se puede reactivar.">Cancelar cuota</BotonConfirmar>
               </>
             )}
           </form>

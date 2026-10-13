@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BuscadorTabla } from "../componentes";
 import { contextoAdmin } from "@/lib/contexto";
 import { mxn } from "@/lib/finanzas";
 import { Aviso, botonPrimario, campo, Titulo } from "../ui";
@@ -83,7 +84,8 @@ export default async function Unidades({ searchParams }: { searchParams: Promise
         </div>
       </div>
 
-      <div className="overflow-x-auto border-2 border-navy bg-surface">
+      <BuscadorTabla tabla="tabla-unidades" placeholder="Buscar unidad o propietario…" />
+      <div id="tabla-unidades" className="overflow-x-auto border-2 border-navy bg-surface">
         <table className="w-full min-w-[960px] text-left text-sm">
           <thead className="border-b-2 border-navy bg-track">
             <tr>

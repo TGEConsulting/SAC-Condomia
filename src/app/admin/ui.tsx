@@ -7,7 +7,7 @@ const TONOS: Record<string, string> = {
 };
 
 export function Etiqueta({ tono = "gris", children }: { tono?: string; children: React.ReactNode }) {
-  return <span className={`inline-block px-2 py-1 text-sm font-semibold ${TONOS[tono]}`}>{children}</span>;
+  return <span className={`inline-block rounded-md px-2 py-1 text-sm font-semibold ${TONOS[tono]}`}>{children}</span>;
 }
 
 export function Tabla({
@@ -34,7 +34,7 @@ export function Tabla({
         </thead>
         <tbody>{filas.length ? filas : null}</tbody>
       </table>
-      {!filas.length && <p className="p-4 text-mute">{vacio ?? "Sin registros."}</p>}
+      {!filas.length && <p className="p-6 text-center text-mute">{vacio ?? "Aún no hay registros."}</p>}
     </div>
   );
 }

@@ -91,3 +91,27 @@ h1, h2, h3 {
   aside, nav, button, .fixed, [aria-label*="modo"] { display: none !important; }
   body { background: #fff; color: #000; }
 }
+
+/*
+ * Tema «suave» para los paneles de administración y comité: mantiene los colores de la marca pero con
+ * bordes finos, esquinas redondeadas y sombras ligeras, más cómodo para trabajar con tablas y formularios.
+ */
+.suave .border-2 { border-width: 1px; border-radius: 0.75rem; }
+.suave .border-b-2 { border-bottom-width: 1px; }
+.suave .border-t-2 { border-top-width: 1px; }
+.suave .border-r-2 { border-right-width: 1px; }
+.suave .border-navy { border-color: var(--line); }
+.suave .bg-green.border-navy,
+.suave .bg-orange.border-navy { border-color: transparent; }
+.suave [class*="shadow-["] { box-shadow: 0 1px 2px rgb(19 44 75 / 0.06), 0 6px 16px rgb(19 44 75 / 0.07); }
+.suave nav a,
+.suave nav button { border-radius: 0.6rem; }
+.suave table tbody tr:hover { background: color-mix(in srgb, var(--track) 45%, transparent); }
+.suave input:focus-visible,
+.suave select:focus-visible,
+.suave textarea:focus-visible,
+.suave button:focus-visible,
+.suave a:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.suave button:not(:disabled):hover { filter: brightness(0.97); }
+.suave details > summary { list-style-position: inside; }
+[data-theme="dark"] .suave [class*="shadow-["] { box-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 6px 16px rgb(0 0 0 / 0.35); }

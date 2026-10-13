@@ -1,0 +1,82 @@
+"use client";
+
+import { useFormStatus } from "react-dom";
+import { useState } from "react";
+
+/** Botón de envío que se bloquea y muestra «Guardando…» mientras el formulario se procesa. */
+export function BotonEnvio({
+  children,
+  className = "",
+  pendiente = "Guardando…",
+  disabled,
+}: {
+  children: React.ReactNode;
+  className?: string;
+  pendiente?: string;
+  disabled?: boolean;
+}) {
+  const { pending } = useFormStatus();
+  return (
+    <button disabled={pending || disabled} aria-busy={pending} className={`${className} disabled:cursor-not-allowed disabled:opacity-60`}>
+      {pending ? pendiente : children}
+    </button>
+  );
+}
+
+/** Botón que pide confirmación antes de enviar el formulario (acciones que no se pueden deshacer). */
+export function BotonConfirmar({
+  children,
+  mensaje,
+  className = "",
+  etiqueta,
+}: {
+  children: React.ReactNode;
+  mensaje: string;
+  className?: string;
+  etiqueta?: string;
+}) {
+  const { pending } = useFormStatus();
+  return (
+    <button
+      aria-label={etiqueta}
+      disabled={pending}
+      className={`${className} disabled:opacity-60`}
+      onClick={(e) => {
+        if (!window.confirm(mensaje)) e.preventDefault();
+      }}
+    >
+      {pending ? "Un momento…" : children}
+    </button>
+  );
+}
+
+/** Cuadro de búsqueda que filtra las filas de la tabla indicada (por su id) mientras se escribe. */
+export function BuscadorTabla({ tabla, placeholder = "Buscar…" }: { tabla: string; placeholder?: string }) {
+  const [visibles, setVisibles] = useState<number | null>(null);
+  function filtrar(texto: string) {
+    const q = texto.trim().toLowerCase();
+    const filas = document.querySelectorAll<HTMLTableRowElement>(`#${tabla} tbody tr`);
+    let n = 0;
+    filas.forEach((tr) => {
+      const campos = Array.from(tr.querySelectorAll<HTMLInputElement | HTMLSelectElement>("input, select"))
+        .map((c) => c.value)
+        .join(" ");
+      const coincide = !q || `${tr.textContent} ${campos}`.toLowerCase().includes(q);
+      tr.hidden = !coincide;
+      if (coincide) n++;
+    });
+    setVisibles(q ? n : null);
+  }
+  return (
+    <div className="mb-3 flex flex-wrap items-center gap-3">
+      <input
+        type="search"
+        onChange={(e) => filtrar(e.target.value)}
+        placeholder={placeholder}
+        aria-label="Buscar en la tabla"
+        className="min-h-11 w-full max-w-sm rounded-lg border border-line bg-surface px-3"
+      />
+      {visibles !== null && <span className="text-sm text-mute">{visibles} resultados</span>}
+    </div>
+  );
+}

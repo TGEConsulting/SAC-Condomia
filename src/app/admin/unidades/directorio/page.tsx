@@ -3,6 +3,7 @@ import { contextoAdmin } from "@/lib/contexto";
 import { actualizarContacto, crearContacto, eliminarContacto } from "../../directorio-acciones";
 import { invitarDirectorio } from "../../invitar-directorio";
 import { pendientesDeInvitar } from "@/lib/invitar";
+import { BotonConfirmar, BotonEnvio, BuscadorTabla } from "../../componentes";
 import { Aviso, botonPrimario, campo, Titulo } from "../../ui";
 
 export const maxDuration = 60;
@@ -38,9 +39,9 @@ export default async function Directorio({ searchParams }: { searchParams: Promi
           <input type="checkbox" name="confirmo" className="size-5 accent-[#8cc56f]" />
           Confirmo que se enviarán correos reales a los propietarios
         </label>
-        <button className={botonPrimario} disabled={porInvitar.size === 0}>
+        <BotonEnvio className={botonPrimario} pendiente="Enviando invitaciones…" disabled={porInvitar.size === 0}>
           Enviar siguiente lote
-        </button>
+        </BotonEnvio>
       </form>
 
       <form action={crearContacto} className="mb-6 grid gap-3 border-2 border-navy bg-surface p-4 md:grid-cols-[80px_2fr_1fr_2fr_1fr_1fr_auto] md:items-end">
@@ -72,10 +73,11 @@ export default async function Directorio({ searchParams }: { searchParams: Promi
           Celular
           <input name="celular" className={campo} />
         </label>
-        <button className={botonPrimario}>Agregar</button>
+        <BotonEnvio className={botonPrimario}>Agregar</BotonEnvio>
       </form>
 
-      <div className="overflow-x-auto border-2 border-navy bg-surface">
+      <BuscadorTabla tabla="tabla-directorio" placeholder="Buscar por nombre, unidad, correo o teléfono…" />
+      <div id="tabla-directorio" className="overflow-x-auto border-2 border-navy bg-surface">
         <table className="w-full min-w-[1100px] text-left text-sm">
           <thead className="border-b-2 border-navy bg-track">
             <tr>
@@ -131,9 +133,9 @@ export default async function Directorio({ searchParams }: { searchParams: Promi
                   </td>
                   <td className="p-2">
                     <form action={eliminarContacto.bind(null, f.id)}>
-                      <button className="min-h-11 border-2 border-navy px-3 text-sm font-extrabold text-red" aria-label={`Eliminar a ${f.nombre}`}>
+                      <BotonConfirmar className="min-h-11 border-2 border-navy px-3 text-sm font-extrabold text-red" etiqueta={`Eliminar a ${f.nombre}`} mensaje={`¿Eliminar a ${f.nombre} del directorio? Esta acción no se puede deshacer.`}>
                         Eliminar
-                      </button>
+                      </BotonConfirmar>
                     </form>
                   </td>
                 </tr>

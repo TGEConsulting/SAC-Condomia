@@ -1,14 +1,19 @@
+import Link from "next/link";
 import { contextoAdmin } from "@/lib/contexto";
 import { fechaCorta, fechaHora, hoyISO, nombreMes, ultimosMeses } from "@/lib/fechas";
+import { cargarEstadoFinanciero, mxn } from "@/lib/finanzas";
 import { Etiqueta, Titulo } from "./ui";
 
 export default async function Resumen() {
-  const { supabase, condominioId } = await contextoAdmin();
+  const { supabase, condominioId, condominio } = await contextoAdmin();
   const hoy = hoyISO();
   const meses = ultimosMeses(6);
   const desde = `${meses[0]}-01`;
+  const mesActual = hoy.slice(0, 7);
+  const inicioMes = `${mesActual}-01`;
+  const anio = Number(hoy.slice(0, 4));
 
-  const [visitas, paquetes, incidencias, cuotas, reservas, comunicados, proximas, sos] = await Promise.all([
+  const [visitas, paquetes, incidencias, cuotas, reservas, comunicados, proximas, sos, abonosMes, gastosPend, unidades, cuentaPagos, invitados, reglas, estado] = await Promise.all([
     supabase.from("visitas").select("id", { count: "exact", head: true }).eq("condominio_id", condominioId).eq("fecha", hoy),
     supabase.from("paquetes").select("id", { count: "exact", head: true }).eq("condominio_id", condominioId).in("estado", ["esperado", "recibido"]),
     supabase.from("incidencias").select("id, categoria, prioridad, ubicacion").eq("condominio_id", condominioId).neq("estado", "cerrada").neq("estado", "resuelta"),
@@ -17,6 +22,13 @@ export default async function Resumen() {
     supabase.from("comunicados").select("id, titulo, creado_en").eq("condominio_id", condominioId).order("creado_en", { ascending: false }).limit(4),
     supabase.from("reservaciones").select("id, area, fecha, estado").eq("condominio_id", condominioId).gte("fecha", hoy).order("fecha").limit(4),
     supabase.from("alertas_sos").select("id, creado_en").eq("condominio_id", condominioId).eq("atendida", false).order("creado_en", { ascending: false }).limit(5),
+    supabase.from("abonos").select("monto").eq("condominio_id", condominioId).gte("fecha", inicioMes),
+    supabase.from("gastos").select("id", { count: "exact", head: true }).eq("condominio_id", condominioId).eq("estado", "pendiente"),
+    supabase.from("unidades").select("cuota_mensual, activa").eq("condominio_id", condominioId),
+    supabase.from("cuentas").select("id", { count: "exact", head: true }).eq("condominio_id", condominioId).eq("recibe_pagos", true).not("clabe", "is", null),
+    supabase.from("contactos_unidad").select("id", { count: "exact", head: true }).eq("condominio_id", condominioId).not("invitado_en", "is", null),
+    supabase.from("cobranza_reglas").select("auto_generar_cuotas, auto_recargos, auto_recordatorios").eq("condominio_id", condominioId).maybeSingle(),
+    cargarEstadoFinanciero(supabase, condominioId, anio),
   ]);
 
   const lista = cuotas.data ?? [];
@@ -27,29 +39,102 @@ export default async function Resumen() {
   const facturado = lista.filter((c) => c.vence < hoy).reduce((s, c) => s + Number(c.monto) + Number(c.recargo), 0);
   const vencido = morosas.reduce((s, c) => s + saldoDe(c), 0);
   const morosidad = facturado ? Math.round((vencido / facturado) * 100) : 0;
-  const porMes = meses.map((m) => ({
-    m,
-    n: morosas.filter((c) => c.vence.startsWith(m)).length,
-  }));
+  const porMes = meses.map((m) => ({ m, n: morosas.filter((c) => c.vence.startsWith(m)).length }));
   const max = Math.max(1, ...porMes.map((x) => x.n));
+  const cobradoMes = (abonosMes.data ?? []).reduce((s, a) => s + Number(a.monto), 0);
+  const saldoCuentas = estado.saldoFinal[Number(hoy.slice(5, 7)) - 1] ?? 0;
 
+  const finanzas = [
+    { etiqueta: "Cobrado este mes", valor: mxn(cobradoMes), tono: "text-navy" },
+    { etiqueta: "Vencido por cobrar", valor: mxn(vencido), tono: vencido > 0 ? "text-red" : "text-navy" },
+    { etiqueta: "Morosidad", valor: `${morosidad}%`, tono: morosidad >= 15 ? "text-red" : "text-navy" },
+    { etiqueta: "Saldo en cuentas", valor: mxn(saldoCuentas), tono: "text-navy" },
+  ];
   const indicadores = [
     { etiqueta: "Visitas del día", valor: visitas.count ?? 0 },
     { etiqueta: "Paquetería pendiente", valor: paquetes.count ?? 0 },
     { etiqueta: "Incidencias abiertas", valor: incidencias.data?.length ?? 0 },
-    { etiqueta: "Morosidad", valor: `${morosidad}%` },
-    { etiqueta: "Reservaciones por aprobar", valor: reservas.count ?? 0 },
   ];
   const alertas = (incidencias.data ?? []).filter((i) => i.prioridad === "alta");
+
+  // Lo que requiere atención hoy, con acceso directo
+  const atender = [
+    { n: morosas.length, texto: "cuotas vencidas sin pagar", href: "/admin/cobranza", tono: "ambar" },
+    { n: reservas.count ?? 0, texto: "reservaciones por aprobar", href: "/admin/reservaciones", tono: "ambar" },
+    { n: gastosPend.count ?? 0, texto: "gastos pendientes de aprobación del comité", href: "/admin/gastos", tono: "azul" },
+    { n: alertas.length, texto: "incidencias de prioridad alta", href: "/admin/incidencias", tono: "rojo" },
+  ].filter((x) => x.n > 0);
+
+  // Lista de arranque: se muestra mientras falte algo por configurar
+  const activas = (unidades.data ?? []).filter((u) => u.activa);
+  const pasos = [
+    { ok: !!condominio.logo_url, texto: "Sube el logo del condominio", href: "/admin/configuracion" },
+    { ok: activas.length > 0 && activas.every((u) => Number(u.cuota_mensual) > 0), texto: "Captura las unidades y su cuota mensual", href: "/admin/unidades" },
+    { ok: (cuentaPagos.count ?? 0) > 0, texto: "Captura la CLABE de la cuenta que recibe los pagos", href: "/admin/finanzas/cuentas" },
+    { ok: (invitados.count ?? 0) > 0, texto: "Invita a los propietarios para que creen su cuenta", href: "/admin/unidades/directorio" },
+    { ok: !!reglas.data?.auto_generar_cuotas && !!reglas.data?.auto_recordatorios, texto: "Activa la automatización de cobranza", href: "/admin/cobranza/automatizada" },
+  ];
+  const hechos = pasos.filter((p) => p.ok).length;
 
   return (
     <>
       <Titulo>Resumen</Titulo>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-        {indicadores.map((i) => (
+
+      {hechos < pasos.length && (
+        <section className="mb-6 border-2 border-navy bg-surface p-5">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-xl">Para empezar</h2>
+            <span className="text-sm font-semibold text-mute">
+              {hechos} de {pasos.length} listos
+            </span>
+          </div>
+          <div className="mb-4 h-2 overflow-hidden rounded-full bg-track" role="progressbar" aria-valuenow={hechos} aria-valuemin={0} aria-valuemax={pasos.length}>
+            <div className="h-full rounded-full bg-green" style={{ width: `${(hechos / pasos.length) * 100}%` }} />
+          </div>
+          <ul className="space-y-1">
+            {pasos.map((p) => (
+              <li key={p.texto}>
+                <Link href={p.href} className="flex min-h-11 items-center gap-3 rounded-lg px-2 hover:bg-track">
+                  <span aria-hidden="true" className={`flex size-6 shrink-0 items-center justify-center rounded-full text-sm font-extrabold ${p.ok ? "bg-green text-[#132c4b]" : "border border-line"}`}>
+                    {p.ok ? "✓" : ""}
+                  </span>
+                  <span className={p.ok ? "text-mute line-through" : "font-semibold"}>{p.texto}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {atender.length > 0 && (
+        <section className="mb-6 border-2 border-navy bg-surface p-5">
+          <h2 className="mb-3 text-xl">Para atender hoy</h2>
+          <ul className="grid gap-2 sm:grid-cols-2">
+            {atender.map((a) => (
+              <li key={a.texto}>
+                <Link href={a.href} className="flex min-h-11 items-center gap-3 rounded-lg px-2 hover:bg-track">
+                  <Etiqueta tono={a.tono}>{a.n}</Etiqueta>
+                  <span className="font-semibold">{a.texto}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {finanzas.map((i) => (
           <div key={i.etiqueta} className="border-2 border-navy bg-surface p-4 shadow-[6px_6px_0_var(--navy)]">
             <p className="text-sm font-semibold text-mute">{i.etiqueta}</p>
-            <p className="text-4xl font-extrabold">{i.valor}</p>
+            <p className={`text-3xl font-extrabold ${i.tono}`}>{i.valor}</p>
+          </div>
+        ))}
+      </div>
+      <div className="mt-4 grid gap-4 sm:grid-cols-3">
+        {indicadores.map((i) => (
+          <div key={i.etiqueta} className="border-2 border-navy bg-surface p-4">
+            <p className="text-sm font-semibold text-mute">{i.etiqueta}</p>
+            <p className="text-3xl font-extrabold">{i.valor}</p>
           </div>
         ))}
       </div>
@@ -58,16 +143,16 @@ export default async function Resumen() {
         <section className="border-2 border-navy bg-surface p-5">
           <h2 className="mb-3 text-xl">Alertas de seguridad</h2>
           {sos.data?.map((s) => (
-            <p key={s.id} className="mb-2 bg-red-soft p-3 font-extrabold text-red">
+            <p key={s.id} className="mb-2 rounded-lg bg-red-soft p-3 font-extrabold text-red">
               SOS emitido por vigilancia · {fechaHora(s.creado_en)}
             </p>
           ))}
           {alertas.length === 0 && !sos.data?.length ? (
-            <p className="text-mute">Sin alertas de prioridad alta.</p>
+            <p className="text-mute">Todo en orden: no hay alertas de prioridad alta.</p>
           ) : (
             <ul className="space-y-2">
               {alertas.map((a) => (
-                <li key={a.id} className="flex items-center justify-between gap-3 bg-red-soft p-3 text-red">
+                <li key={a.id} className="flex items-center justify-between gap-3 rounded-lg bg-red-soft p-3 text-red">
                   <span className="font-semibold">{a.categoria}</span>
                   <span className="text-sm">{a.ubicacion}</span>
                 </li>
@@ -77,12 +162,12 @@ export default async function Resumen() {
         </section>
 
         <section className="border-2 border-navy bg-surface p-5">
-          <h2 className="mb-3 text-xl">Morosidad, últimos 6 meses</h2>
+          <h2 className="mb-3 text-xl">Cuotas vencidas, últimos 6 meses</h2>
           <div className="flex h-40 items-end gap-3" role="img" aria-label="Cuotas vencidas por mes">
             {porMes.map(({ m, n }) => (
               <div key={m} className="flex flex-1 flex-col items-center justify-end gap-1">
                 <span className="text-sm font-extrabold">{n}</span>
-                <div className="w-full bg-orange" style={{ height: `${(n / max) * 100}px`, minHeight: 4 }} />
+                <div className="w-full rounded-t-md bg-orange" style={{ height: `${(n / max) * 100}px`, minHeight: 4 }} />
                 <span className="text-xs capitalize text-mute">{nombreMes(m)}</span>
               </div>
             ))}
@@ -100,7 +185,12 @@ export default async function Resumen() {
                 </li>
               ))
             ) : (
-              <li className="text-mute">Aún no hay comunicados.</li>
+              <li className="text-mute">
+                Aún no has publicado comunicados.{" "}
+                <Link href="/admin/comunicados" className="font-semibold underline">
+                  Publica el primero
+                </Link>
+              </li>
             )}
           </ul>
         </section>
@@ -114,9 +204,7 @@ export default async function Resumen() {
                   <span className="font-semibold">
                     {r.area} · {fechaCorta(`${r.fecha}T12:00:00`)}
                   </span>
-                  <Etiqueta tono={r.estado === "aprobada" ? "verde" : r.estado === "solicitada" ? "ambar" : "gris"}>
-                    {r.estado}
-                  </Etiqueta>
+                  <Etiqueta tono={r.estado === "aprobada" ? "verde" : r.estado === "solicitada" ? "ambar" : "gris"}>{r.estado}</Etiqueta>
                 </li>
               ))
             ) : (
