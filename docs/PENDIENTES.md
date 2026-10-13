@@ -135,3 +135,18 @@ Detalle y fuentes en `docs/COMPARATIVO_CONDOVIVE.md`.
 - [x] Buscador en Unidades y Directorio; confirmación antes de eliminar o cancelar; botones que muestran «Guardando…».
 - [ ] Pendiente: aplicar el tema suave a las pantallas del comité, búsqueda/filtros/paginación en el resto de tablas, ayudas junto a campos difíciles (CLABE, recargos), estados vacíos con ilustración, revisión de accesibilidad y pruebas en celulares reales.
 - [ ] **Revisar visualmente** el panel con sesión de administrador: las pantallas nuevas se compilaron pero no se vieron en un navegador.
+
+### Control administrativo: construido (13 oct 2026, sin facturación CFDI)
+- [x] **Bitácora de cambios** (Admin → Bitácora; también la ven comité y contador): quién creó, modificó o eliminó pagos, cuotas, recargos condonados, gastos, unidades, cuentas y reglas.
+- [x] **Cierre de periodos** (Finanzas → Cierres de periodo): un mes cerrado no admite cambios a pagos, gastos, ingresos ni traspasos; reabrir pide motivo y queda en la bitácora.
+- [x] **Avisos de pago**: el residente avisa su transferencia con comprobante (Perfil → Avisar mi pago); el administrador confirma o rechaza en Cobranza → Avisos de pago y el pago se registra con folio.
+- [x] **Recibos imprimibles** por folio y **estados de cuenta por correo** (Cobranza → Estados de cuenta), de 25 en 25 y sin repetir en el mes. Para PDF se usa Imprimir del navegador.
+- [x] **Conciliación bancaria** (Finanzas → Conciliación): se carga el estado de cuenta del banco (CSV o Excel .xlsx) y se cruza cada movimiento con pagos, ingresos y gastos.
+- [x] **Rol de contador** (solo lectura de finanzas y bitácora, sin datos personales ni edición).
+- [x] **Asambleas y votaciones** (quórum por unidad, un voto por unidad, asistencia por app o en persona, resumen imprimible) y **Documentos** (reglamento, actas, contratos; visibles o no para residentes).
+- [x] **Mantenimiento**: órdenes de trabajo, mantenimientos programados que generan su orden solos, activos y evaluación de proveedores.
+- [x] **Reporte mensual por correo** a la mesa directiva (Admin → Reporte mensual): el día 1 de cada mes.
+- [x] **Panel consolidado** «Mis condominios» para quien administra varios.
+- [ ] Probar todo con cuentas reales (nada de esto se ha visto en un navegador): PRUEBAS.md, sección H.
+- [ ] Activar y revisar el reporte mensual (agregar los correos de la mesa directiva) y definir quién será contador.
+- [ ] Facturación CFDI: omitida por decisión.

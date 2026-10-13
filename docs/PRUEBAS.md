@@ -130,3 +130,18 @@ Sitio: https://tge-comunidad.vercel.app · Marca cada paso con ✅ o ❌ y anota
 | G.4 | **Finanzas → Cuentas**: captura CLABE y marca «Mostrar a residentes»; entra como residente | Aparece «Cómo pagar» con la CLABE y la unidad como concepto | |
 
 | G.5 | Cobranza → una cuota con recargo → **Registrar un pago** | Obliga a elegir «Cobrar» o «Cancelar (condonar) el recargo»; al condonar, la cuota queda en $0 de recargo, el pago anota «Recargo condonado» y la automatización no lo vuelve a poner | |
+
+## 7d. Control administrativo (H)
+
+| # | Qué hacer | Resultado esperado | ✓ |
+|---|---|---|---|
+| H.1 | Cambia la cuota de una unidad y registra un pago; abre **Bitácora** | Aparecen los dos movimientos con tu nombre y el detalle del cambio | |
+| H.2 | **Finanzas → Cierres**: cierra un mes pasado e intenta registrar un gasto con fecha de ese mes | Lo rechaza con el mensaje de periodo cerrado; reabrir pide motivo | |
+| H.3 | Como residente: **Perfil → Avisar mi pago** con una foto; como administrador: **Avisos de pago** → confirmar | Se registra el pago con folio y el residente recibe la notificación | |
+| H.4 | Abre un recibo desde el folio de un pago e imprímelo | Se ve limpio, con logo y sin menú | |
+| H.5 | **Cobranza → Estados de cuenta**: envía un lote a tu correo de prueba (deja solo un contacto con tu correo) | Llega el estado de cuenta con la CLABE; repetirlo no lo duplica | |
+| H.6 | **Finanzas → Conciliación**: carga un estado de cuenta CSV/Excel de tu banco | Los depósitos con pago registrado salen como «Sugerido»; conciliar los mueve a «Conciliados» | |
+| H.7 | Invita a una persona con el rol **Contador** | Solo ve finanzas y bitácora; no puede registrar ni editar | |
+| H.8 | **Asambleas**: crea una con un punto que se vota, inicia, confirma asistencia como residente y vota | Se ve el quórum y el voto; al cerrar la votación aparece el resultado | |
+| H.9 | **Mantenimiento**: programa un mantenimiento con fecha de hoy | Al día siguiente (6:10 am) aparece su orden de trabajo | |
+| H.10 | **Reporte mensual → Enviarme una vista previa** | Llega el resumen del mes anterior a tu correo | |

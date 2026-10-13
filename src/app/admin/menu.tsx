@@ -21,6 +21,8 @@ import {
   Gavel,
   FolderOpen,
   Wrench,
+  Mail,
+  Layers,
   ChartColumn,
   Menu as IconoMenu,
 } from "lucide-react";
@@ -41,12 +43,14 @@ const ITEMS = [
   { href: "/admin/mantenimiento", etiqueta: "Mantenimiento", icono: Wrench },
   { href: "/admin/asambleas", etiqueta: "Asambleas", icono: Gavel },
   { href: "/admin/documentos", etiqueta: "Documentos", icono: FolderOpen },
+  { href: "/admin/reportes", etiqueta: "Reporte mensual", icono: Mail },
   { href: "/admin/auditoria", etiqueta: "Bitácora", icono: History },
   { href: "/admin/configuracion", etiqueta: "Configuración", icono: Settings },
   { href: "/admin/soporte", etiqueta: "Soporte", icono: LifeBuoy },
 ];
 
-export function Menu({ condominio, logo }: { condominio: string; logo?: string | null }) {
+export function Menu({ condominio, logo, varios }: { condominio: string; logo?: string | null; varios?: boolean }) {
+  const items = varios ? [{ href: "/admin/consolidado", etiqueta: "Mis condominios", icono: Layers }, ...ITEMS] : ITEMS;
   const [abierto, setAbierto] = useState(false);
   const ruta = usePathname();
 
@@ -71,7 +75,7 @@ export function Menu({ condominio, logo }: { condominio: string; logo?: string |
         </button>
       </div>
       <nav className={`${abierto ? "block" : "hidden"} px-2 pb-4 md:block`}>
-        {ITEMS.map(({ href, etiqueta, icono: Icono }) => {
+        {items.map(({ href, etiqueta, icono: Icono }) => {
           const activo = href === "/admin" ? ruta === href : ruta.startsWith(href);
           return (
             <Link

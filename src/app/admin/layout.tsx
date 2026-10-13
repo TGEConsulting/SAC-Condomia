@@ -5,6 +5,7 @@ import { Menu } from "./menu";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const { supabase, user, condominio } = await contextoAdmin();
+  const { count: comoAdmin } = await supabase.from("inscripciones").select("id", { count: "exact", head: true }).eq("user_id", user.id).eq("rol", "administrador").eq("estado", "activo");
   const { data: perfil } = await supabase
     .from("perfiles")
     .select("es_superadmin")
@@ -12,7 +13,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     .single();
   return (
     <div className="suave flex min-h-screen flex-col md:flex-row">
-      <Menu condominio={condominio.nombre} logo={condominio.logo_url} />
+      <Menu condominio={condominio.nombre} logo={condominio.logo_url} varios={(comoAdmin ?? 0) > 1} />
       <div className="min-w-0 flex-1 p-6">
         <div className="mb-6 flex flex-wrap justify-end gap-2 pr-14">
           {perfil?.es_superadmin && (
