@@ -1,0 +1,76 @@
+import Link from "next/link";
+import { contextoRol } from "@/lib/contexto";
+import { permitidoAhora, resumenHorario } from "@/lib/proveedores";
+import { Etiqueta } from "@/app/admin/ui";
+import { BotonEnvio, BuscadorTabla } from "@/app/admin/componentes";
+import { entradaProveedor } from "../proveedores-acciones";
+
+export default async function ProveedoresVigilante({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
+  const { ok, error } = await searchParams;
+  const { supabase, condominioId } = await contextoRol(["vigilante"]);
+  const { data } = await supabase.from("proveedores_autorizados").select("*").eq("condominio_id", condominioId).neq("estado", "suspendido").order("nombre");
+  const lista = data ?? [];
+
+  return (
+    <>
+      <div className="flex items-center justify-between gap-2">
+        <h1 className="text-2xl">Proveedores</h1>
+        <Link href="/vigilante/proveedores/nuevo" className="flex min-h-11 items-center rounded-lg border border-navy bg-orange px-4 font-extrabold text-[#132c4b]">
+          Dar de alta
+        </Link>
+      </div>
+      {ok && <p role="status" className="rounded-lg bg-green-soft p-3 text-sm font-semibold">{ok}</p>}
+      {error && <p role="alert" className="rounded-lg bg-red-soft p-3 text-sm font-semibold text-red">{error}</p>}
+      <BuscadorTabla tabla="lista-prov-vig" placeholder="Buscar nombre, empresa o servicio…" />
+      <ul id="lista-prov-vig" className="space-y-3">
+        {lista.length === 0 && <li className="rounded-xl border border-line bg-surface p-5 text-center text-mute">Aún no hay proveedores autorizados. Da de alta al primero.</li>}
+        {lista.map((p) => {
+          const ahora = permitidoAhora(p);
+          const pendiente = p.estado === "pendiente";
+          return (
+            <li key={p.id} data-fila className="space-y-2 rounded-xl border border-line bg-surface p-4">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <p className="font-extrabold">{p.nombre}</p>
+                  <p className="text-sm text-mute">
+                    {[p.empresa, p.servicio].filter(Boolean).join(" · ") || "Sin empresa"}
+                  </p>
+                </div>
+                {pendiente ? <Etiqueta tono="ambar">Por aprobar</Etiqueta> : <Etiqueta tono={ahora ? "verde" : "gris"}>{ahora ? "Puede entrar" : "Fuera de horario"}</Etiqueta>}
+              </div>
+              <p className="text-xs text-mute">
+                {resumenHorario(p)} · {p.unidades.length ? `unidades ${p.unidades.join(", ")}` : "áreas comunes o todas"}
+              </p>
+              {pendiente ? (
+                <p className="text-xs">Pendiente de aprobación del administrador. Para dejarlo pasar usa <Link href="/vigilante/sin-qr" className="underline">Visita sin QR</Link> y confirma con el residente.</p>
+              ) : (
+                <form action={entradaProveedor.bind(null, p.id)} className="space-y-2">
+                  {p.unidades.length > 0 ? (
+                    <select name="unidad" required defaultValue={p.unidades[0]} aria-label="Unidad" className="min-h-11 w-full rounded-lg border border-line bg-bg px-3">
+                      {p.unidades.map((u: string) => (
+                        <option key={u} value={u}>
+                          Unidad {u}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <input name="unidad" required defaultValue="Áreas comunes" aria-label="Unidad o área" className="min-h-11 w-full rounded-lg border border-line bg-bg px-3" />
+                  )}
+                  {!ahora && (
+                    <label className="flex items-start gap-2 text-xs font-semibold">
+                      <input type="checkbox" name="excepcion" className="mt-0.5 size-5 shrink-0 accent-[#8cc56f]" />
+                      Excepción: ya confirmé con el residente o la administración que puede entrar ahora.
+                    </label>
+                  )}
+                  <BotonEnvio className="min-h-11 w-full rounded-lg border border-navy bg-green font-extrabold text-[#132c4b]" pendiente="Registrando…">
+                    Registrar entrada
+                  </BotonEnvio>
+                </form>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </>
+  );
+}

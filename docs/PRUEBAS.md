@@ -145,3 +145,6 @@ Sitio: https://tge-comunidad.vercel.app · Marca cada paso con ✅ o ❌ y anota
 | H.8 | **Asambleas**: crea una con un punto que se vota, inicia, confirma asistencia como residente y vota | Se ve el quórum y el voto; al cerrar la votación aparece el resultado | |
 | H.9 | **Mantenimiento**: programa un mantenimiento con fecha de hoy | Al día siguiente (6:10 am) aparece su orden de trabajo | |
 | H.10 | **Reporte mensual → Enviarme una vista previa** | Llega el resumen del mes anterior a tu correo | |
+
+| H.11 | Como vigilante: **Proveedores → Dar de alta** a un proveedor; como administrador: **Proveedores → Aprobar** | Queda «por aprobar» y tras aprobarlo el vigilante puede registrar su entrada; aparece en la bitácora de visitas | |
+| H.12 | Registra la entrada de un proveedor fuera de su horario | Pide marcar la excepción; sin ella lo rechaza | |

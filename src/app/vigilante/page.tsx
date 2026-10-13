@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { QrCode, UserRound, Package, Flag, ClipboardList, ShieldAlert } from "lucide-react";
+import { QrCode, UserRound, Package, Flag, ClipboardList, ShieldAlert, HardHat } from "lucide-react";
 import { contextoRol } from "@/lib/contexto";
 import { cerrarSesion } from "@/app/acciones";
 import { emitirSOS } from "./acciones";
@@ -7,6 +7,7 @@ import { emitirSOS } from "./acciones";
 const BOTONES = [
   { href: "/vigilante/validar", etiqueta: "Validar QR", icono: QrCode },
   { href: "/vigilante/sin-qr", etiqueta: "Visita sin QR", icono: UserRound },
+  { href: "/vigilante/proveedores", etiqueta: "Proveedores", icono: HardHat },
   { href: "/vigilante/paquetes", etiqueta: "Registrar paquete", icono: Package },
   { href: "/vigilante/ronda", etiqueta: "Iniciar ronda", icono: Flag },
 ];

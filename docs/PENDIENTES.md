@@ -158,3 +158,6 @@ Detalle y fuentes en `docs/COMPARATIVO_CONDOVIVE.md`.
 
 ### Morosidad sin recargos (13 oct 2026)
 La mesa directiva cambió su criterio: la hoja «Morosidad Total» ahora mide las cuotas **sin recargos** (95 unidades × cuota base: $850 en 2024 y $950 desde 2025). Se actualizó el histórico de 27 meses (lo cobrado no cambió) y el reporte de morosidad por mes ahora se calcula sin recargos también para los meses nuevos. Totales: $2,739,981.65 de cuotas, $2,214,579.77 cobradas, $525,401.88 pendientes (19.2 %). Los recargos se siguen mostrando en la morosidad por unidad y en la lista detallada.
+
+### Proveedores autorizados (13 oct 2026)
+Catálogo de proveedores que pueden entrar: nombre, empresa, servicio, teléfono, identificación, unidades que atiende y días y horario permitidos. **Administrador** (Admin → Proveedores) los da de alta ya autorizados; el **vigilante** (Proveedores → Dar de alta) los registra «por aprobar» y el administrador los aprueba. El vigilante registra la entrada con un toque; fuera de horario o de sus unidades solo pasa como «excepción» confirmada, y todo queda en la bitácora de visitas. Un proveedor por aprobar no puede registrarse como autorizado; se usa Visita sin QR. Pendiente: foto del proveedor (hoy solo se captura el número de identificación).

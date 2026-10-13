@@ -55,10 +55,10 @@ export function BuscadorTabla({ tabla, placeholder = "Buscar…" }: { tabla: str
   const [visibles, setVisibles] = useState<number | null>(null);
   function filtrar(texto: string) {
     const q = texto.trim().toLowerCase();
-    const filas = document.querySelectorAll<HTMLTableRowElement>(`#${tabla} tbody tr`);
+    const filas = document.querySelectorAll<HTMLElement>(`#${tabla} tbody tr, #${tabla} [data-fila]`);
     let n = 0;
     filas.forEach((tr) => {
-      const campos = Array.from(tr.querySelectorAll<HTMLInputElement | HTMLSelectElement>("input, select"))
+      const campos = Array.from(tr.querySelectorAll<HTMLInputElement | HTMLSelectElement>("input:not([type=checkbox]), select"))
         .map((c) => c.value)
         .join(" ");
       const coincide = !q || `${tr.textContent} ${campos}`.toLowerCase().includes(q);
