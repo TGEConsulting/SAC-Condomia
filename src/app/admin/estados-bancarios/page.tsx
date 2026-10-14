@@ -108,7 +108,14 @@ export default async function EstadosBancarios({ searchParams }: { searchParams:
         ))}
       </Tabla>
 
-      <h2 className="mb-2 mt-8 text-lg">Firma del aviso por unidad</h2>
+      <div className="mb-2 mt-8 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-lg">Firma del aviso por unidad</h2>
+        {firmadas > 0 && (
+          <a href="/admin/estados-bancarios/firmas" target="_blank" className={botonSecundario}>
+            Descargar avisos firmados (PDF)
+          </a>
+        )}
+      </div>
       <BuscadorTabla tabla="tabla-firmas" placeholder="Buscar unidad o propietario…" />
       <div id="tabla-firmas">
         <Tabla columnas={["Unidad", "Propietario", "Aviso", "Cuotas", "Recibe estado"]} vacio="Sin unidades.">
@@ -116,7 +123,13 @@ export default async function EstadosBancarios({ searchParams }: { searchParams:
             <tr key={u.unidad}>
               <td className={celda}>{u.unidad}</td>
               <td className={celda}>{u.propietario ?? "—"}</td>
-              <td className={celda}>{u.firmantes > 0 ? <Etiqueta tono="verde">firmado {u.firmado_en ? fechaCorta(u.firmado_en) : ""}</Etiqueta> : <Etiqueta tono="ambar">pendiente</Etiqueta>}</td>
+              <td className={celda}>{u.firmantes > 0 ? <Etiqueta tono="verde">firmado {u.firmado_en ? fechaCorta(u.firmado_en) : ""}</Etiqueta> : <Etiqueta tono="ambar">pendiente</Etiqueta>}
+                {u.firmantes > 0 && (
+                  <a href={`/admin/estados-bancarios/firmas?unidad=${encodeURIComponent(u.unidad)}`} target="_blank" className="ml-2 text-xs font-semibold underline">
+                    PDF
+                  </a>
+                )}
+              </td>
               <td className={celda}>{u.al_corriente ? <Etiqueta tono="verde">al corriente</Etiqueta> : <Etiqueta tono="rojo">con adeudo vencido</Etiqueta>}</td>
               <td className={celda}>{u.firmantes > 0 && (!exige || u.al_corriente) ? "Sí" : "No"}</td>
             </tr>
