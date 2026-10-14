@@ -34,21 +34,18 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
           <Link
             key={href}
             href={href}
-            className="flex min-h-32 flex-col items-center justify-center gap-2 border-2 border-navy bg-green p-3 text-center text-lg font-extrabold text-[#132c4b] shadow-[6px_6px_0_var(--navy)]"
+            className="relative flex min-h-32 flex-col items-center justify-center gap-2 border-2 border-navy bg-green p-3 text-center text-lg font-extrabold text-[#132c4b] shadow-[6px_6px_0_var(--navy)]"
           >
             <Icono size={32} />
             {etiqueta}
+            {href === "/vigilante/paquetes" && !!count && (
+              <span aria-label={`${count} paquetes esperados`} className="absolute right-2 top-2 min-w-7 rounded-full bg-orange px-2 py-0.5 text-sm">
+                {count}
+              </span>
+            )}
           </Link>
         ))}
       </div>
-
-      <Link
-        href="/vigilante/paquetes"
-        className="flex min-h-14 items-center justify-between border-2 border-navy bg-surface px-4 font-extrabold"
-      >
-        Paquetes esperados
-        <span className="bg-orange px-3 py-1 text-[#132c4b]">{count ?? 0}</span>
-      </Link>
 
       <Link
         href="/vigilante/bitacora"
