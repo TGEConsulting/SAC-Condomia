@@ -1,8 +1,9 @@
 import { contextoAdmin } from "@/lib/contexto";
 import { fechaCorta } from "@/lib/fechas";
-import { alternarExigirCorriente, eliminarEstadoBancario, enviarEstadoBancario, subirEstadoBancario } from "../estados-bancarios-acciones";
+import { alternarExigirCorriente, eliminarEstadoBancario, enviarEstadoBancario } from "../estados-bancarios-acciones";
 import { BotonConfirmar, BotonEnvio, BuscadorTabla } from "../componentes";
-import { Aviso, botonPrimario, botonSecundario, campo, celda, Etiqueta, Tabla, Titulo } from "../ui";
+import { SubirEstados } from "./subir";
+import { Aviso, botonSecundario, celda, Etiqueta, Tabla, Titulo } from "../ui";
 
 export default async function EstadosBancarios({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { ok, error } = await searchParams;
@@ -66,19 +67,7 @@ export default async function EstadosBancarios({ searchParams }: { searchParams:
         </form>
       </div>
 
-      <form action={subirEstadoBancario} className="mb-6 grid max-w-3xl gap-3 border-2 border-navy bg-surface p-4 md:grid-cols-[1fr_2fr_auto] md:items-end">
-        <label className="block text-sm font-semibold">
-          Mes
-          <input name="periodo" type="month" required className={campo} />
-        </label>
-        <label className="block text-sm font-semibold">
-          Estado de cuenta (PDF, máx. 10 MB)
-          <input name="archivo" type="file" accept="application/pdf" required className={campo} />
-        </label>
-        <BotonEnvio className={botonPrimario} pendiente="Subiendo…">
-          Subir
-        </BotonEnvio>
-      </form>
+      <SubirEstados />
 
       <h2 className="mb-2 text-lg">Estados subidos</h2>
       <Tabla columnas={["Estado de cuenta", "Subido", "Pendientes de envío", ""]} vacio="Aún no has subido estados de cuenta.">

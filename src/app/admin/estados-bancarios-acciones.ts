@@ -7,7 +7,7 @@ import { correoConfigurado, enviarCorreo, plantillaEstadoBancario } from "@/lib/
 
 const RUTA = "/admin/estados-bancarios";
 const LOTE = 25;
-const MAX = 10 * 1024 * 1024;
+const MAX = 4 * 1024 * 1024; // límite de Vercel por solicitud: 4.5 MB
 const aviso = (tipo: "ok" | "error", mensaje: string): never => redirect(`${RUTA}?${tipo}=${encodeURIComponent(mensaje)}`);
 
 const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
@@ -16,31 +16,40 @@ const etiquetaPeriodo = (ym: string) => {
   return `${MESES[m - 1]} de ${a}`;
 };
 
-/** Sube el PDF del estado de cuenta del banco de un mes. */
-export async function subirEstadoBancario(formData: FormData) {
+/** Mes (AAAA-MM) que indica el nombre del archivo: «01 2026 …», «2026-01 …» o «2026_01…». */
+function mesDelNombre(nombre: string): string | null {
+  const a = nombre.match(/^(\d{2})[ _.-]+(20\d{2})(?!\d)/);
+  if (a && Number(a[1]) >= 1 && Number(a[1]) <= 12) return `${a[2]}-${a[1]}`;
+  const b = nombre.match(/^(20\d{2})[ _.-]+(\d{2})(?!\d)/);
+  if (b && Number(b[2]) >= 1 && Number(b[2]) <= 12) return `${b[1]}-${b[2]}`;
+  return null;
+}
+
+/** Sube el PDF del estado de cuenta del banco de un mes (el cliente envía un archivo por llamada). */
+export async function subirEstadoBancario(formData: FormData): Promise<{ ok: boolean; mensaje: string }> {
   const { supabase, user, condominioId } = await contextoAdmin();
-  const mes = String(formData.get("periodo") ?? "");
   const archivo = formData.get("archivo");
-  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(mes)) aviso("error", "Elige el mes del estado de cuenta.");
-  if (!(archivo instanceof File) || archivo.size === 0) aviso("error", "Elige el archivo PDF.");
-  const f = archivo as File;
-  if (f.type !== "application/pdf") aviso("error", "El estado de cuenta debe ser un PDF.");
-  if (f.size > MAX) aviso("error", "El archivo pesa más de 10 MB.");
+  if (!(archivo instanceof File) || archivo.size === 0) return { ok: false, mensaje: "Archivo vacío." };
+  const f = archivo;
+  const mes = mesDelNombre(f.name) ?? String(formData.get("periodo") ?? "");
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(mes)) return { ok: false, mensaje: `${f.name}: no se pudo saber el mes; elígelo en el campo Mes.` };
+  if (f.type !== "application/pdf") return { ok: false, mensaje: `${f.name}: debe ser PDF.` };
+  if (f.size > MAX) return { ok: false, mensaje: `${f.name}: pesa más de 4 MB.` };
   const bytes = new Uint8Array(await f.arrayBuffer());
-  if (!(bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46)) aviso("error", "El archivo no es un PDF válido.");
+  if (!(bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46)) return { ok: false, mensaje: `${f.name}: no es un PDF válido.` };
   const periodo = `${mes}-01`;
   const { data: ya } = await supabase.from("estados_bancarios").select("id").eq("condominio_id", condominioId).eq("periodo", periodo).maybeSingle();
-  if (ya) aviso("error", "Ya hay un estado de cuenta de ese mes. Elimínalo primero si quieres reemplazarlo.");
+  if (ya) return { ok: false, mensaje: `${etiquetaPeriodo(mes)}: ya estaba subido (elimínalo para reemplazarlo).` };
   const ruta = `${condominioId}/${mes}-${crypto.randomUUID()}.pdf`;
   const { error } = await supabase.storage.from("estados_bancarios").upload(ruta, bytes, { contentType: "application/pdf", upsert: false });
-  if (error) aviso("error", "No se pudo subir el archivo.");
+  if (error) return { ok: false, mensaje: `${f.name}: no se pudo subir.` };
   const { error: e2 } = await supabase.from("estados_bancarios").insert({ condominio_id: condominioId, periodo, titulo: `Estado de cuenta bancario · ${etiquetaPeriodo(mes)}`, ruta, subido_por: user.id });
   if (e2) {
     await supabase.storage.from("estados_bancarios").remove([ruta]);
-    aviso("error", "No se pudo guardar el estado de cuenta.");
+    return { ok: false, mensaje: `${f.name}: no se pudo guardar.` };
   }
   revalidatePath(RUTA);
-  aviso("ok", "Estado de cuenta subido. Ya lo pueden consultar los residentes que firmaron; para enviarlo por correo usa «Enviar».");
+  return { ok: true, mensaje: `${etiquetaPeriodo(mes)}: subido.` };
 }
 
 /** Envía el estado de cuenta (PDF adjunto) a los firmantes que aún no lo recibieron, en lotes. */
