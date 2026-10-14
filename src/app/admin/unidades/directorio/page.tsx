@@ -33,11 +33,11 @@ export default async function Directorio({ searchParams }: { searchParams: Promi
       <form action={invitarDirectorio} className="mb-6 space-y-3 border-2 border-navy bg-surface p-4">
         <h2 className="text-xl">Invitar por correo</h2>
         <p className="text-sm">
-          {porInvitar.size} propietarios con correo por invitar ({filas.filter((f) => f.invitado_en).length} contactos ya invitados). Se envían de 25 en 25; cada correo lleva un enlace para crear su cuenta, vigente 30 días.
+          {porInvitar.size} correos (propietarios y residentes) por invitar ({filas.filter((f) => f.invitado_en).length} contactos ya invitados). Se envían de 25 en 25; cada correo lleva un enlace para crear su cuenta, vigente 30 días.
         </p>
         <label className="flex min-h-11 items-center gap-3 text-sm font-semibold">
           <input type="checkbox" name="confirmo" className="size-5 accent-[#8cc56f]" />
-          Confirmo que se enviarán correos reales a los propietarios
+          Confirmo que se enviarán correos reales a propietarios y residentes
         </label>
         <BotonEnvio className={botonPrimario} pendiente="Enviando invitaciones…" disabled={porInvitar.size === 0}>
           Enviar siguiente lote

@@ -32,7 +32,7 @@ export default function Invitacion() {
       <form onSubmit={aceptar} className="w-full max-w-sm space-y-5">
         <h1 className="text-3xl">Aceptar invitación</h1>
         <p className="text-mute">
-          Escribe el código que te dio tu administrador. Es de un solo uso y vale 7 días.
+          Escribe el código que te dio tu administrador. Es de un solo uso y vale 30 días.
         </p>
         <input
           required

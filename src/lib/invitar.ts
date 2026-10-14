@@ -2,13 +2,12 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 const CORREO_OK = /^[^\s@]{3,}@[^\s@]+\.[^\s@]+$/;
 
-/** Propietarios con correo válido y sin invitación enviada, agrupados por dirección (un correo puede cubrir varias unidades). */
+/** Propietarios y residentes con correo válido y sin invitación enviada, agrupados por dirección (un correo puede cubrir varias unidades). */
 export async function pendientesDeInvitar(supabase: SupabaseClient, condominioId: string, correoAdmin: string | undefined) {
   const { data } = await supabase
     .from("contactos_unidad")
     .select("id, unidad, nombre, correo")
     .eq("condominio_id", condominioId)
-    .eq("tipo", "propietario")
     .is("invitado_en", null)
     .not("correo", "is", null);
   const grupos = new Map<string, { nombre: string; filas: { id: string; unidad: string }[] }>();
