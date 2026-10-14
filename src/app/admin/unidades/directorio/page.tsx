@@ -14,7 +14,7 @@ export default async function Directorio({ searchParams }: { searchParams: Promi
   const porInvitar = await pendientesDeInvitar(supabase, condominioId, user.email);
   const { data } = await supabase
     .from("contactos_unidad")
-    .select("id, unidad, nombre, tipo, correo, telefono, celular, verificado, invitado_en")
+    .select("id, unidad, nombre, tipo, correo, telefono, celular, verificado, invitado_en, codigo_invitacion")
     .eq("condominio_id", condominioId);
   const filas = [...(data ?? [])].sort((a, b) => a.unidad.localeCompare(b.unidad, "es", { numeric: true }) || a.nombre.localeCompare(b.nombre, "es"));
   const sinCorreo = new Set(filas.map((f) => f.unidad)).size - new Set(filas.filter((f) => f.correo).map((f) => f.unidad)).size;
@@ -81,7 +81,7 @@ export default async function Directorio({ searchParams }: { searchParams: Promi
         <table className="w-full min-w-[1100px] text-left text-sm">
           <thead className="border-b-2 border-navy bg-track">
             <tr>
-              {["Unidad", "Nombre", "Tipo", "Correo", "Teléfono", "Celular", "Verificado", "Invitado", "", ""].map((h, i) => (
+              {["Unidad", "Nombre", "Tipo", "Correo", "Teléfono", "Celular", "Verificado", "Invitado", "Código de respaldo", "", ""].map((h, i) => (
                 <th key={i} className="p-3 font-extrabold">
                   {h}
                 </th>
@@ -126,6 +126,7 @@ export default async function Directorio({ searchParams }: { searchParams: Promi
                     <input form={formId} type="checkbox" name="verificado" defaultChecked={f.verificado} aria-label="Verificado" className="size-5 accent-[#8cc56f]" />
                   </td>
                   <td className="p-3 text-xs">{f.invitado_en ? new Date(f.invitado_en).toLocaleDateString("es-MX") : "–"}</td>
+                  <td className="p-3 font-mono text-xs tracking-wider">{f.codigo_invitacion ?? "–"}</td>
                   <td className="p-2">
                     <button form={formId} className="min-h-11 border-2 border-navy px-3 text-sm font-extrabold">
                       Guardar

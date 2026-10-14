@@ -39,7 +39,7 @@ export async function invitarDirectorio(formData: FormData) {
     const r = await enviarCorreo([correo], asunto, html);
     if (r.ok) {
       enviados++;
-      for (const u of unidades) await supabase.from("contactos_unidad").update({ invitado_en: new Date().toISOString(), invitacion_id: u.inv }).eq("id", u.contacto);
+      for (const u of unidades) await supabase.from("contactos_unidad").update({ invitado_en: new Date().toISOString(), invitacion_id: u.inv, codigo_invitacion: u.codigo }).eq("id", u.contacto);
     } else {
       fallidos++;
       // la invitación no salió: se elimina para no dejar códigos sueltos
