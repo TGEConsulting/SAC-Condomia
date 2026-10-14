@@ -177,3 +177,10 @@ Catálogo de proveedores que pueden entrar: nombre, empresa, servicio, teléfono
 - Al registrar una **visita sin QR** el vigilante debe tomar la **foto de la INE** del visitante; sin ella no se registra la entrada. La foto solo la ve el **administrador** (Admin → Visitas, columna INE); el vigilante la captura pero no la consulta después. La foto de la placa sigue siendo opcional.
 - Las fotos de INE y de placa entran al plazo de **retención de fotos** (Panel maestro → Retención), que hoy está desactivado: definir el plazo.
 - [x] **Aviso de privacidad:** actualizado el 14 de octubre (INE de visitantes sin pase, directorio, bitácoras, notificaciones, etc.). Falta la revisión legal (`docs/REVISION_LEGAL.md`).
+
+## Aviso de privacidad del condominio y estados de cuenta del banco (oct 2026)
+- Cada condominio tiene su propio aviso firmable (`avisos_condominio`), independiente del aviso de privacidad de la app. Bosque: aviso «Estados de cuenta y movimientos bancarios» (PDF en `public/avisos`). Firma digital en `/residente/aviso` (trazo + datos + IP/agente + hash del texto) en `firmas_aviso`.
+- Administración: `/admin/estados-bancarios` (subir PDF mensual, enviar por correo a firmantes en lotes de 25, ver quién firmó). Residentes: `/residente/estados-bancarios`.
+- Regla del aviso (Asamblea 21-may-2026): solo firmantes **y al corriente**; configurable con «Exigir estar al corriente» (por defecto sí).
+- Pendiente de revisión del condominio: el texto del aviso menciona la plataforma «CondoVive»; si ahora se usa SAC Condomia, publicar una versión nueva del aviso.
+- Pendiente: los 95 propietarios deben firmar; enviar el primer estado de cuenta (sept 2026) cuando suban el PDF.

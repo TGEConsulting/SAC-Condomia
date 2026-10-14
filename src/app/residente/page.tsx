@@ -13,14 +13,17 @@ export default async function Inicio() {
   const { supabase, user, condominioId, unidad } = await contextoRol(["residente"]);
   const hoy = hoyISO();
 
-  const [aviso, paquete, cuota, reserva, incidencia, contacto] = await Promise.all([
+  const [aviso, paquete, cuota, reserva, incidencia, contacto, avisoPriv, firmaPriv] = await Promise.all([
     supabase.from("comunicados").select("titulo, creado_en").eq("condominio_id", condominioId).order("creado_en", { ascending: false }).limit(1),
     supabase.from("paquetes").select("id, mensajeria, estado, modo").or(`residente_id.eq.${user.id},unidad.eq.${unidad ?? "-"}`).in("estado", ["esperado", "recibido"]).order("creado_en", { ascending: false }).limit(1),
     supabase.from("cuotas").select("id, concepto, monto, recargo, monto_pagado, vence, estado").eq("condominio_id", condominioId).eq("unidad", unidad ?? "").not("estado", "in", "(pagada,cancelada)").order("vence").limit(1),
     supabase.from("reservaciones").select("area, fecha, estado").eq("residente_id", user.id).gte("fecha", hoy).order("fecha").limit(1),
     supabase.from("incidencias").select("categoria, estado").eq("reportada_por", user.id).not("estado", "in", "(resuelta,cerrada)").order("creado_en", { ascending: false }).limit(1),
     unidad ? supabase.rpc("mi_contacto", { p_condominio: condominioId, p_unidad: unidad }) : Promise.resolve({ data: null }),
+    supabase.from("avisos_condominio").select("id").eq("condominio_id", condominioId).eq("vigente", true).maybeSingle(),
+    supabase.from("firmas_aviso").select("aviso_id").eq("user_id", user.id).eq("unidad", unidad ?? "-"),
   ]);
+  const avisoPorFirmar = !!unidad && !!avisoPriv.data && !(firmaPriv.data ?? []).some((f) => f.aviso_id === avisoPriv.data!.id);
   const faltanDatos = !!unidad && !((contacto.data ?? []) as { confirmado: boolean }[])[0]?.confirmado;
 
   const a = aviso.data?.[0];
@@ -32,6 +35,16 @@ export default async function Inicio() {
 
   return (
     <>
+      {avisoPorFirmar && (
+        <Link href="/residente/aviso" className="block rounded-xl border-2 border-navy bg-green-soft p-4 text-sm">
+          <strong>Firma el aviso de privacidad.</strong> Es necesario para recibir cada mes el estado de cuenta del banco. <span className="font-semibold underline">Leer y firmar</span>
+        </Link>
+      )}
+      {!avisoPorFirmar && avisoPriv.data && (
+        <Link href="/residente/estados-bancarios" className="block rounded-xl border border-line bg-surface p-4 text-sm font-semibold underline">
+          Estados de cuenta del banco
+        </Link>
+      )}
       {faltanDatos && (
         <Link href="/residente/perfil" className="block rounded-xl border-2 border-navy bg-amber-soft p-4 text-sm">
           <strong>Completa tus datos.</strong> Falta tu teléfono o celular y confirmar si eres propietario o residente. <span className="font-semibold underline">Completar ahora</span>

@@ -5,7 +5,12 @@
  */
 export const correoConfigurado = () => !!process.env.RESEND_API_KEY;
 
-export async function enviarCorreo(para: string[], asunto: string, html: string): Promise<{ ok: boolean; detalle?: string }> {
+export async function enviarCorreo(
+  para: string[],
+  asunto: string,
+  html: string,
+  adjuntos?: { filename: string; content: string }[],
+): Promise<{ ok: boolean; detalle?: string }> {
   const llave = process.env.RESEND_API_KEY;
   if (!llave) return { ok: false, detalle: "Falta configurar RESEND_API_KEY" };
   try {
@@ -17,6 +22,7 @@ export async function enviarCorreo(para: string[], asunto: string, html: string)
         to: para,
         subject: asunto,
         html,
+        ...(adjuntos?.length ? { attachments: adjuntos } : {}),
       }),
     });
     if (!r.ok) return { ok: false, detalle: `Resend respondió ${r.status}` };
@@ -53,6 +59,17 @@ export function plantillaRecordatorio(o: {
 }
 
 export const URL_SITIO = process.env.NEXT_PUBLIC_SITE_URL ?? "https://condomia.mx";
+
+/** Estado de cuenta del banco (PDF adjunto) para quien firmó el aviso de privacidad del condominio. */
+export function plantillaEstadoBancario(o: { condominio: string; nombre: string; periodo: string; unidades: string[] }) {
+  const html = `<div style="font-family:Arial,sans-serif;color:#132c4b;max-width:520px">
+    <h2 style="margin:0 0 12px">${escapar(o.condominio)}</h2>
+    <p>Hola ${escapar(o.nombre)},</p>
+    <p>Te enviamos adjunto el <strong>estado de cuenta bancario de ${escapar(o.periodo)}</strong> del condominio${o.unidades.length ? ` (unidad${o.unidades.length > 1 ? "es" : ""} ${escapar(o.unidades.join(", "))})` : ""}, conforme al aviso de privacidad que firmaste.</p>
+    <p>También puedes consultarlo, junto con los anteriores, en <a href="${URL_SITIO}/residente/estados-bancarios">${URL_SITIO}</a>.</p>
+    <p style="font-size:12px;color:#3b4660">Este documento puede contener datos de otros condóminos y de proveedores. Úsalo solo para transparencia y verificación de la administración; no lo difundas ni lo compartas. Enviado por SAC Condomia.</p></div>`;
+  return { asunto: `Estado de cuenta bancario · ${o.periodo} · ${o.condominio}`, html };
+}
 
 /** Invitación para crear la cuenta; un enlace por unidad. */
 export function plantillaInvitacion(o: { condominio: string; nombre: string; unidades: { unidad: string; codigo: string }[]; dias: number }) {
