@@ -4,6 +4,7 @@ import { fechaCorta } from "@/lib/fechas";
 import { mxn } from "@/lib/finanzas";
 import { aprobarAviso, rechazarAviso } from "../../avisos-acciones";
 import { BotonConfirmar, BotonEnvio } from "../../componentes";
+import { MontoAviso } from "./monto-aviso";
 import { Aviso, campo, Etiqueta, Titulo } from "../../ui";
 
 export default async function Avisos({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; ver?: string }> }) {
@@ -104,10 +105,7 @@ export default async function Avisos({ searchParams }: { searchParams: Promise<{
                         ))}
                       </select>
                     </label>
-                    <label className="block text-sm font-semibold">
-                      Monto a registrar
-                      <input name="monto" type="number" step="0.01" min={0.01} defaultValue={Number(a.monto)} required className={campo} />
-                    </label>
+                    <MontoAviso avisado={Number(a.monto)} className={campo} />
                     <label className="block text-sm font-semibold">
                       Cuenta de depósito
                       <select name="cuenta" className={campo}>

@@ -13,6 +13,10 @@ const texto = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 export async function aprobarAviso(id: string, formData: FormData) {
   const { supabase } = await contextoAdmin();
   const monto = Number(texto(formData, "monto"));
+  const { data: avisado } = await supabase.from("avisos_pago").select("monto").eq("id", id).maybeSingle();
+  if (avisado && monto > Number(avisado.monto) + 0.009 && formData.get("acepto_exceso") !== "on") {
+    aviso("error", "El monto a registrar es mayor al que avisó el residente: confirma y acepta la casilla antes de registrar.");
+  }
   const { data, error } = await supabase.rpc("resolver_aviso_pago", {
     p_aviso: id,
     p_aprobar: true,
