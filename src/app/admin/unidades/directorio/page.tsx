@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { contextoAdmin } from "@/lib/contexto";
 import { actualizarContacto, crearContacto, eliminarContacto } from "../../directorio-acciones";
-import { invitarDirectorio } from "../../invitar-directorio";
+import { invitarDirectorio, reenviarInvitacion } from "../../invitar-directorio";
 import { pendientesDeInvitar } from "@/lib/invitar";
 import { BotonConfirmar, BotonEnvio, BuscadorTabla } from "../../componentes";
 import { Aviso, botonPrimario, campo, Titulo } from "../../ui";
@@ -78,10 +78,10 @@ export default async function Directorio({ searchParams }: { searchParams: Promi
 
       <BuscadorTabla tabla="tabla-directorio" placeholder="Buscar por nombre, unidad, correo o teléfono…" />
       <div id="tabla-directorio" className="overflow-x-auto border-2 border-navy bg-surface">
-        <table className="w-full min-w-[1100px] text-left text-sm">
+        <table className="w-full min-w-[1250px] text-left text-sm">
           <thead className="border-b-2 border-navy bg-track">
             <tr>
-              {["Unidad", "Nombre", "Tipo", "Correo", "Teléfono", "Celular", "Verificado", "Invitado", "Código de respaldo", "", ""].map((h, i) => (
+              {["Unidad", "Nombre", "Tipo", "Correo", "Teléfono", "Celular", "Verificado", "Invitado", "Código de respaldo", "", "", ""].map((h, i) => (
                 <th key={i} className="p-3 font-extrabold">
                   {h}
                 </th>
@@ -91,7 +91,7 @@ export default async function Directorio({ searchParams }: { searchParams: Promi
           <tbody>
             {filas.length === 0 && (
               <tr>
-                <td colSpan={10} className="p-4 text-mute">
+                <td colSpan={11} className="p-4 text-mute">
                   Aún no hay contactos.
                 </td>
               </tr>
@@ -131,6 +131,17 @@ export default async function Directorio({ searchParams }: { searchParams: Promi
                     <button form={formId} className="min-h-11 border-2 border-navy px-3 text-sm font-extrabold">
                       Guardar
                     </button>
+                  </td>
+                  <td className="p-2">
+                    {f.correo ? (
+                      <form action={reenviarInvitacion.bind(null, f.id)}>
+                        <BotonConfirmar className="min-h-11 border-2 border-navy px-3 text-sm font-extrabold" etiqueta={`${f.invitado_en ? "Reenviar" : "Invitar"} a ${f.nombre}`} mensaje={`¿Enviar la invitación por correo a ${f.correo}? Se genera un código nuevo y el anterior deja de servir.`}>
+                          {f.invitado_en ? "Reenviar" : "Invitar"}
+                        </BotonConfirmar>
+                      </form>
+                    ) : (
+                      <span className="text-xs text-mute">sin correo</span>
+                    )}
                   </td>
                   <td className="p-2">
                     <form action={eliminarContacto.bind(null, f.id)}>

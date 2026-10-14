@@ -51,3 +51,37 @@ export async function invitarDirectorio(formData: FormData) {
   const quedan = Math.max(0, grupos.size - enviados - fallidos);
   aviso(fallidos ? "error" : "ok", `Se enviaron ${enviados} invitaciones${fallidos ? `; ${fallidos} fallaron` : ""}. Quedan ${quedan} por enviar.`);
 }
+
+/** Envía (o reenvía) la invitación a un contacto del directorio, con código nuevo; el anterior sin usar se invalida. */
+export async function reenviarInvitacion(contactoId: string) {
+  const { supabase, condominioId, condominio } = await contextoAdmin();
+  if (!correoConfigurado()) aviso("error", "El envío de correo no está configurado en el servidor.");
+  const { data: c } = await supabase
+    .from("contactos_unidad")
+    .select("id, unidad, nombre, correo, invitacion_id")
+    .eq("id", contactoId)
+    .eq("condominio_id", condominioId)
+    .maybeSingle();
+  const correo = c?.correo?.toLowerCase().trim();
+  if (!c || !correo || !/^[^\s@]{3,}@[^\s@]+\.[^\s@]+$/.test(correo)) aviso("error", "Este contacto no tiene un correo válido.");
+  if (c!.invitacion_id) {
+    const { data: previa } = await supabase.from("invitaciones").select("usada_por").eq("id", c!.invitacion_id).maybeSingle();
+    if (previa?.usada_por) aviso("error", "Esta persona ya creó su cuenta con la invitación enviada.");
+  }
+  const { data: inv } = await supabase
+    .from("invitaciones")
+    .insert({ condominio_id: condominioId, rol: "residente", unidad: c!.unidad, expira_en: new Date(Date.now() + DIAS * 86400000).toISOString() })
+    .select("id, codigo")
+    .single();
+  if (!inv) aviso("error", "No se pudo crear la invitación.");
+  const { asunto, html } = plantillaInvitacion({ condominio: condominio.nombre, nombre: c!.nombre, unidades: [{ unidad: c!.unidad, codigo: inv!.codigo }], dias: DIAS });
+  const r = await enviarCorreo([correo!], asunto, html);
+  if (!r.ok) {
+    await supabase.from("invitaciones").delete().eq("id", inv!.id);
+    aviso("error", `No se pudo enviar el correo a ${correo}. ${r.detalle ?? ""}`.trim());
+  }
+  await supabase.from("contactos_unidad").update({ invitado_en: new Date().toISOString(), invitacion_id: inv!.id, codigo_invitacion: inv!.codigo }).eq("id", c!.id);
+  if (c!.invitacion_id) await supabase.from("invitaciones").delete().eq("id", c!.invitacion_id).is("usada_por", null);
+  revalidatePath(RUTA);
+  aviso("ok", `Invitación enviada a ${correo} (unidad ${c!.unidad}).`);
+}
