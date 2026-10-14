@@ -50,7 +50,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
       </div>
 
       <Link
-        href="/vigilante/validar"
+        href="/vigilante/visitas"
         className="flex min-h-14 items-center justify-between border-2 border-navy bg-surface px-4 font-extrabold"
       >
         Visitas esperadas
@@ -58,7 +58,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
       </Link>
 
       <Link
-        href="/vigilante/paquetes"
+        href="/vigilante/paquetes-esperados"
         className="flex min-h-14 items-center justify-between border-2 border-navy bg-surface px-4 font-extrabold"
       >
         Paquetes esperados

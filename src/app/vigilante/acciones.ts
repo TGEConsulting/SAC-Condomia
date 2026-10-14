@@ -34,15 +34,16 @@ export async function registrarEntrada(id: string, formData?: FormData) {
     .eq("fecha", hoyISO())
     .select("id");
   revalidatePath("/vigilante/bitacora");
-  redirect(data?.length ? "/vigilante/validar?ok=1" : "/vigilante/validar?error=1");
+  const volver = String(formData?.get("volver") ?? "") === "/vigilante/visitas" ? "/vigilante/visitas" : "/vigilante/validar";
+  redirect(data?.length ? `${volver}?ok=1` : `${volver}?error=1`);
 }
 
 /** La visita se retira: deja de aparecer en el módulo del vigilante; queda en la bitácora del administrador. */
 export async function registrarSalida(id: string) {
   const { supabase } = await contextoRol([...POR_VIGILANTE]);
   await supabase.rpc("registrar_salida_visita", { p_visita: id });
-  revalidatePath("/vigilante/validar");
-  redirect("/vigilante/validar?salida=1");
+  revalidatePath("/vigilante/visitas");
+  redirect("/vigilante/visitas?salida=1");
 }
 
 export async function visitaSinQr(formData: FormData) {
@@ -77,9 +78,9 @@ export async function registrarLlegada(id: string, formData: FormData) {
   const extra = formData.getAll("unidades").map(String).filter(Boolean);
   const { data, error } = await supabase.rpc("paquete_llegada", { p_paquete: id, p_extra: extra });
   await despacharPush().catch(() => 0);
-  revalidatePath("/vigilante/paquetes");
+  revalidatePath("/vigilante/paquetes-esperados");
   revalidatePath("/vigilante");
-  redirect(`/vigilante/paquetes?${error ? "error=1" : `ok=${encodeURIComponent(resumenAviso(data))}`}`);
+  redirect(`/vigilante/paquetes-esperados?${error ? "error=1" : `ok=${encodeURIComponent(resumenAviso(data))}`}`);
 }
 
 /** Paquete que llega a la caseta para una o más unidades: se registra y se avisa a los residentes de cada una. */
@@ -111,7 +112,7 @@ export async function noContesto(id: string) {
     .eq("condominio_id", condominioId)
     .eq("estado", "esperado")
     .eq("modo", "llamar");
-  revalidatePath("/vigilante/paquetes");
+  revalidatePath("/vigilante/paquetes-esperados");
   revalidatePath("/vigilante");
 }
 
