@@ -134,7 +134,7 @@ export default async function Avisos({ searchParams }: { searchParams: Promise<{
               )}
               {a.estado === "pendiente" && (
                 <p className="mt-2 text-xs text-mute">
-                  Si el residente pagó varias cuotas con una sola transferencia, confirma aquí la primera con su monto y registra el resto desde Cobranza.
+                  Si el monto supera el saldo de la cuota elegida, la cuota se liquida y el excedente queda como saldo a favor de la unidad, que luego aplicas a otra cuota desde su detalle en Cobranza.
                 </p>
               )}
             </li>

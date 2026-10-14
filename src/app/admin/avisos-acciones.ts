@@ -28,7 +28,9 @@ export async function aprobarAviso(id: string, formData: FormData) {
   revalidatePath(RUTA);
   revalidatePath("/admin/cobranza");
   if (error) aviso("error", mensajeDe(error));
-  aviso("ok", `Pago registrado con folio ${data}. Se avisó al residente.`);
+  const { data: favor } = await supabase.from("saldos_favor").select("monto").eq("aviso_id", id).maybeSingle();
+  const resto = favor ? ` El excedente de ${Number(favor.monto).toLocaleString("es-MX", { style: "currency", currency: "MXN" })} quedó como saldo a favor de la unidad; aplícalo desde la cuota que quieras cubrir.` : "";
+  aviso("ok", `Pago registrado con folio ${data}. Se avisó al residente.${resto}`);
 }
 
 export async function rechazarAviso(id: string, formData: FormData) {

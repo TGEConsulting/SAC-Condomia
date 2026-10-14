@@ -237,6 +237,17 @@ export async function registrarPago(cuotaId: string, formData: FormData) {
   aviso(ruta, "ok", `Pago registrado con folio ${data}.`);
 }
 
+/** Usa el saldo a favor de la unidad para pagar (total o parcialmente) esta cuota. */
+export async function aplicarSaldoFavor(cuotaId: string) {
+  const { supabase } = await contextoAdmin();
+  const ruta = `/admin/cobranza/${cuotaId}`;
+  const { data, error } = await supabase.rpc("aplicar_saldo_favor", { p_cuota: cuotaId });
+  revalidatePath("/admin/cobranza");
+  revalidatePath(ruta);
+  if (error) aviso(ruta, "error", mensajeDe(error));
+  aviso(ruta, "ok", `Se aplicaron ${Number(data).toLocaleString("es-MX", { style: "currency", currency: "MXN" })} de saldo a favor a esta cuota.`);
+}
+
 export async function editarCuota(cuotaId: string, formData: FormData) {
   const { supabase, condominioId } = await contextoAdmin();
   const ruta = `/admin/cobranza/${cuotaId}`;

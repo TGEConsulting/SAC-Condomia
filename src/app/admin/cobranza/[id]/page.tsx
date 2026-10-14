@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { contextoAdmin } from "@/lib/contexto";
 import { fechaCorta, hoyISO } from "@/lib/fechas";
 import { mxn } from "@/lib/finanzas";
-import { cancelarCuota, editarCuota, registrarPago } from "../../finanzas-acciones";
+import { aplicarSaldoFavor, cancelarCuota, editarCuota, registrarPago } from "../../finanzas-acciones";
 import { BotonConfirmar, BotonEnvio } from "../../componentes";
 import { Aviso, botonPrimario, campo, celda, Etiqueta, Tabla, Titulo } from "../../ui";
 
@@ -29,10 +29,12 @@ export default async function DetalleCuota({
   const { data: c } = await supabase.from("cuotas").select("*").eq("id", id).eq("condominio_id", condominioId).maybeSingle();
   if (!c) notFound();
 
-  const [{ data: abonos }, { data: cuentas }] = await Promise.all([
+  const [{ data: favor }, { data: abonos }, { data: cuentas }] = await Promise.all([
+    supabase.from("saldos_favor").select("monto, aplicado").eq("condominio_id", condominioId).eq("unidad", c.unidad),
     supabase.from("abonos").select("*").eq("cuota_id", id).order("creado_en"),
     supabase.from("cuentas").select("id, nombre").eq("condominio_id", condominioId).eq("activa", true).order("nombre"),
   ]);
+  const aFavor = (favor ?? []).reduce((t, x) => t + Number(x.monto) - Number(x.aplicado), 0);
   const nombresCuenta = new Map((cuentas ?? []).map((x) => [x.id, x.nombre]));
   const total = Number(c.monto) + Number(c.recargo);
   const saldo = c.estado === "cancelada" ? 0 : total - Number(c.monto_pagado);
@@ -83,6 +85,21 @@ export default async function DetalleCuota({
         {c.periodo ? ` · Periodo ${c.periodo.slice(0, 7)}` : ""}
         {cancelada && c.cancelada_motivo ? ` · Motivo de la cancelación: ${c.cancelada_motivo}` : ""}
       </p>
+
+      {aFavor > 0.009 && (
+        <section className="mb-6 flex flex-wrap items-center justify-between gap-3 border-2 border-navy bg-green-soft p-4">
+          <p className="text-sm font-semibold">
+            La unidad {c.unidad} tiene <strong>{mxn(aFavor)}</strong> de saldo a favor (excedente de pagos anteriores).
+          </p>
+          {!cancelada && !saldada && (
+            <form action={aplicarSaldoFavor.bind(null, id)}>
+              <BotonEnvio className={botonPrimario} pendiente="Aplicando…">
+                Aplicar saldo a favor a esta cuota
+              </BotonEnvio>
+            </form>
+          )}
+        </section>
+      )}
 
       {!cancelada && !saldada && (
         <form action={registrarPago.bind(null, id)} className="mb-6 grid gap-4 border-2 border-navy bg-surface p-5 md:grid-cols-3 md:items-end">
