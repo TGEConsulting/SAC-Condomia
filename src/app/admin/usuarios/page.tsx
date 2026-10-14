@@ -2,7 +2,9 @@ import { headers } from "next/headers";
 import { contextoAdmin } from "@/lib/contexto";
 import { fechaCorta, hoyISO } from "@/lib/fechas";
 import { invitarUsuario } from "../acciones";
-import { botonPrimario, campo, celda, Etiqueta, Tabla, Titulo } from "../ui";
+import { reactivarAcceso, revocarAcceso, revocarInvitacion } from "../usuarios-acciones";
+import { BotonConfirmar } from "../componentes";
+import { Aviso, botonPrimario, botonSecundario, campo, celda, Etiqueta, Tabla, Titulo } from "../ui";
 
 const ROLES: Record<string, string> = {
   administrador: "Administrador",
@@ -13,7 +15,8 @@ const ROLES: Record<string, string> = {
   proveedor: "Proveedor",
 };
 
-export default async function Usuarios() {
+export default async function Usuarios({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
+  const { ok, error } = await searchParams;
   const { supabase, condominioId } = await contextoAdmin();
   const [{ data: ins }, { data: invs }] = await Promise.all([
     supabase.from("inscripciones").select("id, user_id, rol, unidad, estado").eq("condominio_id", condominioId).order("creado_en"),
@@ -22,7 +25,7 @@ export default async function Usuarios() {
       .select("id, codigo, rol, unidad, expira_en, usada_por")
       .eq("condominio_id", condominioId)
       .order("creado_en", { ascending: false })
-      .limit(20),
+      .limit(150),
   ]);
   const ids = [...new Set(ins?.map((i) => i.user_id))];
   const { data: perfiles } = await supabase.from("perfiles").select("id, nombre").in("id", ids);
@@ -34,6 +37,7 @@ export default async function Usuarios() {
   return (
     <>
       <Titulo>Usuarios</Titulo>
+      <Aviso ok={ok} error={error} />
 
       <form
         action={invitarUsuario}
@@ -58,7 +62,7 @@ export default async function Usuarios() {
       </form>
 
       <h2 className="mb-3 text-xl">Inscripciones</h2>
-      <Tabla columnas={["Usuario", "Rol", "Unidad", "Estado"]} vacio="Sin usuarios.">
+      <Tabla columnas={["Usuario", "Rol", "Unidad", "Estado", ""]} vacio="Sin usuarios.">
         {(ins ?? []).map((i) => (
           <tr key={i.id}>
             <td className={`${celda} font-semibold`}>{nombres.get(i.user_id) ?? "—"}</td>
@@ -69,12 +73,25 @@ export default async function Usuarios() {
                 {i.estado}
               </Etiqueta>
             </td>
+            <td className={celda}>
+              {i.estado === "revocado" ? (
+                <form action={reactivarAcceso.bind(null, i.id)}>
+                  <button className={botonSecundario}>Reactivar</button>
+                </form>
+              ) : (
+                <form action={revocarAcceso.bind(null, i.id)}>
+                  <BotonConfirmar className="min-h-11 rounded-lg border border-line px-3 text-sm font-semibold text-red" mensaje={`¿Revocar el acceso de ${nombres.get(i.user_id) ?? "este usuario"}? Dejará de poder entrar a este condominio.`}>
+                    Revocar acceso
+                  </BotonConfirmar>
+                </form>
+              )}
+            </td>
           </tr>
         ))}
       </Tabla>
 
       <h2 className="mb-3 mt-8 text-xl">Invitaciones</h2>
-      <Tabla columnas={["Código", "Enlace de registro", "Rol", "Unidad", "Estado"]} vacio="Sin invitaciones.">
+      <Tabla columnas={["Código", "Enlace de registro", "Rol", "Unidad", "Estado", ""]} vacio="Sin invitaciones.">
         {(invs ?? []).map((i) => (
           <tr key={i.id}>
             <td className={`${celda} font-mono font-extrabold tracking-widest`}>{i.codigo}</td>
@@ -88,6 +105,15 @@ export default async function Usuarios() {
                 <Etiqueta tono="gris">Vencida</Etiqueta>
               ) : (
                 <Etiqueta tono="ambar">Vigente hasta {fechaCorta(i.expira_en)}</Etiqueta>
+              )}
+            </td>
+            <td className={celda}>
+              {!i.usada_por && (
+                <form action={revocarInvitacion.bind(null, i.id)}>
+                  <BotonConfirmar className="min-h-11 rounded-lg border border-line px-3 text-sm font-semibold text-red" mensaje={`¿Cancelar la invitación ${i.codigo}? El código dejará de servir.`}>
+                    Cancelar
+                  </BotonConfirmar>
+                </form>
               )}
             </td>
           </tr>
