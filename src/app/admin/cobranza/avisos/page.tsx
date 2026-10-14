@@ -134,7 +134,7 @@ export default async function Avisos({ searchParams }: { searchParams: Promise<{
               )}
               {a.estado === "pendiente" && (
                 <p className="mt-2 text-xs text-mute">
-                  Si el monto supera el saldo de la cuota elegida, la cuota se liquida y el excedente queda como saldo a favor de la unidad, que luego aplicas a otra cuota desde su detalle en Cobranza.
+                  Los centavos con el número de casa (menos de $1 de más) se suman al pago y no son saldo a favor. Si el monto supera el saldo de la cuota por $1 o más, la cuota se liquida y el excedente queda como saldo a favor de la unidad, que luego aplicas a otra cuota desde su detalle en Cobranza.
                 </p>
               )}
             </li>
