@@ -69,12 +69,12 @@ export async function avisarPaquete(formData: FormData) {
 }
 
 export async function confirmarPaquete(id: string) {
-  const { supabase, user } = await contextoRol(["residente"]);
+  const { supabase, user, unidad } = await contextoRol(["residente"]);
   await supabase
     .from("paquetes")
     .update({ estado: "entregado" })
     .eq("id", id)
-    .eq("residente_id", user.id)
+    .or(`residente_id.eq.${user.id},unidad.eq.${unidad ?? "-"}`)
     .eq("estado", "recibido");
   revalidatePath("/residente");
   revalidatePath("/residente/visitas");

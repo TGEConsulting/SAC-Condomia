@@ -3,6 +3,7 @@ import { contextoRol } from "@/lib/contexto";
 import { permitidoAhora, resumenHorario } from "@/lib/proveedores";
 import { Etiqueta } from "@/app/admin/ui";
 import { BotonEnvio, BuscadorTabla } from "@/app/admin/componentes";
+import { FotoInput } from "@/app/foto-input";
 import { entradaProveedor } from "../proveedores-acciones";
 
 export default async function ProveedoresVigilante({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
@@ -62,6 +63,7 @@ export default async function ProveedoresVigilante({ searchParams }: { searchPar
                       Excepción: ya confirmé con el residente o la administración que puede entrar ahora.
                     </label>
                   )}
+                  <FotoInput name="foto_placa" condominioId={condominioId} carpeta="placas" etiqueta="Foto de la placa (opcional)" />
                   <BotonEnvio className="min-h-11 w-full rounded-lg border border-navy bg-green font-extrabold text-[#132c4b]" pendiente="Registrando…">
                     Registrar entrada
                   </BotonEnvio>

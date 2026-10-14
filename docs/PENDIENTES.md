@@ -161,3 +161,9 @@ La mesa directiva cambió su criterio: la hoja «Morosidad Total» ahora mide la
 
 ### Proveedores autorizados (13 oct 2026)
 Catálogo de proveedores que pueden entrar: nombre, empresa, servicio, teléfono, identificación, unidades que atiende y días y horario permitidos. **Administrador** (Admin → Proveedores) los da de alta ya autorizados; el **vigilante** (Proveedores → Dar de alta) los registra «por aprobar» y el administrador los aprueba. El vigilante registra la entrada con un toque; fuera de horario o de sus unidades solo pasa como «excepción» confirmada, y todo queda en la bitácora de visitas. Un proveedor por aprobar no puede registrarse como autorizado; se usa Visita sin QR. Pendiente: foto del proveedor (hoy solo se captura el número de identificación).
+
+### Visitas y paquetería: cambios (14 oct 2026)
+- **Compartir pase:** en cada pase pendiente del residente hay «Compartir pase», WhatsApp y «Copiar enlace». La persona invitada abre `condomia.mx/pase/CÓDIGO` sin cuenta y muestra el QR en la caseta (solo ve condominio, nombre, fecha y horario).
+- **Validar QR = Visitas esperadas:** la pantalla lista las visitas de hoy por entrar (como Paquetes esperados), con «Registrar entrada»; escanear el QR o escribir el código quedó como alternativa y también sirve para pases de otra fecha.
+- **Foto de la placa** (opcional) al registrar la entrada de visitas con QR, sin QR y de proveedores; el administrador la ve en Admin → Visitas.
+- **Paquetería:** se quitó la foto del paquete. Al registrar la llegada de un paquete avisado se pueden **agregar otras unidades** (mismo envío), y hay un formulario para registrar **un paquete que llegó a la caseta para una o más unidades**. Se notifica en la app (y push si está configurado) a los residentes con cuenta de cada unidad; el vigilante ve qué unidades no tienen residente registrado para avisarles en persona.

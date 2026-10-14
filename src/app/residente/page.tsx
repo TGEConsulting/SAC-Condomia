@@ -15,7 +15,7 @@ export default async function Inicio() {
 
   const [aviso, paquete, cuota, reserva, incidencia] = await Promise.all([
     supabase.from("comunicados").select("titulo, creado_en").eq("condominio_id", condominioId).order("creado_en", { ascending: false }).limit(1),
-    supabase.from("paquetes").select("id, mensajeria, estado, modo").eq("residente_id", user.id).in("estado", ["esperado", "recibido"]).order("creado_en", { ascending: false }).limit(1),
+    supabase.from("paquetes").select("id, mensajeria, estado, modo").or(`residente_id.eq.${user.id},unidad.eq.${unidad ?? "-"}`).in("estado", ["esperado", "recibido"]).order("creado_en", { ascending: false }).limit(1),
     supabase.from("cuotas").select("id, concepto, monto, recargo, monto_pagado, vence, estado").eq("condominio_id", condominioId).eq("unidad", unidad ?? "").not("estado", "in", "(pagada,cancelada)").order("vence").limit(1),
     supabase.from("reservaciones").select("area, fecha, estado").eq("residente_id", user.id).gte("fecha", hoy).order("fecha").limit(1),
     supabase.from("incidencias").select("categoria, estado").eq("reportada_por", user.id).not("estado", "in", "(resuelta,cerrada)").order("creado_en", { ascending: false }).limit(1),

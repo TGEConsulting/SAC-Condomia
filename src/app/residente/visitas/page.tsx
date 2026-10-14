@@ -4,6 +4,7 @@ import { botonPrimario, campo, Etiqueta } from "@/app/admin/ui";
 import { avisarPaquete, avisarVisita, cancelarVisita } from "../acciones";
 import { Tarjeta } from "../tarjeta";
 import { PaseQR } from "./pase";
+import { CompartirPase } from "./compartir";
 import { Miniatura } from "@/app/miniatura";
 import { urlsFirmadas } from "@/lib/fotos";
 
@@ -12,11 +13,11 @@ const TONO: Record<string, string> = { pendiente: "ambar", ingreso: "verde", ven
 const TONO_PAQUETE: Record<string, string> = { esperado: "ambar", recibido: "azul", entregado: "verde", no_recibido: "rojo" };
 
 export default async function Visitas() {
-  const { supabase, user } = await contextoRol(["residente"]);
+  const { supabase, user, unidad } = await contextoRol(["residente"]);
   const hoy = hoyISO();
   const [{ data: visitas }, { data: paquetes }] = await Promise.all([
     supabase.from("visitas").select("*").eq("residente_id", user.id).order("fecha", { ascending: false }).limit(20),
-    supabase.from("paquetes").select("*").eq("residente_id", user.id).order("creado_en", { ascending: false }).limit(10),
+    supabase.from("paquetes").select("*").or(`residente_id.eq.${user.id},unidad.eq.${unidad ?? "-"}`).order("creado_en", { ascending: false }).limit(10),
   ]);
 
   const fotos = await urlsFirmadas(supabase, (paquetes ?? []).map((p) => p.foto_url));
@@ -70,6 +71,7 @@ export default async function Visitas() {
           {v.estado === "pendiente" && (
             <div className="mt-3 space-y-3">
               <PaseQR codigo={v.codigo} />
+              <CompartirPase codigo={v.codigo} visitante={v.visitante} fecha={fechaCorta(`${v.fecha}T12:00:00`)} />
               <form action={cancelarVisita.bind(null, v.id)}>
                 <button className="min-h-11 w-full border-2 border-navy text-sm font-extrabold">Cancelar pase</button>
               </form>

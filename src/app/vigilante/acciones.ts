@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { contextoRol } from "@/lib/contexto";
 import { hoyISO } from "@/lib/fechas";
 import { rutaValida } from "@/lib/fotos";
+import { despacharPush } from "@/lib/push";
 
 const POR_VIGILANTE = ["vigilante"] as const;
 const PUNTOS_RONDA = [
@@ -20,12 +21,13 @@ export async function buscarCodigo(formData: FormData) {
   redirect(codigo ? `/vigilante/validar?codigo=${codigo}` : "/vigilante/validar");
 }
 
-export async function registrarEntrada(id: string) {
+export async function registrarEntrada(id: string, formData?: FormData) {
   const { supabase, condominioId } = await contextoRol([...POR_VIGILANTE]);
+  const placa = rutaValida(String(formData?.get("foto_placa") ?? ""), condominioId);
   // Un pase solo sirve una vez y únicamente el día para el que fue emitido.
   const { data } = await supabase
     .from("visitas")
-    .update({ estado: "ingreso", ingreso_en: new Date().toISOString() })
+    .update({ estado: "ingreso", ingreso_en: new Date().toISOString(), ...(placa ? { foto_placa: placa } : {}) })
     .eq("id", id)
     .eq("condominio_id", condominioId)
     .eq("estado", "pendiente")
@@ -46,6 +48,7 @@ export async function visitaSinQr(formData: FormData) {
     unidad,
     visitante,
     vehiculo: String(formData.get("vehiculo") ?? "").trim() || null,
+    foto_placa: rutaValida(String(formData.get("foto_placa") ?? ""), condominioId),
     tipo: "unica",
     fecha: hoyISO(),
     estado: "ingreso",
@@ -55,17 +58,39 @@ export async function visitaSinQr(formData: FormData) {
   redirect("/vigilante/sin-qr?ok=1");
 }
 
+function resumenAviso(r: { avisados?: number; extra?: { avisados?: number; sin_residente?: string[] } } | null) {
+  const total = (r?.avisados ?? 0) + (r?.extra?.avisados ?? 0);
+  const sin = r?.extra?.sin_residente ?? [];
+  return `Paquete registrado. Se avisó a ${total} residente${total === 1 ? "" : "s"}.${sin.length ? ` Sin cuenta registrada en la unidad ${sin.join(", ")}: avísales en persona.` : ""}`;
+}
+
 export async function registrarLlegada(id: string, formData: FormData) {
-  const { supabase, condominioId } = await contextoRol([...POR_VIGILANTE]);
-  const foto = rutaValida(String(formData.get("foto") ?? ""), condominioId);
-  await supabase
-    .from("paquetes")
-    .update({ estado: "recibido", llegada_en: new Date().toISOString(), ...(foto ? { foto_url: foto } : {}) })
-    .eq("id", id)
-    .eq("condominio_id", condominioId)
-    .eq("estado", "esperado");
+  const { supabase } = await contextoRol([...POR_VIGILANTE]);
+  const extra = formData.getAll("unidades").map(String).filter(Boolean);
+  const { data, error } = await supabase.rpc("paquete_llegada", { p_paquete: id, p_extra: extra });
+  await despacharPush().catch(() => 0);
   revalidatePath("/vigilante/paquetes");
   revalidatePath("/vigilante");
+  redirect(`/vigilante/paquetes?${error ? "error=1" : `ok=${encodeURIComponent(resumenAviso(data))}`}`);
+}
+
+/** Paquete que llega a la caseta para una o más unidades: se registra y se avisa a los residentes de cada una. */
+export async function registrarPaqueteCaseta(formData: FormData) {
+  const { supabase, condominioId } = await contextoRol([...POR_VIGILANTE]);
+  const unidades = [...new Set(formData.getAll("unidades").map(String).filter(Boolean))];
+  if (!unidades.length) redirect("/vigilante/paquetes?error=" + encodeURIComponent("Agrega al menos una unidad."));
+  const { data, error } = await supabase.rpc("registrar_paquete_caseta", {
+    p_condominio: condominioId,
+    p_unidades: unidades,
+    p_mensajeria: String(formData.get("mensajeria") ?? "").trim() || null,
+    p_guia: String(formData.get("guia") ?? "").trim() || null,
+    p_nota: String(formData.get("nota") ?? "").trim() || null,
+  });
+  await despacharPush().catch(() => 0);
+  revalidatePath("/vigilante/paquetes");
+  revalidatePath("/vigilante");
+  if (error) redirect("/vigilante/paquetes?error=" + encodeURIComponent(error.code === "P0001" ? error.message : "No se pudo registrar el paquete."));
+  redirect(`/vigilante/paquetes?ok=${encodeURIComponent(resumenAviso({ avisados: 0, extra: data }))}`);
 }
 
 /** Modo «llamar»: si el residente no contesta, el paquete no se recibe. */

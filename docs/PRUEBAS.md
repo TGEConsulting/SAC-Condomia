@@ -148,3 +148,7 @@ Sitio: https://tge-comunidad.vercel.app · Marca cada paso con ✅ o ❌ y anota
 
 | H.11 | Como vigilante: **Proveedores → Dar de alta** a un proveedor; como administrador: **Proveedores → Aprobar** | Queda «por aprobar» y tras aprobarlo el vigilante puede registrar su entrada; aparece en la bitácora de visitas | |
 | H.12 | Registra la entrada de un proveedor fuera de su horario | Pide marcar la excepción; sin ella lo rechaza | |
+
+| H.13 | Residente: genera un pase y pulsa **Compartir pase** (y abre el enlace en una ventana sin sesión) | Se ve el QR, el nombre y la fecha, sin datos de la unidad | |
+| H.14 | Vigilante: **Validar QR** | Lista las visitas de hoy; «Registrar entrada» pide foto de la placa opcional y la visita queda como ingresada | |
+| H.15 | Vigilante: **Paquetes → Registrar un paquete que llegó** con 2 unidades | Avisa a los residentes con cuenta y marca las unidades sin residente | |

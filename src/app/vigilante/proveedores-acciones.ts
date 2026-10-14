@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { contextoRol } from "@/lib/contexto";
+import { rutaValida } from "@/lib/fotos";
 import { leerProveedor } from "@/lib/proveedores";
 
 const RUTA = "/vigilante/proveedores";
@@ -22,10 +23,11 @@ export async function altaProveedorVigilante(formData: FormData) {
 
 /** Registra la entrada de un proveedor autorizado. Fuera de horario o de sus unidades solo pasa como excepción confirmada. */
 export async function entradaProveedor(id: string, formData: FormData) {
-  const { supabase } = await contextoRol(["vigilante"]);
+  const { supabase, condominioId } = await contextoRol(["vigilante"]);
   const unidad = String(formData.get("unidad") ?? "").trim();
+  const placa = rutaValida(String(formData.get("foto_placa") ?? ""), condominioId);
   const excepcion = formData.get("excepcion") === "on";
-  const { data, error } = await supabase.rpc("registrar_entrada_proveedor", { p_proveedor: id, p_unidad: unidad, p_excepcion: excepcion });
+  const { data, error } = await supabase.rpc("registrar_entrada_proveedor", { p_proveedor: id, p_unidad: unidad, p_excepcion: excepcion, p_foto_placa: placa });
   revalidatePath("/vigilante/bitacora");
   if (error) aviso(RUTA, "error", mensajeDe(error));
   aviso(RUTA, "ok", `Entrada registrada en la bitácora (${data}).`);
