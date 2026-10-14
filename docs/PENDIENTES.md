@@ -176,4 +176,4 @@ Catálogo de proveedores que pueden entrar: nombre, empresa, servicio, teléfono
 ### Visitas sin QR: foto de la INE (14 oct 2026)
 - Al registrar una **visita sin QR** el vigilante debe tomar la **foto de la INE** del visitante; sin ella no se registra la entrada. La foto solo la ve el **administrador** (Admin → Visitas, columna INE); el vigilante la captura pero no la consulta después. La foto de la placa sigue siendo opcional.
 - Las fotos de INE y de placa entran al plazo de **retención de fotos** (Panel maestro → Retención), que hoy está desactivado: definir el plazo.
-- [ ] **Aviso de privacidad:** agregar que se captura la INE de visitantes sin pase, con qué fin (seguridad y control de acceso), quién la ve y por cuánto tiempo se conserva (`docs/REVISION_LEGAL.md`).
+- [x] **Aviso de privacidad:** actualizado el 14 de octubre (INE de visitantes sin pase, directorio, bitácoras, notificaciones, etc.). Falta la revisión legal (`docs/REVISION_LEGAL.md`).

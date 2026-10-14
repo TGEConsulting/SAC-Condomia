@@ -3,7 +3,7 @@ import { CONTACTO } from "../contenido";
 
 export const metadata = { title: "Aviso de privacidad · SAC Condomia" };
 
-const ULTIMA_ACTUALIZACION = "10 de octubre de 2026";
+const ULTIMA_ACTUALIZACION = "14 de octubre de 2026";
 
 function Seccion({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
@@ -34,7 +34,7 @@ export default function Privacidad() {
       <Seccion titulo="1. Responsable">
         <p>
           TGE Consulting (razón social y domicilio por confirmar), en adelante «TGE», es responsable del tratamiento de
-          tus datos personales a través de la plataforma SAC Condomia. Para cualquier asunto de privacidad escribe a{" "}
+          tus datos personales a través de la plataforma SAC Condomia, que opera en nombre de la administración de tu condominio. Para cualquier asunto de privacidad escribe a{" "}
           <a className="underline" href={`mailto:${CONTACTO.correo}`}>
             {CONTACTO.correo}
           </a>{" "}
@@ -44,24 +44,54 @@ export default function Privacidad() {
 
       <Seccion titulo="2. Datos personales que recabamos">
         <ul className="list-disc space-y-1 pl-6">
-          <li>Identificación y contacto: nombre, correo electrónico y, en su caso, teléfono.</li>
-          <li>Relación con el condominio: condominio, unidad, rol (administrador, vigilante, residente, comité o proveedor).</li>
+          <li>Identificación y contacto: nombre, correo electrónico y, en su caso, teléfono o celular.</li>
+          <li>Relación con el condominio: condominio, unidad, rol (administrador, vigilante, residente, comité, contador o proveedor) y calidad de propietario o residente.</li>
           <li>
-            Operación del condominio: registro de visitas (nombre del visitante, vehículo, horarios), paquetería,
-            incidencias reportadas, reservaciones, cuotas y pagos, comunicados leídos, votos de encuestas y rondas de
-            vigilancia.
+            Directorio del condominio: nombre, correo, teléfono y celular de propietarios y residentes de cada unidad,
+            capturados por la administración.
+          </li>
+          <li>
+            Control de acceso: nombre del visitante, unidad que visita, vehículo, hora de entrada y de salida, y
+            fotografía de la placa del vehículo. A los visitantes que llegan <strong>sin pase con código QR</strong> se
+            les toma además una <strong>fotografía de su identificación oficial (INE)</strong>.
+          </li>
+          <li>
+            Proveedores autorizados: nombre, empresa, servicio, teléfono, número de identificación o gafete, unidades
+            que atienden, días y horarios de acceso.
+          </li>
+          <li>
+            Operación del condominio: paquetería, incidencias reportadas (con fotografías), reservaciones, comunicados
+            leídos, asistencia y votos en asambleas y encuestas, rondas de vigilancia, mantenimiento y documentos.
+          </li>
+          <li>
+            Cuotas y pagos: cuotas, recargos, pagos, folios, saldos y estados de cuenta por unidad, así como los
+            comprobantes de transferencia que el residente decida adjuntar.
+          </li>
+          <li>Registro de las acciones que realizan las personas con cuenta en la administración (bitácora de cambios).</li>
+          <li>
+            Datos para notificaciones: la suscripción de tu teléfono a los avisos de la aplicación y, cuando se active,
+            tu número de celular para mensajes de WhatsApp.
           </li>
           <li>Datos de quienes solicitan una demostración: nombre, correo, nombre del condominio y número de unidades.</li>
           <li>Datos técnicos mínimos de sesión necesarios para mantener tu cuenta iniciada.</li>
         </ul>
-        <p>No recabamos datos personales sensibles ni datos financieros como números de tarjeta o cuentas bancarias.</p>
+        <p>
+          No recabamos datos personales sensibles en términos de la LFPDPPP ni números de tarjeta. Los comprobantes de
+          transferencia que adjuntes pueden mostrar datos de tu cuenta bancaria; te pedimos cubrir los que no sean
+          necesarios. Si el condominio activa el cobro en línea, el pago lo procesa directamente un tercero (por
+          ejemplo Mercado Pago, Stripe o PayPal) bajo su propio aviso de privacidad, y SAC Condomia no almacena datos de
+          tarjetas.
+        </p>
       </Seccion>
 
       <Seccion titulo="3. Finalidades">
         <p>
-          <strong>Necesarias para el servicio:</strong> crear y administrar tu cuenta e inscripción; controlar accesos y
-          visitas; gestionar paquetería, incidencias, reservaciones, comunicados y cobranza; generar bitácoras de
-          seguridad; dar soporte; y responder solicitudes de demostración.
+          <strong>Necesarias para el servicio:</strong> crear y administrar tu cuenta e inscripción; controlar accesos,
+          visitas y proveedores, incluida la verificación de identidad de visitantes sin pase por motivos de seguridad;
+          gestionar paquetería, incidencias, reservaciones, asambleas, mantenimiento y documentos; llevar la cobranza,
+          emitir recibos y estados de cuenta y conciliar pagos; enviarte avisos y recordatorios (en la aplicación, por
+          correo y, cuando se active, por WhatsApp); generar bitácoras de seguridad y de auditoría; dar soporte; y
+          responder solicitudes de demostración.
         </p>
         <p>
           <strong>Adicionales:</strong> enviarte información sobre mejoras o nuevos servicios de SAC Condomia. Si no
@@ -71,8 +101,11 @@ export default function Privacidad() {
 
       <Seccion titulo="4. Quién ve tus datos">
         <p>
-          Dentro de cada condominio, tus datos solo son visibles para las personas que su rol necesita: por ejemplo, la
-          administración ve las inscripciones y la cobranza de su condominio, y el residente ve únicamente lo suyo.
+          Dentro de cada condominio, tus datos solo son visibles para las personas que su rol necesita. La
+          administración ve las inscripciones, el directorio, la cobranza y la bitácora completa de visitas de su
+          condominio. El comité y el contador (solo lectura) ven la información financiera y la bitácora de cambios, no
+          el directorio. El vigilante ve únicamente las visitas por entrar o que están dentro ese día, y los paquetes. El
+          residente ve únicamente lo de su unidad. <strong>La fotografía de la INE solo puede verla la administración.</strong>{" "}
           Ningún condominio puede ver los datos de otro. El personal de TGE puede acceder para dar soporte y administrar
           la plataforma.
         </p>
@@ -81,9 +114,10 @@ export default function Privacidad() {
       <Seccion titulo="5. Proveedores y transferencias">
         <p>
           Para operar la plataforma utilizamos proveedores de infraestructura en la nube (alojamiento de la aplicación y
-          base de datos), que tratan los datos por cuenta de TGE y bajo sus instrucciones. Los servidores pueden estar
-          fuera de México. No vendemos ni cedemos tus datos a terceros para fines comerciales. Solo los comunicaremos sin
-          tu consentimiento cuando lo exija una autoridad competente.
+          base de datos, envío de correo y, cuando se active, mensajería de WhatsApp y servicios de notificaciones al
+          teléfono), que tratan los datos por cuenta de TGE y bajo sus instrucciones. Los servidores pueden estar fuera
+          de México. No vendemos ni cedemos tus datos a terceros para fines comerciales. Solo los comunicaremos sin tu
+          consentimiento cuando lo exija una autoridad competente.
         </p>
       </Seccion>
 
@@ -91,7 +125,9 @@ export default function Privacidad() {
         <ul className="list-disc space-y-1 pl-6">
           <li>Cuenta e inscripciones: mientras estén activas, y hasta 12 meses después de la baja (propuesta, por confirmar).</li>
           <li>Bitácoras de visitas, paquetería y rondas: 12 meses (propuesta, por confirmar).</li>
-          <li>Fotografías, cuando estén disponibles: 90 días (propuesta, por confirmar).</li>
+          <li>Fotografías de placas, de la INE de visitantes sin pase, de incidencias y de paquetería: 90 días (propuesta, por confirmar).</li>
+          <li>Registros de cobranza, pagos y estados de cuenta: 5 años, por obligaciones contables (propuesta, por confirmar).</li>
+          <li>Bitácora de cambios y actas de asambleas: 24 meses y hasta que el condominio las requiera, respectivamente (propuesta, por confirmar).</li>
           <li>Solicitudes de demostración: 24 meses (propuesta, por confirmar).</li>
         </ul>
         <p>Transcurridos los plazos, los datos se eliminan o se anonimizan.</p>

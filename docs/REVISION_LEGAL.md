@@ -48,3 +48,13 @@ Hoy se ejercen por correo, con respuesta en 20 días hábiles. No hay un procedi
 4. Plazos definitivos y proceso de eliminación.
 5. Cláusulas con Supabase, Vercel y Resend por la transferencia internacional.
 6. Términos y condiciones del servicio (no existen todavía).
+
+## Actualización del aviso de privacidad (14 de octubre de 2026)
+
+El aviso ahora cubre lo que la plataforma ya hace: directorio de contactos, foto de la **INE de visitantes sin pase** (solo visible para la administración), foto de la placa, proveedores autorizados, comprobantes de transferencia, asambleas y votos, bitácora de cambios, notificaciones (app, correo y WhatsApp cuando se active), cobro en línea por terceros cuando se active, y los roles de comité y contador. Puntos que el asesor legal debe confirmar:
+- [ ] Razón social y domicilio del responsable, y si TGE es **responsable o encargado** frente a cada condominio (hoy el aviso dice que opera en nombre de la administración).
+- [ ] Que la foto de la INE se justifique solo por seguridad y control de acceso, y el plazo de conservación (propuesto: 90 días).
+- [ ] Plazos propuestos: cobranza y pagos 5 años, bitácora de cambios 24 meses, resto como en la sección 6.
+- [ ] Consentimiento para WhatsApp y notificaciones antes de activarlos.
+- [ ] Si hace falta recabar el consentimiento de los visitantes (aviso corto en la caseta) y de los propietarios del directorio.
+- [ ] Revisar también los **términos y condiciones**: aún mencionan el pago en línea con Mercado Pago como una función futura.
