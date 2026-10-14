@@ -27,7 +27,7 @@ export default async function EstadosBancarios() {
 
   const [{ data }, { data: vencidas }] = await Promise.all([
     supabase.from("estados_bancarios").select("id, titulo, periodo, ruta, creado_en").eq("condominio_id", condominioId).order("periodo", { ascending: false }),
-    supabase.from("cuotas").select("id").eq("condominio_id", condominioId).eq("unidad", unidad ?? "").in("estado", ["pendiente", "vencida"]).lt("vence", hoyISO()).limit(1),
+    supabase.from("cuotas").select("id").eq("condominio_id", condominioId).eq("unidad", unidad ?? "").in("estado", ["pendiente", "vencida"]).lt("vence", hoyISO()).lt("periodo", `${hoyISO().slice(0, 7)}-01`).limit(1),
   ]);
   const estados = data ?? [];
   const enlaces = new Map<string, string>();
