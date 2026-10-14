@@ -9,7 +9,7 @@ import { cargarConfig } from "@/lib/pagos-config";
 import { BotonPagar } from "../boton-pagar";
 import { DatosDePago } from "../datos-pago";
 import { Tarjeta } from "../tarjeta";
-import { avisarPago } from "../avisos-acciones";
+import { avisarPago, completarMisDatos } from "../avisos-acciones";
 import { BotonEnvio } from "@/app/admin/componentes";
 
 const MXN = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
@@ -25,9 +25,9 @@ const AVISOS: Record<string, { tono: string; texto: string }> = {
 export default async function Perfil({
   searchParams,
 }: {
-  searchParams: Promise<{ pago?: string; payment_id?: string; proveedor?: string; token?: string; aviso_ok?: string; aviso_error?: string }>;
+  searchParams: Promise<{ pago?: string; payment_id?: string; proveedor?: string; token?: string; aviso_ok?: string; aviso_error?: string; datos_ok?: string; datos_error?: string }>;
 }) {
-  const { pago: pagoParam, payment_id, proveedor, token, aviso_ok, aviso_error } = await searchParams;
+  const { pago: pagoParam, payment_id, proveedor, token, aviso_ok, aviso_error, datos_ok, datos_error } = await searchParams;
   let pago = pagoParam;
   const { supabase, user, condominioId, unidad, condominio } = await contextoRol(["residente"]);
   // Al volver de PayPal se captura la orden aprobada y se aplica a la cuota
@@ -42,11 +42,13 @@ export default async function Perfil({
     pago = !r.ok ? "error" : r.estado === "aprobado" ? "ok" : r.estado === "pendiente" ? "pendiente" : "error";
   }
   const aviso = pago ? AVISOS[pago] : undefined;
-  const [{ data: perfil }, { data: cuotas }, { data: avisosPago }] = await Promise.all([
+  const [{ data: perfil }, { data: cuotas }, { data: avisosPago }, { data: contactoFila }] = await Promise.all([
     supabase.from("perfiles").select("nombre").eq("id", user.id).single(),
     supabase.from("cuotas").select("*").eq("condominio_id", condominioId).eq("unidad", unidad ?? "").neq("estado", "cancelada").order("vence", { ascending: false }).limit(12),
     supabase.from("avisos_pago").select("id, monto, fecha, estado, motivo, abono_folio, creado_en").eq("user_id", user.id).eq("condominio_id", condominioId).order("creado_en", { ascending: false }).limit(5),
+    unidad ? supabase.rpc("mi_contacto", { p_condominio: condominioId, p_unidad: unidad }) : Promise.resolve({ data: null }),
   ]);
+  const contacto = ((contactoFila ?? []) as { tipo: string; telefono: string | null; celular: string | null; confirmado: boolean }[])[0];
   const abiertas = (cuotas ?? []).filter((c) => c.estado !== "pagada");
   const hoyMx = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date());
 
@@ -65,6 +67,42 @@ export default async function Perfil({
           {unidad ? ` · Unidad ${unidad}` : ""}
         </p>
       </Tarjeta>
+
+      {(datos_ok || datos_error || (unidad && !contacto?.confirmado)) && (
+        <Tarjeta titulo="Completa tus datos">
+          {datos_ok && <p role="status" className="mb-3 rounded-lg bg-green-soft p-3 text-sm font-semibold">{datos_ok}</p>}
+          {datos_error && <p role="alert" className="mb-3 rounded-lg bg-red-soft p-3 text-sm font-semibold text-red">{datos_error}</p>}
+          {!contacto?.confirmado && (
+            <>
+              <p className="text-sm text-mute">La administración necesita un teléfono o celular para avisos y emergencias, y saber si eres propietario o residente de la unidad.</p>
+              <form action={completarMisDatos} className="mt-3 space-y-3 text-sm">
+                <label className="block font-semibold">
+                  Soy
+                  <select name="tipo" required defaultValue={contacto?.tipo ?? ""} className="mt-1 min-h-11 w-full rounded-lg border border-line bg-bg px-3">
+                    <option value="" disabled>Elige una opción</option>
+                    <option value="propietario">Propietario</option>
+                    <option value="residente">Residente (inquilino u ocupante)</option>
+                  </select>
+                </label>
+                <div className="grid grid-cols-2 gap-3">
+                  <label className="block font-semibold">
+                    Celular
+                    <input name="celular" type="tel" inputMode="tel" maxLength={25} defaultValue={contacto?.celular ?? ""} autoComplete="tel" className="mt-1 min-h-11 w-full rounded-lg border border-line bg-bg px-3" />
+                  </label>
+                  <label className="block font-semibold">
+                    Teléfono
+                    <input name="telefono" type="tel" inputMode="tel" maxLength={25} defaultValue={contacto?.telefono ?? ""} className="mt-1 min-h-11 w-full rounded-lg border border-line bg-bg px-3" />
+                  </label>
+                </div>
+                <p className="text-xs text-mute">Basta con uno de los dos.</p>
+                <BotonEnvio className="min-h-11 w-full rounded-lg border border-navy bg-green font-extrabold text-[#132c4b]" pendiente="Guardando…">
+                  Guardar mis datos
+                </BotonEnvio>
+              </form>
+            </>
+          )}
+        </Tarjeta>
+      )}
 
       <Tarjeta titulo="Cómo pagar">
         <DatosDePago supabase={supabase} condominioId={condominioId} unidad={unidad} />

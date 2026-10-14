@@ -68,6 +68,7 @@ export function plantillaInvitacion(o: { condominio: string; nombre: string; uni
     <p>Hola ${escapar(o.nombre)},</p>
     <p>La administración de ${escapar(o.condominio)} te invita a <strong>SAC Condomia</strong>, donde podrás consultar tu estado de cuenta, los datos para pagar tu cuota, avisos y reservaciones.</p>
     ${enlaces}
+    <p style="background:#fff4d6;border:1px solid #e0c36a;padding:10px 12px;margin:16px 0"><strong>Al entrar, te pediremos completar tus datos:</strong> un número de teléfono y/o celular, e indicar si eres <strong>propietario</strong> o <strong>residente</strong> de la unidad. Solo toma un minuto y nos permite avisarte de lo importante.</p>
     <p style="font-size:12px;color:#3b4660">La invitación vence en ${o.dias} días. Si no esperabas este correo, puedes ignorarlo. Enviado por SAC Condomia, una solución de TGE Consulting.</p></div>`;
   return { asunto: `Te invitamos a SAC Condomia · ${o.condominio}`, html };
 }

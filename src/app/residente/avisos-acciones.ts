@@ -16,6 +16,24 @@ function firmaValida(b: Uint8Array, tipo: string) {
   return b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50;
 }
 
+/** El residente confirma su teléfono/celular y si es propietario o residente (se guarda en el directorio de su unidad). */
+export async function completarMisDatos(formData: FormData) {
+  const { supabase, condominioId, unidad } = await contextoRol(["residente"]);
+  const volver = (tipo: "ok" | "error", m: string): never => redirect(`${RUTA}?datos_${tipo}=${encodeURIComponent(m)}`);
+  if (!unidad) volver("error", "Tu cuenta no tiene una unidad asignada.");
+  const tipo = String(formData.get("tipo") ?? "");
+  const telefono = String(formData.get("telefono") ?? "").trim();
+  const celular = String(formData.get("celular") ?? "").trim();
+  if (tipo !== "propietario" && tipo !== "residente") volver("error", "Indica si eres propietario o residente.");
+  if (!telefono && !celular) volver("error", "Escribe al menos un teléfono o un celular.");
+  const valido = (t: string) => !t || /^[0-9+()\-\s.]{7,25}$/.test(t);
+  if (!valido(telefono) || !valido(celular)) volver("error", "Revisa el número: usa solo dígitos (7 a 25 caracteres).");
+  const { error } = await supabase.rpc("completar_mi_contacto", { p_condominio: condominioId, p_unidad: unidad, p_tipo: tipo, p_telefono: telefono, p_celular: celular });
+  if (error) volver("error", "No se pudieron guardar tus datos. Intenta de nuevo.");
+  revalidatePath(RUTA);
+  volver("ok", "Gracias, tus datos quedaron actualizados.");
+}
+
 /** El residente avisa que ya transfirió: monto, fecha, referencia y comprobante. La administración lo confirma y registra el pago. */
 export async function avisarPago(formData: FormData) {
   const { supabase, user, condominioId, unidad } = await contextoRol(["residente"]);
