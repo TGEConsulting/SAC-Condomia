@@ -51,6 +51,9 @@ export async function visitaSinQr(formData: FormData) {
   const visitante = String(formData.get("visitante") ?? "").trim();
   const unidad = String(formData.get("unidad") ?? "").trim();
   if (!visitante || !unidad) return;
+  // Sin QR no hay pase que respalde al visitante: la foto de su INE es obligatoria
+  const ine = rutaValida(String(formData.get("foto_ine") ?? ""), condominioId);
+  if (!ine) redirect("/vigilante/sin-qr?error=" + encodeURIComponent("Falta la foto de la INE del visitante. Tómala antes de registrar la entrada."));
   await supabase.from("visitas").insert({
     condominio_id: condominioId,
     registrada_por: user.id,
@@ -58,6 +61,7 @@ export async function visitaSinQr(formData: FormData) {
     visitante,
     vehiculo: String(formData.get("vehiculo") ?? "").trim() || null,
     foto_placa: rutaValida(String(formData.get("foto_placa") ?? ""), condominioId),
+    foto_ine: ine,
     tipo: "unica",
     fecha: hoyISO(),
     estado: "ingreso",

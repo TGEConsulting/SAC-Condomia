@@ -21,13 +21,13 @@ export default async function Visitas() {
     .order("fecha", { ascending: false })
     .limit(100);
 
-  const placas = await urlsFirmadas(supabase, (data ?? []).map((v) => v.foto_placa));
+  const placas = await urlsFirmadas(supabase, (data ?? []).flatMap((v) => [v.foto_placa, v.foto_ine]));
 
   return (
     <>
       <Titulo>Bitácora de visitas</Titulo>
       <p className="mb-4 max-w-3xl text-sm text-mute">Registro completo de entradas y salidas. El vigilante solo ve las visitas que están por entrar o dentro del condominio; cuando una visita se retira desaparece de su módulo y queda aquí.</p>
-      <Tabla columnas={["Visitante", "Unidad", "Tipo", "Fecha", "Código", "Estado", "Ingreso", "Salida", "Permanencia", "Placa"]} vacio="Aún no hay visitas.">
+      <Tabla columnas={["Visitante", "Unidad", "Tipo", "Fecha", "Código", "Estado", "Ingreso", "Salida", "Permanencia", "Placa", "INE"]} vacio="Aún no hay visitas.">
         {(data ?? []).map((v) => (
           <tr key={v.id}>
             <td className={`${celda} font-extrabold`}>{v.visitante}</td>
@@ -42,6 +42,7 @@ export default async function Visitas() {
             <td className={celda}>{v.salida_en ? fechaHora(v.salida_en) : v.ingreso_en ? <span className="text-xs text-mute">Sin salida registrada</span> : "—"}</td>
             <td className={celda}>{v.ingreso_en && v.salida_en ? permanencia(v.ingreso_en, v.salida_en) : "—"}</td>
             <td className={celda}>{placas.get(v.foto_placa ?? "") ? <Miniatura url={placas.get(v.foto_placa ?? "")} alt={`Placa de ${v.visitante}`} /> : "—"}</td>
+            <td className={celda}>{placas.get(v.foto_ine ?? "") ? <Miniatura url={placas.get(v.foto_ine ?? "")} alt={`INE de ${v.visitante}`} /> : "—"}</td>
           </tr>
         ))}
       </Tabla>

@@ -172,3 +172,8 @@ Catálogo de proveedores que pueden entrar: nombre, empresa, servicio, teléfono
 - En **Validar QR** hay una sección **«Dentro del condominio»**: cada visita ingresada hoy tiene el botón **«Se retiró»**. Al pulsarlo desaparece del módulo del vigilante; el registro (entrada, salida y permanencia) se conserva en **Admin → Visitas** (ahora «Bitácora de visitas»).
 - El vigilante solo ve las visitas por entrar y las que están dentro hoy (la restricción está en la base de datos, no solo en la pantalla); ya no ve el historial de visitas, ni en su Bitácora. El residente ve «Se retiró» en su visita.
 - Una visita que entró y nunca se marcó como retirada deja de aparecer al vigilante al día siguiente y en la bitácora queda como «Sin salida registrada».
+
+### Visitas sin QR: foto de la INE (14 oct 2026)
+- Al registrar una **visita sin QR** el vigilante debe tomar la **foto de la INE** del visitante; sin ella no se registra la entrada. La foto solo la ve el **administrador** (Admin → Visitas, columna INE); el vigilante la captura pero no la consulta después. La foto de la placa sigue siendo opcional.
+- Las fotos de INE y de placa entran al plazo de **retención de fotos** (Panel maestro → Retención), que hoy está desactivado: definir el plazo.
+- [ ] **Aviso de privacidad:** agregar que se captura la INE de visitantes sin pase, con qué fin (seguridad y control de acceso), quién la ve y por cuánto tiempo se conserva (`docs/REVISION_LEGAL.md`).
