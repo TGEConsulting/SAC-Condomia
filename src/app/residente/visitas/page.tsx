@@ -66,7 +66,7 @@ export default async function Visitas() {
                 {v.horario ? ` · ${v.horario}` : ""}
               </p>
             </div>
-            <Etiqueta tono={TONO[v.estado]}>{v.estado === "ingreso" ? "Ya ingresó" : v.estado}</Etiqueta>
+            <Etiqueta tono={TONO[v.estado]}>{v.estado === "ingreso" ? (v.salida_en ? "Se retiró" : "Ya ingresó") : v.estado}</Etiqueta>
           </div>
           {v.estado === "pendiente" && (
             <div className="mt-3 space-y-3">

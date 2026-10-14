@@ -7,6 +7,11 @@ import { celda, Etiqueta, Tabla, Titulo } from "../ui";
 const TONO: Record<string, string> = { pendiente: "ambar", ingreso: "verde", vencida: "gris", cancelada: "rojo" };
 const TIPO: Record<string, string> = { unica: "Visita única", recurrente: "Recurrente", proveedor: "Proveedor" };
 
+function permanencia(entrada: string, salida: string) {
+  const min = Math.max(0, Math.round((Date.parse(salida) - Date.parse(entrada)) / 60000));
+  return min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${min % 60} min`;
+}
+
 export default async function Visitas() {
   const { supabase, condominioId } = await contextoAdmin();
   const { data } = await supabase
@@ -20,8 +25,9 @@ export default async function Visitas() {
 
   return (
     <>
-      <Titulo>Visitas</Titulo>
-      <Tabla columnas={["Visitante", "Unidad", "Tipo", "Fecha", "Código", "Estado", "Ingreso", "Placa"]} vacio="Aún no hay visitas.">
+      <Titulo>Bitácora de visitas</Titulo>
+      <p className="mb-4 max-w-3xl text-sm text-mute">Registro completo de entradas y salidas. El vigilante solo ve las visitas que están por entrar o dentro del condominio; cuando una visita se retira desaparece de su módulo y queda aquí.</p>
+      <Tabla columnas={["Visitante", "Unidad", "Tipo", "Fecha", "Código", "Estado", "Ingreso", "Salida", "Permanencia", "Placa"]} vacio="Aún no hay visitas.">
         {(data ?? []).map((v) => (
           <tr key={v.id}>
             <td className={`${celda} font-extrabold`}>{v.visitante}</td>
@@ -33,6 +39,8 @@ export default async function Visitas() {
               <Etiqueta tono={TONO[v.estado]}>{v.estado}</Etiqueta>
             </td>
             <td className={celda}>{v.ingreso_en ? fechaHora(v.ingreso_en) : "—"}</td>
+            <td className={celda}>{v.salida_en ? fechaHora(v.salida_en) : v.ingreso_en ? <span className="text-xs text-mute">Sin salida registrada</span> : "—"}</td>
+            <td className={celda}>{v.ingreso_en && v.salida_en ? permanencia(v.ingreso_en, v.salida_en) : "—"}</td>
             <td className={celda}>{placas.get(v.foto_placa ?? "") ? <Miniatura url={placas.get(v.foto_placa ?? "")} alt={`Placa de ${v.visitante}`} /> : "—"}</td>
           </tr>
         ))}

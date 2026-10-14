@@ -5,15 +5,13 @@ type Evento = { cuando: string; texto: string };
 
 export default async function Bitacora() {
   const { supabase, condominioId } = await contextoRol(["vigilante"]);
-  const [visitas, paquetes, rondas, sos] = await Promise.all([
-    supabase.from("visitas").select("visitante, unidad, ingreso_en").eq("condominio_id", condominioId).not("ingreso_en", "is", null).order("ingreso_en", { ascending: false }).limit(15),
+  const [paquetes, rondas, sos] = await Promise.all([
     supabase.from("paquetes").select("unidad, mensajeria, estado, llegada_en").eq("condominio_id", condominioId).not("llegada_en", "is", null).order("llegada_en", { ascending: false }).limit(15),
     supabase.from("rondas").select("puntos, novedad, cerrada_en").eq("condominio_id", condominioId).not("cerrada_en", "is", null).order("cerrada_en", { ascending: false }).limit(10),
     supabase.from("alertas_sos").select("creado_en").eq("condominio_id", condominioId).order("creado_en", { ascending: false }).limit(10),
   ]);
 
   const eventos: Evento[] = [
-    ...(visitas.data ?? []).map((v) => ({ cuando: v.ingreso_en!, texto: `Ingresó ${v.visitante} (unidad ${v.unidad ?? "—"})` })),
     ...(paquetes.data ?? []).map((p) => ({
       cuando: p.llegada_en!,
       texto: `Paquete ${p.mensajeria ?? ""} unidad ${p.unidad ?? "—"}: ${p.estado.replace("_", " ")}`,

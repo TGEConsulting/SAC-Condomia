@@ -2,7 +2,7 @@ import { contextoRol } from "@/lib/contexto";
 import { fechaCorta, hoyISO } from "@/lib/fechas";
 import { botonPrimario, campo, Etiqueta } from "@/app/admin/ui";
 import { FotoInput } from "@/app/foto-input";
-import { buscarCodigo, registrarEntrada } from "../acciones";
+import { buscarCodigo, registrarEntrada, registrarSalida } from "../acciones";
 import { Escaner } from "./escaner";
 
 const TIPO: Record<string, string> = { unica: "Visita única", recurrente: "Recurrente", proveedor: "Proveedor" };
@@ -35,14 +35,14 @@ function TarjetaVisita({ v, condominioId, motivo, destacada }: { v: Visita; cond
   );
 }
 
-export default async function Validar({ searchParams }: { searchParams: Promise<{ codigo?: string; ok?: string; error?: string }> }) {
-  const { codigo, ok, error } = await searchParams;
+export default async function Validar({ searchParams }: { searchParams: Promise<{ codigo?: string; ok?: string; error?: string; salida?: string }> }) {
+  const { codigo, ok, error, salida } = await searchParams;
   const { supabase, condominioId } = await contextoRol(["vigilante"]);
   const hoy = hoyISO();
 
   const [{ data: esperadas }, { data: recientes }, { data: buscada }] = await Promise.all([
     supabase.from("visitas").select("id, visitante, unidad, tipo, horario, vehiculo, fecha, estado, codigo").eq("condominio_id", condominioId).eq("estado", "pendiente").eq("fecha", hoy).order("creado_en"),
-    supabase.from("visitas").select("id, visitante, unidad, tipo, ingreso_en").eq("condominio_id", condominioId).eq("estado", "ingreso").not("ingreso_en", "is", null).order("ingreso_en", { ascending: false }).limit(6),
+    supabase.from("visitas").select("id, visitante, unidad, tipo, ingreso_en").eq("condominio_id", condominioId).eq("estado", "ingreso").is("salida_en", null).not("ingreso_en", "is", null).order("ingreso_en", { ascending: false }).limit(50),
     codigo ? supabase.from("visitas").select("id, visitante, unidad, tipo, horario, vehiculo, fecha, estado, codigo").eq("condominio_id", condominioId).eq("codigo", codigo).maybeSingle() : Promise.resolve({ data: null }),
   ]);
 
@@ -61,6 +61,7 @@ export default async function Validar({ searchParams }: { searchParams: Promise<
         <span className="rounded-full bg-orange px-3 py-1 text-lg text-[#132c4b]">{esperadas?.length ?? 0}</span>
       </h1>
       {ok && <p role="status" className="rounded-lg bg-green-soft p-3 font-semibold">Entrada registrada. El residente verá «Tu visita ya ingresó».</p>}
+      {salida && <p role="status" className="rounded-lg bg-green-soft p-3 font-semibold">Salida registrada. La visita ya no aparece aquí; queda en la bitácora del administrador.</p>}
       {error && <p role="alert" className="rounded-lg bg-red-soft p-3 font-semibold text-red">No se pudo registrar: el pase ya no es válido.</p>}
 
       {esperadas?.length ? (
@@ -91,23 +92,28 @@ export default async function Validar({ searchParams }: { searchParams: Promise<
         </div>
       </details>
 
-      {!!recientes?.length && (
-        <>
-          <h2 className="text-lg">Ingresaron recientemente</h2>
-          <ul className="space-y-2">
-            {recientes.map((v) => (
-              <li key={v.id} className="flex items-center justify-between gap-2 rounded-xl border border-line bg-surface p-3 text-sm">
-                <span>
-                  {v.visitante}
-                  <span className="block text-xs text-mute">
-                    Unidad {v.unidad ?? "—"} · {TIPO[v.tipo] ?? v.tipo}
-                  </span>
+      <h2 className="flex items-center justify-between text-lg">
+        Dentro del condominio
+        <span className="rounded-full bg-blue-soft px-3 py-0.5 text-sm text-blue">{recientes?.length ?? 0}</span>
+      </h2>
+      {recientes?.length ? (
+        <ul className="space-y-2">
+          {recientes.map((v) => (
+            <li key={v.id} className="flex items-center justify-between gap-2 rounded-xl border border-line bg-surface p-3 text-sm">
+              <span>
+                <strong>{v.visitante}</strong>
+                <span className="block text-xs text-mute">
+                  Unidad {v.unidad ?? "—"} · {TIPO[v.tipo] ?? v.tipo} · entró {hora(v.ingreso_en as string)}
                 </span>
-                <Etiqueta tono="verde">{hora(v.ingreso_en as string)}</Etiqueta>
-              </li>
-            ))}
-          </ul>
-        </>
+              </span>
+              <form action={registrarSalida.bind(null, v.id)}>
+                <button className="min-h-11 rounded-lg border border-navy bg-surface px-3 font-extrabold">Se retiró</button>
+              </form>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="rounded-xl border border-line bg-surface p-4 text-sm text-mute">No hay visitas dentro del condominio.</p>
       )}
     </>
   );

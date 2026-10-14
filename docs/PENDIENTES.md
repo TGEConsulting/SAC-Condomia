@@ -167,3 +167,8 @@ Catálogo de proveedores que pueden entrar: nombre, empresa, servicio, teléfono
 - **Validar QR = Visitas esperadas:** la pantalla lista las visitas de hoy por entrar (como Paquetes esperados), con «Registrar entrada»; escanear el QR o escribir el código quedó como alternativa y también sirve para pases de otra fecha.
 - **Foto de la placa** (opcional) al registrar la entrada de visitas con QR, sin QR y de proveedores; el administrador la ve en Admin → Visitas.
 - **Paquetería:** se quitó la foto del paquete. Al registrar la llegada de un paquete avisado se pueden **agregar otras unidades** (mismo envío), y hay un formulario para registrar **un paquete que llegó a la caseta para una o más unidades**. Se notifica en la app (y push si está configurado) a los residentes con cuenta de cada unidad; el vigilante ve qué unidades no tienen residente registrado para avisarles en persona.
+
+### Salida de visitas y bitácora solo del administrador (14 oct 2026)
+- En **Validar QR** hay una sección **«Dentro del condominio»**: cada visita ingresada hoy tiene el botón **«Se retiró»**. Al pulsarlo desaparece del módulo del vigilante; el registro (entrada, salida y permanencia) se conserva en **Admin → Visitas** (ahora «Bitácora de visitas»).
+- El vigilante solo ve las visitas por entrar y las que están dentro hoy (la restricción está en la base de datos, no solo en la pantalla); ya no ve el historial de visitas, ni en su Bitácora. El residente ve «Se retiró» en su visita.
+- Una visita que entró y nunca se marcó como retirada deja de aparecer al vigilante al día siguiente y en la bitácora queda como «Sin salida registrada».
