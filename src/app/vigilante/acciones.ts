@@ -51,6 +51,10 @@ export async function visitaSinQr(formData: FormData) {
   const visitante = String(formData.get("visitante") ?? "").trim();
   const unidad = String(formData.get("unidad") ?? "").trim();
   if (!visitante || !unidad) return;
+  const error = (m: string) => redirect("/vigilante/sin-qr?error=" + encodeURIComponent(m));
+  if (!/^[0-9]{1,3}$/.test(unidad)) error("La unidad debe ser solo el número de casa, sin letras ni comas (por ejemplo 53).");
+  const { data: validas } = await supabase.rpc("numeros_de_unidad", { p_condominio: condominioId });
+  if (!((validas ?? []) as string[]).map(String).includes(unidad)) error(`La unidad ${unidad} no existe en este condominio.`);
   // Sin QR no hay pase que respalde al visitante: la foto de su INE es obligatoria
   const ine = rutaValida(String(formData.get("foto_ine") ?? ""), condominioId);
   if (!ine) redirect("/vigilante/sin-qr?error=" + encodeURIComponent("Falta la foto de la INE del visitante. Tómala antes de registrar la entrada."));

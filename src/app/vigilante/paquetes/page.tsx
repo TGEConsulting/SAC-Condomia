@@ -1,5 +1,6 @@
 import { contextoRol } from "@/lib/contexto";
 import { registrarPaqueteCaseta } from "../acciones";
+import { BotonEnvio } from "@/app/admin/componentes";
 import { SelectorUnidades } from "../selector-unidades";
 
 export default async function RegistrarPaquete({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
@@ -36,7 +37,7 @@ export default async function RegistrarPaquete({ searchParams }: { searchParams:
             Nota (opcional)
             <input name="nota" maxLength={200} placeholder="Caja grande, a nombre de…" className="mt-1 min-h-11 w-full rounded-lg border border-line bg-bg px-3" />
           </label>
-          <button className="min-h-11 w-full rounded-lg border border-navy bg-green font-extrabold text-[#132c4b]">Registrar y avisar</button>
+          <BotonEnvio className="min-h-11 w-full rounded-lg border border-navy bg-green font-extrabold text-[#132c4b]" pendiente="Registrando…">Registrar y avisar</BotonEnvio>
         </form>
       </section>
     </>

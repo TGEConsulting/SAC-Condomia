@@ -2,6 +2,7 @@ import { contextoRol } from "@/lib/contexto";
 import { fechaCorta, hoyISO } from "@/lib/fechas";
 import { botonPrimario, campo, Etiqueta } from "@/app/admin/ui";
 import { avisarPaquete, avisarVisita, cancelarVisita } from "../acciones";
+import { BotonEnvio } from "@/app/admin/componentes";
 import { Tarjeta } from "../tarjeta";
 import { PaseQR } from "./pase";
 import { CompartirPase } from "./compartir";
@@ -52,7 +53,7 @@ export default async function Visitas() {
               <option value="proveedor">Proveedor</option>
             </select>
           </label>
-          <button className={`${botonPrimario} w-full`}>Generar pase</button>
+          <BotonEnvio className={`${botonPrimario} w-full`} pendiente="Generando…">Generar pase</BotonEnvio>
         </form>
       </Tarjeta>
 
@@ -109,7 +110,7 @@ export default async function Visitas() {
               </label>
             ))}
           </fieldset>
-          <button className={`${botonPrimario} w-full`}>Enviar aviso</button>
+          <BotonEnvio className={`${botonPrimario} w-full`} pendiente="Enviando…">Enviar aviso</BotonEnvio>
         </form>
       </Tarjeta>
 

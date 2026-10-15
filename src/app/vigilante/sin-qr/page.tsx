@@ -1,6 +1,7 @@
 import { botonPrimario, campo } from "@/app/admin/ui";
 import { contextoRol } from "@/lib/contexto";
 import { FotoInput } from "@/app/foto-input";
+import { BotonEnvio } from "@/app/admin/componentes";
 import { visitaSinQr } from "../acciones";
 
 export default async function SinQr({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
@@ -18,7 +19,8 @@ export default async function SinQr({ searchParams }: { searchParams: Promise<{ 
         </label>
         <label className="block text-sm font-semibold">
           Unidad que visita
-          <input name="unidad" required className={campo} />
+          <input name="unidad" required inputMode="numeric" pattern="[0-9]{1,3}" maxLength={3} placeholder="Solo el número de casa, ej. 53" title="Escribe solo el número de casa, sin letras" className={campo} />
+          <span className="mt-1 block text-xs font-normal text-mute">Solo el número de casa (sin letras ni comas): así le llega el aviso al residente.</span>
         </label>
         <label className="block text-sm font-semibold">
           Vehículo (opcional)
@@ -30,7 +32,7 @@ export default async function SinQr({ searchParams }: { searchParams: Promise<{ 
         </div>
         <FotoInput name="foto_placa" condominioId={condominioId} carpeta="placas" etiqueta="Foto de la placa (opcional)" />
         <p className="text-xs text-mute">Confirma con el residente antes de permitir el acceso.</p>
-        <button className={`${botonPrimario} w-full`}>Registrar entrada</button>
+        <BotonEnvio className={`${botonPrimario} w-full`} pendiente="Registrando…">Registrar entrada</BotonEnvio>
       </form>
     </>
   );
