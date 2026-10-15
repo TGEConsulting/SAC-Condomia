@@ -9,7 +9,7 @@ const ITEMS = [
   { href: "/residente/visitas", etiqueta: "Visitas", icono: QrCode },
   { href: "/residente/reportar", etiqueta: "Reportar", icono: TriangleAlert },
   { href: "/residente/comunidad", etiqueta: "Comunidad", icono: Megaphone },
-  { href: "/residente/perfil", etiqueta: "Perfil", icono: User },
+  { href: "/residente/perfil", etiqueta: "Cuenta", icono: User },
 ];
 
 export function NavInferior() {
