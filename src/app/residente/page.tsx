@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { UserRound, Package, CalendarDays, TriangleAlert } from "lucide-react";
 import { contextoRol } from "@/lib/contexto";
 import { fechaCorta, hoyISO } from "@/lib/fechas";
 import { Etiqueta } from "@/app/admin/ui";
@@ -6,6 +7,13 @@ import { confirmarPaquete } from "./acciones";
 import { DatosDePago } from "./datos-pago";
 import { BotonPagar } from "./boton-pagar";
 import { Tarjeta } from "./tarjeta";
+
+const BOTONES = [
+  { href: "/residente/visitas", etiqueta: "Visitas", icono: UserRound },
+  { href: "/residente/visitas#paquetes", etiqueta: "Paquetería", icono: Package },
+  { href: "/residente/comunidad#reservaciones", etiqueta: "Reservaciones", icono: CalendarDays },
+  { href: "/residente/reportar", etiqueta: "Incidencias", icono: TriangleAlert },
+];
 
 const MXN = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
 
@@ -50,6 +58,19 @@ export default async function Inicio() {
           <strong>Completa tus datos.</strong> Falta tu teléfono o celular y confirmar si eres propietario o residente. <span className="font-semibold underline">Completar ahora</span>
         </Link>
       )}
+      <div className="grid grid-cols-2 gap-3">
+        {BOTONES.map(({ href, etiqueta, icono: Icono }) => (
+          <Link
+            key={href}
+            href={href}
+            className="flex min-h-28 flex-col items-center justify-center gap-2 border-2 border-navy bg-green p-3 text-center text-lg font-extrabold text-[#132c4b] shadow-[6px_6px_0_var(--navy)]"
+          >
+            <Icono size={30} />
+            {etiqueta}
+          </Link>
+        ))}
+      </div>
+
       <Tarjeta titulo="Aviso">
         {a ? (
           <>

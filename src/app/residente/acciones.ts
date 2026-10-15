@@ -103,6 +103,8 @@ export async function solicitarReservacion(formData: FormData) {
   const area = texto(formData, "area");
   const fecha = texto(formData, "fecha");
   if (!area || !fecha) return;
+  const { data: valida } = await supabase.from("areas_reservables").select("id").eq("condominio_id", condominioId).eq("nombre", area).maybeSingle();
+  if (!valida) return;
   await supabase.from("reservaciones").insert({
     condominio_id: condominioId,
     residente_id: user.id,

@@ -10,12 +10,13 @@ const TONO: Record<string, string> = { solicitada: "ambar", aprobada: "verde", r
 export default async function Comunidad() {
   const { supabase, user, condominioId } = await contextoRol(["residente"]);
   const hoy = hoyISO();
-  const [{ data: coms }, { data: leidos }, { data: reservas }, { data: encuestas }, { data: misVotos }] = await Promise.all([
+  const [{ data: coms }, { data: leidos }, { data: reservas }, { data: encuestas }, { data: misVotos }, { data: areas }] = await Promise.all([
     supabase.from("comunicados").select("*").eq("condominio_id", condominioId).order("creado_en", { ascending: false }).limit(20),
     supabase.from("comunicado_lecturas").select("comunicado_id").eq("user_id", user.id),
     supabase.from("reservaciones").select("*").eq("residente_id", user.id).order("fecha", { ascending: false }).limit(10),
     supabase.from("encuestas").select("*").eq("condominio_id", condominioId).order("creado_en", { ascending: false }).limit(5),
     supabase.from("encuesta_votos").select("encuesta_id").eq("user_id", user.id),
+    supabase.from("areas_reservables").select("nombre").eq("condominio_id", condominioId).order("nombre"),
   ]);
   const ya = new Set(leidos?.map((l) => l.comunicado_id));
   const votadas = new Set(misVotos?.map((v) => v.encuesta_id));
@@ -68,14 +69,14 @@ export default async function Comunidad() {
         </Tarjeta>
       ))}
 
-      <h2 className="pt-2 text-2xl">Reservaciones</h2>
+      <h2 id="reservaciones" className="scroll-mt-4 pt-2 text-2xl">Reservaciones</h2>
       <Tarjeta titulo="Solicitar un área común">
         <form action={solicitarReservacion} className="space-y-3">
           <label className="block text-sm font-semibold">
             Área
             <select name="area" className={campo}>
-              {["Salón de eventos", "Alberca", "Asador", "Gimnasio", "Cancha"].map((a) => (
-                <option key={a}>{a}</option>
+              {(areas ?? []).map((a) => (
+                <option key={a.nombre}>{a.nombre}</option>
               ))}
             </select>
           </label>
@@ -89,6 +90,7 @@ export default async function Comunidad() {
               <input name="horario" placeholder="14:00–18:00" className={campo} />
             </label>
           </div>
+          {(areas ?? []).length === 0 && <p className="text-xs font-semibold text-red">Tu administrador aún no configura los lugares que se pueden reservar.</p>}
           <p className="text-xs text-mute">Tu administrador debe aprobar la solicitud.</p>
           <button className={`${botonPrimario} w-full`}>Solicitar</button>
         </form>

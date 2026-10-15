@@ -81,6 +81,7 @@ export default async function Visitas() {
         </Tarjeta>
       ))}
 
+      <span id="paquetes" className="scroll-mt-4" />
       <Tarjeta titulo="Avisar un paquete">
         <form action={avisarPaquete} className="space-y-3">
           <div className="grid grid-cols-2 gap-3">
