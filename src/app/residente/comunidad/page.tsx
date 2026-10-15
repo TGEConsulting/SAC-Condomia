@@ -3,12 +3,15 @@ import { fechaCorta, hoyISO } from "@/lib/fechas";
 import { botonPrimario, campo, Etiqueta } from "@/app/admin/ui";
 import { Resultados } from "@/app/resultados";
 import { confirmarLectura, solicitarReservacion, votar } from "../acciones";
+import { BotonEnvio } from "@/app/admin/componentes";
 import { Tarjeta } from "../tarjeta";
 
 const TONO: Record<string, string> = { solicitada: "ambar", aprobada: "verde", rechazada: "rojo", cancelada: "gris" };
 
-export default async function Comunidad() {
-  const { supabase, user, condominioId } = await contextoRol(["residente"]);
+export default async function Comunidad({ searchParams }: { searchParams: Promise<{ reserva_ok?: string; reserva_error?: string }> }) {
+  const { reserva_ok, reserva_error } = await searchParams;
+  const { supabase, user, condominioId, unidad } = await contextoRol(["residente"]);
+  const { data: bloqueada } = unidad ? await supabase.rpc("reservas_bloqueadas", { p_condominio: condominioId, p_unidad: unidad }) : { data: false };
   const hoy = hoyISO();
   const [{ data: coms }, { data: leidos }, { data: reservas }, { data: encuestas }, { data: misVotos }, { data: areas }] = await Promise.all([
     supabase.from("comunicados").select("*").eq("condominio_id", condominioId).order("creado_en", { ascending: false }).limit(20),
@@ -71,7 +74,11 @@ export default async function Comunidad() {
 
       <h2 id="reservaciones" className="scroll-mt-4 pt-2 text-2xl">Reservaciones</h2>
       <Tarjeta titulo="Solicitar un área común">
+        {reserva_ok && <p role="status" className="mb-3 rounded-lg bg-green-soft p-3 text-sm font-semibold">Solicitud enviada. Tu administrador la revisará.</p>}
+        {reserva_error && <p role="alert" className="mb-3 rounded-lg bg-red-soft p-3 text-sm font-semibold text-red">{reserva_error}</p>}
+        {bloqueada && <p role="alert" className="mb-3 rounded-lg bg-red-soft p-3 text-sm font-semibold text-red">Las reservaciones están bloqueadas mientras tu unidad tenga cuotas vencidas. Regulariza tu adeudo para reservar.</p>}
         <form action={solicitarReservacion} className="space-y-3">
+          <fieldset disabled={!!bloqueada} className="space-y-3 disabled:opacity-50">
           <label className="block text-sm font-semibold">
             Área
             <select name="area" className={campo}>
@@ -92,7 +99,8 @@ export default async function Comunidad() {
           </div>
           {(areas ?? []).length === 0 && <p className="text-xs font-semibold text-red">Tu administrador aún no configura los lugares que se pueden reservar.</p>}
           <p className="text-xs text-mute">Tu administrador debe aprobar la solicitud.</p>
-          <button className={`${botonPrimario} w-full`}>Solicitar</button>
+          <BotonEnvio className={`${botonPrimario} w-full`} pendiente="Enviando…">Solicitar</BotonEnvio>
+          </fieldset>
         </form>
       </Tarjeta>
       {reservas?.map((r) => (

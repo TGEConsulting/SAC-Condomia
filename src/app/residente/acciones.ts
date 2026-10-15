@@ -105,7 +105,7 @@ export async function solicitarReservacion(formData: FormData) {
   if (!area || !fecha) return;
   const { data: valida } = await supabase.from("areas_reservables").select("id").eq("condominio_id", condominioId).eq("nombre", area).maybeSingle();
   if (!valida) return;
-  await supabase.from("reservaciones").insert({
+  const { error } = await supabase.from("reservaciones").insert({
     condominio_id: condominioId,
     residente_id: user.id,
     area,
@@ -114,6 +114,8 @@ export async function solicitarReservacion(formData: FormData) {
   });
   revalidatePath("/residente/comunidad");
   revalidatePath("/residente");
+  if (error) redirect(`/residente/comunidad?reserva_error=${encodeURIComponent(error.code === "P0001" ? error.message : "No se pudo enviar la solicitud. Intenta de nuevo.")}#reservaciones`);
+  redirect("/residente/comunidad?reserva_ok=1#reservaciones");
 }
 
 export async function votar(encuestaId: string, opcion: number) {

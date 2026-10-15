@@ -13,14 +13,21 @@ export default async function Reservaciones() {
     .eq("condominio_id", condominioId)
     .order("fecha", { ascending: false })
     .limit(100);
+  const ids = [...new Set((data ?? []).map((r) => r.residente_id as string))];
+  const { data: perfiles } = ids.length ? await supabase.from("perfiles").select("id, nombre").in("id", ids) : { data: [] };
+  const nombres = new Map((perfiles ?? []).map((p) => [p.id as string, p.nombre as string]));
 
   return (
     <>
       <Titulo>Reservaciones</Titulo>
-      <Tabla columnas={["Área", "Fecha", "Horario", "Estado", "Solicitudes"]} vacio="Aún no hay reservaciones.">
+      <Tabla columnas={["Área", "Quién reservó", "Fecha", "Horario", "Estado", "Solicitudes"]} vacio="Aún no hay reservaciones.">
         {(data ?? []).map((r) => (
           <tr key={r.id}>
             <td className={`${celda} font-extrabold`}>{r.area}</td>
+            <td className={celda}>
+              <span className="font-semibold">{nombres.get(r.residente_id) ?? "—"}</span>
+              {r.unidad && <span className="block text-xs text-mute">Unidad {r.unidad}</span>}
+            </td>
             <td className={celda}>{fechaCorta(`${r.fecha}T12:00:00`)}</td>
             <td className={celda}>{r.horario ?? "—"}</td>
             <td className={celda}>
