@@ -20,14 +20,14 @@ async function enviarWhatsAppPendientes(supabase: SupabaseClient, condominioId: 
       await marcar("fallido", "La cuota ya está pagada o cancelada");
       continue;
     }
-    const { data: contactos } = await supabase.from("contactos_unidad").select("nombre, celular").eq("condominio_id", condominioId).eq("unidad", c.unidad);
+    const { data: contactos } = await supabase.from("contactos_unidad").select("nombre, celular").eq("condominio_id", condominioId).eq("unidad", c.unidad).eq("tipo", "propietario");
     const destinos = new Map<string, string>();
     for (const k of contactos ?? []) {
       const n = normalizarCelular(k.celular);
       if (n && !destinos.has(n)) destinos.set(n, k.nombre);
     }
     if (!destinos.size) {
-      await marcar("fallido", "No hay un celular válido en el directorio de la unidad");
+      await marcar("fallido", "No hay un celular válido de un propietario en el directorio de la unidad");
       continue;
     }
     const saldo = Math.max(0, Number(c.monto) + Number(c.recargo) - Number(c.monto_pagado));
@@ -79,9 +79,12 @@ export async function enviarPendientes(supabase: SupabaseClient, condominioId: s
       .from("perfiles")
       .select("correo")
       .in("id", ins?.map((i) => i.user_id) ?? []);
-    const correos = [...new Set((perfiles ?? []).map((p) => p.correo).filter((x): x is string => !!x))];
+    // La cobranza solo se avisa a los propietarios del directorio
+    const { data: duenios } = await supabase.from("contactos_unidad").select("correo").eq("condominio_id", condominioId).eq("unidad", c.unidad).eq("tipo", "propietario").not("correo", "is", null);
+    const propietarios = new Set((duenios ?? []).map((d) => String(d.correo).toLowerCase()));
+    const correos = [...new Set((perfiles ?? []).map((p) => p.correo).filter((x): x is string => !!x && propietarios.has(x.toLowerCase())))];
     if (!correos.length) {
-      await marcar("fallido", "No hay un residente con correo inscrito en la unidad");
+      await marcar("fallido", "No hay un propietario con cuenta y correo inscrito en la unidad");
       continue;
     }
     const { asunto, html } = plantillaRecordatorio({

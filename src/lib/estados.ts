@@ -17,7 +17,7 @@ export type EstadoUnidad = {
 export async function prepararEstados(supabase: SupabaseClient, condominioId: string, periodo: string, hoy: string) {
   const [{ data: cuotas }, { data: contactos }, { data: enviados }] = await Promise.all([
     supabase.from("cuotas").select("unidad, concepto, vence, monto, recargo, monto_pagado").eq("condominio_id", condominioId).not("estado", "in", "(pagada,cancelada)").order("vence"),
-    supabase.from("contactos_unidad").select("unidad, nombre, correo").eq("condominio_id", condominioId).not("correo", "is", null),
+    supabase.from("contactos_unidad").select("unidad, nombre, correo").eq("condominio_id", condominioId).eq("tipo", "propietario").not("correo", "is", null),
     supabase.from("envios_estado_cuenta").select("unidad, correo").eq("condominio_id", condominioId).eq("periodo", periodo).eq("estado", "enviado"),
   ]);
   const yaEnviado = new Set((enviados ?? []).map((e) => `${e.unidad}|${String(e.correo).toLowerCase()}`));

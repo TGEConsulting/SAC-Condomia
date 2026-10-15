@@ -49,6 +49,7 @@ export default async function Perfil({
     unidad ? supabase.rpc("mi_contacto", { p_condominio: condominioId, p_unidad: unidad }) : Promise.resolve({ data: null }),
   ]);
   const contacto = ((contactoFila ?? []) as { tipo: string; telefono: string | null; celular: string | null; confirmado: boolean }[])[0];
+  const propietario = contacto?.tipo === "propietario";
   const abiertas = (cuotas ?? []).filter((c) => c.estado !== "pagada");
   const hoyMx = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date());
 
@@ -74,16 +75,9 @@ export default async function Perfil({
           {datos_error && <p role="alert" className="mb-3 rounded-lg bg-red-soft p-3 text-sm font-semibold text-red">{datos_error}</p>}
           {!contacto?.confirmado && (
             <>
-              <p className="text-sm text-mute">La administración necesita un teléfono o celular para avisos y emergencias, y saber si eres propietario o residente de la unidad.</p>
+              <p className="text-sm text-mute">La administración necesita un teléfono o celular para avisos y emergencias, . Si eres propietario, la administración lo registra en el directorio.</p>
               <form action={completarMisDatos} className="mt-3 space-y-3 text-sm">
-                <label className="block font-semibold">
-                  Soy
-                  <select name="tipo" required defaultValue={contacto?.tipo ?? ""} className="mt-1 min-h-11 w-full rounded-lg border border-line bg-bg px-3">
-                    <option value="" disabled>Elige una opción</option>
-                    <option value="propietario">Propietario</option>
-                    <option value="residente">Residente (inquilino u ocupante)</option>
-                  </select>
-                </label>
+                <input type="hidden" name="tipo" value="residente" />
                 <div className="grid grid-cols-2 gap-3">
                   <label className="block font-semibold">
                     Celular
@@ -104,10 +98,13 @@ export default async function Perfil({
         </Tarjeta>
       )}
 
+      {propietario && (
       <Tarjeta titulo="Cómo pagar">
         <DatosDePago supabase={supabase} condominioId={condominioId} unidad={unidad} />
       </Tarjeta>
+      )}
 
+      {propietario && (
       <Tarjeta titulo="Avisar mi pago">
         <p className="text-sm text-mute">¿Ya transferiste? Cuéntanos y adjunta tu comprobante; la administración lo confirmará y registrará tu pago.</p>
         {aviso_ok && <p role="status" className="mt-2 rounded-lg bg-green-soft p-3 text-sm font-semibold">{aviso_ok}</p>}
@@ -167,7 +164,9 @@ export default async function Perfil({
           </ul>
         )}
       </Tarjeta>
+      )}
 
+      {propietario && (
       <Tarjeta titulo="Estado de cuenta">
         {cuotas?.length ? (
           <ul className="space-y-2">
@@ -205,6 +204,7 @@ export default async function Perfil({
           <p className="text-mute">Sin cuotas registradas.</p>
         )}
       </Tarjeta>
+      )}
 
       <div className="flex flex-col gap-3">
         <Link href="/seleccionar-condominio?cambiar=1" className="flex min-h-11 items-center justify-center border-2 border-navy bg-surface font-extrabold">

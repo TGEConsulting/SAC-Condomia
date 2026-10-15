@@ -21,14 +21,12 @@ export async function completarMisDatos(formData: FormData) {
   const { supabase, condominioId, unidad } = await contextoRol(["residente"]);
   const volver = (tipo: "ok" | "error", m: string): never => redirect(`${RUTA}?datos_${tipo}=${encodeURIComponent(m)}`);
   if (!unidad) volver("error", "Tu cuenta no tiene una unidad asignada.");
-  const tipo = String(formData.get("tipo") ?? "");
   const telefono = String(formData.get("telefono") ?? "").trim();
   const celular = String(formData.get("celular") ?? "").trim();
-  if (tipo !== "propietario" && tipo !== "residente") volver("error", "Indica si eres propietario o residente.");
   if (!telefono && !celular) volver("error", "Escribe al menos un teléfono o un celular.");
   const valido = (t: string) => !t || /^[0-9+()\-\s.]{7,25}$/.test(t);
   if (!valido(telefono) || !valido(celular)) volver("error", "Revisa el número: usa solo dígitos (7 a 25 caracteres).");
-  const { error } = await supabase.rpc("completar_mi_contacto", { p_condominio: condominioId, p_unidad: unidad, p_tipo: tipo, p_telefono: telefono, p_celular: celular });
+  const { error } = await supabase.rpc("completar_mi_contacto", { p_condominio: condominioId, p_unidad: unidad, p_tipo: "residente", p_telefono: telefono, p_celular: celular });
   if (error) volver("error", "No se pudieron guardar tus datos. Intenta de nuevo.");
   revalidatePath(RUTA);
   volver("ok", "Gracias, tus datos quedaron actualizados.");

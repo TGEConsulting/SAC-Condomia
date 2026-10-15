@@ -5,6 +5,14 @@ import { Tarjeta } from "../tarjeta";
 
 export default async function EstadosBancarios() {
   const { supabase, user, condominioId, unidad, condominio } = await contextoRol(["residente"]);
+  const { data: contactoFila } = unidad ? await supabase.rpc("mi_contacto", { p_condominio: condominioId, p_unidad: unidad }) : { data: null };
+  if (((contactoFila ?? []) as { tipo: string }[])[0]?.tipo !== "propietario") {
+    return (
+      <Tarjeta titulo="Estados de cuenta del banco">
+        <p className="text-sm">Los estados de cuenta del banco son solo para los propietarios de la unidad.</p>
+      </Tarjeta>
+    );
+  }
   const { data: aviso } = await supabase.from("avisos_condominio").select("id").eq("condominio_id", condominioId).eq("vigente", true).maybeSingle();
   const { data: firma } = aviso
     ? await supabase.from("firmas_aviso").select("id").eq("aviso_id", aviso.id).eq("user_id", user.id).eq("unidad", unidad ?? "").maybeSingle()
