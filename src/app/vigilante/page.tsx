@@ -32,7 +32,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
     <>
       {sos && (
         <p role="status" className="bg-red-soft p-3 font-semibold text-red">
-          Alerta SOS enviada a la administración.
+          {sos === "error" ? "No se pudo enviar el SOS. Intenta de nuevo o llama a la administración." : "Alerta SOS enviada a la administración y al comité."}
         </p>
       )}
 
@@ -72,11 +72,21 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
         <ClipboardList size={20} /> Bitácora
       </Link>
 
-      <form action={emitirSOS}>
-        <button className="flex min-h-16 w-full items-center justify-center gap-3 border-2 border-navy bg-red-soft text-xl font-extrabold text-red">
+      <details className="border-2 border-navy bg-red-soft">
+        <summary className="flex min-h-16 cursor-pointer list-none items-center justify-center gap-3 text-xl font-extrabold text-red">
           <ShieldAlert size={28} /> SOS
-        </button>
-      </form>
+        </summary>
+        <form action={emitirSOS} className="space-y-3 border-t-2 border-navy bg-surface p-4">
+          <p className="text-sm font-semibold">Confirma el tipo de emergencia. Se avisará de inmediato a la administración y al comité.</p>
+          <select name="motivo" className="min-h-11 w-full rounded-lg border border-line bg-bg px-3" defaultValue="Otra emergencia">
+            {["Médica", "Incendio", "Robo o intrusión", "Riña o agresión", "Otra emergencia"].map((m) => (
+              <option key={m}>{m}</option>
+            ))}
+          </select>
+          <input name="detalle" maxLength={200} placeholder="Detalle (opcional)" className="min-h-11 w-full rounded-lg border border-line bg-bg px-3" />
+          <button className="min-h-14 w-full border-2 border-navy bg-red-soft text-lg font-extrabold text-red">Enviar alerta SOS</button>
+        </form>
+      </details>
 
       <Link href="/seleccionar-condominio?cambiar=1" className="flex min-h-11 items-center justify-center text-sm font-semibold underline">
         Cambiar de rol o usar un código de invitación

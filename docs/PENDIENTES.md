@@ -184,3 +184,9 @@ Catálogo de proveedores que pueden entrar: nombre, empresa, servicio, teléfono
 - Regla del aviso (Asamblea 21-may-2026): solo firmantes **y al corriente**; configurable con «Exigir estar al corriente» (por defecto sí).
 - Pendiente de revisión del condominio: el texto del aviso menciona la plataforma «CondoVive»; si ahora se usa SAC Condomia, publicar una versión nueva del aviso.
 - Pendiente: los 95 propietarios deben firmar; enviar el primer estado de cuenta (sept 2026) cuando suban el PDF.
+
+## SOS mejorado (15 oct 2026)
+- Vigilante: confirmación con tipo de emergencia y detalle. Avisa a administración y comité (app + push; correo si Resend; WhatsApp si hay plantilla).
+- Admin: botón «Marcar atendida» (registra quién y cuándo).
+- WhatsApp SOS requiere en Vercel: WHATSAPP_TEMPLATE_SOS (plantilla con 1 variable) y WHATSAPP_SOS_NUMEROS (celulares separados por comas), además de WHATSAPP_TOKEN y WHATSAPP_PHONE_ID.
+- Morosidad de septiembre cargada en Bosque: 424 conceptos, $761,910.63; octubre pendiente en las 95 unidades; recargos automáticos siguen pausados.

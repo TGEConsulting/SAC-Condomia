@@ -6,6 +6,9 @@ import { contextoRol } from "@/lib/contexto";
 import { hoyISO } from "@/lib/fechas";
 import { rutaValida } from "@/lib/fotos";
 import { despacharPush } from "@/lib/push";
+import { adminClient } from "@/lib/supabase/admin";
+import { correoConfigurado, enviarCorreo, escapar, URL_SITIO } from "@/lib/envio";
+import { enviarSOSWhatsApp } from "@/lib/whatsapp";
 
 const POR_VIGILANTE = ["vigilante"] as const;
 const PUNTOS_RONDA = [
@@ -180,11 +183,35 @@ export async function cerrarRonda(rondaId: string, formData: FormData) {
   redirect("/vigilante");
 }
 
-export async function emitirSOS() {
+const MOTIVOS_SOS = ["Médica", "Incendio", "Robo o intrusión", "Riña o agresión", "Otra emergencia"];
+
+export async function emitirSOS(formData: FormData) {
   const { supabase, user, condominioId } = await contextoRol([...POR_VIGILANTE]);
-  await supabase
-    .from("alertas_sos")
-    .insert({ condominio_id: condominioId, emitida_por: user.id, mensaje: "Alerta SOS desde vigilancia" });
+  const elegido = String(formData.get("motivo") ?? "");
+  const motivo = MOTIVOS_SOS.includes(elegido) ? elegido : "Otra emergencia";
+  const detalle = String(formData.get("detalle") ?? "").trim().slice(0, 200);
+  const { error } = await supabase.from("alertas_sos").insert({
+    condominio_id: condominioId,
+    emitida_por: user.id,
+    mensaje: "Alerta SOS desde vigilancia",
+    motivo: detalle ? `${motivo}: ${detalle}` : motivo,
+  });
+  if (error) redirect("/vigilante?sos=error");
+
+  // Entrega inmediata (la notificación en la aplicación ya la crea la base de datos); cada canal es opcional.
+  const texto = `SOS en vigilancia: ${motivo}${detalle ? ` · ${detalle}` : ""}`;
+  await Promise.allSettled([despacharPush(), enviarSOSWhatsApp(texto), avisarSOSPorCorreo(condominioId, texto)]);
   revalidatePath("/vigilante");
   redirect("/vigilante?sos=1");
+}
+
+async function avisarSOSPorCorreo(condominioId: string, texto: string) {
+  if (!correoConfigurado()) return;
+  const db = adminClient();
+  const { data: insc } = await db.from("inscripciones").select("user_id").eq("condominio_id", condominioId).in("rol", ["administrador", "comite"]).eq("estado", "activo");
+  const ids = [...new Set((insc ?? []).map((i) => i.user_id))];
+  if (!ids.length) return;
+  const { data: perfiles } = await db.from("perfiles").select("correo").in("id", ids);
+  const correos = (perfiles ?? []).map((p) => p.correo).filter(Boolean) as string[];
+  if (correos.length) await enviarCorreo(correos, "ALERTA SOS en vigilancia", `<p style="font-family:Arial,sans-serif;color:#b3261e;font-size:18px"><strong>${escapar(texto)}</strong></p><p>Revisa de inmediato en <a href="${URL_SITIO}/admin">${URL_SITIO}</a>.</p>`);
 }

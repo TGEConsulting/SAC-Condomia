@@ -16,8 +16,21 @@ export function normalizarCelular(texto: string | null): string | null {
   return null;
 }
 
-export async function enviarWhatsApp(para: string, variables: string[]): Promise<{ ok: boolean; detalle?: string }> {
-  if (!whatsappConfigurado()) return { ok: false, detalle: "WhatsApp no está configurado" };
+/**
+ * Alerta SOS por WhatsApp: requiere además WHATSAPP_TEMPLATE_SOS (plantilla con 1 variable: el mensaje)
+ * y WHATSAPP_SOS_NUMEROS (celulares de quienes deben recibirla, separados por comas).
+ */
+export async function enviarSOSWhatsApp(mensaje: string): Promise<number> {
+  const plantilla = process.env.WHATSAPP_TEMPLATE_SOS;
+  const numeros = (process.env.WHATSAPP_SOS_NUMEROS ?? "").split(",").map((n) => normalizarCelular(n.trim())).filter(Boolean) as string[];
+  if (!plantilla || !numeros.length || !process.env.WHATSAPP_TOKEN || !process.env.WHATSAPP_PHONE_ID) return 0;
+  let enviados = 0;
+  for (const n of numeros) if ((await enviarWhatsApp(n, [mensaje], plantilla)).ok) enviados++;
+  return enviados;
+}
+
+export async function enviarWhatsApp(para: string, variables: string[], plantilla?: string): Promise<{ ok: boolean; detalle?: string }> {
+  if (!plantilla && !whatsappConfigurado()) return { ok: false, detalle: "WhatsApp no está configurado" };
   try {
     const r = await fetch(`https://graph.facebook.com/v21.0/${process.env.WHATSAPP_PHONE_ID}/messages`, {
       method: "POST",
@@ -27,7 +40,7 @@ export async function enviarWhatsApp(para: string, variables: string[]): Promise
         to: para,
         type: "template",
         template: {
-          name: process.env.WHATSAPP_TEMPLATE_RECORDATORIO,
+          name: plantilla ?? process.env.WHATSAPP_TEMPLATE_RECORDATORIO,
           language: { code: process.env.WHATSAPP_TEMPLATE_IDIOMA ?? "es_MX" },
           components: [{ type: "body", parameters: variables.map((text) => ({ type: "text", text })) }],
         },

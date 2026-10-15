@@ -3,6 +3,7 @@ import { contextoAdmin } from "@/lib/contexto";
 import { fechaCorta, fechaHora, hoyISO, nombreMes, ultimosMeses } from "@/lib/fechas";
 import { cargarEstadoFinanciero, mxn } from "@/lib/finanzas";
 import { Etiqueta, Titulo } from "./ui";
+import { atenderSOS } from "./sos-acciones";
 
 export default async function Resumen() {
   const { supabase, condominioId, condominio } = await contextoAdmin();
@@ -21,7 +22,7 @@ export default async function Resumen() {
     supabase.from("reservaciones").select("id", { count: "exact", head: true }).eq("condominio_id", condominioId).eq("estado", "solicitada"),
     supabase.from("comunicados").select("id, titulo, creado_en").eq("condominio_id", condominioId).order("creado_en", { ascending: false }).limit(4),
     supabase.from("reservaciones").select("id, area, fecha, estado").eq("condominio_id", condominioId).gte("fecha", hoy).order("fecha").limit(4),
-    supabase.from("alertas_sos").select("id, creado_en").eq("condominio_id", condominioId).eq("atendida", false).order("creado_en", { ascending: false }).limit(5),
+    supabase.from("alertas_sos").select("id, creado_en, motivo").eq("condominio_id", condominioId).eq("atendida", false).order("creado_en", { ascending: false }).limit(5),
     supabase.from("abonos").select("monto").eq("condominio_id", condominioId).gte("fecha", inicioMes),
     supabase.from("gastos").select("id", { count: "exact", head: true }).eq("condominio_id", condominioId).eq("estado", "pendiente"),
     supabase.from("avisos_pago").select("id", { count: "exact", head: true }).eq("condominio_id", condominioId).eq("estado", "pendiente"),
@@ -145,9 +146,12 @@ export default async function Resumen() {
         <section className="border-2 border-navy bg-surface p-5">
           <h2 className="mb-3 text-xl">Alertas de seguridad</h2>
           {sos.data?.map((s) => (
-            <p key={s.id} className="mb-2 rounded-lg bg-red-soft p-3 font-extrabold text-red">
-              SOS emitido por vigilancia · {fechaHora(s.creado_en)}
-            </p>
+            <form key={s.id} action={atenderSOS.bind(null, s.id)} className="mb-2 flex items-center justify-between gap-3 rounded-lg bg-red-soft p-3 text-red">
+              <span className="font-extrabold">
+                SOS{s.motivo ? ` · ${s.motivo}` : ""} · {fechaHora(s.creado_en)}
+              </span>
+              <button className="min-h-11 rounded-lg border border-navy bg-surface px-3 font-extrabold text-ink">Marcar atendida</button>
+            </form>
           ))}
           {alertas.length === 0 && !sos.data?.length ? (
             <p className="text-mute">Todo en orden: no hay alertas de prioridad alta.</p>
