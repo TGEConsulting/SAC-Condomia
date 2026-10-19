@@ -19,7 +19,7 @@ type Cuota = {
   estado: string;
 };
 
-const TIPO: Record<string, string> = { ordinaria: "Ordinaria", extraordinaria: "Extraordinaria", fondo_reserva: "Fondo de reserva", otro: "Otro" };
+const TIPO: Record<string, string> = { ordinaria: "Cuota ordinaria", extraordinaria: "Extraordinaria", fondo_reserva: "Fondo de reserva", otro: "Otro" };
 
 export default async function Cobranza({
   searchParams,
@@ -123,13 +123,13 @@ export default async function Cobranza({
           <label className="block text-sm font-semibold">
             Tipo
             <select name="tipo" className={campo}>
-              <option value="ordinaria">Mantenimiento</option>
+              <option value="ordinaria">Cuota ordinaria</option>
               <option value="fondo_reserva">Fondo de reserva</option>
             </select>
           </label>
           <label className="block text-sm font-semibold">
             Concepto (opcional)
-            <input name="concepto" placeholder="Cuota de mantenimiento" className={campo} />
+            <input name="concepto" placeholder="Cuota ordinaria" className={campo} />
           </label>
           <button className={`${botonPrimario} sm:col-span-2`}>Generar cuotas</button>
         </form>
@@ -168,13 +168,13 @@ export default async function Cobranza({
           </label>
           <label className="block text-sm font-semibold">
             Concepto
-            <input name="concepto" required defaultValue="Cuota de mantenimiento" className={campo} />
+            <input name="concepto" required defaultValue="Cuota ordinaria" className={campo} />
           </label>
           <label className="block text-sm font-semibold">
             Tipo
             <select name="tipo" defaultValue="extraordinaria" className={campo}>
               <option value="extraordinaria">Extraordinaria / otro cargo</option>
-              <option value="ordinaria">Mantenimiento</option>
+              <option value="ordinaria">Cuota ordinaria</option>
               <option value="fondo_reserva">Fondo de reserva</option>
             </select>
           </label>
