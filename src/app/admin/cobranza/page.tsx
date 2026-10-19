@@ -24,9 +24,9 @@ const TIPO: Record<string, string> = { ordinaria: "Ordinaria", extraordinaria: "
 export default async function Cobranza({
   searchParams,
 }: {
-  searchParams: Promise<{ ok?: string; error?: string; estado?: string; mes?: string; unidad?: string }>;
+  searchParams: Promise<{ ok?: string; error?: string; estado?: string; mes?: string; unidad?: string; orden?: string }>;
 }) {
-  const { ok, error, estado = "abiertas", mes, unidad } = await searchParams;
+  const { ok, error, estado = "abiertas", mes, unidad, orden = "vence" } = await searchParams;
   const { supabase, condominioId } = await contextoAdmin();
   const hoy = hoyISO();
 
@@ -35,11 +35,15 @@ export default async function Cobranza({
     .select("id, unidad, concepto, tipo, periodo, vence, monto, recargo, monto_pagado, estado")
     .eq("condominio_id", condominioId)
     .order("vence", { ascending: false })
-    .limit(400);
+    .limit(2000);
   if (mes && /^\d{4}-\d{2}$/.test(mes)) consulta = consulta.eq("periodo", `${mes}-01`);
   if (unidad) consulta = consulta.eq("unidad", unidad);
   const { data } = await consulta;
   const todas = (data ?? []) as Cuota[];
+  // Orden por unidad: numérico (1, 2, 10…), y dentro de cada unidad por vencimiento
+  if (orden === "unidad") {
+    todas.sort((a, b) => a.unidad.localeCompare(b.unidad, "es", { numeric: true }) || a.vence.localeCompare(b.vence));
+  }
 
   const saldo = (c: Cuota) => (c.estado === "cancelada" ? 0 : Number(c.monto) + Number(c.recargo) - Number(c.monto_pagado));
   const vencida = (c: Cuota) => c.estado !== "cancelada" && saldo(c) > 0.009 && c.vence < hoy;
@@ -60,7 +64,7 @@ export default async function Cobranza({
 
   const filtro = (e: string, texto: string) => (
     <Link
-      href={`/admin/cobranza?estado=${e}${mes ? `&mes=${mes}` : ""}${unidad ? `&unidad=${encodeURIComponent(unidad)}` : ""}`}
+      href={`/admin/cobranza?estado=${e}${mes ? `&mes=${mes}` : ""}${unidad ? `&unidad=${encodeURIComponent(unidad)}` : ""}${orden === "unidad" ? "&orden=unidad" : ""}`}
       aria-current={estado === e ? "page" : undefined}
       className={`flex min-h-11 items-center border-2 border-navy px-3 text-sm font-extrabold ${estado === e ? "bg-green text-[#132c4b]" : "bg-surface"}`}
     >
@@ -188,6 +192,10 @@ export default async function Cobranza({
           <input type="hidden" name="estado" value={estado} />
           <input name="mes" type="month" defaultValue={mes ?? ""} aria-label="Filtrar por mes" className="min-h-11 border-2 border-navy bg-bg px-2" />
           <input name="unidad" defaultValue={unidad ?? ""} placeholder="Unidad" aria-label="Filtrar por unidad" className="min-h-11 w-28 border-2 border-navy bg-bg px-2" />
+          <select name="orden" defaultValue={orden} aria-label="Ordenar" className="min-h-11 border-2 border-navy bg-bg px-2">
+            <option value="vence">Orden: vencimiento</option>
+            <option value="unidad">Orden: unidad</option>
+          </select>
           <button className="min-h-11 border-2 border-navy bg-surface px-3 font-extrabold">Filtrar</button>
         </form>
       </div>
@@ -233,7 +241,7 @@ export default async function Cobranza({
           </tr>
         ))}
       </Tabla>
-      {todas.length >= 400 && <p className="mt-2 text-xs text-mute">Se muestran las 400 cuotas más recientes. Usa los filtros para acotar.</p>}
+      {todas.length >= 2000 && <p className="mt-2 text-xs text-mute">Se muestran las 2,000 cuotas más recientes. Usa los filtros para acotar.</p>}
     </>
   );
 }

@@ -190,3 +190,7 @@ Catálogo de proveedores que pueden entrar: nombre, empresa, servicio, teléfono
 - Admin: botón «Marcar atendida» (registra quién y cuándo).
 - WhatsApp SOS requiere en Vercel: WHATSAPP_TEMPLATE_SOS (plantilla con 1 variable) y WHATSAPP_SOS_NUMEROS (celulares separados por comas), además de WHATSAPP_TOKEN y WHATSAPP_PHONE_ID.
 - Morosidad de septiembre cargada en Bosque: 424 conceptos, $761,910.63; octubre pendiente en las 95 unidades; recargos automáticos siguen pausados.
+
+## Morosidad al 16 de octubre de 2026 (archivo «detallado moroso 161026.xlsx»)
+
+Se aplicó al pie de la letra: 79 unidades, 399 meses abiertos, **$719,899.12** (cuadra con el archivo). Cambios respecto a lo que había: 110 meses que el archivo ya no trae se dieron por pagados **sin abono** (sin recibo ni ingreso nuevo), 44 cuotas con centavos de la casa, 11 recargos de $200, 19 pagos parciales sin abono, 3 meses nuevos (unidad 52 ene-2025; unidades 23 y 61 ene-2026) y el fondo de reserva de julio con pagos parciales. Los 15 abonos ya registrados ($12,204.95) no se tocaron. Respaldo de las cuotas anteriores en la tabla `zz_cuotas_respaldo_191026` (se puede borrar cuando se confirme que todo está bien).
