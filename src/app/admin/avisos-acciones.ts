@@ -33,6 +33,24 @@ export async function aprobarAviso(id: string, formData: FormData) {
   aviso("ok", `Pago registrado con folio ${data}. Se avisó al residente.${resto}`);
 }
 
+/** Confirma el aviso y da la cuota por pagada SIN crear abono ni folio (el dinero ya está registrado en otra parte). */
+export async function confirmarAvisoSinAbonar(id: string, formData: FormData) {
+  const { supabase } = await contextoAdmin();
+  const monto = Number(texto(formData, "monto"));
+  const { error } = await supabase.rpc("resolver_aviso_pago", {
+    p_aviso: id,
+    p_aprobar: true,
+    p_motivo: null,
+    p_cuota: texto(formData, "cuota") || null,
+    p_monto: monto > 0 ? monto : null,
+    p_sin_abono: true,
+  });
+  revalidatePath(RUTA);
+  revalidatePath("/admin/cobranza");
+  if (error) aviso("error", mensajeDe(error));
+  aviso("ok", "Aviso confirmado sin abonar: la cuota quedó pagada, sin recibo ni ingreso nuevo. Se avisó al residente.");
+}
+
 export async function rechazarAviso(id: string, formData: FormData) {
   const { supabase } = await contextoAdmin();
   const { error } = await supabase.rpc("resolver_aviso_pago", { p_aviso: id, p_aprobar: false, p_motivo: texto(formData, "motivo") });

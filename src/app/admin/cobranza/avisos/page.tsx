@@ -2,7 +2,7 @@ import Link from "next/link";
 import { contextoAdmin } from "@/lib/contexto";
 import { fechaCorta } from "@/lib/fechas";
 import { mxn } from "@/lib/finanzas";
-import { aprobarAviso, rechazarAviso } from "../../avisos-acciones";
+import { aprobarAviso, confirmarAvisoSinAbonar, rechazarAviso } from "../../avisos-acciones";
 import { BotonConfirmar, BotonEnvio } from "../../componentes";
 import { MontoAviso } from "./monto-aviso";
 import { Aviso, campo, Etiqueta, Titulo } from "../../ui";
@@ -120,6 +120,13 @@ export default async function Avisos({ searchParams }: { searchParams: Promise<{
                     <BotonEnvio className="min-h-11 rounded-lg border border-navy bg-green px-4 font-extrabold text-[#132c4b]" pendiente="Registrando…">
                       Confirmar y registrar
                     </BotonEnvio>
+                    <button
+                      formAction={confirmarAvisoSinAbonar.bind(null, a.id)}
+                      className="min-h-11 rounded-lg border border-navy bg-surface px-4 font-extrabold sm:col-span-3"
+                      title="Da la cuota por pagada sin crear recibo ni ingreso: úsalo cuando el pago ya está registrado en otra parte"
+                    >
+                      Confirmar sin abonar
+                    </button>
                   </form>
                   <form action={rechazarAviso.bind(null, a.id)} className="space-y-2">
                     <label className="block text-sm font-semibold">
@@ -134,7 +141,7 @@ export default async function Avisos({ searchParams }: { searchParams: Promise<{
               )}
               {a.estado === "pendiente" && (
                 <p className="mt-2 text-xs text-mute">
-                  Los centavos con el número de casa (menos de $1 de más) se suman al pago y no son saldo a favor. Si el monto supera el saldo de la cuota por $1 o más, la cuota se liquida y el excedente queda como saldo a favor de la unidad, que luego aplicas a otra cuota desde su detalle en Cobranza.
+                  «Confirmar sin abonar» da la cuota por pagada sin crear recibo ni ingreso (para pagos que ya registraste en otra parte). Los centavos con el número de casa (menos de $1 de más) se suman al pago y no son saldo a favor. Si el monto supera el saldo de la cuota por $1 o más, la cuota se liquida y el excedente queda como saldo a favor de la unidad, que luego aplicas a otra cuota desde su detalle en Cobranza.
                 </p>
               )}
             </li>

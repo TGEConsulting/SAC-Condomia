@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { contextoAdmin } from "@/lib/contexto";
 import { fechaCorta, hoyISO } from "@/lib/fechas";
 import { mxn } from "@/lib/finanzas";
-import { aplicarSaldoFavor, cancelarCuota, editarCuota, registrarPago } from "../../finanzas-acciones";
+import { aplicarSaldoFavor, cancelarCuota, confirmarSinAbonar, editarCuota, registrarPago } from "../../finanzas-acciones";
 import { BotonConfirmar, BotonEnvio } from "../../componentes";
 import { Aviso, botonPrimario, campo, celda, Etiqueta, Tabla, Titulo } from "../../ui";
 
@@ -161,6 +161,22 @@ export default async function DetalleCuota({
           <BotonEnvio className={`${botonPrimario} md:col-span-3 md:justify-self-start`} pendiente="Registrando…">
             Registrar pago
           </BotonEnvio>
+        </form>
+      )}
+
+      {!cancelada && !saldada && (
+        <form action={confirmarSinAbonar.bind(null, id)} className="mb-6 flex flex-wrap items-end gap-4 border-2 border-navy bg-surface p-5">
+          <div className="basis-full">
+            <h2 className="text-xl">Confirmar sin abonar</h2>
+            <p className="text-sm text-mute">Da el pago por recibido sin crear recibo, folio ni ingreso. Úsalo cuando el dinero ya está registrado en otra parte (por ejemplo, en los ingresos del mes).</p>
+          </div>
+          <label className="block text-sm font-semibold">
+            Monto (máximo {mxn(saldo)})
+            <input name="monto" type="number" min={0.01} max={saldo} step="0.01" defaultValue={saldo.toFixed(2)} required className={campo} />
+          </label>
+          <BotonConfirmar className="min-h-11 rounded-lg border-2 border-navy bg-surface px-4 font-extrabold" mensaje="¿Confirmar este pago sin abonar? No se generará recibo ni ingreso.">
+            Confirmar sin abonar
+          </BotonConfirmar>
         </form>
       )}
 

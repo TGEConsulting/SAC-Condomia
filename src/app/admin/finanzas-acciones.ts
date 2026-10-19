@@ -248,6 +248,18 @@ export async function aplicarSaldoFavor(cuotaId: string) {
   aviso(ruta, "ok", `Se aplicaron ${Number(data).toLocaleString("es-MX", { style: "currency", currency: "MXN" })} de saldo a favor a esta cuota.`);
 }
 
+/** Confirma el pago de la cuota (total o parcial) sin crear abono, folio ni ingreso. */
+export async function confirmarSinAbonar(cuotaId: string, formData: FormData) {
+  const { supabase } = await contextoAdmin();
+  const ruta = `/admin/cobranza/${cuotaId}`;
+  const monto = numero(formData, "monto");
+  const { error } = await supabase.rpc("confirmar_cuota_sin_abonar", { p_cuota: cuotaId, p_monto: monto > 0 ? monto : null });
+  revalidatePath("/admin/cobranza");
+  revalidatePath(ruta);
+  if (error) aviso(ruta, "error", mensajeDe(error));
+  aviso(ruta, "ok", "Pago confirmado sin abonar: no se creó recibo ni ingreso.");
+}
+
 export async function editarCuota(cuotaId: string, formData: FormData) {
   const { supabase, condominioId } = await contextoAdmin();
   const ruta = `/admin/cobranza/${cuotaId}`;
