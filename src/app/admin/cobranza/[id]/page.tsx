@@ -106,8 +106,9 @@ export default async function DetalleCuota({
         <form action={registrarPago.bind(null, id)} className="mb-6 grid gap-4 border-2 border-navy bg-surface p-5 md:grid-cols-3 md:items-end">
           <h2 className="text-xl md:col-span-3">Registrar un pago</h2>
           <label className="block text-sm font-semibold">
-            Monto (máximo {mxn(saldo)})
-            <input name="monto" type="number" min={0.01} max={saldo} step="0.01" defaultValue={saldo.toFixed(2)} required className={campo} />
+            Monto (máximo {mxn(saldo)}, más los centavos de la casa)
+            <input name="monto" type="number" min={0.01} max={Math.round((saldo + 0.99) * 100) / 100} step="0.01" defaultValue={saldo.toFixed(2)} required className={campo} />
+            <span className="mt-1 block text-xs font-normal text-mute">Si el depósito incluye los centavos del número de casa (menos de $1 de más), se suman al pago.</span>
           </label>
           <label className="block text-sm font-semibold">
             Fecha del pago
