@@ -3,7 +3,7 @@ import { contextoAdmin } from "@/lib/contexto";
 import { fechaCorta, hoyISO } from "@/lib/fechas";
 import { mxn } from "@/lib/finanzas";
 import { crearCuota } from "../acciones";
-import { generarCuotasMes, generarExtraordinaria } from "../finanzas-acciones";
+import { cobrarTags, generarCuotasMes, generarExtraordinaria } from "../finanzas-acciones";
 import { Aviso, botonPrimario, campo, celda, Etiqueta, Tabla, Titulo } from "../ui";
 
 type Cuota = {
@@ -158,6 +158,36 @@ export default async function Cobranza({
           <button className={botonPrimario}>Generar</button>
         </form>
       </div>
+
+      <details className="mb-6 border-2 border-navy bg-surface p-5">
+        <summary className="cursor-pointer text-lg font-extrabold">Cobro de tags (vehiculares o peatonales)</summary>
+        <form action={cobrarTags} className="mt-4 grid gap-4 md:grid-cols-4 md:items-end">
+          <label className="block text-sm font-semibold">
+            Tipo de tag
+            <select name="clase" className={campo}>
+              <option value="vehicular">Vehicular</option>
+              <option value="peatonal">Peatonal</option>
+            </select>
+          </label>
+          <label className="block text-sm font-semibold">
+            Precio por tag (MXN)
+            <input name="precio" type="number" min={1} step="0.01" required className={campo} />
+          </label>
+          <label className="block text-sm font-semibold">
+            Cantidad por unidad
+            <input name="cantidad" type="number" min={1} max={20} defaultValue={1} className={campo} />
+          </label>
+          <label className="block text-sm font-semibold">
+            Vence
+            <input name="vence" type="date" required className={campo} />
+          </label>
+          <label className="block text-sm font-semibold md:col-span-4">
+            Unidades (una por línea; para otra cantidad escribe «unidad, cantidad», por ejemplo 12, 2)
+            <textarea name="unidades" required rows={4} placeholder={"5\n12, 2\n40"} className={`${campo} py-2`} />
+          </label>
+          <button className={`${botonPrimario} md:col-span-4 md:justify-self-start`}>Crear los cobros</button>
+        </form>
+      </details>
 
       <details className="mb-6 border-2 border-navy bg-surface p-5">
         <summary className="cursor-pointer text-lg font-extrabold">Nueva cuota individual</summary>

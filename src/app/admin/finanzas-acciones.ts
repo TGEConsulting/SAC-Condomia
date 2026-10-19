@@ -260,6 +260,47 @@ export async function confirmarSinAbonar(cuotaId: string, formData: FormData) {
   aviso(ruta, "ok", `Pago confirmado con recibo ${data}, sin contarlo como ingreso.`);
 }
 
+/** Cobro de tags vehiculares o peatonales: una cuota por unidad (cantidad × precio), sin chocar con la cuota ordinaria del mes. */
+export async function cobrarTags(formData: FormData) {
+  const { supabase, condominioId } = await contextoAdmin();
+  const ruta = "/admin/cobranza";
+  const clase = texto(formData, "clase") === "peatonal" ? "peatonal" : "vehicular";
+  const precio = numero(formData, "precio");
+  const cantidadBase = Math.max(1, Math.floor(numero(formData, "cantidad")) || 1);
+  const vence = texto(formData, "vence");
+  if (!(precio > 0) || !fechaOk(vence)) aviso(ruta, "error", "Escribe el precio de cada tag y la fecha de vencimiento.");
+  // Una unidad por línea; opcionalmente «unidad, cantidad» para cambiar la cantidad de esa unidad
+  const lineas = texto(formData, "unidades").split(/[\r\n;]+/).map((l) => l.trim()).filter(Boolean);
+  if (!lineas.length) aviso(ruta, "error", "Escribe al menos una unidad (una por línea).");
+  const pedidos = new Map<string, number>();
+  const malas: string[] = [];
+  for (const l of lineas) {
+    const m = l.match(/^(\d{1,3})(?:\s*[,x×:]\s*(\d{1,2}))?$/i);
+    if (!m) malas.push(l);
+    else pedidos.set(m[1], (pedidos.get(m[1]) ?? 0) + (m[2] ? Number(m[2]) : cantidadBase));
+  }
+  if (malas.length) aviso(ruta, "error", `No entendí: ${malas.slice(0, 5).join(" | ")}. Escribe solo el número de casa, y si hace falta una coma y la cantidad (por ejemplo «12, 2»).`);
+  const { data: validas } = await supabase.from("unidades").select("numero").eq("condominio_id", condominioId).in("numero", [...pedidos.keys()]);
+  const existen = new Set((validas ?? []).map((u) => u.numero as string));
+  const noExisten = [...pedidos.keys()].filter((u) => !existen.has(u));
+  if (noExisten.length) aviso(ruta, "error", `No existen estas unidades: ${noExisten.join(", ")}. No se creó ningún cobro.`);
+  const filas = [...pedidos.entries()].map(([unidad, cantidad]) => ({
+    condominio_id: condominioId,
+    unidad,
+    concepto: `Tag ${clase}${cantidad > 1 ? ` (${cantidad})` : ""}`,
+    monto: Math.round(precio * cantidad * 100) / 100,
+    vence,
+    periodo: `${vence.slice(0, 7)}-01`,
+    tipo: "extraordinaria",
+  }));
+  const { error } = await supabase.from("cuotas").insert(filas);
+  revalidatePath(ruta);
+  revalidatePath("/admin");
+  if (error) aviso(ruta, "error", "No se pudieron crear los cobros de tags. Intenta de nuevo.");
+  const total = filas.reduce((t, x) => t + x.monto, 0);
+  aviso(ruta, "ok", `Se crearon ${filas.length} cobros de tag ${clase} por ${total.toLocaleString("es-MX", { style: "currency", currency: "MXN" })}. Búscalos en la tabla con el filtro «Con saldo».`);
+}
+
 export async function editarCuota(cuotaId: string, formData: FormData) {
   const { supabase, condominioId } = await contextoAdmin();
   const ruta = `/admin/cobranza/${cuotaId}`;
