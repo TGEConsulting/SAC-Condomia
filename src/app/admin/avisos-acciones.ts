@@ -51,6 +51,16 @@ export async function confirmarAvisoSinAbonar(id: string, formData: FormData) {
   aviso("ok", "Aviso confirmado sin abonar: la cuota quedó pagada, sin recibo ni ingreso nuevo. Se avisó al residente.");
 }
 
+/** Cancela la resolución de un aviso: deshace el pago registrado (o el rechazo) y el aviso vuelve a pendientes. */
+export async function cancelarResolucion(id: string) {
+  const { supabase } = await contextoAdmin();
+  const { data, error } = await supabase.rpc("cancelar_resolucion_aviso", { p_aviso: id });
+  revalidatePath(RUTA);
+  revalidatePath("/admin/cobranza");
+  if (error) aviso("error", mensajeDe(error));
+  aviso("ok", `${data} El aviso volvió a pendientes y se avisó al residente.`);
+}
+
 export async function rechazarAviso(id: string, formData: FormData) {
   const { supabase } = await contextoAdmin();
   const { error } = await supabase.rpc("resolver_aviso_pago", { p_aviso: id, p_aprobar: false, p_motivo: texto(formData, "motivo") });

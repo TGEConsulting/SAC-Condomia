@@ -2,7 +2,7 @@ import Link from "next/link";
 import { contextoAdmin } from "@/lib/contexto";
 import { fechaCorta } from "@/lib/fechas";
 import { mxn } from "@/lib/finanzas";
-import { aprobarAviso, confirmarAvisoSinAbonar, rechazarAviso } from "../../avisos-acciones";
+import { aprobarAviso, cancelarResolucion, confirmarAvisoSinAbonar, rechazarAviso } from "../../avisos-acciones";
 import { BotonConfirmar, BotonEnvio } from "../../componentes";
 import { MontoAviso } from "./monto-aviso";
 import { Aviso, campo, Etiqueta, Titulo } from "../../ui";
@@ -83,9 +83,19 @@ export default async function Avisos({ searchParams }: { searchParams: Promise<{
                   )}
                 </div>
                 {a.estado !== "pendiente" && (
-                  <Etiqueta tono={a.estado === "aprobado" ? "verde" : "rojo"}>
-                    {a.estado === "aprobado" ? `Registrado · folio ${a.abono_folio}` : `Rechazado${a.motivo ? ` · ${a.motivo}` : ""}`}
-                  </Etiqueta>
+                  <div className="flex flex-col items-end gap-2">
+                    <Etiqueta tono={a.estado === "aprobado" ? "verde" : "rojo"}>
+                      {a.estado === "aprobado" ? (a.abono_folio ? `Registrado · folio ${a.abono_folio}` : "Confirmado sin abonar") : `Rechazado${a.motivo ? ` · ${a.motivo}` : ""}`}
+                    </Etiqueta>
+                    <form action={cancelarResolucion.bind(null, a.id)}>
+                      <BotonConfirmar
+                        className="min-h-11 rounded-lg border border-navy bg-surface px-3 text-sm font-extrabold text-red"
+                        mensaje={a.estado === "aprobado" ? (a.abono_folio ? `¿Cancelar este aviso? Se borra el pago con folio ${a.abono_folio}, la cuota recupera su saldo y el aviso vuelve a pendientes.` : "¿Cancelar este aviso? La cuota recupera su saldo y el aviso vuelve a pendientes.") : "¿Cancelar el rechazo? El aviso vuelve a pendientes."}
+                      >
+                        Cancelar
+                      </BotonConfirmar>
+                    </form>
+                  </div>
                 )}
               </div>
 
