@@ -29,7 +29,7 @@ export default async function Conciliacion({ searchParams }: { searchParams: Pro
   const desde = lista.length ? lista.reduce((m, x) => (x.fecha < m ? x.fecha : m), lista[0].fecha) : "2100-01-01";
   const [{ data: abonos }, { data: ingresos }, { data: gastos }, { data: ligados }, { data: cuotasInfo }] = estado === "pendiente" && lista.length
     ? await Promise.all([
-        supabase.from("abonos").select("id, fecha, monto, folio, cuota_id").eq("condominio_id", condominioId).gte("fecha", new Date(Date.parse(desde) - 15 * 86400000).toISOString().slice(0, 10)),
+        supabase.from("abonos").select("id, fecha, monto, folio, cuota_id").eq("condominio_id", condominioId).eq("sin_ingreso", false).gte("fecha", new Date(Date.parse(desde) - 15 * 86400000).toISOString().slice(0, 10)),
         supabase.from("ingresos_varios").select("id, fecha, monto, concepto").eq("condominio_id", condominioId).gte("fecha", new Date(Date.parse(desde) - 15 * 86400000).toISOString().slice(0, 10)),
         supabase.from("gastos").select("id, fecha, pagado_en, monto, concepto").eq("condominio_id", condominioId).neq("estado", "rechazado").gte("fecha", new Date(Date.parse(desde) - 30 * 86400000).toISOString().slice(0, 10)),
         supabase.from("movimientos_banco").select("abono_id, gasto_id, ingreso_id").eq("condominio_id", condominioId).eq("estado", "conciliado"),

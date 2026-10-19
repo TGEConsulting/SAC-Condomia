@@ -168,13 +168,13 @@ export default async function DetalleCuota({
         <form action={confirmarSinAbonar.bind(null, id)} className="mb-6 flex flex-wrap items-end gap-4 border-2 border-navy bg-surface p-5">
           <div className="basis-full">
             <h2 className="text-xl">Confirmar sin abonar</h2>
-            <p className="text-sm text-mute">Da el pago por recibido sin crear recibo, folio ni ingreso. Úsalo cuando el dinero ya está registrado en otra parte (por ejemplo, en los ingresos del mes).</p>
+            <p className="text-sm text-mute">Da el pago por recibido y genera su recibo con folio, pero no lo cuenta como ingreso. Úsalo cuando el dinero ya está registrado en otra parte (por ejemplo, en los ingresos del mes).</p>
           </div>
           <label className="block text-sm font-semibold">
             Monto (máximo {mxn(saldo)})
             <input name="monto" type="number" min={0.01} max={saldo} step="0.01" defaultValue={saldo.toFixed(2)} required className={campo} />
           </label>
-          <BotonConfirmar className="min-h-11 rounded-lg border-2 border-navy bg-surface px-4 font-extrabold" mensaje="¿Confirmar este pago sin abonar? No se generará recibo ni ingreso.">
+          <BotonConfirmar className="min-h-11 rounded-lg border-2 border-navy bg-surface px-4 font-extrabold" mensaje="¿Confirmar este pago sin abonar? Se genera el recibo, pero no se cuenta como ingreso.">
             Confirmar sin abonar
           </BotonConfirmar>
         </form>
@@ -194,7 +194,10 @@ export default async function DetalleCuota({
             <td className={celda}>{METODOS[a.metodo]}</td>
             <td className={celda}>{a.cuenta_id ? (nombresCuenta.get(a.cuenta_id) ?? "—") : "—"}</td>
             <td className={celda}>{a.referencia ?? "—"}</td>
-            <td className={celda}>{a.nota ?? "—"}</td>
+            <td className={celda}>
+              {a.sin_ingreso && <Etiqueta tono="gris">Sin ingreso</Etiqueta>}
+              {a.nota ?? (a.sin_ingreso ? "" : "—")}
+            </td>
           </tr>
         ))}
       </Tabla>

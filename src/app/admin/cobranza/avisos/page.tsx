@@ -14,7 +14,7 @@ export default async function Avisos({ searchParams }: { searchParams: Promise<{
   const [{ data: avisos }, { data: cuentas }] = await Promise.all([
     supabase
       .from("avisos_pago")
-      .select("id, unidad, cuota_id, monto, fecha, referencia, nota, comprobante, estado, motivo, abono_folio, creado_en")
+      .select("id, unidad, cuota_id, monto, fecha, referencia, nota, comprobante, estado, motivo, abono_folio, aplicado_sin_abono, creado_en")
       .eq("condominio_id", condominioId)
       .in("estado", resueltos ? ["aprobado", "rechazado"] : ["pendiente"])
       .order("creado_en", { ascending: !resueltos })
@@ -85,7 +85,7 @@ export default async function Avisos({ searchParams }: { searchParams: Promise<{
                 {a.estado !== "pendiente" && (
                   <div className="flex flex-col items-end gap-2">
                     <Etiqueta tono={a.estado === "aprobado" ? "verde" : "rojo"}>
-                      {a.estado === "aprobado" ? (a.abono_folio ? `Registrado · folio ${a.abono_folio}` : "Confirmado sin abonar") : `Rechazado${a.motivo ? ` · ${a.motivo}` : ""}`}
+                      {a.estado === "aprobado" ? (a.abono_folio ? (a.aplicado_sin_abono ? `Recibo sin ingreso · folio ${a.abono_folio}` : `Registrado · folio ${a.abono_folio}`) : "Confirmado sin abonar") : `Rechazado${a.motivo ? ` · ${a.motivo}` : ""}`}
                     </Etiqueta>
                     <form action={cancelarResolucion.bind(null, a.id)}>
                       <BotonConfirmar
@@ -133,7 +133,7 @@ export default async function Avisos({ searchParams }: { searchParams: Promise<{
                     <button
                       formAction={confirmarAvisoSinAbonar.bind(null, a.id)}
                       className="min-h-11 rounded-lg border border-navy bg-surface px-4 font-extrabold sm:col-span-3"
-                      title="Da la cuota por pagada sin crear recibo ni ingreso: úsalo cuando el pago ya está registrado en otra parte"
+                      title="Da la cuota por pagada y genera el recibo, pero no lo cuenta como ingreso: úsalo cuando el pago ya está registrado en otra parte"
                     >
                       Confirmar sin abonar
                     </button>
@@ -151,7 +151,7 @@ export default async function Avisos({ searchParams }: { searchParams: Promise<{
               )}
               {a.estado === "pendiente" && (
                 <p className="mt-2 text-xs text-mute">
-                  «Confirmar sin abonar» da la cuota por pagada sin crear recibo ni ingreso (para pagos que ya registraste en otra parte). Los centavos con el número de casa (menos de $1 de más) se suman al pago y no son saldo a favor. Si el monto supera el saldo de la cuota por $1 o más, la cuota se liquida y el excedente queda como saldo a favor de la unidad, que luego aplicas a otra cuota desde su detalle en Cobranza.
+                  «Confirmar sin abonar» da la cuota por pagada y genera el recibo, pero no lo cuenta como ingreso (para pagos que ya registraste en otra parte). Los centavos con el número de casa (menos de $1 de más) se suman al pago y no son saldo a favor. Si el monto supera el saldo de la cuota por $1 o más, la cuota se liquida y el excedente queda como saldo a favor de la unidad, que luego aplicas a otra cuota desde su detalle en Cobranza.
                 </p>
               )}
             </li>

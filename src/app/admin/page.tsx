@@ -23,7 +23,7 @@ export default async function Resumen() {
     supabase.from("comunicados").select("id, titulo, creado_en").eq("condominio_id", condominioId).order("creado_en", { ascending: false }).limit(4),
     supabase.from("reservaciones").select("id, area, fecha, estado").eq("condominio_id", condominioId).gte("fecha", hoy).order("fecha").limit(4),
     supabase.from("alertas_sos").select("id, creado_en, motivo").eq("condominio_id", condominioId).eq("atendida", false).order("creado_en", { ascending: false }).limit(5),
-    supabase.from("abonos").select("monto").eq("condominio_id", condominioId).gte("fecha", inicioMes),
+    supabase.from("abonos").select("monto").eq("condominio_id", condominioId).eq("sin_ingreso", false).gte("fecha", inicioMes),
     supabase.from("gastos").select("id", { count: "exact", head: true }).eq("condominio_id", condominioId).eq("estado", "pendiente"),
     supabase.from("avisos_pago").select("id", { count: "exact", head: true }).eq("condominio_id", condominioId).eq("estado", "pendiente"),
     supabase.from("unidades").select("cuota_mensual, activa").eq("condominio_id", condominioId),
