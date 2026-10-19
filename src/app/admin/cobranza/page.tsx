@@ -161,7 +161,7 @@ export default async function Cobranza({
 
       <details className="mb-6 border-2 border-navy bg-surface p-5">
         <summary className="cursor-pointer text-lg font-extrabold">Nueva cuota individual</summary>
-        <form action={crearCuota} className="mt-4 grid gap-4 md:grid-cols-[1fr_2fr_1fr_1fr_auto] md:items-end">
+        <form action={crearCuota} className="mt-4 grid gap-4 md:grid-cols-[1fr_2fr_1.2fr_1fr_1fr_auto] md:items-end">
           <label className="block text-sm font-semibold">
             Unidad
             <input name="unidad" required className={campo} />
@@ -169,6 +169,14 @@ export default async function Cobranza({
           <label className="block text-sm font-semibold">
             Concepto
             <input name="concepto" required defaultValue="Cuota de mantenimiento" className={campo} />
+          </label>
+          <label className="block text-sm font-semibold">
+            Tipo
+            <select name="tipo" defaultValue="extraordinaria" className={campo}>
+              <option value="extraordinaria">Extraordinaria / otro cargo</option>
+              <option value="ordinaria">Mantenimiento</option>
+              <option value="fondo_reserva">Fondo de reserva</option>
+            </select>
           </label>
           <label className="block text-sm font-semibold">
             Monto (MXN)

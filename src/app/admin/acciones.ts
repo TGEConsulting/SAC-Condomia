@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { contextoAdmin } from "@/lib/contexto";
 import { hoyISO } from "@/lib/fechas";
 import { enviarPendientes } from "@/lib/recordatorios";
@@ -71,16 +72,23 @@ export async function asignarProveedor(incidenciaId: string, formData: FormData)
 
 export async function crearCuota(formData: FormData) {
   const { supabase, condominioId } = await contextoAdmin();
+  const volver = (tipo: "ok" | "error", mensaje: string): never => redirect(`/admin/cobranza?${tipo}=${encodeURIComponent(mensaje)}`);
   const unidad = String(formData.get("unidad") ?? "").trim();
   const concepto = String(formData.get("concepto") ?? "").trim();
   const monto = Number(formData.get("monto"));
   const vence = String(formData.get("vence") ?? "");
-  if (!unidad || !concepto || !(monto > 0) || !vence) return;
-  await supabase
-    .from("cuotas")
-    .insert({ condominio_id: condominioId, unidad, concepto, monto, vence, periodo: `${vence.slice(0, 7)}-01`, tipo: "ordinaria" });
+  const tipo = String(formData.get("tipo") ?? "extraordinaria");
+  if (!unidad || !concepto || !(monto > 0) || !/^d{4}-d{2}-d{2}$/.test(vence)) volver("error", "Completa la unidad, el concepto, el monto y la fecha de vencimiento.");
+  if (!["ordinaria", "fondo_reserva", "extraordinaria"].includes(tipo)) volver("error", "Tipo de cuota inválido.");
+  const { data: existe } = await supabase.from("unidades").select("numero").eq("condominio_id", condominioId).eq("numero", unidad).maybeSingle();
+  if (!existe) volver("error", `La unidad ${unidad} no existe en este condominio.`);
+  const { error } = await supabase.from("cuotas").insert({ condominio_id: condominioId, unidad, concepto, monto, vence, periodo: `${vence.slice(0, 7)}-01`, tipo });
+  if (error) {
+    volver("error", error.code === "23505" ? `La unidad ${unidad} ya tiene una cuota de ese tipo para el mes ${vence.slice(0, 7)}. Si es un cargo adicional, elige el tipo «Extraordinaria / otro cargo».` : "No se pudo crear la cuota. Intenta de nuevo.");
+  }
   revalidatePath("/admin/cobranza");
   revalidatePath("/admin");
+  volver("ok", `Cuota creada para la unidad ${unidad} (${concepto}, $${monto.toFixed(2)}). Búscala en Cobranza con el filtro «Todas» o «Con saldo».`);
 }
 
 export async function invitarUsuario(formData: FormData) {
