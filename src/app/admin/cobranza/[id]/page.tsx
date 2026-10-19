@@ -37,7 +37,8 @@ export default async function DetalleCuota({
   const aFavor = (favor ?? []).reduce((t, x) => t + Number(x.monto) - Number(x.aplicado), 0);
   const nombresCuenta = new Map((cuentas ?? []).map((x) => [x.id, x.nombre]));
   const total = Number(c.monto) + Number(c.recargo);
-  const saldo = c.estado === "cancelada" ? 0 : total - Number(c.monto_pagado);
+  // Se redondea a centavos: sin esto, restas como 1150.18 − 950.18 dan 199.99999999999989 y el navegador rechaza escribir 200
+  const saldo = c.estado === "cancelada" ? 0 : Math.round((total - Number(c.monto_pagado)) * 100) / 100;
   const saldada = c.estado !== "cancelada" && saldo <= 0.009;
   const cancelada = c.estado === "cancelada";
   const hoy = hoyISO();
