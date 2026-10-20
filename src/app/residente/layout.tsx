@@ -2,6 +2,7 @@ import { contextoRol } from "@/lib/contexto";
 import Link from "next/link";
 import { Bell } from "lucide-react";
 import { NavInferior } from "./nav";
+import { MarcaSAC } from "../marca";
 
 export default async function ResidenteLayout({ children }: { children: React.ReactNode }) {
   const { supabase, user, condominio, unidad } = await contextoRol(["residente"]);
@@ -18,6 +19,7 @@ export default async function ResidenteLayout({ children }: { children: React.Re
             // eslint-disable-next-line @next/next/no-img-element
             <img src={condominio.logo_url} alt="" className="h-10 w-10 shrink-0 rounded bg-white object-contain p-0.5" />
           )}
+          <MarcaSAC ancho={30} fondo />
           <div>
             <p className="text-xs font-semibold opacity-80">SAC Condomia</p>
             <p className="font-extrabold">

@@ -53,6 +53,8 @@ const ITEMS = [
   { href: "/admin/soporte", etiqueta: "Soporte", icono: LifeBuoy },
 ];
 
+import { MarcaSAC } from "../marca";
+
 export function Menu({ condominio, logo, varios }: { condominio: string; logo?: string | null; varios?: boolean }) {
   const items = varios ? [{ href: "/admin/consolidado", etiqueta: "Mis condominios", icono: Layers }, ...ITEMS] : ITEMS;
   const [abierto, setAbierto] = useState(false);
@@ -66,7 +68,7 @@ export function Menu({ condominio, logo, varios }: { condominio: string; logo?: 
             // eslint-disable-next-line @next/next/no-img-element
             <img src={logo} alt="" className="mb-2 max-h-14 max-w-[180px] object-contain" />
           )}
-          <p className="text-xs font-semibold text-orange-dark">SAC Condomia</p>
+          <p className="mb-0.5 flex items-center gap-1.5 text-xs font-semibold text-orange-dark"><MarcaSAC ancho={20} />SAC Condomia</p>
           <p className="font-extrabold">{condominio}</p>
         </div>
         <button

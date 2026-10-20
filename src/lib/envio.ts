@@ -3,6 +3,8 @@
  * en el entorno del servidor; sin ella, los recordatorios quedan «pendiente de envío».
  * RESEND_FROM debe pertenecer a un dominio verificado en Resend.
  */
+const PIE_MARCA = `<div style="font-family:Arial,sans-serif;max-width:520px;margin-top:20px;padding-top:12px;border-top:1px solid #d9e2ee"><img src="${process.env.NEXT_PUBLIC_SITE_URL ?? "https://condomia.mx"}/logo.png" width="40" height="48" alt="SAC Condomia" style="vertical-align:middle"> <span style="font-size:12px;color:#3b4660">SAC Condomia · una solución de TGE Consulting</span></div>`;
+
 export const correoConfigurado = () => !!process.env.RESEND_API_KEY;
 
 export async function enviarCorreo(
@@ -21,7 +23,7 @@ export async function enviarCorreo(
         from: process.env.RESEND_FROM ?? "SAC Condomia <onboarding@resend.dev>",
         to: para,
         subject: asunto,
-        html,
+        html: html + PIE_MARCA,
         ...(adjuntos?.length ? { attachments: adjuntos } : {}),
       }),
     });
