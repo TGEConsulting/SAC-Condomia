@@ -14,7 +14,7 @@ export default async function UnidadesBloqueadas({ searchParams }: { searchParam
   const { supabase, condominioId } = await contextoAdmin();
   const [{ data }, { data: reglas }] = await Promise.all([
     supabase.rpc("unidades_bloqueadas", { p_condominio: condominioId }),
-    supabase.from("cobranza_reglas").select("bloqueo_ordinarias_desde, bloqueo_extraordinarias_desde, bloqueo_fondo_desde, bloqueo_fondo_segunda_desde, bloqueo_fondo_umbral").eq("condominio_id", condominioId).maybeSingle(),
+    supabase.from("cobranza_reglas").select("bloqueo_ordinarias_desde, bloqueo_extraordinarias_desde, bloqueo_fondo_desde, bloqueo_fondo_segunda_desde, bloqueo_fondo_umbral, bloqueo_ordinarias_meses").eq("condominio_id", condominioId).maybeSingle(),
   ]);
   const todasConProximas = ((data ?? []) as Fila[]).map((f) => ({ ...f, saldo_morosidad: Number(f.saldo_morosidad), saldo_fondo: Number(f.saldo_fondo) }));
   const todas = todasConProximas;
@@ -47,8 +47,13 @@ export default async function UnidadesBloqueadas({ searchParams }: { searchParam
         <p className="text-sm text-mute">Desde cada fecha se bloquean las unidades con adeudo vencido de ese tipo de cuota. Deja una fecha vacía para no bloquear por ese concepto.</p>
         <div className="grid gap-3 md:grid-cols-2">
           <label className="block text-sm font-semibold">
-            Cuotas ordinarias (mantenimiento vencido de meses anteriores)
+            Cuotas ordinarias: bloquear desde
             <input name="ordinarias" type="date" defaultValue={reglas?.bloqueo_ordinarias_desde ?? ""} className={campo} />
+          </label>
+          <label className="block text-sm font-semibold">
+            Cuotas ordinarias: meses vencidos para bloquear
+            <input name="meses" type="number" min={1} max={36} step={1} required defaultValue={Number(reglas?.bloqueo_ordinarias_meses ?? 1)} className={campo} />
+            <span className="mt-1 block text-xs font-normal text-mute">Se cuentan los meses anteriores al actual con cuota ordinaria vencida sin pagar. Con 2, se bloquea a quien deba 2 meses o más.</span>
           </label>
           <label className="block text-sm font-semibold">
             Cuotas extraordinarias (vencidas)
