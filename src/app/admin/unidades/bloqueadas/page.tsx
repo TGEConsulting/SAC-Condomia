@@ -37,7 +37,12 @@ export default async function UnidadesBloqueadas({ searchParams }: { searchParam
       <Link href="/admin/unidades" className="text-sm underline">
         ← Unidades
       </Link>
-      <Titulo>Unidades bloqueadas: reservaciones y pases</Titulo>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <Titulo>Unidades bloqueadas: reservaciones y pases</Titulo>
+        <a href={filtro === "todas" ? "/admin/unidades/bloqueadas/excel" : `/admin/unidades/bloqueadas/excel?motivo=${filtro}`} className="flex min-h-11 items-center border-2 border-navy bg-surface px-4 font-extrabold">
+          Descargar Excel
+        </a>
+      </div>
       <Aviso ok={ok} error={error} />
       <p className="mb-4 max-w-3xl text-sm text-mute">
         Se calcula sola con las cuotas de hoy. Bloquear significa que la unidad no puede hacer reservaciones ni generar pases de visita; al pagar, sale de la lista. Los pases ya generados siguen vigentes.
