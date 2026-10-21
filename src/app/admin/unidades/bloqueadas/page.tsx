@@ -1,16 +1,21 @@
 import Link from "next/link";
 import { contextoAdmin } from "@/lib/contexto";
 import { BuscadorTabla } from "../../componentes";
-import { celda, Etiqueta, Tabla, Titulo } from "../../ui";
+import { guardarFechasBloqueo } from "../../bloqueo-acciones";
+import { BotonEnvio } from "../../componentes";
+import { Aviso, botonPrimario, campo, celda, Etiqueta, Tabla, Titulo } from "../../ui";
 
 const MXN = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
 
 type Fila = { unidad: string; propietario: string | null; meses_adeudo: number; saldo_morosidad: number; saldo_fondo: number; por_morosidad: boolean; por_fondo: boolean; fondo_desde: string | null };
 
-export default async function UnidadesBloqueadas({ searchParams }: { searchParams: Promise<{ motivo?: string }> }) {
-  const { motivo } = await searchParams;
+export default async function UnidadesBloqueadas({ searchParams }: { searchParams: Promise<{ motivo?: string; ok?: string; error?: string }> }) {
+  const { motivo, ok, error } = await searchParams;
   const { supabase, condominioId } = await contextoAdmin();
-  const { data } = await supabase.rpc("unidades_bloqueadas", { p_condominio: condominioId });
+  const [{ data }, { data: reglas }] = await Promise.all([
+    supabase.rpc("unidades_bloqueadas", { p_condominio: condominioId }),
+    supabase.from("cobranza_reglas").select("bloqueo_ordinarias_desde, bloqueo_extraordinarias_desde, bloqueo_fondo_desde, bloqueo_fondo_segunda_desde, bloqueo_fondo_umbral").eq("condominio_id", condominioId).maybeSingle(),
+  ]);
   const todasConProximas = ((data ?? []) as Fila[]).map((f) => ({ ...f, saldo_morosidad: Number(f.saldo_morosidad), saldo_fondo: Number(f.saldo_fondo) }));
   const todas = todasConProximas;
   const filtro = motivo === "morosidad" || motivo === "fondo" || motivo === "proximas" ? motivo : "todas";
@@ -33,10 +38,39 @@ export default async function UnidadesBloqueadas({ searchParams }: { searchParam
         ← Unidades
       </Link>
       <Titulo>Unidades bloqueadas: reservaciones y pases</Titulo>
+      <Aviso ok={ok} error={error} />
       <p className="mb-4 max-w-3xl text-sm text-mute">
-        Se calcula sola con las cuotas de hoy. <strong>Por morosidad:</strong> mantenimiento vencido de meses anteriores (el mes en curso no cuenta).{" "}
-        <strong>Por fondo de reserva</strong> ($2,000 en dos mitades de $1,000): quien deba más de $1,000 se bloquea el 1 de noviembre de 2026; quien solo deba la segunda mitad, el 1 de enero de 2027. Bloquear significa que no pueden hacer reservaciones ni generar pases de visita. Al pagar, la unidad sale de la lista.
+        Se calcula sola con las cuotas de hoy. Bloquear significa que la unidad no puede hacer reservaciones ni generar pases de visita; al pagar, sale de la lista. Los pases ya generados siguen vigentes.
       </p>
+      <form action={guardarFechasBloqueo} className="mb-6 max-w-4xl space-y-3 border-2 border-navy bg-surface p-4">
+        <h2 className="text-xl">Fechas de inicio del bloqueo</h2>
+        <p className="text-sm text-mute">Desde cada fecha se bloquean las unidades con adeudo vencido de ese tipo de cuota. Deja una fecha vacía para no bloquear por ese concepto.</p>
+        <div className="grid gap-3 md:grid-cols-2">
+          <label className="block text-sm font-semibold">
+            Cuotas ordinarias (mantenimiento vencido de meses anteriores)
+            <input name="ordinarias" type="date" defaultValue={reglas?.bloqueo_ordinarias_desde ?? ""} className={campo} />
+          </label>
+          <label className="block text-sm font-semibold">
+            Cuotas extraordinarias (vencidas)
+            <input name="extraordinarias" type="date" defaultValue={reglas?.bloqueo_extraordinarias_desde ?? ""} className={campo} />
+          </label>
+          <label className="block text-sm font-semibold">
+            Fondo de reserva: quien debe más de la segunda mitad
+            <input name="fondo" type="date" defaultValue={reglas?.bloqueo_fondo_desde ?? ""} className={campo} />
+          </label>
+          <label className="block text-sm font-semibold">
+            Fondo de reserva: quien solo debe la segunda mitad
+            <input name="fondo_segunda" type="date" defaultValue={reglas?.bloqueo_fondo_segunda_desde ?? ""} className={campo} />
+          </label>
+          <label className="block text-sm font-semibold">
+            Monto de la segunda mitad del fondo ($)
+            <input name="umbral" type="number" min={0} step="0.01" required defaultValue={Number(reglas?.bloqueo_fondo_umbral ?? 1000)} className={campo} />
+          </label>
+        </div>
+        <BotonEnvio className={botonPrimario} pendiente="Guardando…">
+          Guardar fechas
+        </BotonEnvio>
+      </form>
       <div className="mb-4 flex flex-wrap gap-2">
         {chip("todas", `Bloqueadas hoy (${todas.filter((f) => f.por_morosidad || f.por_fondo).length})`)}
         {chip("morosidad", `Por morosidad (${nMor})`)}

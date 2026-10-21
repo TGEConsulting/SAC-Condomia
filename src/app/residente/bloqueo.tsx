@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 const MXN = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
 
-export type Bloqueo = { morosidad: boolean; fondo: boolean; desde: string | null; saldoMorosidad: number; saldoFondo: number };
+export type Bloqueo = { morosidad: boolean; fondo: boolean; desde: string | null; saldoMorosidad: number; saldoFondo: number; umbral: number };
 
 /** Situación de la unidad frente al bloqueo de reservaciones y pases (morosidad y fondo de reserva). */
 export async function cargarBloqueo(supabase: SupabaseClient, condominioId: string, unidad: string | null): Promise<Bloqueo | null> {
@@ -10,7 +10,7 @@ export async function cargarBloqueo(supabase: SupabaseClient, condominioId: stri
   const { data } = await supabase.rpc("mi_bloqueo", { p_condominio: condominioId, p_unidad: unidad });
   const b = ((data ?? []) as Record<string, unknown>[])[0];
   if (!b) return null;
-  return { morosidad: !!b.por_morosidad, fondo: !!b.por_fondo, desde: (b.fondo_desde as string | null) ?? null, saldoMorosidad: Number(b.saldo_morosidad), saldoFondo: Number(b.saldo_fondo) };
+  return { morosidad: !!b.por_morosidad, fondo: !!b.por_fondo, desde: (b.fondo_desde as string | null) ?? null, saldoMorosidad: Number(b.saldo_morosidad), saldoFondo: Number(b.saldo_fondo), umbral: Number(b.fondo_umbral ?? 1000) };
 }
 
 export const estaBloqueada = (b: Bloqueo | null) => !!b && (b.morosidad || b.fondo);
@@ -29,13 +29,14 @@ export function AvisoBloqueo({ b }: { b: Bloqueo | null }) {
     );
   }
   if (b.desde) {
-    const primera = b.saldoFondo > 1000.009;
+    const primera = b.saldoFondo > b.umbral + 0.009;
+    const limite = new Date(new Date(`${b.desde}T12:00:00`).getTime() - 86400000).toISOString().slice(0, 10);
     return (
       <p role="status" className="rounded-xl border-2 border-navy bg-amber-soft p-4 text-sm">
         <strong>Aviso del fondo de reserva.</strong>{" "}
         {primera
-          ? `Tu saldo del fondo de reserva es ${MXN.format(b.saldoFondo)}. Si antes del ${fechaLarga(b.desde)} no pagas al menos $1,000, se suspenderán las reservaciones y los pases de visita de tu unidad.`
-          : `Te faltan ${MXN.format(b.saldoFondo)} del fondo de reserva (la segunda mitad). Tienes hasta el 31 de diciembre de 2026; después se suspenderán las reservaciones y los pases de visita de tu unidad.`}
+          ? `Tu saldo del fondo de reserva es ${MXN.format(b.saldoFondo)}. Si antes del ${fechaLarga(b.desde)} no pagas al menos ${MXN.format(b.saldoFondo - b.umbral)}, se suspenderán las reservaciones y los pases de visita de tu unidad.`
+          : `Te faltan ${MXN.format(b.saldoFondo)} del fondo de reserva (la segunda mitad). Tienes hasta el ${fechaLarga(limite)}; después se suspenderán las reservaciones y los pases de visita de tu unidad.`}
       </p>
     );
   }
