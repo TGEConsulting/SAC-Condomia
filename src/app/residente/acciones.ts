@@ -56,7 +56,7 @@ export async function avisarPaquete(formData: FormData) {
   const { supabase, user, condominioId, unidad } = await contextoRol(["residente"]);
   const modo = texto(formData, "modo");
   if (!MODOS.includes(modo)) return;
-  await supabase.from("paquetes").insert({
+  const { error } = await supabase.from("paquetes").insert({
     condominio_id: condominioId,
     residente_id: user.id,
     unidad,
@@ -65,6 +65,7 @@ export async function avisarPaquete(formData: FormData) {
     fecha_estimada: texto(formData, "fecha_estimada") || null,
     modo,
   });
+  if (error?.code === "P0001") redirect(`/residente/visitas?bloqueo=${encodeURIComponent(error.message)}#paquetes`);
   revalidatePath("/residente/visitas");
   revalidatePath("/residente");
 }

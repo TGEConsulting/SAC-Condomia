@@ -37,3 +37,13 @@ export async function guardarFechasBloqueo(formData: FormData) {
   revalidatePath("/residente", "layout");
   volver("ok", "Fechas de bloqueo guardadas. Ya aplican a reservaciones y pases.");
 }
+
+/** Marca o quita el convenio de pago a plazos de una unidad: con convenio no se bloquea por morosidad. */
+export async function alternarConvenio(unidad: string, valor: boolean) {
+  const { supabase, condominioId } = await contextoAdmin();
+  const { error } = await supabase.from("unidades").update({ convenio_pago: valor }).eq("condominio_id", condominioId).eq("numero", unidad);
+  if (error) volver("error", "No se pudo guardar el convenio.");
+  revalidatePath(RUTA);
+  revalidatePath("/residente", "layout");
+  volver("ok", valor ? `Unidad ${unidad}: convenio activado, ya no se bloquea por morosidad.` : `Unidad ${unidad}: convenio quitado, vuelve a aplicar el bloqueo por morosidad.`);
+}

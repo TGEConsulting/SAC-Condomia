@@ -89,6 +89,7 @@ export default async function Visitas({ searchParams }: { searchParams: Promise<
       ))}
 
       <span id="paquetes" className="scroll-mt-4" />
+      {!estaBloqueada(bloqueo) && (
       <Tarjeta titulo="Avisar un paquete">
         <form action={avisarPaquete} className="space-y-3">
           <div className="grid grid-cols-2 gap-3">
@@ -121,6 +122,7 @@ export default async function Visitas({ searchParams }: { searchParams: Promise<
           <BotonEnvio className={`${botonPrimario} w-full`} pendiente="Enviando…">Enviar aviso</BotonEnvio>
         </form>
       </Tarjeta>
+      )}
 
       {paquetes?.map((p) => (
         <Tarjeta key={p.id}>

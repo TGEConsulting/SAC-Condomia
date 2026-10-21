@@ -24,7 +24,7 @@ export function AvisoBloqueo({ b }: { b: Bloqueo | null }) {
     const motivos = [b.morosidad && `cuotas de mantenimiento vencidas (${MXN.format(b.saldoMorosidad)})`, b.fondo && `fondo de reserva pendiente (${MXN.format(b.saldoFondo)})`].filter(Boolean).join(" y ");
     return (
       <p role="alert" className="rounded-xl border-2 border-red bg-red-soft p-4 text-sm">
-        <strong className="text-red">Servicios suspendidos.</strong> Tu unidad no puede hacer reservaciones ni generar pases de visita por {motivos}. Se reactivan en cuanto regularices tu pago.
+        <strong className="text-red">Servicios suspendidos.</strong> Tu unidad no puede hacer reservaciones, generar pases de visita ni recibir paquetería por {motivos}. Se reactivan en cuanto regularices tu pago.
       </p>
     );
   }
@@ -35,8 +35,8 @@ export function AvisoBloqueo({ b }: { b: Bloqueo | null }) {
       <p role="status" className="rounded-xl border-2 border-navy bg-amber-soft p-4 text-sm">
         <strong>Aviso del fondo de reserva.</strong>{" "}
         {primera
-          ? `Tu saldo del fondo de reserva es ${MXN.format(b.saldoFondo)}. Si antes del ${fechaLarga(b.desde)} no pagas al menos ${MXN.format(b.saldoFondo - b.umbral)}, se suspenderán las reservaciones y los pases de visita de tu unidad.`
-          : `Te faltan ${MXN.format(b.saldoFondo)} del fondo de reserva (la segunda mitad). Tienes hasta el ${fechaLarga(limite)}; después se suspenderán las reservaciones y los pases de visita de tu unidad.`}
+          ? `Tu saldo del fondo de reserva es ${MXN.format(b.saldoFondo)}. Si antes del ${fechaLarga(b.desde)} no pagas al menos ${MXN.format(b.saldoFondo - b.umbral)}, se suspenderán las reservaciones, los pases de visita y la paquetería de tu unidad.`
+          : `Te faltan ${MXN.format(b.saldoFondo)} del fondo de reserva (la segunda mitad). Tienes hasta el ${fechaLarga(limite)}; después se suspenderán las reservaciones, los pases de visita y la paquetería de tu unidad.`}
       </p>
     );
   }

@@ -2,7 +2,7 @@ import { type NextRequest } from "next/server";
 import ExcelJS from "exceljs";
 import { contextoRol } from "@/lib/contexto";
 
-type Fila = { unidad: string; propietario: string | null; meses_adeudo: number; saldo_morosidad: number; saldo_fondo: number; por_morosidad: boolean; por_fondo: boolean; fondo_desde: string | null };
+type Fila = { unidad: string; propietario: string | null; meses_adeudo: number; saldo_morosidad: number; saldo_fondo: number; por_morosidad: boolean; por_fondo: boolean; fondo_desde: string | null; moroso: boolean; convenio: boolean };
 
 const NUM = '#,##0.00;[Red]-#,##0.00;"-"';
 const fechaMx = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("es-MX", { day: "2-digit", month: "2-digit", year: "numeric" });
@@ -34,12 +34,12 @@ export async function GET(request: NextRequest) {
   wb.creator = "SAC Condomia";
 
   if (motivo !== "fondo") {
-    const mor = todas.filter((f) => f.por_morosidad);
+    const mor = todas.filter((f) => f.moroso);
     hoja(
       wb, "Morosidad", condominio.nombre, "UNIDADES BLOQUEADAS POR MOROSIDAD (RESERVACIONES Y PASES)",
-      ["UNIDAD", "PROPIETARIO", "MESES DE ADEUDO", "SALDO VENCIDO"], [9, 34, 16, 16],
-      mor.map((f) => [f.unidad, f.propietario ?? "", f.meses_adeudo, f.saldo_morosidad]),
-      ["TOTAL", `${mor.length} unidades`, "", mor.reduce((s, f) => s + f.saldo_morosidad, 0)], [4],
+      ["UNIDAD", "PROPIETARIO", "MESES DE ADEUDO", "SALDO VENCIDO", "CONVENIO", "ESTADO"], [9, 34, 16, 16, 12, 24],
+      mor.map((f) => [f.unidad, f.propietario ?? "", f.meses_adeudo, f.saldo_morosidad, f.convenio ? "Sí" : "No", f.convenio ? "Desbloqueada por convenio" : "Bloqueada"]),
+      ["TOTAL", `${mor.length} unidades`, "", mor.reduce((s, f) => s + f.saldo_morosidad, 0), `${mor.filter((f) => f.convenio).length} con convenio`, `${mor.filter((f) => !f.convenio).length} bloqueadas`], [4],
     );
   }
   if (motivo !== "morosidad") {
