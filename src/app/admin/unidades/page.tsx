@@ -24,9 +24,14 @@ export default async function Unidades({ searchParams }: { searchParams: Promise
     <>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <Titulo>Unidades y cuotas</Titulo>
-        <Link href="/admin/unidades/directorio" className="flex min-h-11 items-center border-2 border-navy bg-surface px-4 font-extrabold">
-          Directorio
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/admin/unidades/bloqueadas" className="flex min-h-11 items-center border-2 border-navy bg-surface px-4 font-extrabold">
+            Unidades bloqueadas
+          </Link>
+          <Link href="/admin/unidades/directorio" className="flex min-h-11 items-center border-2 border-navy bg-surface px-4 font-extrabold">
+            Directorio
+          </Link>
+        </div>
       </div>
       <Aviso ok={ok} error={error} />
 

@@ -80,6 +80,9 @@ export default async function Cobranza({
           <Link href="/admin/unidades" className="flex min-h-11 items-center border-2 border-navy bg-surface px-4 font-extrabold">
             Unidades y cuotas
           </Link>
+          <Link href="/admin/unidades/bloqueadas" className="flex min-h-11 items-center border-2 border-navy bg-surface px-4 font-extrabold">
+            Unidades bloqueadas
+          </Link>
           <Link href="/admin/cobranza/estados" className="flex min-h-11 items-center border-2 border-navy bg-surface px-4 font-extrabold">
             Estados de cuenta
           </Link>
