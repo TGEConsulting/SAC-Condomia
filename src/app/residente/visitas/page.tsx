@@ -8,13 +8,16 @@ import { PaseQR } from "./pase";
 import { CompartirPase } from "./compartir";
 import { Miniatura } from "@/app/miniatura";
 import { urlsFirmadas } from "@/lib/fotos";
+import { AvisoBloqueo, cargarBloqueo, estaBloqueada } from "../bloqueo";
 
 const TONO: Record<string, string> = { pendiente: "ambar", ingreso: "verde", vencida: "gris", cancelada: "rojo" };
 
 const TONO_PAQUETE: Record<string, string> = { esperado: "ambar", recibido: "azul", entregado: "verde", no_recibido: "rojo" };
 
-export default async function Visitas() {
-  const { supabase, user, unidad } = await contextoRol(["residente"]);
+export default async function Visitas({ searchParams }: { searchParams: Promise<{ bloqueo?: string }> }) {
+  const { bloqueo: mensajeBloqueo } = await searchParams;
+  const { supabase, user, unidad, condominioId } = await contextoRol(["residente"]);
+  const bloqueo = await cargarBloqueo(supabase, condominioId, unidad);
   const hoy = hoyISO();
   const [{ data: visitas }, { data: paquetes }] = await Promise.all([
     supabase.from("visitas").select("*").eq("residente_id", user.id).order("fecha", { ascending: false }).limit(20),
@@ -25,6 +28,9 @@ export default async function Visitas() {
 
   return (
     <>
+      <AvisoBloqueo b={bloqueo} />
+      {mensajeBloqueo && !estaBloqueada(bloqueo) && <p role="alert" className="rounded-lg bg-red-soft p-3 text-sm font-semibold text-red">{mensajeBloqueo}</p>}
+      {!estaBloqueada(bloqueo) && (
       <Tarjeta titulo="Avisar una visita">
         <form action={avisarVisita} className="space-y-3">
           <label className="block text-sm font-semibold">
@@ -56,6 +62,7 @@ export default async function Visitas() {
           <BotonEnvio className={`${botonPrimario} w-full`} pendiente="Generando…">Generar pase</BotonEnvio>
         </form>
       </Tarjeta>
+      )}
 
       {visitas?.map((v) => (
         <Tarjeta key={v.id}>

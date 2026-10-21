@@ -1,0 +1,43 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+const MXN = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
+
+export type Bloqueo = { morosidad: boolean; fondo: boolean; desde: string | null; saldoMorosidad: number; saldoFondo: number };
+
+/** Situación de la unidad frente al bloqueo de reservaciones y pases (morosidad y fondo de reserva). */
+export async function cargarBloqueo(supabase: SupabaseClient, condominioId: string, unidad: string | null): Promise<Bloqueo | null> {
+  if (!unidad) return null;
+  const { data } = await supabase.rpc("mi_bloqueo", { p_condominio: condominioId, p_unidad: unidad });
+  const b = ((data ?? []) as Record<string, unknown>[])[0];
+  if (!b) return null;
+  return { morosidad: !!b.por_morosidad, fondo: !!b.por_fondo, desde: (b.fondo_desde as string | null) ?? null, saldoMorosidad: Number(b.saldo_morosidad), saldoFondo: Number(b.saldo_fondo) };
+}
+
+export const estaBloqueada = (b: Bloqueo | null) => !!b && (b.morosidad || b.fondo);
+
+const fechaLarga = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("es-MX", { day: "numeric", month: "long", year: "numeric" });
+
+/** Aviso de servicios suspendidos, o advertencia previa cuando el bloqueo por fondo de reserva está por empezar. */
+export function AvisoBloqueo({ b }: { b: Bloqueo | null }) {
+  if (!b) return null;
+  if (b.morosidad || b.fondo) {
+    const motivos = [b.morosidad && `cuotas de mantenimiento vencidas (${MXN.format(b.saldoMorosidad)})`, b.fondo && `fondo de reserva pendiente (${MXN.format(b.saldoFondo)})`].filter(Boolean).join(" y ");
+    return (
+      <p role="alert" className="rounded-xl border-2 border-red bg-red-soft p-4 text-sm">
+        <strong className="text-red">Servicios suspendidos.</strong> Tu unidad no puede hacer reservaciones ni generar pases de visita por {motivos}. Se reactivan en cuanto regularices tu pago.
+      </p>
+    );
+  }
+  if (b.desde) {
+    const primera = b.saldoFondo > 1000.009;
+    return (
+      <p role="status" className="rounded-xl border-2 border-navy bg-amber-soft p-4 text-sm">
+        <strong>Aviso del fondo de reserva.</strong>{" "}
+        {primera
+          ? `Tu saldo del fondo de reserva es ${MXN.format(b.saldoFondo)}. Si antes del ${fechaLarga(b.desde)} no pagas al menos $1,000, se suspenderán las reservaciones y los pases de visita de tu unidad.`
+          : `Te faltan ${MXN.format(b.saldoFondo)} del fondo de reserva (la segunda mitad). Tienes hasta el 31 de diciembre de 2026; después se suspenderán las reservaciones y los pases de visita de tu unidad.`}
+      </p>
+    );
+  }
+  return null;
+}

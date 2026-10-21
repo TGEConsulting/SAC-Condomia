@@ -23,7 +23,7 @@ export async function avisarVisita(formData: FormData) {
   const fecha = texto(formData, "fecha");
   const tipo = texto(formData, "tipo");
   if (!visitante || !fecha || !TIPOS_VISITA.includes(tipo)) return;
-  await supabase.from("visitas").insert({
+  const { error } = await supabase.from("visitas").insert({
     condominio_id: condominioId,
     residente_id: user.id,
     unidad,
@@ -33,6 +33,7 @@ export async function avisarVisita(formData: FormData) {
     horario: texto(formData, "horario") || null,
     vehiculo: texto(formData, "vehiculo") || null,
   });
+  if (error?.code === "P0001") redirect(`/residente/visitas?bloqueo=${encodeURIComponent(error.message)}`);
   revalidatePath("/residente/visitas");
   revalidatePath("/residente");
 }

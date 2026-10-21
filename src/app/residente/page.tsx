@@ -7,6 +7,7 @@ import { confirmarPaquete } from "./acciones";
 import { DatosDePago } from "./datos-pago";
 import { BotonPagar } from "./boton-pagar";
 import { Tarjeta } from "./tarjeta";
+import { AvisoBloqueo, cargarBloqueo } from "./bloqueo";
 
 const BOTONES = [
   { href: "/residente/visitas", etiqueta: "Visitas", icono: UserRound },
@@ -33,6 +34,7 @@ export default async function Inicio() {
   ]);
   const propietario = ((contacto.data ?? []) as { tipo: string }[])[0]?.tipo === "propietario";
   const avisoPorFirmar = !!unidad && propietario && !!avisoPriv.data && !(firmaPriv.data ?? []).some((f) => f.aviso_id === avisoPriv.data!.id);
+  const bloqueo = await cargarBloqueo(supabase, condominioId, unidad);
   const faltanDatos = !!unidad && !((contacto.data ?? []) as { confirmado: boolean }[])[0]?.confirmado;
 
   const a = aviso.data?.[0];
@@ -44,6 +46,7 @@ export default async function Inicio() {
 
   return (
     <>
+      <AvisoBloqueo b={bloqueo} />
       {avisoPorFirmar && (
         <Link href="/residente/aviso" className="block rounded-xl border-2 border-navy bg-green-soft p-4 text-sm">
           <strong>Firma el aviso de privacidad.</strong> Es necesario para recibir cada mes el estado de cuenta del banco. <span className="font-semibold underline">Leer y firmar</span>
