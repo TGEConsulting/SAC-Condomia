@@ -2,7 +2,7 @@ import { type NextRequest } from "next/server";
 import ExcelJS from "exceljs";
 import { contextoRol } from "@/lib/contexto";
 
-type Fila = { unidad: string; propietario: string | null; meses_adeudo: number; saldo_morosidad: number; saldo_fondo: number; por_morosidad: boolean; por_fondo: boolean; fondo_desde: string | null; moroso: boolean; convenio: boolean };
+type Fila = { unidad: string; propietario: string | null; meses_adeudo: number; saldo_morosidad: number; saldo_fondo: number; por_morosidad: boolean; por_fondo: boolean; fondo_desde: string | null; moroso: boolean; convenio: boolean; fondo_vencido: boolean; convenio_fondo: boolean };
 
 const NUM = '#,##0.00;[Red]-#,##0.00;"-"';
 const fechaMx = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("es-MX", { day: "2-digit", month: "2-digit", year: "numeric" });
@@ -46,9 +46,9 @@ export async function GET(request: NextRequest) {
     const fon = todas.filter((f) => f.fondo_desde);
     hoja(
       wb, "Fondo de reserva", condominio.nombre, "UNIDADES BLOQUEADAS POR FONDO DE RESERVA (RESERVACIONES Y PASES)",
-      ["UNIDAD", "PROPIETARIO", "SALDO FONDO DE RESERVA", "BLOQUEO DESDE", "ESTADO"], [9, 34, 20, 16, 22],
-      fon.map((f) => [f.unidad, f.propietario ?? "", f.saldo_fondo, fechaMx(f.fondo_desde!), f.por_fondo ? "Bloqueada" : "Próxima a bloquearse"]),
-      ["TOTAL", `${fon.length} unidades`, fon.reduce((s, f) => s + f.saldo_fondo, 0), "", `${fon.filter((f) => f.por_fondo).length} bloqueadas hoy`], [3],
+      ["UNIDAD", "PROPIETARIO", "SALDO FONDO DE RESERVA", "BLOQUEO DESDE", "CONVENIO", "ESTADO"], [9, 34, 20, 16, 12, 26],
+      fon.map((f) => [f.unidad, f.propietario ?? "", f.saldo_fondo, fechaMx(f.fondo_desde!), f.convenio_fondo ? "Sí" : "No", f.convenio_fondo ? "Desbloqueada por convenio" : f.por_fondo ? "Bloqueada" : "Próxima a bloquearse"]),
+      ["TOTAL", `${fon.length} unidades`, fon.reduce((s, f) => s + f.saldo_fondo, 0), "", `${fon.filter((f) => f.convenio_fondo).length} con convenio`, `${fon.filter((f) => f.por_fondo).length} bloqueadas hoy`], [3],
     );
   }
 

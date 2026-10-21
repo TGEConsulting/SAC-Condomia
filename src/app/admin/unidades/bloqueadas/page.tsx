@@ -8,7 +8,7 @@ import { Aviso, botonPrimario, campo, celda, Etiqueta, Tabla, Titulo } from "../
 
 const MXN = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
 
-type Fila = { unidad: string; propietario: string | null; meses_adeudo: number; saldo_morosidad: number; saldo_fondo: number; por_morosidad: boolean; por_fondo: boolean; fondo_desde: string | null; moroso: boolean; convenio: boolean };
+type Fila = { unidad: string; propietario: string | null; meses_adeudo: number; saldo_morosidad: number; saldo_fondo: number; por_morosidad: boolean; por_fondo: boolean; fondo_desde: string | null; moroso: boolean; convenio: boolean; fondo_vencido: boolean; convenio_fondo: boolean };
 
 export default async function UnidadesBloqueadas({ searchParams }: { searchParams: Promise<{ motivo?: string; ok?: string; error?: string }> }) {
   const { motivo, ok, error } = await searchParams;
@@ -20,11 +20,11 @@ export default async function UnidadesBloqueadas({ searchParams }: { searchParam
   const todasConProximas = ((data ?? []) as Fila[]).map((f) => ({ ...f, saldo_morosidad: Number(f.saldo_morosidad), saldo_fondo: Number(f.saldo_fondo) }));
   const todas = todasConProximas;
   const filtro = motivo === "morosidad" || motivo === "fondo" || motivo === "proximas" || motivo === "convenio" ? motivo : "todas";
-  const filas = todas.filter((f) => (filtro === "morosidad" ? f.por_morosidad : filtro === "fondo" ? f.por_fondo : filtro === "proximas" ? !!f.fondo_desde && !f.por_fondo : filtro === "convenio" ? f.convenio : f.por_morosidad || f.por_fondo));
+  const filas = todas.filter((f) => (filtro === "morosidad" ? f.por_morosidad : filtro === "fondo" ? f.por_fondo : filtro === "proximas" ? !!f.fondo_desde && !f.fondo_vencido : filtro === "convenio" ? f.convenio || f.convenio_fondo : f.por_morosidad || f.por_fondo));
   const nMor = todas.filter((f) => f.por_morosidad).length;
   const nFon = todas.filter((f) => f.por_fondo).length;
-  const nConv = todas.filter((f) => f.convenio).length;
-  const nProx = todas.filter((f) => f.fondo_desde && !f.por_fondo).length;
+  const nConv = todas.filter((f) => f.convenio || f.convenio_fondo).length;
+  const nProx = todas.filter((f) => f.fondo_desde && !f.fondo_vencido).length;
   const chip = (clave: string, texto: string) => (
     <Link
       href={clave === "todas" ? "/admin/unidades/bloqueadas" : `/admin/unidades/bloqueadas?motivo=${clave}`}
@@ -55,7 +55,7 @@ export default async function UnidadesBloqueadas({ searchParams }: { searchParam
       </div>
       <Aviso ok={ok} error={error} />
       <p className="mb-4 max-w-3xl text-sm text-mute">
-        Se calcula sola con las cuotas de hoy. Bloquear significa que la unidad no puede hacer reservaciones, generar pases de visita ni recibir paquetería (la caseta no la registra y el residente no puede avisar paquetes); al pagar, sale de la lista. Los pases ya generados siguen vigentes. Marca <strong>Convenio</strong> en las unidades con pago a plazos de su saldo de morosidad: se desbloquean por morosidad hasta que quites la marca.
+        Se calcula sola con las cuotas de hoy. Bloquear significa que la unidad no puede hacer reservaciones, generar pases de visita ni recibir paquetería (la caseta no la registra y el residente no puede avisar paquetes); al pagar, sale de la lista. Los pases ya generados siguen vigentes. Marca <strong>Convenio</strong> (morosidad o fondo de reserva) en las unidades con pago a plazos de ese saldo: se desbloquean por ese concepto hasta que quites la marca.
       </p>
       <form action={guardarFechasBloqueo} className="mb-6 max-w-4xl space-y-3 border-2 border-navy bg-surface p-4">
         <h2 className="text-xl">Fechas de inicio del bloqueo</h2>
@@ -100,7 +100,7 @@ export default async function UnidadesBloqueadas({ searchParams }: { searchParam
       </div>
       <BuscadorTabla tabla="tabla-bloqueadas" placeholder="Buscar unidad o propietario…" />
       <div id="tabla-bloqueadas">
-        <Tabla columnas={["Unidad", "Propietario", "Motivo", "Meses de adeudo", "Saldo morosidad", "Saldo fondo de reserva", "Convenio", ""]} vacio="Ninguna unidad bloqueada.">
+        <Tabla columnas={["Unidad", "Propietario", "Motivo", "Meses de adeudo", "Saldo morosidad", "Saldo fondo de reserva", "Convenio morosidad", "Convenio fondo de reserva", ""]} vacio="Ninguna unidad bloqueada.">
           {filas.map((f) => (
             <tr key={f.unidad}>
               <td className={`${celda} font-extrabold`}>{f.unidad}</td>
@@ -110,14 +110,18 @@ export default async function UnidadesBloqueadas({ searchParams }: { searchParam
                   {f.por_morosidad && <Etiqueta tono="rojo">morosidad</Etiqueta>}
                   {f.convenio && f.moroso && <Etiqueta tono="azul">convenio de pago</Etiqueta>}
                   {f.por_fondo && <Etiqueta tono="ambar">fondo de reserva</Etiqueta>}
-                  {f.fondo_desde && !f.por_fondo && <Etiqueta tono="gris">fondo desde {new Date(`${f.fondo_desde}T12:00:00`).toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric" })}</Etiqueta>}
+                  {f.convenio_fondo && f.fondo_vencido && <Etiqueta tono="azul">convenio fondo de reserva</Etiqueta>}
+                  {f.fondo_desde && !f.fondo_vencido && <Etiqueta tono="gris">fondo desde {new Date(`${f.fondo_desde}T12:00:00`).toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric" })}</Etiqueta>}
                 </div>
               </td>
               <td className={celda}>{f.moroso ? f.meses_adeudo : "—"}</td>
               <td className={celda}>{f.moroso ? MXN.format(f.saldo_morosidad) : "—"}</td>
               <td className={celda}>{f.fondo_desde ? MXN.format(f.saldo_fondo) : "—"}</td>
               <td className={celda}>
-                <CheckConvenio unidad={f.unidad} activo={f.convenio} />
+                <CheckConvenio unidad={f.unidad} activo={f.convenio} tipo="morosidad" />
+              </td>
+              <td className={celda}>
+                <CheckConvenio unidad={f.unidad} activo={f.convenio_fondo} tipo="fondo" />
               </td>
               <td className={celda}>
                 <Link href={`/admin/cobranza/unidad/${encodeURIComponent(f.unidad)}`} className="inline-flex min-h-11 items-center border-2 border-navy px-3 text-sm font-extrabold">

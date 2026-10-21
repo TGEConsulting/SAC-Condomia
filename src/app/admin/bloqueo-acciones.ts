@@ -38,12 +38,14 @@ export async function guardarFechasBloqueo(formData: FormData) {
   volver("ok", "Fechas de bloqueo guardadas. Ya aplican a reservaciones y pases.");
 }
 
-/** Marca o quita el convenio de pago a plazos de una unidad: con convenio no se bloquea por morosidad. */
-export async function alternarConvenio(unidad: string, valor: boolean) {
+/** Marca o quita el convenio de pago a plazos de una unidad: uno para el saldo de morosidad y otro para el fondo de reserva. */
+export async function alternarConvenio(unidad: string, tipo: "morosidad" | "fondo", valor: boolean) {
   const { supabase, condominioId } = await contextoAdmin();
-  const { error } = await supabase.from("unidades").update({ convenio_pago: valor }).eq("condominio_id", condominioId).eq("numero", unidad);
+  const columna = tipo === "fondo" ? "convenio_fondo" : "convenio_pago";
+  const { error } = await supabase.from("unidades").update({ [columna]: valor }).eq("condominio_id", condominioId).eq("numero", unidad);
   if (error) volver("error", "No se pudo guardar el convenio.");
   revalidatePath(RUTA);
   revalidatePath("/residente", "layout");
-  volver("ok", valor ? `Unidad ${unidad}: convenio activado, ya no se bloquea por morosidad.` : `Unidad ${unidad}: convenio quitado, vuelve a aplicar el bloqueo por morosidad.`);
+  const concepto = tipo === "fondo" ? "fondo de reserva" : "morosidad";
+  volver("ok", valor ? `Unidad ${unidad}: convenio de ${concepto} activado, ya no se bloquea por ese concepto.` : `Unidad ${unidad}: convenio de ${concepto} quitado, vuelve a aplicar el bloqueo.`);
 }
