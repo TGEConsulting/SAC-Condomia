@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { conVenceEfectivo } from "@/lib/cuotas";
 import { contextoAdmin } from "@/lib/contexto";
 import { fechaCorta, hoyISO } from "@/lib/fechas";
 import { mxn } from "@/lib/finanzas";
@@ -10,11 +11,12 @@ export default async function EstadoDeCuenta({ params }: { params: Promise<{ num
   const { supabase, condominioId, condominio } = await contextoAdmin();
   const hoy = hoyISO();
 
-  const [{ data: cuotas }, { data: unidad }] = await Promise.all([
-    supabase.from("cuotas").select("*").eq("condominio_id", condominioId).eq("unidad", numero).neq("estado", "cancelada").order("vence"),
+  const [{ data: cuotasBase }, { data: unidad }] = await Promise.all([
+    supabase.from("cuotas").select("*, vence_efectiva").eq("condominio_id", condominioId).eq("unidad", numero).neq("estado", "cancelada").order("vence"),
     supabase.from("unidades").select("cuota_mensual, notas").eq("condominio_id", condominioId).eq("numero", numero).maybeSingle(),
   ]);
-  const ids = (cuotas ?? []).map((c) => c.id);
+  const cuotas = conVenceEfectivo(cuotasBase);
+  const ids = cuotas.map((c) => c.id);
   const { data: abonos } = ids.length
     ? await supabase.from("abonos").select("*").in("cuota_id", ids).order("fecha")
     : { data: [] };

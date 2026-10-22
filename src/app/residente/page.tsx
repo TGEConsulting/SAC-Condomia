@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { conVenceEfectivo } from "@/lib/cuotas";
 import { UserRound, Package, CalendarDays, TriangleAlert } from "lucide-react";
 import { contextoRol } from "@/lib/contexto";
 import { fechaCorta, hoyISO } from "@/lib/fechas";
@@ -25,7 +26,7 @@ export default async function Inicio() {
   const [aviso, paquete, cuota, reserva, incidencia, contacto, avisoPriv, firmaPriv] = await Promise.all([
     supabase.from("comunicados").select("titulo, creado_en").eq("condominio_id", condominioId).order("creado_en", { ascending: false }).limit(1),
     supabase.from("paquetes").select("id, mensajeria, estado, modo").or(`residente_id.eq.${user.id},unidad.eq.${unidad ?? "-"}`).in("estado", ["esperado", "recibido"]).order("creado_en", { ascending: false }).limit(1),
-    supabase.from("cuotas").select("id, concepto, monto, recargo, monto_pagado, vence, estado").eq("condominio_id", condominioId).eq("unidad", unidad ?? "").not("estado", "in", "(pagada,cancelada)").order("vence").limit(1),
+    supabase.from("cuotas").select("id, concepto, monto, recargo, monto_pagado, vence, estado, vence_efectiva").eq("condominio_id", condominioId).eq("unidad", unidad ?? "").not("estado", "in", "(pagada,cancelada)").order("vence").limit(1),
     supabase.from("reservaciones").select("area, fecha, estado").eq("residente_id", user.id).gte("fecha", hoy).order("fecha").limit(1),
     supabase.from("incidencias").select("categoria, estado").eq("reportada_por", user.id).not("estado", "in", "(resuelta,cerrada)").order("creado_en", { ascending: false }).limit(1),
     unidad ? supabase.rpc("mi_contacto", { p_condominio: condominioId, p_unidad: unidad }) : Promise.resolve({ data: null }),
@@ -39,7 +40,7 @@ export default async function Inicio() {
 
   const a = aviso.data?.[0];
   const p = paquete.data?.[0];
-  const c = cuota.data?.[0];
+  const c = conVenceEfectivo(cuota.data)[0];
   const r = reserva.data?.[0];
   const i = incidencia.data?.[0];
   const vencida = c && c.vence < hoy;

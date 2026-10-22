@@ -26,8 +26,9 @@ export default async function DetalleCuota({
   const { id } = await params;
   const { ok, error } = await searchParams;
   const { supabase, condominioId } = await contextoAdmin();
-  const { data: c } = await supabase.from("cuotas").select("*").eq("id", id).eq("condominio_id", condominioId).maybeSingle();
-  if (!c) notFound();
+  const { data: cBase } = await supabase.from("cuotas").select("*, vence_efectiva").eq("id", id).eq("condominio_id", condominioId).maybeSingle();
+  if (!cBase) notFound();
+  const c = { ...cBase, vence: (cBase.vence_efectiva as string | null) ?? cBase.vence };
 
   const [{ data: favor }, { data: abonos }, { data: cuentas }] = await Promise.all([
     supabase.from("saldos_favor").select("monto, aplicado").eq("condominio_id", condominioId).eq("unidad", c.unidad),

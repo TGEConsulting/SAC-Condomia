@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { conVenceEfectivo } from "@/lib/cuotas";
 import { contextoAdmin } from "@/lib/contexto";
 import { fechaCorta, hoyISO } from "@/lib/fechas";
 import { mxn } from "@/lib/finanzas";
@@ -32,14 +33,14 @@ export default async function Cobranza({
 
   let consulta = supabase
     .from("cuotas")
-    .select("id, unidad, concepto, tipo, periodo, vence, monto, recargo, monto_pagado, estado")
+    .select("id, unidad, concepto, tipo, periodo, vence, monto, recargo, monto_pagado, estado, vence_efectiva")
     .eq("condominio_id", condominioId)
     .order("vence", { ascending: false })
     .limit(2000);
   if (mes && /^\d{4}-\d{2}$/.test(mes)) consulta = consulta.eq("periodo", `${mes}-01`);
   if (unidad) consulta = consulta.eq("unidad", unidad);
   const { data } = await consulta;
-  const todas = (data ?? []) as Cuota[];
+  const todas = conVenceEfectivo((data ?? []) as (Cuota & { vence_efectiva?: string | null })[]) as Cuota[];
   // Orden por unidad: numérico (1, 2, 10…), y dentro de cada unidad por vencimiento
   if (orden === "unidad") {
     todas.sort((a, b) => a.unidad.localeCompare(b.unidad, "es", { numeric: true }) || a.vence.localeCompare(b.vence));

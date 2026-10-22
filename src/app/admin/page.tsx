@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { conVenceEfectivo } from "@/lib/cuotas";
 import { contextoAdmin } from "@/lib/contexto";
 import { fechaCorta, fechaHora, hoyISO, nombreMes, ultimosMeses } from "@/lib/fechas";
 import { cargarEstadoFinanciero, mxn } from "@/lib/finanzas";
@@ -18,7 +19,7 @@ export default async function Resumen() {
     supabase.from("visitas").select("id", { count: "exact", head: true }).eq("condominio_id", condominioId).eq("fecha", hoy),
     supabase.from("paquetes").select("id", { count: "exact", head: true }).eq("condominio_id", condominioId).in("estado", ["esperado", "recibido"]),
     supabase.from("incidencias").select("id, categoria, prioridad, ubicacion").eq("condominio_id", condominioId).neq("estado", "cerrada").neq("estado", "resuelta"),
-    supabase.from("cuotas").select("estado, vence, monto, recargo, monto_pagado").eq("condominio_id", condominioId).neq("estado", "cancelada").gte("vence", desde),
+    supabase.from("cuotas").select("estado, vence, monto, recargo, monto_pagado, vence_efectiva").eq("condominio_id", condominioId).neq("estado", "cancelada").gte("vence", desde),
     supabase.from("reservaciones").select("id", { count: "exact", head: true }).eq("condominio_id", condominioId).eq("estado", "solicitada"),
     supabase.from("comunicados").select("id, titulo, creado_en").eq("condominio_id", condominioId).order("creado_en", { ascending: false }).limit(4),
     supabase.from("reservaciones").select("id, area, fecha, estado").eq("condominio_id", condominioId).gte("fecha", hoy).order("fecha").limit(4),
@@ -33,7 +34,7 @@ export default async function Resumen() {
     cargarEstadoFinanciero(supabase, condominioId, anio),
   ]);
 
-  const lista = cuotas.data ?? [];
+  const lista = conVenceEfectivo(cuotas.data);
   const saldoDe = (c: { monto: number; recargo: number; monto_pagado: number }) =>
     Math.max(0, Number(c.monto) + Number(c.recargo) - Number(c.monto_pagado));
   // Morosidad en dinero: saldo vencido entre lo facturado en el periodo

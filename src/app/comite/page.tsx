@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { conVenceEfectivo } from "@/lib/cuotas";
 import { contextoRol } from "@/lib/contexto";
 import { fechaCorta, haceDias, hoyISO } from "@/lib/fechas";
 import { cerrarSesion } from "@/app/acciones";
@@ -14,7 +15,7 @@ export default async function Comite() {
   const desde = haceDias(30);
 
   const [cuotas, gastos, encuestas, rondas, visitas] = await Promise.all([
-    supabase.from("cuotas").select("monto, recargo, monto_pagado, estado, vence").eq("condominio_id", condominioId).neq("estado", "cancelada"),
+    supabase.from("cuotas").select("monto, recargo, monto_pagado, estado, vence, vence_efectiva").eq("condominio_id", condominioId).neq("estado", "cancelada"),
     supabase.from("gastos").select("*, categorias_gasto(nombre)").eq("condominio_id", condominioId).order("creado_en", { ascending: false }),
     supabase.from("encuestas").select("*").eq("condominio_id", condominioId).order("creado_en", { ascending: false }).limit(5),
     supabase.from("rondas").select("vigilante_id, cerrada_en").eq("condominio_id", condominioId).not("cerrada_en", "is", null).gte("cerrada_en", desde),
@@ -22,7 +23,7 @@ export default async function Comite() {
   ]);
 
   const suma = (xs: { monto: number | string }[]) => xs.reduce((s, x) => s + Number(x.monto), 0);
-  const lista = cuotas.data ?? [];
+  const lista = conVenceEfectivo(cuotas.data);
   const cobrado = lista.reduce((s, c) => s + Number(c.monto_pagado), 0);
   const enMora = lista
     .filter((c) => c.vence < hoy)

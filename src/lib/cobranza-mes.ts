@@ -19,7 +19,7 @@ export async function cargarCobranzaMes(supabase: SupabaseClient, condominioId: 
   const [{ data: cuotas }, { data: unidades }] = await Promise.all([
     supabase
       .from("cuotas")
-      .select("unidad, tipo, monto, recargo, monto_pagado, estado, vence")
+      .select("unidad, tipo, monto, recargo, monto_pagado, estado, vence, vence_efectiva")
       .eq("condominio_id", condominioId)
       .eq("periodo", `${mes}-01`)
       .neq("estado", "cancelada"),
@@ -34,7 +34,8 @@ export async function cargarCobranzaMes(supabase: SupabaseClient, condominioId: 
     else f.cuota += Number(c.monto);
     f.recargo += Number(c.recargo);
     f.pagado += Number(c.monto_pagado);
-    if (String(c.vence) < f.venceMin) f.venceMin = String(c.vence);
+    const vence = String(c.vence_efectiva ?? c.vence);
+    if (vence < f.venceMin) f.venceMin = vence;
     por.set(u, f);
   }
   const filas = [...por.values()].map(({ venceMin, ...f }) => {
