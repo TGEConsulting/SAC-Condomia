@@ -106,6 +106,68 @@ const MES_CORTO = (iso: string) => {
   return `${MESES[d.getMonth()]}-${String(d.getFullYear()).slice(2)}`;
 };
 
+type FilaMor = { periodo: string; etiqueta: string | null; facturado: number; cobrado: number };
+
+const pct = (facturado: number, cobrado: number) => (facturado ? Math.round(((facturado - cobrado) / facturado) * 1000) / 10 : 0);
+const resumen = (filas: FilaMor[]) => {
+  const facturado = filas.reduce((a, m) => a + m.facturado, 0);
+  const cobrado = filas.reduce((a, m) => a + m.cobrado, 0);
+  return { facturado, cobrado, pendiente: facturado - cobrado };
+};
+/** Cambio en puntos porcentuales de cada mes contra otra serie (null = el mes no estaba antes). */
+const cambios = (actual: FilaMor[], antes: FilaMor[]) => {
+  const previo = new Map(antes.map((m) => [m.periodo, pct(m.facturado, m.cobrado)]));
+  return new Map(actual.map((m) => [m.periodo, previo.has(m.periodo) ? Math.round((pct(m.facturado, m.cobrado) - (previo.get(m.periodo) as number)) * 10) / 10 : null]));
+};
+const fechaLarga = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("es-MX", { day: "numeric", month: "long", year: "numeric" });
+
+/** Cambio: bajar la morosidad (o lo pendiente) es bueno y sube en verde; subir es malo y va en rojo. */
+function Delta({ valor, tipo }: { valor: number | null; tipo: "puntos" | "dinero" }) {
+  if (valor === null) return <span className="text-xs text-mute">mes nuevo</span>;
+  if (Math.abs(valor) < 0.05) return <span className="text-xs text-mute">sin cambio</span>;
+  const baja = valor < 0;
+  const texto = tipo === "puntos" ? `${Math.abs(valor)} pts` : mxn(Math.abs(valor));
+  return (
+    <span className={`text-xs font-extrabold ${baja ? "" : "text-red"}`} style={baja ? { color: "#2f7d32" } : undefined}>
+      {baja ? "▼" : "▲"} {texto}
+    </span>
+  );
+}
+
+/** Barras de morosidad por mes; las de meses por venir van en gris y no deforman la escala. */
+function GraficaMorosidad({ filas, inicioMes }: { filas: FilaMor[]; inicioMes: string }) {
+  const serie = filas.filter((m) => !m.etiqueta).map((m) => ({ ...m, porcentaje: pct(m.facturado, m.cobrado) }));
+  if (serie.length === 0) return null;
+  const tope = Math.max(10, Math.ceil(Math.max(0, ...serie.filter((m) => m.periodo <= inicioMes).map((m) => m.porcentaje)) / 5) * 5);
+  const color = (p: number) => (p >= 15 ? "var(--red)" : p >= 10 ? "var(--orange)" : "var(--green)");
+  return (
+    <div className="overflow-x-auto">
+      <div role="img" aria-label={`Morosidad por mes: ${serie.map((m) => `${MES_CORTO(m.periodo)} ${m.porcentaje} por ciento`).join(", ")}`} className="relative ml-10 h-60" style={{ minWidth: serie.length * 38 }}>
+        {Array.from({ length: tope / 5 + 1 }, (_, i) => i * 5).map((g) => (
+          <div key={g} className="absolute inset-x-0 border-t border-line" style={{ bottom: `${(g / tope) * 100}%` }}>
+            <span className="absolute -left-10 w-8 -translate-y-1/2 text-right text-xs text-mute">{g}%</span>
+          </div>
+        ))}
+        <div className="absolute inset-0 flex items-end gap-1.5 px-1">
+          {serie.map((m) => (
+            <div key={m.periodo} className="flex h-full flex-1 flex-col justify-end" title={`${MES_CORTO(m.periodo)}: ${m.porcentaje} %`}>
+              <span className="mb-0.5 text-center text-[11px] font-extrabold leading-none">{m.porcentaje}</span>
+              <div className="w-full rounded-t-md" style={{ height: `${Math.min(100, (m.porcentaje / tope) * 100)}%`, minHeight: 2, background: m.periodo > inicioMes ? "var(--mute)" : color(m.porcentaje), opacity: m.periodo > inicioMes ? 0.45 : 1 }} />
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="ml-10 mt-1 flex gap-1.5 px-1" style={{ minWidth: serie.length * 38 }}>
+        {serie.map((m) => (
+          <span key={m.periodo} className="flex-1 text-center text-[11px] capitalize text-mute">
+            {MES_CORTO(m.periodo)}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 type Vista = "estado" | "morosidad" | "unidades" | "detalle" | "presupuesto";
 
 export async function PanelFinanzas({
@@ -137,92 +199,165 @@ export async function PanelFinanzas({
   let cuerpo: React.ReactNode;
   if (vista === "morosidad") {
     const inicioMes = `${new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date()).slice(0, 7)}-01`;
-    // Incluye el mes en curso: se actualiza en tiempo real conforme se registran pagos
-    const mor = await cargarMorosidad(supabase, condominioId, `${anio - 1}-01-01`);
-    const serie = mor.filter((m) => !m.etiqueta);
-    // La escala se calcula con los meses que ya empezaron; los meses por venir (barras grises) no la deforman
-    const tope = Math.max(10, Math.ceil(Math.max(0, ...serie.filter((m) => m.periodo <= inicioMes).map((m) => m.porcentaje)) / 5) * 5);
-    const color = (pct: number) => (pct >= 15 ? "var(--red)" : pct >= 10 ? "var(--orange)" : "var(--green)");
-    const tf = mor.reduce((a, m) => a + m.facturado, 0);
-    const tc = mor.reduce((a, m) => a + m.cobrado, 0);
+    const desde = `${anio - 1}-01-01`;
+    // Tiempo real: incluye el mes en curso y se actualiza conforme se registran pagos
+    const mor = await cargarMorosidad(supabase, condominioId, desde);
+    const { data: fotosData } = await supabase
+      .from("morosidad_fotos")
+      .select("fecha, periodo, etiqueta, facturado, cobrado")
+      .eq("condominio_id", condominioId)
+      .gte("periodo", desde)
+      .order("fecha", { ascending: true })
+      .order("periodo", { ascending: true });
+    const grupos = new Map<string, FilaMor[]>();
+    for (const f of (fotosData ?? []) as { fecha: string; periodo: string; etiqueta: string | null; facturado: number | string; cobrado: number | string }[]) {
+      const fila = { periodo: f.periodo, etiqueta: f.etiqueta, facturado: Number(f.facturado), cobrado: Number(f.cobrado) };
+      grupos.set(f.fecha, [...(grupos.get(f.fecha) ?? []), fila]);
+    }
+    const fotos = [...grupos.entries()].map(([fecha, filas]) => ({ fecha, filas }));
+    const vivo: FilaMor[] = mor.map((m) => ({ periodo: m.periodo, etiqueta: m.etiqueta, facturado: m.facturado, cobrado: m.cobrado }));
+    const ultimaFoto = fotos[fotos.length - 1];
+    const tf = vivo.reduce((a, m) => a + m.facturado, 0);
+    const tc = vivo.reduce((a, m) => a + m.cobrado, 0);
+    const resumenFoto = ultimaFoto ? resumen(ultimaFoto.filas) : null;
+    // El cambio contra la foto se mide solo con los meses que la foto ya traía (compara lo mismo con lo mismo)
+    const comunes = new Set((ultimaFoto?.filas ?? []).map((m) => m.periodo));
+    const resumenVivo = resumen(ultimaFoto ? vivo.filter((m) => comunes.has(m.periodo)) : vivo);
+    const cambioVivo = ultimaFoto ? cambios(vivo, ultimaFoto.filas) : null;
+    const fotosDesc = [...fotos].reverse();
     cuerpo = (
       <div className="space-y-5">
-        {serie.length > 0 && (
-          <section className="border-2 border-navy bg-surface p-4">
-            <h2 className="text-xl">Morosidad por mes</h2>
-            <p className="mb-3 text-sm text-mute">
-              Porcentaje de las cuotas del mes que sigue sin cobrarse (sin recargos). En verde menos de 10 %, en naranja de 10 a 15 % y en rojo 15 % o más. El mes en curso se actualiza en tiempo real; los meses por venir (en gris) muestran lo que ya se pagó por adelantado.
+        <section className="space-y-3 border-2 border-navy bg-surface p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-xl">En tiempo real</h2>
+            <span className="rounded-full bg-blue-soft px-3 py-0.5 text-xs font-semibold text-blue">se actualiza con cada pago</span>
+          </div>
+          <p className="text-sm text-mute">
+            Porcentaje de las cuotas del mes que sigue sin cobrarse (sin recargos). En verde menos de 10 %, en naranja de 10 a 15 % y en rojo 15 % o más. Los meses por venir (en gris) muestran lo que ya se pagó por adelantado.
+          </p>
+          <GraficaMorosidad filas={vivo} inicioMes={inicioMes} />
+          {ultimaFoto && resumenFoto && (
+            <p className="text-sm">
+              Pendiente total de esos meses ahora: <strong>{mxn(resumenVivo.pendiente)}</strong> · en la foto del {fechaLarga(ultimaFoto.fecha)}: {mxn(resumenFoto.pendiente)} ·{" "}
+              <Delta valor={resumenVivo.pendiente - resumenFoto.pendiente} tipo="dinero" />
             </p>
-            <div className="overflow-x-auto">
-              <div role="img" aria-label={`Morosidad por mes: ${serie.map((m) => `${m.etiqueta ?? MES_CORTO(m.periodo)} ${m.porcentaje} por ciento`).join(", ")}`} className="relative ml-10 h-60" style={{ minWidth: serie.length * 38 }}>
-                {Array.from({ length: tope / 5 + 1 }, (_, i) => i * 5).map((g) => (
-                  <div key={g} className="absolute inset-x-0 border-t border-line" style={{ bottom: `${(g / tope) * 100}%` }}>
-                    <span className="absolute -left-10 w-8 -translate-y-1/2 text-right text-xs text-mute">{g}%</span>
-                  </div>
-                ))}
-                <div className="absolute inset-0 flex items-end gap-1.5 px-1">
-                  {serie.map((m) => (
-                    <div key={m.periodo} className="flex h-full flex-1 flex-col justify-end" title={`${MES_CORTO(m.periodo)}: ${m.porcentaje} %`}>
-                      <span className="mb-0.5 text-center text-[11px] font-extrabold leading-none">{m.porcentaje}</span>
-                      <div className="w-full rounded-t-md" style={{ height: `${Math.min(100, (m.porcentaje / tope) * 100)}%`, minHeight: 2, background: m.periodo > inicioMes ? "var(--mute)" : color(m.porcentaje), opacity: m.periodo > inicioMes ? 0.45 : 1 }} />
-                    </div>
-                  ))}
-                </div>
-              </div>
-              <div className="ml-10 mt-1 flex gap-1.5 px-1" style={{ minWidth: serie.length * 38 }}>
-                {serie.map((m) => (
-                  <span key={m.periodo} className="flex-1 text-center text-[11px] capitalize text-mute">
-                    {MES_CORTO(m.periodo)}
-                  </span>
-                ))}
-              </div>
-            </div>
-          </section>
-        )}
-      <div className="overflow-x-auto border-2 border-navy bg-surface">
-        <table className="w-full min-w-[640px] text-left text-sm">
-          <thead className="bg-navy text-surface">
-            <tr>
-              {["Mes", "Cuotas (sin recargos)", "Cuotas cobradas", "Pendientes de cobrar", "% de morosidad"].map((h) => (
-                <th key={h} className="px-3 py-2 text-xs">
-                  {h}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {mor.length === 0 && (
+          )}
+        </section>
+
+        <div className="overflow-x-auto border-2 border-navy bg-surface">
+          <table className="w-full min-w-[760px] text-left text-sm">
+            <thead className="bg-navy text-surface">
               <tr>
-                <td colSpan={5} className="p-4 text-mute">
-                  Aún no hay cuotas para mostrar.
-                </td>
+                {["Mes", "Cuotas (sin recargos)", "Cuotas cobradas", "Pendientes de cobrar", "% de morosidad", ultimaFoto ? `Cambio vs foto del ${fechaLarga(ultimaFoto.fecha)}` : ""].filter(Boolean).map((h) => (
+                  <th key={h} className="px-3 py-2 text-xs">
+                    {h}
+                  </th>
+                ))}
               </tr>
-            )}
-            {mor.map((m) => (
-              <tr key={m.periodo} className="border-b border-line">
-                <td className="px-3 py-2 font-semibold">
-                  {m.etiqueta ?? MES_CORTO(m.periodo)}
-                  {m.periodo === inicioMes && <span className="ml-2 rounded-full bg-blue-soft px-2 py-0.5 text-xs font-semibold text-blue">en curso</span>}
-                  {m.periodo > inicioMes && <span className="ml-2 rounded-full bg-track px-2 py-0.5 text-xs font-semibold text-mute">por venir</span>}
-                </td>
-                <td className="px-3 py-2">{mxn(m.facturado)}</td>
-                <td className="px-3 py-2">{mxn(m.cobrado)}</td>
-                <td className="px-3 py-2">{mxn(m.pendiente)}</td>
-                <td className={`px-3 py-2 font-extrabold ${m.porcentaje >= 10 ? "text-red" : ""}`}>{m.porcentaje}%</td>
-              </tr>
-            ))}
-            {mor.length > 0 && (
-              <tr className="bg-track font-extrabold">
-                <td className="px-3 py-2">Total</td>
-                <td className="px-3 py-2">{mxn(tf)}</td>
-                <td className="px-3 py-2">{mxn(tc)}</td>
-                <td className="px-3 py-2">{mxn(tf - tc)}</td>
-                <td className="px-3 py-2">{tf ? Math.round(((tf - tc) / tf) * 1000) / 10 : 0}%</td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {mor.length === 0 && (
+                <tr>
+                  <td colSpan={6} className="p-4 text-mute">
+                    Aún no hay cuotas para mostrar.
+                  </td>
+                </tr>
+              )}
+              {mor.map((m) => (
+                <tr key={m.periodo} className="border-b border-line">
+                  <td className="px-3 py-2 font-semibold">
+                    {m.etiqueta ?? MES_CORTO(m.periodo)}
+                    {m.periodo === inicioMes && <span className="ml-2 rounded-full bg-blue-soft px-2 py-0.5 text-xs font-semibold text-blue">en curso</span>}
+                    {m.periodo > inicioMes && <span className="ml-2 rounded-full bg-track px-2 py-0.5 text-xs font-semibold text-mute">por venir</span>}
+                  </td>
+                  <td className="px-3 py-2">{mxn(m.facturado)}</td>
+                  <td className="px-3 py-2">{mxn(m.cobrado)}</td>
+                  <td className="px-3 py-2">{mxn(m.pendiente)}</td>
+                  <td className={`px-3 py-2 font-extrabold ${m.porcentaje >= 10 ? "text-red" : ""}`}>{m.porcentaje}%</td>
+                  {cambioVivo && (
+                    <td className="px-3 py-2">
+                      <Delta valor={cambioVivo.get(m.periodo) ?? null} tipo="puntos" />
+                    </td>
+                  )}
+                </tr>
+              ))}
+              {mor.length > 0 && (
+                <tr className="bg-track font-extrabold">
+                  <td className="px-3 py-2">Total</td>
+                  <td className="px-3 py-2">{mxn(tf)}</td>
+                  <td className="px-3 py-2">{mxn(tc)}</td>
+                  <td className="px-3 py-2">{mxn(tf - tc)}</td>
+                  <td className="px-3 py-2">{tf ? Math.round(((tf - tc) / tf) * 1000) / 10 : 0}%</td>
+                  {cambioVivo && resumenFoto && (
+                    <td className="px-3 py-2">
+                      <Delta valor={pct(resumenVivo.facturado, resumenVivo.cobrado) - pct(resumenFoto.facturado, resumenFoto.cobrado)} tipo="puntos" />
+                    </td>
+                  )}
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        <h2 className="pt-2 text-xl">Fotos de cada 1.º de mes</h2>
+        <p className="-mt-3 text-sm text-mute">
+          Así quedó la morosidad el día 1 de cada mes (con los meses ya terminados). Se toma sola cada mes y se compara con la foto anterior.
+        </p>
+        {fotosDesc.length === 0 && <p className="border-2 border-navy bg-surface p-4 text-mute">Aún no hay fotos.</p>}
+        {fotosDesc.map((foto, i) => {
+          const anterior = fotosDesc[i + 1];
+          const r = resumen(foto.filas);
+          const ra = anterior ? resumen(anterior.filas) : null;
+          const dif = anterior ? cambios(foto.filas, anterior.filas) : null;
+          return (
+            <section key={foto.fecha} className="space-y-3 border-2 border-navy bg-surface p-4">
+              <h3 className="text-lg">Así quedó el {fechaLarga(foto.fecha)}</h3>
+              <GraficaMorosidad filas={foto.filas} inicioMes={foto.fecha} />
+              <p className="text-sm">
+                Pendiente total: <strong>{mxn(r.pendiente)}</strong> · morosidad {pct(r.facturado, r.cobrado)}%
+                {anterior && ra && (
+                  <>
+                    {" "}
+                    · vs la foto del {fechaLarga(anterior.fecha)}: <Delta valor={r.pendiente - ra.pendiente} tipo="dinero" />{" "}
+                    (<Delta valor={pct(r.facturado, r.cobrado) - pct(ra.facturado, ra.cobrado)} tipo="puntos" />)
+                  </>
+                )}
+              </p>
+              {dif && (
+                <details className="text-sm">
+                  <summary className="cursor-pointer font-semibold">Diferencia por mes contra la foto del {anterior ? fechaLarga(anterior.fecha) : ""}</summary>
+                  <div className="mt-2 overflow-x-auto">
+                    <table className="w-full min-w-[420px] text-left">
+                      <thead className="bg-track text-xs">
+                        <tr>
+                          <th className="px-2 py-1">Mes</th>
+                          <th className="px-2 py-1">% antes</th>
+                          <th className="px-2 py-1">% ahora</th>
+                          <th className="px-2 py-1">Cambio</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {foto.filas.filter((f) => !f.etiqueta).map((f) => {
+                          const antes = anterior?.filas.find((x) => x.periodo === f.periodo);
+                          return (
+                            <tr key={f.periodo} className="border-b border-line">
+                              <td className="px-2 py-1 font-semibold">{MES_CORTO(f.periodo)}</td>
+                              <td className="px-2 py-1">{antes ? `${pct(antes.facturado, antes.cobrado)}%` : "—"}</td>
+                              <td className="px-2 py-1">{pct(f.facturado, f.cobrado)}%</td>
+                              <td className="px-2 py-1">
+                                <Delta valor={dif.get(f.periodo) ?? null} tipo="puntos" />
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </details>
+              )}
+            </section>
+          );
+        })}
       </div>
     );
   } else if (vista === "unidades") {
