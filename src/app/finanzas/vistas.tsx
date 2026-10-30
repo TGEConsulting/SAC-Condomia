@@ -140,7 +140,8 @@ export async function PanelFinanzas({
     // Incluye el mes en curso: se actualiza en tiempo real conforme se registran pagos
     const mor = await cargarMorosidad(supabase, condominioId, `${anio - 1}-01-01`);
     const serie = mor.filter((m) => !m.etiqueta);
-    const tope = Math.max(10, Math.ceil(Math.max(0, ...serie.map((m) => m.porcentaje)) / 5) * 5);
+    // La escala se calcula con los meses que ya empezaron; los meses por venir (barras grises) no la deforman
+    const tope = Math.max(10, Math.ceil(Math.max(0, ...serie.filter((m) => m.periodo <= inicioMes).map((m) => m.porcentaje)) / 5) * 5);
     const color = (pct: number) => (pct >= 15 ? "var(--red)" : pct >= 10 ? "var(--orange)" : "var(--green)");
     const tf = mor.reduce((a, m) => a + m.facturado, 0);
     const tc = mor.reduce((a, m) => a + m.cobrado, 0);
@@ -150,7 +151,7 @@ export async function PanelFinanzas({
           <section className="border-2 border-navy bg-surface p-4">
             <h2 className="text-xl">Morosidad por mes</h2>
             <p className="mb-3 text-sm text-mute">
-              Porcentaje de las cuotas del mes que sigue sin cobrarse (sin recargos). En verde menos de 10 %, en naranja de 10 a 15 % y en rojo 15 % o más. El mes en curso aparece cuando termina.
+              Porcentaje de las cuotas del mes que sigue sin cobrarse (sin recargos). En verde menos de 10 %, en naranja de 10 a 15 % y en rojo 15 % o más. El mes en curso se actualiza en tiempo real; los meses por venir (en gris) muestran lo que ya se pagó por adelantado.
             </p>
             <div className="overflow-x-auto">
               <div role="img" aria-label={`Morosidad por mes: ${serie.map((m) => `${m.etiqueta ?? MES_CORTO(m.periodo)} ${m.porcentaje} por ciento`).join(", ")}`} className="relative ml-10 h-60" style={{ minWidth: serie.length * 38 }}>
@@ -163,7 +164,7 @@ export async function PanelFinanzas({
                   {serie.map((m) => (
                     <div key={m.periodo} className="flex h-full flex-1 flex-col justify-end" title={`${MES_CORTO(m.periodo)}: ${m.porcentaje} %`}>
                       <span className="mb-0.5 text-center text-[11px] font-extrabold leading-none">{m.porcentaje}</span>
-                      <div className="w-full rounded-t-md" style={{ height: `${(m.porcentaje / tope) * 100}%`, minHeight: 2, background: color(m.porcentaje) }} />
+                      <div className="w-full rounded-t-md" style={{ height: `${Math.min(100, (m.porcentaje / tope) * 100)}%`, minHeight: 2, background: m.periodo > inicioMes ? "var(--mute)" : color(m.porcentaje), opacity: m.periodo > inicioMes ? 0.45 : 1 }} />
                     </div>
                   ))}
                 </div>
@@ -202,6 +203,7 @@ export async function PanelFinanzas({
                 <td className="px-3 py-2 font-semibold">
                   {m.etiqueta ?? MES_CORTO(m.periodo)}
                   {m.periodo === inicioMes && <span className="ml-2 rounded-full bg-blue-soft px-2 py-0.5 text-xs font-semibold text-blue">en curso</span>}
+                  {m.periodo > inicioMes && <span className="ml-2 rounded-full bg-track px-2 py-0.5 text-xs font-semibold text-mute">por venir</span>}
                 </td>
                 <td className="px-3 py-2">{mxn(m.facturado)}</td>
                 <td className="px-3 py-2">{mxn(m.cobrado)}</td>
