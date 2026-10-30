@@ -137,7 +137,8 @@ export async function PanelFinanzas({
   let cuerpo: React.ReactNode;
   if (vista === "morosidad") {
     const inicioMes = `${new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date()).slice(0, 7)}-01`;
-    const mor = (await cargarMorosidad(supabase, condominioId, `${anio - 1}-01-01`)).filter((m) => m.periodo < inicioMes);
+    // Incluye el mes en curso: se actualiza en tiempo real conforme se registran pagos
+    const mor = await cargarMorosidad(supabase, condominioId, `${anio - 1}-01-01`);
     const serie = mor.filter((m) => !m.etiqueta);
     const tope = Math.max(10, Math.ceil(Math.max(0, ...serie.map((m) => m.porcentaje)) / 5) * 5);
     const color = (pct: number) => (pct >= 15 ? "var(--red)" : pct >= 10 ? "var(--orange)" : "var(--green)");
@@ -198,7 +199,10 @@ export async function PanelFinanzas({
             )}
             {mor.map((m) => (
               <tr key={m.periodo} className="border-b border-line">
-                <td className="px-3 py-2 font-semibold">{m.etiqueta ?? MES_CORTO(m.periodo)}</td>
+                <td className="px-3 py-2 font-semibold">
+                  {m.etiqueta ?? MES_CORTO(m.periodo)}
+                  {m.periodo === inicioMes && <span className="ml-2 rounded-full bg-blue-soft px-2 py-0.5 text-xs font-semibold text-blue">en curso</span>}
+                </td>
                 <td className="px-3 py-2">{mxn(m.facturado)}</td>
                 <td className="px-3 py-2">{mxn(m.cobrado)}</td>
                 <td className="px-3 py-2">{mxn(m.pendiente)}</td>
