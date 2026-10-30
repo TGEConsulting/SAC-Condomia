@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
@@ -135,10 +136,10 @@ function Delta({ valor, tipo }: { valor: number | null; tipo: "puntos" | "dinero
 }
 
 /** Barras de morosidad por mes; las de meses por venir van en gris y no deforman la escala. */
-function GraficaMorosidad({ filas, inicioMes }: { filas: FilaMor[]; inicioMes: string }) {
+function GraficaMorosidad({ filas, inicioMes, escala }: { filas: FilaMor[]; inicioMes: string; escala?: number }) {
   const serie = filas.filter((m) => !m.etiqueta).map((m) => ({ ...m, porcentaje: pct(m.facturado, m.cobrado) }));
   if (serie.length === 0) return null;
-  const tope = Math.max(10, Math.ceil(Math.max(0, ...serie.filter((m) => m.periodo <= inicioMes).map((m) => m.porcentaje)) / 5) * 5);
+  const tope = escala ?? Math.max(10, Math.ceil(Math.max(0, ...serie.filter((m) => m.periodo <= inicioMes).map((m) => m.porcentaje)) / 5) * 5);
   const color = (p: number) => (p >= 15 ? "var(--red)" : p >= 10 ? "var(--orange)" : "var(--green)");
   return (
     <div className="overflow-x-auto">
@@ -164,6 +165,62 @@ function GraficaMorosidad({ filas, inicioMes }: { filas: FilaMor[]; inicioMes: s
           </span>
         ))}
       </div>
+    </div>
+  );
+}
+
+/** Una gráfica por año, todas con la misma escala. El 'Adm. anterior' no entra en las barras. */
+function GraficasPorAnio({ filas, inicioMes }: { filas: FilaMor[]; inicioMes: string }) {
+  const serie = filas.filter((m) => !m.etiqueta);
+  const escala = Math.max(10, Math.ceil(Math.max(0, ...serie.filter((m) => m.periodo <= inicioMes).map((m) => pct(m.facturado, m.cobrado))) / 5) * 5);
+  const anios = [...new Set(serie.map((m) => m.periodo.slice(0, 4)))];
+  return (
+    <div className="space-y-4">
+      {anios.map((a) => {
+        const delAnio = serie.filter((m) => m.periodo.startsWith(a));
+        const hechos = delAnio.filter((m) => m.periodo <= inicioMes);
+        const promedio = hechos.length ? Math.round((hechos.reduce((t, m) => t + pct(m.facturado, m.cobrado), 0) / hechos.length) * 10) / 10 : null;
+        return (
+          <div key={a}>
+            <h4 className="mb-1 text-base font-extrabold">
+              {a}
+              {promedio !== null && <span className="ml-2 text-sm font-semibold text-mute">promedio {promedio}%</span>}
+            </h4>
+            <GraficaMorosidad filas={delAnio} inicioMes={inicioMes} escala={escala} />
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Promedio de morosidad con los meses ya empezados (sin los meses por venir), total y por año. */
+function PromedioMorosidad({ filas, inicioMes }: { filas: FilaMor[]; inicioMes: string }) {
+  const hechos = filas.filter((m) => !m.etiqueta && m.periodo <= inicioMes);
+  if (hechos.length === 0) return null;
+  const resumirAnio = (lista: FilaMor[]) => ({
+    meses: lista.length,
+    simple: Math.round((lista.reduce((t, m) => t + pct(m.facturado, m.cobrado), 0) / lista.length) * 10) / 10,
+    ponderado: pct(lista.reduce((t, m) => t + m.facturado, 0), lista.reduce((t, m) => t + m.cobrado, 0)),
+  });
+  const total = resumirAnio(hechos);
+  const anios = [...new Set(hechos.map((m) => m.periodo.slice(0, 4)))].map((a) => ({ anio: a, ...resumirAnio(hechos.filter((m) => m.periodo.startsWith(a))) }));
+  return (
+    <div className="grid gap-3 sm:grid-cols-4">
+      <div className="border-2 border-navy bg-bg p-3">
+        <p className="text-xs font-semibold text-mute">Promedio total ({total.meses} meses)</p>
+        <p className="text-3xl font-extrabold">{total.simple}%</p>
+        <p className="text-xs text-mute">ponderado por monto: {total.ponderado}%</p>
+      </div>
+      {anios.map((a) => (
+        <div key={a.anio} className="border-2 border-line bg-bg p-3">
+          <p className="text-xs font-semibold text-mute">
+            {a.anio} ({a.meses} {a.meses === 1 ? "mes" : "meses"})
+          </p>
+          <p className="text-2xl font-extrabold">{a.simple}%</p>
+          <p className="text-xs text-mute">ponderado: {a.ponderado}%</p>
+        </div>
+      ))}
     </div>
   );
 }
@@ -204,21 +261,22 @@ export async function PanelFinanzas({
     const mor = await cargarMorosidad(supabase, condominioId, desde);
     const { data: fotosData } = await supabase
       .from("morosidad_fotos")
-      .select("fecha, periodo, etiqueta, facturado, cobrado")
+      .select("fecha, periodo, etiqueta, facturado, cobrado, con_recargos")
       .eq("condominio_id", condominioId)
       .gte("periodo", desde)
       .order("fecha", { ascending: true })
       .order("periodo", { ascending: true });
-    const grupos = new Map<string, FilaMor[]>();
-    for (const f of (fotosData ?? []) as { fecha: string; periodo: string; etiqueta: string | null; facturado: number | string; cobrado: number | string }[]) {
+    const grupos = new Map<string, { filas: FilaMor[]; conRecargos: boolean }>();
+    for (const f of (fotosData ?? []) as { fecha: string; periodo: string; etiqueta: string | null; facturado: number | string; cobrado: number | string; con_recargos: boolean }[]) {
       const fila = { periodo: f.periodo, etiqueta: f.etiqueta, facturado: Number(f.facturado), cobrado: Number(f.cobrado) };
-      grupos.set(f.fecha, [...(grupos.get(f.fecha) ?? []), fila]);
+      const previo = grupos.get(f.fecha);
+      grupos.set(f.fecha, { filas: [...(previo?.filas ?? []), fila], conRecargos: !!f.con_recargos });
     }
-    const fotos = [...grupos.entries()].map(([fecha, filas]) => ({ fecha, filas }));
+    const fotos = [...grupos.entries()].map(([fecha, g]) => ({ fecha, filas: g.filas, conRecargos: g.conRecargos }));
     const vivo: FilaMor[] = mor.map((m) => ({ periodo: m.periodo, etiqueta: m.etiqueta, facturado: m.facturado, cobrado: m.cobrado }));
     const ultimaFoto = fotos[fotos.length - 1];
-    const tf = vivo.reduce((a, m) => a + m.facturado, 0);
-    const tc = vivo.reduce((a, m) => a + m.cobrado, 0);
+    const tf = vivo.filter((m) => m.periodo <= inicioMes).reduce((a, m) => a + m.facturado, 0);
+    const tc = vivo.filter((m) => m.periodo <= inicioMes).reduce((a, m) => a + m.cobrado, 0);
     const resumenFoto = ultimaFoto ? resumen(ultimaFoto.filas) : null;
     // El cambio contra la foto se mide solo con los meses que la foto ya traía (compara lo mismo con lo mismo)
     const comunes = new Set((ultimaFoto?.filas ?? []).map((m) => m.periodo));
@@ -235,7 +293,8 @@ export async function PanelFinanzas({
           <p className="text-sm text-mute">
             Porcentaje de las cuotas del mes que sigue sin cobrarse (sin recargos). En verde menos de 10 %, en naranja de 10 a 15 % y en rojo 15 % o más. Los meses por venir (en gris) muestran lo que ya se pagó por adelantado.
           </p>
-          <GraficaMorosidad filas={vivo} inicioMes={inicioMes} />
+          <PromedioMorosidad filas={vivo} inicioMes={inicioMes} />
+          <GraficasPorAnio filas={vivo} inicioMes={inicioMes} />
           {ultimaFoto && resumenFoto && (
             <p className="text-sm">
               Pendiente total de esos meses ahora: <strong>{mxn(resumenVivo.pendiente)}</strong> · en la foto del {fechaLarga(ultimaFoto.fecha)}: {mxn(resumenFoto.pendiente)} ·{" "}
@@ -263,27 +322,52 @@ export async function PanelFinanzas({
                   </td>
                 </tr>
               )}
-              {mor.map((m) => (
-                <tr key={m.periodo} className="border-b border-line">
-                  <td className="px-3 py-2 font-semibold">
-                    {m.etiqueta ?? MES_CORTO(m.periodo)}
-                    {m.periodo === inicioMes && <span className="ml-2 rounded-full bg-blue-soft px-2 py-0.5 text-xs font-semibold text-blue">en curso</span>}
-                    {m.periodo > inicioMes && <span className="ml-2 rounded-full bg-track px-2 py-0.5 text-xs font-semibold text-mute">por venir</span>}
-                  </td>
-                  <td className="px-3 py-2">{mxn(m.facturado)}</td>
-                  <td className="px-3 py-2">{mxn(m.cobrado)}</td>
-                  <td className="px-3 py-2">{mxn(m.pendiente)}</td>
-                  <td className={`px-3 py-2 font-extrabold ${m.porcentaje >= 10 ? "text-red" : ""}`}>{m.porcentaje}%</td>
-                  {cambioVivo && (
-                    <td className="px-3 py-2">
-                      <Delta valor={cambioVivo.get(m.periodo) ?? null} tipo="puntos" />
-                    </td>
-                  )}
-                </tr>
-              ))}
+              {[...new Set(mor.map((m) => m.periodo.slice(0, 4)))].map((anio) => {
+                const delAnio = mor.filter((m) => m.periodo.startsWith(anio));
+                const hechos = delAnio.filter((m) => !m.etiqueta && m.periodo <= inicioMes);
+                const fa = hechos.reduce((t, m) => t + m.facturado, 0);
+                const ca = hechos.reduce((t, m) => t + m.cobrado, 0);
+                return (
+                  <Fragment key={anio}>
+                    <tr className="bg-track">
+                      <td colSpan={6} className="px-3 py-1 text-xs font-extrabold">
+                        {anio}
+                      </td>
+                    </tr>
+                    {delAnio.map((m) => (
+                      <tr key={m.periodo} className="border-b border-line">
+                        <td className="px-3 py-2 font-semibold">
+                          {m.etiqueta ?? MES_CORTO(m.periodo)}
+                          {m.periodo === inicioMes && <span className="ml-2 rounded-full bg-blue-soft px-2 py-0.5 text-xs font-semibold text-blue">en curso</span>}
+                          {m.periodo > inicioMes && <span className="ml-2 rounded-full bg-track px-2 py-0.5 text-xs font-semibold text-mute">por venir</span>}
+                        </td>
+                        <td className="px-3 py-2">{mxn(m.facturado)}</td>
+                        <td className="px-3 py-2">{mxn(m.cobrado)}</td>
+                        <td className="px-3 py-2">{mxn(m.pendiente)}</td>
+                        <td className={`px-3 py-2 font-extrabold ${m.porcentaje >= 10 ? "text-red" : ""}`}>{m.porcentaje}%</td>
+                        {cambioVivo && (
+                          <td className="px-3 py-2">
+                            <Delta valor={cambioVivo.get(m.periodo) ?? null} tipo="puntos" />
+                          </td>
+                        )}
+                      </tr>
+                    ))}
+                    {hechos.length > 0 && (
+                      <tr className="border-b-2 border-navy bg-bg text-xs font-extrabold">
+                        <td className="px-3 py-1.5">Total {anio} (sin meses por venir)</td>
+                        <td className="px-3 py-1.5">{mxn(fa)}</td>
+                        <td className="px-3 py-1.5">{mxn(ca)}</td>
+                        <td className="px-3 py-1.5">{mxn(fa - ca)}</td>
+                        <td className="px-3 py-1.5">{pct(fa, ca)}%</td>
+                        {cambioVivo && <td />}
+                      </tr>
+                    )}
+                  </Fragment>
+                );
+              })}
               {mor.length > 0 && (
                 <tr className="bg-track font-extrabold">
-                  <td className="px-3 py-2">Total</td>
+                  <td className="px-3 py-2">Total (sin meses por venir)</td>
                   <td className="px-3 py-2">{mxn(tf)}</td>
                   <td className="px-3 py-2">{mxn(tc)}</td>
                   <td className="px-3 py-2">{mxn(tf - tc)}</td>
@@ -308,14 +392,23 @@ export async function PanelFinanzas({
           const anterior = fotosDesc[i + 1];
           const r = resumen(foto.filas);
           const ra = anterior ? resumen(anterior.filas) : null;
-          const dif = anterior ? cambios(foto.filas, anterior.filas) : null;
+          const comparable = !!anterior && anterior.conRecargos === foto.conRecargos;
+          const dif = anterior && comparable ? cambios(foto.filas, anterior.filas) : null;
           return (
             <section key={foto.fecha} className="space-y-3 border-2 border-navy bg-surface p-4">
-              <h3 className="text-lg">Así quedó el {fechaLarga(foto.fecha)}</h3>
-              <GraficaMorosidad filas={foto.filas} inicioMes={foto.fecha} />
+              <h3 className="text-lg">
+                Así quedó el {fechaLarga(foto.fecha)}
+                {foto.conRecargos && <span className="ml-2 rounded-full bg-track px-2 py-0.5 text-xs font-semibold text-mute">incluye recargos</span>}
+              </h3>
+              <GraficasPorAnio filas={foto.filas} inicioMes={foto.fecha} />
               <p className="text-sm">
                 Pendiente total: <strong>{mxn(r.pendiente)}</strong> · morosidad {pct(r.facturado, r.cobrado)}%
-                {anterior && ra && (
+                {anterior && !comparable && (
+                  <span className="block text-xs text-mute">
+                    No se compara con la foto del {fechaLarga(anterior.fecha)} porque una incluye recargos y la otra no.
+                  </span>
+                )}
+                {anterior && ra && comparable && (
                   <>
                     {" "}
                     · vs la foto del {fechaLarga(anterior.fecha)}: <Delta valor={r.pendiente - ra.pendiente} tipo="dinero" />{" "}
