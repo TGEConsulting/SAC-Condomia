@@ -102,3 +102,39 @@ export function plantillaInvitacion(o: { condominio: string; nombre: string; uni
     <p style="font-size:12px;color:#3b4660">La invitación vence en ${o.dias} días. Si no esperabas este correo, puedes ignorarlo. Enviado por SAC Condomia, una solución de TGE Consulting.</p></div>`;
   return { asunto: `Te invitamos a SAC Condomia · ${o.condominio}`, html };
 }
+
+/** Envío masivo: hasta 100 correos por llamada (cada destinatario recibe el suyo, sin ver a los demás). */
+export async function enviarCorreosEnLote(items: { para: string; asunto: string; html: string }[]): Promise<{ enviados: number; fallidos: number }> {
+  const llave = process.env.RESEND_API_KEY;
+  if (!llave) return { enviados: 0, fallidos: items.length };
+  let enviados = 0;
+  for (let i = 0; i < items.length; i += 100) {
+    const lote = items.slice(i, i + 100);
+    try {
+      const r = await fetch("https://api.resend.com/emails/batch", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${llave}`, "Content-Type": "application/json" },
+        body: JSON.stringify(
+          lote.map((m) => ({ from: process.env.RESEND_FROM ?? "SAC Condomia <onboarding@resend.dev>", to: [m.para], subject: m.asunto, html: m.html + PIE_MARCA })),
+        ),
+      });
+      if (r.ok) enviados += lote.length;
+    } catch {
+      /* el lote se cuenta como fallido */
+    }
+  }
+  return { enviados, fallidos: items.length - enviados };
+}
+
+/** Aviso de una encuesta nueva: invita a entrar a la aplicación a completarla. */
+export function plantillaEncuesta(o: { condominio: string; nombre: string; titulo: string; minutos?: number; cierra?: string | null; id: string }) {
+  const tiempo = o.minutos ? ` Toma unos ${o.minutos} minutos.` : "";
+  const cierre = o.cierra ? ` Puedes responderla hasta el <strong>${escapar(o.cierra)}</strong>.` : "";
+  const html = `<div style="font-family:Arial,sans-serif;color:#132c4b;max-width:520px">
+    <h2 style="margin:0 0 12px">${escapar(o.condominio)}</h2>
+    <p>Hola ${escapar(o.nombre)},</p>
+    <p>La administración publicó una nueva encuesta para los residentes: <strong>${escapar(o.titulo)}</strong>. Tu opinión ayuda a definir las prioridades del condominio.${tiempo}${cierre}</p>
+    <p style="margin:16px 0"><a href="${URL_SITIO}/residente/cuestionario/${encodeURIComponent(o.id)}" style="background:#8cc56f;color:#132c4b;font-weight:bold;padding:12px 18px;text-decoration:none;border:2px solid #132c4b;display:inline-block">Entrar a la aplicación y responder</a></p>
+    <p style="font-size:12px;color:#3b4660">Entra con tu cuenta de SAC Condomia y la encuesta aparece también en la sección Comunidad. Tus respuestas se presentan de forma agregada. Enviado por SAC Condomia.</p></div>`;
+  return { asunto: `Nueva encuesta · ${o.titulo} · ${o.condominio}`, html };
+}

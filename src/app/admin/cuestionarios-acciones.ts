@@ -1,14 +1,63 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { contextoAdmin } from "@/lib/contexto";
 import { ESTRUCTURA_BOSQUE, TITULO_BOSQUE } from "@/lib/cuestionario-bosque";
 import { ENCUESTA_EN_BLANCO, leerRespuestas, validarEstructura, type Estructura } from "@/lib/cuestionarios";
 import { adminClient } from "@/lib/supabase/admin";
+import { correoConfigurado, enviarCorreosEnLote, plantillaEncuesta } from "@/lib/envio";
+import { despacharPush } from "@/lib/push";
+import { fechaCorta } from "@/lib/fechas";
 
 const RUTA = "/admin/encuestas";
 const aviso = (tipo: "ok" | "error", mensaje: string): never => redirect(`${RUTA}?${tipo}=${encodeURIComponent(mensaje)}`);
+
+/**
+ * Avisa a los residentes de una encuesta visible, una sola vez por encuesta: notificación en la aplicación (y push),
+ * y correo con el enlace para entrar a responderla. El correo y el push salen después de responder al administrador.
+ */
+async function avisarEncuesta(id: string, condominioId: string, condominio: string, supabase: Awaited<ReturnType<typeof contextoAdmin>>["supabase"]) {
+  const db = adminClient();
+  // Reclama el aviso para que no se repita aunque se oculte y muestre la encuesta varias veces.
+  const { data: c } = await db
+    .from("cuestionarios")
+    .update({ notificada_en: new Date().toISOString() })
+    .eq("id", id)
+    .eq("condominio_id", condominioId)
+    .eq("abierto", true)
+    .eq("visible", true)
+    .eq("borrador", false)
+    .is("notificada_en", null)
+    .select("titulo, cierra_en, estructura")
+    .maybeSingle();
+  if (!c) return;
+  const minutos = (c.estructura as Estructura | null)?.minutos;
+  await supabase.rpc("notificar", {
+    p_condominio: condominioId,
+    p_titulo: `Nueva encuesta: ${c.titulo}`,
+    p_cuerpo: "Entra a la aplicación para completarla.",
+    p_url: `/residente/cuestionario/${id}`,
+    p_unidad: null,
+  });
+  after(async () => {
+    await despacharPush().catch(() => 0);
+    if (!correoConfigurado()) return;
+    const { data: insc } = await db.from("inscripciones").select("user_id").eq("condominio_id", condominioId).eq("rol", "residente").eq("estado", "activo");
+    const ids = [...new Set((insc ?? []).map((i) => i.user_id))];
+    if (!ids.length) return;
+    const { data: perfiles } = await db.from("perfiles").select("nombre, correo").in("id", ids);
+    const cierra = c.cierra_en ? fechaCorta(`${c.cierra_en}T12:00:00`) : null;
+    const correos = (perfiles ?? [])
+      .filter((p) => p.correo)
+      .map((p) => {
+        const m = plantillaEncuesta({ condominio, nombre: p.nombre ?? "", titulo: c.titulo, minutos, cierra, id });
+        return { para: p.correo as string, asunto: m.asunto, html: m.html };
+      });
+    await enviarCorreosEnLote(correos).catch(() => null);
+  });
+}
 
 const hoyOk = (v: string) => !v || /^d{4}-d{2}-d{2}$/.test(v);
 
@@ -62,7 +111,7 @@ export async function guardarBorrador(id: string, titulo: string, estructuraJson
 }
 
 export async function publicarBorrador(id: string, formData: FormData) {
-  const { supabase, condominioId } = await contextoAdmin();
+  const { supabase, condominioId, condominio } = await contextoAdmin();
   const cierre = String(formData.get("cierra_en") ?? "").trim();
   if (!hoyOk(cierre)) aviso("error", "La fecha de cierre no es válida.");
   const { data, error } = await supabase
@@ -73,15 +122,18 @@ export async function publicarBorrador(id: string, formData: FormData) {
     .eq("borrador", true)
     .select("id");
   if (error || !data?.length) aviso("error", "No se pudo publicar la encuesta.");
+  if (formData.get("visible") === "on") await avisarEncuesta(id, condominioId, condominio.nombre, supabase);
   revalidatePath(RUTA);
   revalidatePath("/residente/comunidad");
-  aviso("ok", formData.get("visible") === "on" ? "Encuesta publicada y visible: los residentes la ven en Comunidad y funcionan el enlace y el QR." : "Encuesta publicada pero oculta a los residentes. Marca «Visible a los residentes» cuando quieras mostrarla.");
+  aviso("ok", formData.get("visible") === "on" ? "Encuesta publicada y visible: se avisó a los residentes por la aplicación y por correo, y funcionan el enlace y el QR." : "Encuesta publicada pero oculta a los residentes. Marca «Visible a los residentes» cuando quieras mostrarla.");
 }
 
 /** Muestra u oculta una encuesta publicada a los residentes (app, enlace público y QR). */
 export async function cambiarVisibilidad(id: string, formData: FormData) {
-  const { supabase, condominioId } = await contextoAdmin();
-  await supabase.from("cuestionarios").update({ visible: formData.get("visible") === "on" }).eq("id", id).eq("condominio_id", condominioId);
+  const { supabase, condominioId, condominio } = await contextoAdmin();
+  const visible = formData.get("visible") === "on";
+  await supabase.from("cuestionarios").update({ visible }).eq("id", id).eq("condominio_id", condominioId);
+  if (visible) await avisarEncuesta(id, condominioId, condominio.nombre, supabase);
   revalidatePath(RUTA);
   revalidatePath("/residente/comunidad");
 }
