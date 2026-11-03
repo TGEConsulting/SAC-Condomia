@@ -90,3 +90,89 @@ export function leerRespuestas(e: Estructura, f: FormData): { respuestas: Respue
   }
   return { respuestas: out };
 }
+
+export const ENCUESTA_EN_BLANCO: Estructura = {
+  minutos: 5,
+  introduccion: "Su opinión nos ayuda a mejorar el condominio. Sus respuestas se presentan de forma agregada.",
+  escala: "1 = Muy insatisfecho / Nada importante · 5 = Muy satisfecho / Muy importante",
+  aviso: "La información proporcionada se usará exclusivamente para mejorar el condominio. Los resultados se presentan de forma agregada, sin identificar respuestas individuales.",
+  cierre: "¡Gracias por participar!",
+  secciones: [
+    {
+      titulo: "Datos generales",
+      preguntas: [{ id: "p1", texto: "Número de casa", tipo: "texto", obligatoria: true }],
+    },
+  ],
+};
+
+const TIPOS = ["texto", "unica", "multiple", "escala", "tabla"] as const;
+const limpio = (v: unknown, max: number) => String(v ?? "").trim().slice(0, max);
+const lista = (v: unknown, max: number, largo: number) =>
+  (Array.isArray(v) ? v : []).map((x) => limpio(x, largo)).filter(Boolean).slice(0, max);
+
+/** Revisa y limpia una estructura enviada desde el editor. Devuelve la estructura válida o un mensaje de error. */
+export function validarEstructura(raw: unknown): { estructura: Estructura } | { error: string } {
+  if (!raw || typeof raw !== "object") return { error: "La encuesta está vacía." };
+  const r = raw as Record<string, unknown>;
+  const secciones = Array.isArray(r.secciones) ? r.secciones.slice(0, 30) : [];
+  if (!secciones.length) return { error: "Agrega al menos una sección." };
+  const usados = new Set<string>();
+  let k = 0;
+  const salida: Seccion[] = [];
+  for (const [si, sr] of secciones.entries()) {
+    const s = sr as Record<string, unknown>;
+    const titulo = limpio(s.titulo, 120);
+    if (!titulo) return { error: `La sección ${si + 1} necesita un título.` };
+    const preguntas: Pregunta[] = [];
+    for (const pr of (Array.isArray(s.preguntas) ? s.preguntas : []).slice(0, 60)) {
+      const q = pr as Record<string, unknown>;
+      const tipo = TIPOS.find((t) => t === q.tipo);
+      const texto = limpio(q.texto, 400);
+      if (!tipo) return { error: `Hay una pregunta con tipo no válido en «${titulo}».` };
+      if (!texto) return { error: `Hay una pregunta sin texto en «${titulo}».` };
+      let id = limpio(q.id, 20).replace(/[^\w]/g, "");
+      if (!id || usados.has(id)) id = `q${++k}`;
+      while (usados.has(id)) id = `q${++k}`;
+      usados.add(id);
+      const p: Pregunta = { id, texto, tipo };
+      if (q.obligatoria === true) p.obligatoria = true;
+      if (q.sinNumero === true) p.sinNumero = true;
+      if (tipo === "unica" || tipo === "multiple") {
+        p.opciones = lista(q.opciones, 60, 200);
+        if (p.opciones.length < 2) return { error: `«${texto}» necesita al menos 2 opciones.` };
+        if (q.otro === true) p.otro = true;
+        if (tipo === "multiple" && Number(q.max) >= 1) p.max = Math.min(Number(q.max), p.opciones.length);
+        if (q.detalles && typeof q.detalles === "object") p.detalles = q.detalles as Record<string, string>;
+      }
+      if (tipo === "escala" || tipo === "tabla") {
+        const e = lista(q.extremos, 2, 60);
+        if (e.length === 2) p.extremos = [e[0], e[1]];
+        else if (tipo === "escala") return { error: `«${texto}»: indica qué significa 1 y qué significa 5.` };
+      }
+      if (tipo === "tabla") {
+        p.filas = lista(q.filas, 40, 200);
+        p.columnas = lista(q.columnas, 8, 80);
+        if (!p.filas.length) return { error: `«${texto}» necesita al menos una fila.` };
+        if (!p.columnas.length) p.columnas = ["Calificación"];
+        if (q.detalles && typeof q.detalles === "object") p.detalles = q.detalles as Record<string, string>;
+      }
+      preguntas.push(p);
+    }
+    if (!preguntas.length) return { error: `La sección «${titulo}» no tiene preguntas.` };
+    salida.push({ titulo, instruccion: limpio(s.instruccion, 600) || undefined, preguntas });
+  }
+  // La casa (p1) es obligatoria: identifica a la respuesta y evita duplicados.
+  const primera = salida[0].preguntas[0];
+  if (!primera || primera.id !== "p1" || primera.tipo !== "texto") return { error: "La primera pregunta debe ser el número de casa." };
+  const m = Number(r.minutos);
+  return {
+    estructura: {
+      minutos: Number.isFinite(m) && m >= 1 ? Math.min(Math.round(m), 120) : undefined,
+      introduccion: limpio(r.introduccion, 2000),
+      escala: limpio(r.escala, 600),
+      aviso: limpio(r.aviso, 1500),
+      cierre: limpio(r.cierre, 600),
+      secciones: salida,
+    },
+  };
+}

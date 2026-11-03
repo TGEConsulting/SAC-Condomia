@@ -3,7 +3,7 @@ import { fechaCorta } from "@/lib/fechas";
 import { Resultados } from "@/app/resultados";
 import { BotonConfirmar, BotonEnvio } from "../componentes";
 import { cerrarEncuestaAdmin, crearEncuestaAdmin } from "../encuestas-acciones";
-import { cerrarCuestionario, publicarCuestionario } from "../cuestionarios-acciones";
+import { cerrarCuestionario, crearBorrador, eliminarBorrador, publicarBorrador } from "../cuestionarios-acciones";
 import { ESTRUCTURA_BOSQUE, TITULO_BOSQUE } from "@/lib/cuestionario-bosque";
 import { preguntasDe } from "@/lib/cuestionarios";
 import { URL_SITIO } from "@/lib/envio";
@@ -14,7 +14,7 @@ export default async function Encuestas({ searchParams }: { searchParams: Promis
   const { ok, error } = await searchParams;
   const { supabase, condominioId } = await contextoAdmin();
   const [{ data: cuestionarios }, { data: conteo }] = await Promise.all([
-    supabase.from("cuestionarios").select("id, titulo, abierto, cierra_en, creado_en, token").eq("condominio_id", condominioId).order("creado_en", { ascending: false }),
+    supabase.from("cuestionarios").select("id, titulo, abierto, cierra_en, creado_en, token, borrador").eq("condominio_id", condominioId).order("creado_en", { ascending: false }),
     supabase.from("cuestionario_respuestas").select("cuestionario_id, unidad, origen").eq("condominio_id", condominioId),
   ]);
   const { data } = await supabase.from("encuestas").select("id, pregunta, opciones, abierta, creado_en").eq("condominio_id", condominioId).order("creado_en", { ascending: false }).limit(30);
@@ -24,27 +24,68 @@ export default async function Encuestas({ searchParams }: { searchParams: Promis
       <Titulo>Encuestas</Titulo>
       <Aviso ok={ok} error={error} />
 
-      <h2 className="mb-3 text-lg">Encuesta completa a residentes</h2>
-      <form action={publicarCuestionario} className="mb-4 flex max-w-xl flex-wrap items-end gap-3 border-2 border-navy bg-surface p-4">
-        <div className="w-full">
-          <p className="font-extrabold">{TITULO_BOSQUE}</p>
-          <p className="text-xs text-mute">{preguntasDe(ESTRUCTURA_BOSQUE).filter((p) => !p.sinNumero).length} preguntas en {ESTRUCTURA_BOSQUE.secciones.length} secciones (una por proyecto, prioridades, cuotas) · unos {ESTRUCTURA_BOSQUE.minutos} minutos. Se responde en la app, una vez por residente, y se descarga en Excel.</p>
-        </div>
-        <label className="block text-sm font-semibold">
-          Fecha de cierre (opcional)
-          <input name="cierra_en" type="date" className={campo} />
+      <h2 className="mb-3 text-lg">Encuestas completas a residentes</h2>
+      <form action={crearBorrador} className="mb-4 flex max-w-xl flex-wrap items-end gap-3 border-2 border-navy bg-surface p-4">
+        <label className="block min-w-60 flex-1 text-sm font-semibold">
+          Crear una nueva encuesta
+          <select name="origen" className={campo} defaultValue="bosque">
+            <option value="bosque">Plantilla: {TITULO_BOSQUE} ({preguntasDe(ESTRUCTURA_BOSQUE).filter((p) => !p.sinNumero).length} preguntas, una sección por proyecto)</option>
+            <option value="blanco">En blanco</option>
+            {cuestionarios?.filter((c) => !c.borrador).map((c) => (
+              <option key={c.id} value={`copia:${c.id}`}>
+                Copiar: {c.titulo}
+              </option>
+            ))}
+          </select>
         </label>
-        <BotonEnvio className={botonPrimario} pendiente="Publicando…">
-          Publicar encuesta
+        <BotonEnvio className={botonPrimario} pendiente="Creando…">
+          Crear borrador
         </BotonEnvio>
-        <a href="/admin/encuestas/vista-previa" className="inline-flex min-h-11 items-center border-2 border-navy bg-surface px-3 font-extrabold">
-          Ver cómo se verá antes de publicar
-        </a>
+        <p className="w-full text-xs text-mute">El borrador se edita (secciones, preguntas, opciones, escalas), se revisa en vista previa y formato impreso, y se publica cuando esté listo. Se responde en la app, por enlace público o QR, o en papel, y se descarga en Excel.</p>
       </form>
       <div className="mb-8 grid max-w-3xl gap-3">
         {cuestionarios?.map((c) => {
           const mias = (conteo ?? []).filter((r) => r.cuestionario_id === c.id);
           const casas = new Set(mias.map((r) => r.unidad).filter(Boolean)).size;
+          const enlace = `${URL_SITIO}/encuesta/${c.token}`;
+          const lnk = "inline-flex min-h-11 items-center border-2 border-navy px-3 text-sm font-extrabold";
+          if (c.borrador)
+            return (
+              <div key={c.id} className="border-2 border-dashed border-navy bg-surface p-4">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <p className="font-extrabold">{c.titulo}</p>
+                    <p className="text-xs text-mute">Borrador · creado {fechaCorta(c.creado_en)} · aún no lo ven los residentes</p>
+                  </div>
+                  <Etiqueta tono="ambar">Borrador</Etiqueta>
+                </div>
+                <div className="mt-3 flex flex-wrap items-end gap-2 border-t border-line pt-3">
+                  <a href={`/admin/encuestas/${c.id}/editar`} className={`${lnk} bg-green text-[#132c4b]`}>
+                    Editar
+                  </a>
+                  <a href={`/admin/encuestas/${c.id}/vista-previa`} className={lnk}>
+                    Vista previa
+                  </a>
+                  <a href={`/imprimir/encuesta/${c.id}`} target="_blank" className={lnk}>
+                    Formato impreso
+                  </a>
+                  <form action={eliminarBorrador.bind(null, c.id)}>
+                    <BotonConfirmar className="min-h-11 border-2 border-navy px-3 text-sm font-extrabold" mensaje="¿Eliminar este borrador?">
+                      Eliminar
+                    </BotonConfirmar>
+                  </form>
+                </div>
+                <form action={publicarBorrador.bind(null, c.id)} className="mt-3 flex flex-wrap items-end gap-3 border-t border-line pt-3">
+                  <label className="block text-sm font-semibold">
+                    Fecha de cierre (opcional)
+                    <input name="cierra_en" type="date" className={campo} />
+                  </label>
+                  <BotonConfirmar className={botonPrimario} mensaje="¿Publicar la encuesta? Los residentes la verán de inmediato y ya no se podrá editar.">
+                    Publicar encuesta
+                  </BotonConfirmar>
+                </form>
+              </div>
+            );
           return (
             <div key={c.id} className="border-2 border-navy bg-surface p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
@@ -67,19 +108,22 @@ export default async function Encuestas({ searchParams }: { searchParams: Promis
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-4 border-t border-line pt-3">
                 <div className="bg-white p-1">
-                  <QR valor={`${URL_SITIO}/encuesta/${c.token}`} tamano={96} />
+                  <QR valor={enlace} tamano={96} />
                 </div>
                 <div className="min-w-0 flex-1 space-y-2 text-sm">
                   <p className="font-semibold">Enlace público (sin entrar a la app):</p>
-                  <p className="break-all rounded bg-track p-2 font-mono text-xs">{`${URL_SITIO}/encuesta/${c.token}`}</p>
+                  <p className="break-all rounded bg-track p-2 font-mono text-xs">{enlace}</p>
                   <div className="flex flex-wrap gap-2">
-                    <a href={`/imprimir/encuesta/${c.id}`} target="_blank" className="inline-flex min-h-11 items-center border-2 border-navy px-3 text-sm font-extrabold">
+                    <a href={`/imprimir/encuesta/${c.id}`} target="_blank" className={lnk}>
                       Formato impreso con QR
                     </a>
-                    <a href={`/admin/encuestas/${c.id}/capturar`} className="inline-flex min-h-11 items-center border-2 border-navy px-3 text-sm font-extrabold">
+                    <a href={`/admin/encuestas/${c.id}/capturar`} className={lnk}>
                       Capturar formato impreso
                     </a>
-                    <a href={`/admin/encuestas/${c.id}/excel`} className="inline-flex min-h-11 items-center border-2 border-navy bg-green px-3 text-sm font-extrabold text-[#132c4b]">
+                    <a href={`/admin/encuestas/${c.id}/vista-previa`} className={lnk}>
+                      Ver encuesta
+                    </a>
+                    <a href={`/admin/encuestas/${c.id}/excel`} className={`${lnk} bg-green text-[#132c4b]`}>
                       Descargar Excel
                     </a>
                   </div>

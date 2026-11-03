@@ -98,27 +98,29 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     }
   }
 
-  // ---------- 2. Ranking de proyectos ----------
-  const proyectos = preguntas.find((p) => p.id === "p_eval")?.filas ?? [];
-  const criterios = preguntas.find((p) => p.id === "p_eval")?.columnas ?? [];
-  const k = wb.addWorksheet("Ranking de proyectos", { views: [{ state: "frozen", ySplit: 4, xSplit: 2 }] });
-  k.addRow([`RANKING DE PROYECTOS · ${c.titulo}`]).font = { bold: true, size: 13 };
-  k.addRow([`${filas.length} respuestas · votos = número de residentes que eligieron el proyecto · calificaciones de 1 a 5`]);
-  k.addRow([]);
-  encabezado(k.addRow(["#", "PROYECTO", `TOP 3 (P${nums.get("p5")})`, `MÁS VALOR A LA CASA (P${nums.get("p6")})`, `MEJORA EL DÍA A DÍA (P${nums.get("p7")})`, `MÁS URGENTE (P${nums.get("p8")})`, "TOTAL DE VOTOS", ...criterios.map((x) => x.toUpperCase()), "PROMEDIO GENERAL"]));
-  const votos = (pid: string, proyecto: string) => filas.filter((f) => comoLista(f.respuestas[pid]).includes(proyecto)).length;
-  const lineas = proyectos.map((pr) => {
-    const v = ["p5", "p6", "p7", "p8"].map((pid) => votos(pid, pr));
-    const medias = criterios.map((col) => prom(filas.map((f) => (celdas(f.respuestas["p_eval"])[pr] as Record<string, number> | undefined)?.[col]).filter((x): x is number => typeof x === "number")));
-    const validas = medias.filter((m): m is number => m !== null);
-    return { pr, v, total: v.reduce((a, b) => a + b, 0), medias, general: prom(validas) };
-  });
-  lineas.sort((a, b) => b.total - a.total || b.v[0] - a.v[0]);
-  lineas.forEach((l, i) => k.addRow([i + 1, l.pr, ...l.v, l.total, ...l.medias, l.general]));
-  k.getColumn(1).width = 5;
-  k.getColumn(2).width = 62;
-  for (let i = 3; i <= 7 + criterios.length + 1; i++) k.getColumn(i).width = 17;
-  k.getColumn(2).alignment = { wrapText: true, vertical: "top" };
+  // ---------- 2. Ranking de proyectos (solo si la encuesta trae la evaluación y las preguntas de prioridad) ----------
+  if (preguntas.some((p) => p.id === "p_eval") && ["p5", "p6", "p7", "p8"].every((id) => nums.has(id))) {
+    const proyectos = preguntas.find((p) => p.id === "p_eval")?.filas ?? [];
+    const criterios = preguntas.find((p) => p.id === "p_eval")?.columnas ?? [];
+    const k = wb.addWorksheet("Ranking de proyectos", { views: [{ state: "frozen", ySplit: 4, xSplit: 2 }] });
+    k.addRow([`RANKING DE PROYECTOS · ${c.titulo}`]).font = { bold: true, size: 13 };
+    k.addRow([`${filas.length} respuestas · votos = número de residentes que eligieron el proyecto · calificaciones de 1 a 5`]);
+    k.addRow([]);
+    encabezado(k.addRow(["#", "PROYECTO", `TOP 3 (P${nums.get("p5")})`, `MÁS VALOR A LA CASA (P${nums.get("p6")})`, `MEJORA EL DÍA A DÍA (P${nums.get("p7")})`, `MÁS URGENTE (P${nums.get("p8")})`, "TOTAL DE VOTOS", ...criterios.map((x) => x.toUpperCase()), "PROMEDIO GENERAL"]));
+    const votos = (pid: string, proyecto: string) => filas.filter((f) => comoLista(f.respuestas[pid]).includes(proyecto)).length;
+    const lineas = proyectos.map((pr) => {
+      const v = ["p5", "p6", "p7", "p8"].map((pid) => votos(pid, pr));
+      const medias = criterios.map((col) => prom(filas.map((f) => (celdas(f.respuestas["p_eval"])[pr] as Record<string, number> | undefined)?.[col]).filter((x): x is number => typeof x === "number")));
+      const validas = medias.filter((m): m is number => m !== null);
+      return { pr, v, total: v.reduce((a, b) => a + b, 0), medias, general: prom(validas) };
+    });
+    lineas.sort((a, b) => b.total - a.total || b.v[0] - a.v[0]);
+    lineas.forEach((l, i) => k.addRow([i + 1, l.pr, ...l.v, l.total, ...l.medias, l.general]));
+    k.getColumn(1).width = 5;
+    k.getColumn(2).width = 62;
+    for (let i = 3; i <= 7 + criterios.length + 1; i++) k.getColumn(i).width = 17;
+    k.getColumn(2).alignment = { wrapText: true, vertical: "top" };
+  }
 
   // ---------- 3. Respuestas (una fila por residente) ----------
   const cols: { titulo: string; valor: (f: Fila) => string | number | null }[] = [
