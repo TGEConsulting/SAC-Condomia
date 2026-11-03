@@ -8,13 +8,14 @@ import { ESTRUCTURA_BOSQUE, TITULO_BOSQUE } from "@/lib/cuestionario-bosque";
 import { preguntasDe } from "@/lib/cuestionarios";
 import { URL_SITIO } from "@/lib/envio";
 import { QR } from "../qr";
+import { InterruptorVisible } from "../interruptor-visible";
 import { Aviso, botonPrimario, campo, Etiqueta, Titulo } from "../ui";
 
 export default async function Encuestas({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { ok, error } = await searchParams;
   const { supabase, condominioId } = await contextoAdmin();
   const [{ data: cuestionarios }, { data: conteo }] = await Promise.all([
-    supabase.from("cuestionarios").select("id, titulo, abierto, cierra_en, creado_en, token, borrador").eq("condominio_id", condominioId).order("creado_en", { ascending: false }),
+    supabase.from("cuestionarios").select("id, titulo, abierto, visible, cierra_en, creado_en, token, borrador").eq("condominio_id", condominioId).order("creado_en", { ascending: false }),
     supabase.from("cuestionario_respuestas").select("cuestionario_id, unidad, origen").eq("condominio_id", condominioId),
   ]);
   const { data } = await supabase.from("encuestas").select("id, pregunta, opciones, abierta, creado_en").eq("condominio_id", condominioId).order("creado_en", { ascending: false }).limit(30);
@@ -80,7 +81,11 @@ export default async function Encuestas({ searchParams }: { searchParams: Promis
                     Fecha de cierre (opcional)
                     <input name="cierra_en" type="date" className={campo} />
                   </label>
-                  <BotonConfirmar className={botonPrimario} mensaje="¿Publicar la encuesta? Los residentes la verán de inmediato y ya no se podrá editar.">
+                  <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold">
+                    <input name="visible" type="checkbox" defaultChecked className="size-4" />
+                    Visible a los residentes
+                  </label>
+                  <BotonConfirmar className={botonPrimario} mensaje="¿Publicar la encuesta? Ya no se podrá editar. Si «Visible a los residentes» está marcada, la verán de inmediato.">
                     Publicar encuesta
                   </BotonConfirmar>
                 </form>
@@ -93,18 +98,21 @@ export default async function Encuestas({ searchParams }: { searchParams: Promis
                   <p className="font-extrabold">{c.titulo}</p>
                   <p className="text-xs text-mute">
                     {fechaCorta(c.creado_en)}
-                    {c.cierra_en ? ` · cierra ${fechaCorta(`${c.cierra_en}T12:00:00`)}` : ""} · {mias.length} respuestas de {casas} casas ({mias.filter((r) => r.origen === "app").length} app · {mias.filter((r) => r.origen === "web").length} enlace/QR · {mias.filter((r) => r.origen === "impresa").length} impresas)
+                    {c.abierto && !c.visible ? " · OCULTA a los residentes" : ""}{c.cierra_en ? ` · cierra ${fechaCorta(`${c.cierra_en}T12:00:00`)}` : ""} · {mias.length} respuestas de {casas} casas ({mias.filter((r) => r.origen === "app").length} app · {mias.filter((r) => r.origen === "web").length} enlace/QR · {mias.filter((r) => r.origen === "impresa").length} impresas)
                   </p>
                 </div>
-                {c.abierto ? (
-                  <form action={cerrarCuestionario.bind(null, c.id)}>
-                    <BotonConfirmar className="min-h-11 border-2 border-navy px-3 text-sm font-extrabold" mensaje="¿Cerrar esta encuesta? Ya no se podrá responder por la app, el enlace ni el QR.">
-                      Cerrar
-                    </BotonConfirmar>
-                  </form>
-                ) : (
-                  <Etiqueta>Cerrada</Etiqueta>
-                )}
+                <div className="flex flex-wrap items-center gap-2">
+                  {c.abierto && <InterruptorVisible id={c.id} visible={c.visible} />}
+                  {c.abierto ? (
+                    <form action={cerrarCuestionario.bind(null, c.id)}>
+                      <BotonConfirmar className="min-h-11 border-2 border-navy px-3 text-sm font-extrabold" mensaje="¿Cerrar esta encuesta? Ya no se podrá responder por la app, el enlace ni el QR.">
+                        Cerrar
+                      </BotonConfirmar>
+                    </form>
+                  ) : (
+                    <Etiqueta>Cerrada</Etiqueta>
+                  )}
+                </div>
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-4 border-t border-line pt-3">
                 <div className="bg-white p-1">

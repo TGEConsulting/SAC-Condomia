@@ -14,11 +14,11 @@ export default async function EncuestaPublica({ params, searchParams }: { params
   const { token } = await params;
   const { error, gracias } = await searchParams;
   const db = adminClient();
-  const { data: c } = await db.from("cuestionarios").select("titulo, estructura, abierto, cierra_en, condominios(nombre)").eq("token", token).maybeSingle();
+  const { data: c } = await db.from("cuestionarios").select("titulo, estructura, abierto, visible, cierra_en, condominios(nombre)").eq("token", token).maybeSingle();
   if (!c) notFound();
   const e = c.estructura as Estructura;
   const condominio = (c.condominios as unknown as { nombre: string } | null)?.nombre ?? "";
-  const cerrada = !c.abierto || (c.cierra_en && c.cierra_en < hoyISO());
+  const cerrada = !c.abierto || !c.visible || (c.cierra_en && c.cierra_en < hoyISO());
 
   return (
     <main className="mx-auto w-full max-w-xl space-y-4 p-4 pb-12">
@@ -36,7 +36,7 @@ export default async function EncuestaPublica({ params, searchParams }: { params
         </Tarjeta>
       ) : cerrada ? (
         <Tarjeta>
-          <p className="font-semibold">Esta encuesta ya está cerrada.</p>
+          <p className="font-semibold">Esta encuesta no está disponible por ahora.</p>
         </Tarjeta>
       ) : (
         <>

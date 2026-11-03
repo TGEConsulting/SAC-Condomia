@@ -21,7 +21,7 @@ export default async function Comunidad({ searchParams }: { searchParams: Promis
     supabase.from("encuestas").select("*").eq("condominio_id", condominioId).order("creado_en", { ascending: false }).limit(5),
     supabase.from("encuesta_votos").select("encuesta_id").eq("user_id", user.id),
     supabase.from("areas_reservables").select("nombre").eq("condominio_id", condominioId).order("nombre"),
-    supabase.from("cuestionarios").select("id, titulo, cierra_en, estructura").eq("condominio_id", condominioId).eq("abierto", true).order("creado_en", { ascending: false }),
+    supabase.from("cuestionarios").select("id, titulo, cierra_en, estructura").eq("condominio_id", condominioId).eq("abierto", true).eq("visible", true).order("creado_en", { ascending: false }),
     supabase.from("cuestionario_respuestas").select("cuestionario_id").eq("user_id", user.id),
   ]);
   const contestados = new Set(misRespuestas?.map((r) => r.cuestionario_id));

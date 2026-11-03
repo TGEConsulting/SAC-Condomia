@@ -67,7 +67,7 @@ export async function publicarBorrador(id: string, formData: FormData) {
   if (!hoyOk(cierre)) aviso("error", "La fecha de cierre no es válida.");
   const { data, error } = await supabase
     .from("cuestionarios")
-    .update({ borrador: false, abierto: true, cierra_en: cierre || null })
+    .update({ borrador: false, abierto: true, visible: formData.get("visible") === "on", cierra_en: cierre || null })
     .eq("id", id)
     .eq("condominio_id", condominioId)
     .eq("borrador", true)
@@ -75,7 +75,15 @@ export async function publicarBorrador(id: string, formData: FormData) {
   if (error || !data?.length) aviso("error", "No se pudo publicar la encuesta.");
   revalidatePath(RUTA);
   revalidatePath("/residente/comunidad");
-  aviso("ok", "Encuesta publicada. Los residentes la ven en Comunidad y ya funcionan el enlace y el QR.");
+  aviso("ok", formData.get("visible") === "on" ? "Encuesta publicada y visible: los residentes la ven en Comunidad y funcionan el enlace y el QR." : "Encuesta publicada pero oculta a los residentes. Marca «Visible a los residentes» cuando quieras mostrarla.");
+}
+
+/** Muestra u oculta una encuesta publicada a los residentes (app, enlace público y QR). */
+export async function cambiarVisibilidad(id: string, formData: FormData) {
+  const { supabase, condominioId } = await contextoAdmin();
+  await supabase.from("cuestionarios").update({ visible: formData.get("visible") === "on" }).eq("id", id).eq("condominio_id", condominioId);
+  revalidatePath(RUTA);
+  revalidatePath("/residente/comunidad");
 }
 
 export async function eliminarBorrador(id: string) {
