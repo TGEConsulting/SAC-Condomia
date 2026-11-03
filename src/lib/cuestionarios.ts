@@ -110,6 +110,17 @@ const limpio = (v: unknown, max: number) => String(v ?? "").trim().slice(0, max)
 const lista = (v: unknown, max: number, largo: number) =>
   (Array.isArray(v) ? v : []).map((x) => limpio(x, largo)).filter(Boolean).slice(0, max);
 
+/** Conserva solo las descripciones de opciones/filas que existen, con texto limpio. */
+function detallesDe(raw: unknown, claves: string[]): Record<string, string> | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const out: Record<string, string> = {};
+  for (const c of claves) {
+    const t = limpio((raw as Record<string, unknown>)[c], 400);
+    if (t) out[c] = t;
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
 /** Revisa y limpia una estructura enviada desde el editor. Devuelve la estructura válida o un mensaje de error. */
 export function validarEstructura(raw: unknown): { estructura: Estructura } | { error: string } {
   if (!raw || typeof raw !== "object") return { error: "La encuesta está vacía." };
@@ -142,7 +153,8 @@ export function validarEstructura(raw: unknown): { estructura: Estructura } | { 
         if (p.opciones.length < 2) return { error: `«${texto}» necesita al menos 2 opciones.` };
         if (q.otro === true) p.otro = true;
         if (tipo === "multiple" && Number(q.max) >= 1) p.max = Math.min(Number(q.max), p.opciones.length);
-        if (q.detalles && typeof q.detalles === "object") p.detalles = q.detalles as Record<string, string>;
+        p.detalles = detallesDe(q.detalles, p.opciones);
+        if (!p.detalles) delete p.detalles;
       }
       if (tipo === "escala" || tipo === "tabla") {
         const e = lista(q.extremos, 2, 60);
@@ -154,7 +166,8 @@ export function validarEstructura(raw: unknown): { estructura: Estructura } | { 
         p.columnas = lista(q.columnas, 8, 80);
         if (!p.filas.length) return { error: `«${texto}» necesita al menos una fila.` };
         if (!p.columnas.length) p.columnas = ["Calificación"];
-        if (q.detalles && typeof q.detalles === "object") p.detalles = q.detalles as Record<string, string>;
+        p.detalles = detallesDe(q.detalles, p.filas);
+        if (!p.detalles) delete p.detalles;
       }
       preguntas.push(p);
     }

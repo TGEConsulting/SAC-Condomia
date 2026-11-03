@@ -37,12 +37,12 @@ const aP = (p: Pregunta): P => ({
   texto: p.texto,
   tipo: p.tipo,
   obligatoria: !!p.obligatoria,
-  opciones: (p.opciones ?? []).join("\n"),
+  opciones: (p.opciones ?? []).map((o) => (p.detalles?.[o] ? `${o} | ${p.detalles[o]}` : o)).join("\n"),
   max: p.max ? String(p.max) : "",
   otro: !!p.otro,
   ext1: p.extremos?.[0] ?? "",
   ext2: p.extremos?.[1] ?? "",
-  filas: (p.filas ?? []).join("\n"),
+  filas: (p.filas ?? []).map((f) => (p.detalles?.[f] ? `${f} | ${p.detalles[f]}` : f)).join("\n"),
   columnas: (p.columnas ?? []).join("\n"),
   detalles: p.detalles,
   sinNumero: p.sinNumero,
@@ -52,20 +52,38 @@ const lineas = (t: string) =>
     .split("\n")
     .map((x) => x.trim())
     .filter(Boolean);
-const dePregunta = (p: P): Pregunta => ({
+/** Cada línea es «Texto» o «Texto | descripción». */
+function conDescripcion(t: string): { items: string[]; detalles?: Record<string, string> } {
+  const items: string[] = [];
+  const detalles: Record<string, string> = {};
+  for (const l of lineas(t)) {
+    const i = l.indexOf(" | ");
+    const nombre = (i < 0 ? l : l.slice(0, i)).trim();
+    const detalle = i < 0 ? "" : l.slice(i + 3).trim();
+    if (!nombre) continue;
+    items.push(nombre);
+    if (detalle) detalles[nombre] = detalle;
+  }
+  return { items, detalles: Object.keys(detalles).length ? detalles : undefined };
+}
+const dePregunta = (p: P): Pregunta => {
+  const ops = conDescripcion(p.opciones);
+  const fil = conDescripcion(p.filas);
+  return {
   id: p.id,
   texto: p.texto,
   tipo: p.tipo,
   obligatoria: p.obligatoria || undefined,
   sinNumero: p.sinNumero,
-  opciones: p.tipo === "unica" || p.tipo === "multiple" ? lineas(p.opciones) : undefined,
+  opciones: p.tipo === "unica" || p.tipo === "multiple" ? ops.items : undefined,
   max: p.tipo === "multiple" && Number(p.max) >= 1 ? Number(p.max) : undefined,
   otro: p.tipo === "unica" || p.tipo === "multiple" ? p.otro : undefined,
   extremos: (p.tipo === "escala" || p.tipo === "tabla") && p.ext1.trim() && p.ext2.trim() ? [p.ext1.trim(), p.ext2.trim()] : undefined,
-  filas: p.tipo === "tabla" ? lineas(p.filas) : undefined,
+  filas: p.tipo === "tabla" ? fil.items : undefined,
   columnas: p.tipo === "tabla" ? lineas(p.columnas) : undefined,
-  detalles: p.detalles,
-});
+  detalles: p.tipo === "tabla" ? fil.detalles : p.tipo === "unica" || p.tipo === "multiple" ? ops.detalles : undefined,
+  };
+};
 
 function mover<T>(lista: T[], i: number, d: -1 | 1): T[] {
   const j = i + d;
@@ -233,7 +251,7 @@ export function Editor({ id, titulo: tituloInicial, estructura }: { id: string; 
                     {(p.tipo === "unica" || p.tipo === "multiple") && (
                       <>
                         <label className="block text-sm font-semibold">
-                          Opciones (una por línea)
+                          Opciones (una por línea; para agregar una descripción escribe «Opción | descripción»)
                           <textarea value={p.opciones} onChange={(e) => setPreg(si, pi, { opciones: e.target.value })} rows={5} className={campo} />
                         </label>
                         <div className="flex flex-wrap items-center gap-4">
@@ -271,7 +289,7 @@ export function Editor({ id, titulo: tituloInicial, estructura }: { id: string; 
                     {p.tipo === "tabla" && (
                       <div className="grid gap-3 sm:grid-cols-2">
                         <label className="block text-sm font-semibold">
-                          Conceptos a calificar (uno por línea)
+                          Conceptos a calificar (uno por línea; descripción opcional con «Concepto | descripción»)
                           <textarea value={p.filas} onChange={(e) => setPreg(si, pi, { filas: e.target.value })} rows={5} className={campo} />
                         </label>
                         <label className="block text-sm font-semibold">
