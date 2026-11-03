@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
@@ -13,6 +13,10 @@ export default function Login() {
   const [error, setError] = useState("");
   const [aviso, setAviso] = useState("");
   const [cargando, setCargando] = useState(false);
+
+  useEffect(() => {
+    if (new URLSearchParams(location.search).has("expirada")) setAviso("Tu sesión se cerró automáticamente después de 24 horas. Inicia sesión de nuevo.");
+  }, []);
 
   async function entrar(e: React.FormEvent) {
     e.preventDefault();

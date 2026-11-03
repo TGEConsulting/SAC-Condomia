@@ -1,6 +1,6 @@
 import { contextoAdmin } from "@/lib/contexto";
 import { fechaCorta } from "@/lib/fechas";
-import { alternarExigirCorriente, eliminarEstadoBancario, enviarEstadoBancario } from "../estados-bancarios-acciones";
+import { alternarExigirCorriente, contarPendientesFirma, eliminarEstadoBancario, enviarEstadoBancario, enviarRecordatorioFirma } from "../estados-bancarios-acciones";
 import { BotonConfirmar, BotonEnvio, BuscadorTabla } from "../componentes";
 import { SubirEstados } from "./subir";
 import { Aviso, botonSecundario, celda, Etiqueta, Tabla, Titulo } from "../ui";
@@ -20,6 +20,7 @@ export default async function EstadosBancarios({ searchParams }: { searchParams:
   const firmadas = unidades.filter((u) => u.firmantes > 0).length;
   const reciben = unidades.filter((u) => u.firmantes > 0 && (!exige || u.al_corriente)).length;
 
+  const porAvisar = await contarPendientesFirma();
   const lista = estados ?? [];
   const pendientes = new Map<string, number>();
   const enlaces = new Map<string, string>();
@@ -116,6 +117,20 @@ export default async function EstadosBancarios({ searchParams }: { searchParams:
           </a>
         )}
       </div>
+      {porAvisar > 0 && (
+        <form action={enviarRecordatorioFirma} className="mb-3 flex flex-wrap items-center gap-3 border-2 border-navy bg-surface p-3">
+          <p className="text-sm">
+            <strong>{porAvisar}</strong> correos de propietarios sin firma (no se repite a quien se avisó en los últimos 7 días).
+          </p>
+          <label className="flex items-center gap-2 text-xs font-semibold">
+            <input type="checkbox" name="confirmo" className="size-5 accent-[#8cc56f]" />
+            Confirmo el envío (hasta 25 por vez)
+          </label>
+          <BotonEnvio className={botonSecundario} pendiente="Enviando…">
+            Enviar enlace para firmar
+          </BotonEnvio>
+        </form>
+      )}
       <BuscadorTabla tabla="tabla-firmas" placeholder="Buscar unidad o propietario…" />
       <div id="tabla-firmas">
         <Tabla columnas={["Unidad", "Propietario", "Aviso", "Cuotas", "Recibe estado"]} vacio="Sin unidades.">

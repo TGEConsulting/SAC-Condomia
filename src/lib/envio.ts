@@ -73,6 +73,17 @@ export function plantillaEstadoBancario(o: { condominio: string; nombre: string;
   return { asunto: `Estado de cuenta bancario · ${o.periodo} · ${o.condominio}`, html };
 }
 
+/** Recordatorio de firma del aviso de privacidad de estados de cuenta. */
+export function plantillaFirmaAviso(o: { condominio: string; nombre: string; unidades: string[] }) {
+  const html = `<div style="font-family:Arial,sans-serif;color:#132c4b;max-width:520px">
+    <h2 style="margin:0 0 12px">${escapar(o.condominio)}</h2>
+    <p>Hola ${escapar(o.nombre)},</p>
+    <p>Para que recibas cada mes por correo el <strong>estado de cuenta del banco</strong> del condominio y puedas consultar los anteriores, necesitamos que leas y firmes el <strong>Aviso de Privacidad – Estados de Cuenta</strong>${o.unidades.length ? ` (unidad${o.unidades.length > 1 ? "es" : ""} ${escapar(o.unidades.join(", "))})` : ""}.</p>
+    <p style="margin:16px 0"><a href="${URL_SITIO}/residente/aviso" style="background:#8cc56f;color:#132c4b;font-weight:bold;padding:12px 18px;text-decoration:none;border:2px solid #132c4b;display:inline-block">Leer y firmar el aviso</a></p>
+    <p style="font-size:12px;color:#3b4660">Entra con tu cuenta de SAC Condomia; la firma se hace con el dedo o el mouse y toma un minuto. Si aún no tienes cuenta, pide tu invitación a la administración. Si ya firmaste, ignora este mensaje.</p></div>`;
+  return { asunto: `Firma el aviso de privacidad · ${o.condominio}`, html };
+}
+
 /** Invitación para crear la cuenta; un enlace por unidad. */
 export function plantillaInvitacion(o: { condominio: string; nombre: string; unidades: { unidad: string; codigo: string }[]; dias: number }) {
   const enlaces = o.unidades

@@ -46,7 +46,11 @@ export async function enviarWhatsApp(para: string, variables: string[], plantill
         },
       }),
     });
-    if (!r.ok) return { ok: false, detalle: `WhatsApp respondió ${r.status}` };
+    if (!r.ok) {
+      const cuerpo = await r.text().catch(() => "");
+      console.error(`WhatsApp ${r.status} (${plantilla ?? "recordatorio"}): ${cuerpo.slice(0, 500)}`);
+      return { ok: false, detalle: `WhatsApp respondió ${r.status}` };
+    }
     return { ok: true };
   } catch {
     return { ok: false, detalle: "No se pudo conectar con WhatsApp" };

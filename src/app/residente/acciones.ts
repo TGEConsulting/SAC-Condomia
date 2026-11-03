@@ -10,6 +10,8 @@ import { crearSesionStripe } from "@/lib/stripe";
 import { crearOrdenPaypal } from "@/lib/paypal";
 import { cargarConfig, pagosEnLineaHabilitados } from "@/lib/pagos-config";
 import { adminClient } from "@/lib/supabase/admin";
+import { hoyISO } from "@/lib/fechas";
+import { leerRespuestas, type Estructura, type Respuestas } from "@/lib/cuestionarios";
 
 const TIPOS_VISITA = ["unica", "recurrente", "proveedor"];
 const MODOS = ["puerta", "vigilancia", "llamar"];
@@ -198,4 +200,24 @@ export async function iniciarPago(cuotaId: string, proveedor: "mercadopago" | "s
   }
   await db.from("pagos").update({ mp_preference_id: pref.id }).eq("id", pago.id);
   redirect(pref.url);
+}
+
+export async function responderCuestionario(id: string, formData: FormData) {
+  const { supabase, user, condominioId, unidad } = await contextoRol(["residente"]);
+  const volver = (m: string): never => redirect(`/residente/cuestionario/${id}?error=${encodeURIComponent(m)}`);
+  const { data: c } = await supabase.from("cuestionarios").select("estructura, abierto, cierra_en").eq("id", id).eq("condominio_id", condominioId).maybeSingle();
+  if (!c || !c.abierto || (c.cierra_en && c.cierra_en < hoyISO())) volver("Esta encuesta ya está cerrada.");
+  const leido = leerRespuestas(c!.estructura as Estructura, formData);
+  if ("error" in leido) volver(leido.error);
+  const { error } = await supabase.from("cuestionario_respuestas").insert({
+    cuestionario_id: id,
+    condominio_id: condominioId,
+    user_id: user.id,
+    unidad: String(formData.get("p1") ?? "").trim().slice(0, 20) || unidad,
+    respuestas: (leido as { respuestas: Respuestas }).respuestas,
+  });
+  if (error && error.code === "23505") volver("Ya respondiste esta encuesta. ¡Gracias!");
+  if (error) volver("No se pudo guardar tu respuesta. Intenta de nuevo.");
+  revalidatePath("/residente/comunidad");
+  redirect("/residente/comunidad?cuestionario_ok=1");
 }

@@ -22,6 +22,25 @@ export default function Recuperar() {
     return () => data.subscription.unsubscribe();
   }, []);
 
+  const [correo, setCorreo] = useState("");
+  const [enviado, setEnviado] = useState(false);
+  const [motivo, setMotivo] = useState("");
+
+  useEffect(() => {
+    const p = new URLSearchParams(location.hash.replace(/^#/, "") || location.search);
+    const q = new URLSearchParams(location.search);
+    const desc = p.get("error_description") ?? q.get("error_description");
+    if (desc) setMotivo(/expired|invalid/i.test(desc) ? "El enlace venció o ya se usó." : "No se pudo validar el enlace.");
+  }, []);
+
+  async function reenviar(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+    const { error } = await createClient().auth.resetPasswordForEmail(correo, { redirectTo: `${location.origin}/recuperar` });
+    if (error) setError("No se pudo enviar el enlace. Intenta de nuevo en unos minutos.");
+    else setEnviado(true);
+  }
+
   async function guardar(e: React.FormEvent) {
     e.preventDefault();
     setError("");
@@ -43,9 +62,36 @@ export default function Recuperar() {
       <form onSubmit={guardar} className="w-full max-w-sm space-y-5">
         <h1 className="text-3xl">Nueva contraseña</h1>
         {!listo ? (
-          <p className="bg-amber-soft p-3 text-sm font-semibold text-amber">
-            Abre esta página desde el enlace que enviamos a tu correo.
-          </p>
+          <div className="space-y-4">
+            <p className="bg-amber-soft p-3 text-sm font-semibold text-amber">
+              {motivo || "Abre esta página desde el enlace que enviamos a tu correo."} Abre el enlace en el mismo navegador y dispositivo desde donde lo pediste. Si no funciona, pide uno nuevo aquí.
+            </p>
+            {enviado ? (
+              <p role="status" className="bg-green-soft p-3 text-sm font-semibold">
+                Te enviamos un enlace nuevo. Ábrelo en este mismo navegador.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                <input
+                  type="email"
+                  required
+                  autoComplete="email"
+                  placeholder="Tu correo"
+                  value={correo}
+                  onChange={(e) => setCorreo(e.target.value)}
+                  className="min-h-11 w-full border-2 border-navy bg-surface px-3"
+                />
+                {error && (
+                  <p role="alert" className="bg-red-soft p-3 text-sm font-semibold text-red">
+                    {error}
+                  </p>
+                )}
+                <button type="button" onClick={reenviar} disabled={!correo} className="min-h-11 w-full border-2 border-navy bg-green px-6 py-3 font-extrabold text-[#132c4b] disabled:opacity-60">
+                  Enviarme un enlace nuevo
+                </button>
+              </div>
+            )}
+          </div>
         ) : (
           <>
             <label className="block">

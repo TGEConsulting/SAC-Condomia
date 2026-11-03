@@ -3,9 +3,10 @@ import Link from "next/link";
 import { Bell } from "lucide-react";
 import { NavInferior } from "./nav";
 import { MarcaSAC } from "../marca";
+import { PopupInicioSesion } from "./popup-aviso";
 
 export default async function ResidenteLayout({ children }: { children: React.ReactNode }) {
-  const { supabase, user, condominio, unidad } = await contextoRol(["residente"]);
+  const { supabase, user, condominio, condominioId, unidad } =await contextoRol(["residente"]);
   const { count } = await supabase.from("notificaciones").select("id", { count: "exact", head: true }).eq("user_id", user.id).is("leida_en", null);
   return (
     <div className="mx-auto min-h-screen w-full max-w-[420px] bg-bg pb-24">
@@ -29,6 +30,7 @@ export default async function ResidenteLayout({ children }: { children: React.Re
           </div>
         </div>
       </header>
+      <PopupInicioSesion supabase={supabase} user={user} condominioId={condominioId} unidad={unidad} />
       <div className="space-y-4 p-4">{children}</div>
       <NavInferior />
     </div>

@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { contextoAdmin } from "@/lib/contexto";
-import { correoConfigurado, enviarCorreo, plantillaEstadoBancario } from "@/lib/envio";
+import { correoConfigurado, enviarCorreo, plantillaEstadoBancario, plantillaFirmaAviso } from "@/lib/envio";
 
 const RUTA = "/admin/estados-bancarios";
 const LOTE = 25;
@@ -77,6 +77,52 @@ export async function enviarEstadoBancario(id: string, formData: FormData) {
     if (r.ok) {
       enviados++;
       await supabase.from("envios_estado_bancario").insert(filas.map((f) => ({ estado_id: id, user_id: f.user_id, unidad: f.unidad, correo })));
+    } else fallidos++;
+    await new Promise((res) => setTimeout(res, 600));
+  }
+  revalidatePath(RUTA);
+  const quedan = Math.max(0, grupos.size - enviados - fallidos);
+  aviso(fallidos ? "error" : "ok", `Se enviaron ${enviados} correos${fallidos ? `; ${fallidos} fallaron` : ""}. Quedan ${quedan} por enviar.`);
+}
+
+/** Correos a propietarios de unidades sin firma del aviso vigente; no repite a quien se avisó en los últimos 7 días. */
+async function pendientesDeFirma(supabase: Awaited<ReturnType<typeof contextoAdmin>>["supabase"], condominioId: string) {
+  const { data: sit } = await supabase.rpc("situacion_aviso_unidades", { p_condominio: condominioId });
+  const sinFirma = new Set(((sit ?? []) as { unidad: string; firmantes: number }[]).filter((u) => u.firmantes === 0).map((u) => u.unidad));
+  const { data: cs } = await supabase.from("contactos_unidad").select("id, unidad, nombre, correo, recordatorio_aviso_en").eq("condominio_id", condominioId).eq("tipo", "propietario").not("correo", "is", null);
+  const corte = Date.now() - 7 * 86400000;
+  const grupos = new Map<string, { nombre: string; unidades: string[]; ids: string[] }>();
+  for (const c of cs ?? []) {
+    const correo = String(c.correo ?? "").trim().toLowerCase();
+    if (!correo || !sinFirma.has(String(c.unidad))) continue;
+    if (c.recordatorio_aviso_en && Date.parse(c.recordatorio_aviso_en) > corte) continue;
+    const g = grupos.get(correo) ?? { nombre: c.nombre ?? "vecino", unidades: [] as string[], ids: [] as string[] };
+    g.unidades.push(String(c.unidad));
+    g.ids.push(c.id);
+    grupos.set(correo, g);
+  }
+  return grupos;
+}
+
+export async function contarPendientesFirma() {
+  const { supabase, condominioId } = await contextoAdmin();
+  return (await pendientesDeFirma(supabase, condominioId)).size;
+}
+
+/** Envía el enlace para firmar el aviso de privacidad a los propietarios que aún no firman, en lotes. */
+export async function enviarRecordatorioFirma(formData: FormData) {
+  const { supabase, condominioId, condominio } = await contextoAdmin();
+  if (formData.get("confirmo") !== "on") aviso("error", "Marca la casilla para confirmar el envío.");
+  if (!correoConfigurado()) aviso("error", "El envío de correo no está configurado en el servidor.");
+  const grupos = await pendientesDeFirma(supabase, condominioId);
+  let enviados = 0;
+  let fallidos = 0;
+  for (const [correo, g] of [...grupos.entries()].slice(0, LOTE)) {
+    const { asunto, html } = plantillaFirmaAviso({ condominio: condominio.nombre, nombre: g.nombre, unidades: g.unidades });
+    const r = await enviarCorreo([correo], asunto, html);
+    if (r.ok) {
+      enviados++;
+      await supabase.from("contactos_unidad").update({ recordatorio_aviso_en: new Date().toISOString() }).in("id", g.ids);
     } else fallidos++;
     await new Promise((res) => setTimeout(res, 600));
   }

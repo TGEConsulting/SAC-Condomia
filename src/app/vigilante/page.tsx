@@ -32,7 +32,11 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
     <>
       {sos && (
         <p role="status" className="bg-red-soft p-3 font-semibold text-red">
-          {sos === "error" ? "No se pudo enviar el SOS. Intenta de nuevo o llama a la administración." : "Alerta SOS enviada a la administración y al comité."}
+          {sos === "error"
+            ? "No se pudo enviar el SOS. Intenta de nuevo o llama a la administración."
+            : sos === "reciente"
+              ? "Ya se envió una alerta SOS hace unos segundos; la administración ya fue avisada. Si es otra emergencia, espera 30 segundos o llama a la administración."
+              : "Alerta SOS enviada a la administración y al comité."}
         </p>
       )}
 

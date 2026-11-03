@@ -196,6 +196,7 @@ export async function emitirSOS(formData: FormData) {
     mensaje: "Alerta SOS desde vigilancia",
     motivo: detalle ? `${motivo}: ${detalle}` : motivo,
   });
+  if (error?.code === "P0001" && error.message.includes("sos_limite")) redirect("/vigilante?sos=reciente");
   if (error) redirect("/vigilante?sos=error");
 
   // Entrega inmediata (la notificación en la aplicación ya la crea la base de datos); cada canal es opcional.

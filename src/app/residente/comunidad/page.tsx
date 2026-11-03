@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { contextoRol } from "@/lib/contexto";
 import { fechaCorta, hoyISO } from "@/lib/fechas";
 import { botonPrimario, campo, Etiqueta } from "@/app/admin/ui";
@@ -8,24 +9,38 @@ import { Tarjeta } from "../tarjeta";
 
 const TONO: Record<string, string> = { solicitada: "ambar", aprobada: "verde", rechazada: "rojo", cancelada: "gris" };
 
-export default async function Comunidad({ searchParams }: { searchParams: Promise<{ reserva_ok?: string; reserva_error?: string }> }) {
-  const { reserva_ok, reserva_error } = await searchParams;
+export default async function Comunidad({ searchParams }: { searchParams: Promise<{ reserva_ok?: string; reserva_error?: string; cuestionario_ok?: string }> }) {
+  const { reserva_ok, reserva_error, cuestionario_ok } = await searchParams;
   const { supabase, user, condominioId, unidad } = await contextoRol(["residente"]);
   const { data: bloqueada } = unidad ? await supabase.rpc("reservas_bloqueadas", { p_condominio: condominioId, p_unidad: unidad }) : { data: false };
   const hoy = hoyISO();
-  const [{ data: coms }, { data: leidos }, { data: reservas }, { data: encuestas }, { data: misVotos }, { data: areas }] = await Promise.all([
+  const [{ data: coms }, { data: leidos }, { data: reservas }, { data: encuestas }, { data: misVotos }, { data: areas }, { data: cuestionarios }, { data: misRespuestas }] = await Promise.all([
     supabase.from("comunicados").select("*").eq("condominio_id", condominioId).order("creado_en", { ascending: false }).limit(20),
     supabase.from("comunicado_lecturas").select("comunicado_id").eq("user_id", user.id),
     supabase.from("reservaciones").select("*").eq("residente_id", user.id).order("fecha", { ascending: false }).limit(10),
     supabase.from("encuestas").select("*").eq("condominio_id", condominioId).order("creado_en", { ascending: false }).limit(5),
     supabase.from("encuesta_votos").select("encuesta_id").eq("user_id", user.id),
     supabase.from("areas_reservables").select("nombre").eq("condominio_id", condominioId).order("nombre"),
+    supabase.from("cuestionarios").select("id, titulo, cierra_en").eq("condominio_id", condominioId).eq("abierto", true).order("creado_en", { ascending: false }),
+    supabase.from("cuestionario_respuestas").select("cuestionario_id").eq("user_id", user.id),
   ]);
+  const contestados = new Set(misRespuestas?.map((r) => r.cuestionario_id));
+  const pendientes = (cuestionarios ?? []).filter((c) => !contestados.has(c.id) && (!c.cierra_en || c.cierra_en >= hoy));
   const ya = new Set(leidos?.map((l) => l.comunicado_id));
   const votadas = new Set(misVotos?.map((v) => v.encuesta_id));
 
   return (
     <>
+      {cuestionario_ok && <p role="status" className="rounded-lg bg-green-soft p-3 text-sm font-semibold">¡Gracias! Recibimos tus respuestas.</p>}
+      {pendientes.map((c) => (
+        <Tarjeta key={c.id} titulo="Encuesta para residentes">
+          <p className="font-extrabold">{c.titulo}</p>
+          <p className="text-xs text-mute">Tiempo estimado: 7 minutos{c.cierra_en ? ` · cierra el ${fechaCorta(`${c.cierra_en}T12:00:00`)}` : ""}</p>
+          <Link href={`/residente/cuestionario/${c.id}`} className="mt-3 flex min-h-11 items-center justify-center border-2 border-navy bg-green font-extrabold text-[#132c4b]">
+            Responder encuesta
+          </Link>
+        </Tarjeta>
+      ))}
       <h1 className="text-2xl">Comunicados</h1>
       {coms?.length ? (
         coms.map((c) => (

@@ -28,6 +28,14 @@ export async function proxy(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const { pathname } = request.nextUrl;
+  // La sesión dura como máximo 24 horas desde el inicio de sesión (la renovación del token no la extiende).
+  const inicio = user?.last_sign_in_at ? Date.parse(user.last_sign_in_at) : NaN;
+  if (user && pathname !== "/login" && Number.isFinite(inicio) && Date.now() - inicio > 24 * 3600 * 1000) {
+    await supabase.auth.signOut();
+    const salida = NextResponse.redirect(new URL("/login?expirada=1", request.url));
+    response.cookies.getAll().forEach((c) => salida.cookies.set(c));
+    return salida;
+  }
   if (!user && !PUBLICAS.includes(pathname) && !pathname.startsWith("/pase/")) {
     return NextResponse.redirect(new URL("/login", request.url));
   }

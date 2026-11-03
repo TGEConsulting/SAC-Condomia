@@ -26,6 +26,7 @@ import {
   HardHat,
   Layers,
   ChartColumn,
+  ListChecks,
   Menu as IconoMenu,
 } from "lucide-react";
 
@@ -45,6 +46,7 @@ const ITEMS = [
   { href: "/admin/proveedores", etiqueta: "Proveedores", icono: HardHat },
   { href: "/admin/mantenimiento", etiqueta: "Mantenimiento", icono: Wrench },
   { href: "/admin/asambleas", etiqueta: "Asambleas", icono: Gavel },
+  { href: "/admin/encuestas", etiqueta: "Encuestas", icono: ListChecks },
   { href: "/admin/documentos", etiqueta: "Documentos", icono: FolderOpen },
   { href: "/admin/estados-bancarios", etiqueta: "Estados del banco", icono: Landmark },
   { href: "/admin/reportes", etiqueta: "Reporte mensual", icono: Mail },
