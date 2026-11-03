@@ -7,7 +7,8 @@ const AZUL = "FF132C4B";
 const GRIS = "FFE1E3E8";
 const VERDE = "FFC8E6C9";
 
-type Fila = { unidad: string | null; creado_en: string; respuestas: Respuestas };
+type Fila = { unidad: string | null; creado_en: string; respuestas: Respuestas; origen: string };
+const CANAL: Record<string, string> = { app: "App", web: "Enlace / QR", impresa: "Formato impreso" };
 
 const num = (p: Pregunta) => (/^p\d+$/.test(p.id) ? `${p.id.slice(1)}. ` : "");
 const prom = (v: number[]) => (v.length ? Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 100) / 100 : null);
@@ -30,7 +31,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   const { supabase, condominioId, condominio } = await contextoRol(["administrador", "comite"]);
   const { data: c } = await supabase.from("cuestionarios").select("titulo, estructura, creado_en").eq("id", id).eq("condominio_id", condominioId).maybeSingle();
   if (!c) return new Response("No encontrada", { status: 404 });
-  const { data } = await supabase.from("cuestionario_respuestas").select("unidad, creado_en, respuestas").eq("cuestionario_id", id).order("creado_en");
+  const { data } = await supabase.from("cuestionario_respuestas").select("unidad, creado_en, respuestas, origen").eq("cuestionario_id", id).order("creado_en");
   const filas = (data ?? []) as Fila[];
   const e = c.estructura as Estructura;
   const preguntas = preguntasDe(e);
@@ -41,12 +42,13 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   wb.created = new Date();
 
   // ---------- 1. Resumen por pregunta ----------
-  const r = wb.addWorksheet("Resumen", { views: [{ state: "frozen", ySplit: 6 }] });
+  const r = wb.addWorksheet("Resumen", { views: [{ state: "frozen", ySplit: 7 }] });
   r.addRow([condominio.nombre.toUpperCase()]).font = { bold: true, size: 14 };
   r.addRow([c.titulo]).font = { bold: true };
   r.addRow([`Generado el ${new Date().toLocaleDateString("es-MX", { timeZone: "America/Mexico_City" })}`]);
   r.addRow(["Respuestas recibidas", filas.length]).font = { bold: true };
   r.addRow(["Casas participantes", casas.size]).font = { bold: true };
+  r.addRow([`Por canal: ${Object.entries(CANAL).map(([k, v]) => `${v} ${filas.filter((f) => f.origen === k).length}`).join(" · ")}`]);
   encabezado(r.addRow(["PREGUNTA / OPCIÓN", "RESPUESTAS", "% DE QUIENES RESPONDIERON", "PROMEDIO"]));
   r.getColumn(1).width = 78;
   [2, 3, 4].forEach((i) => (r.getColumn(i).width = 18));
@@ -121,6 +123,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   const cols: { titulo: string; valor: (f: Fila) => string | number | null }[] = [
     { titulo: "Fecha", valor: (f) => new Date(f.creado_en).toLocaleString("es-MX", { timeZone: "America/Mexico_City" }) },
     { titulo: "Casa", valor: (f) => f.unidad },
+    { titulo: "Canal", valor: (f) => CANAL[f.origen] ?? f.origen },
   ];
   for (const p of preguntas) {
     if (p.tipo === "tabla") {
@@ -145,11 +148,11 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
       });
     }
   }
-  const h = wb.addWorksheet("Respuestas", { views: [{ state: "frozen", ySplit: 1, xSplit: 2 }] });
+  const h = wb.addWorksheet("Respuestas", { views: [{ state: "frozen", ySplit: 1, xSplit: 3 }] });
   encabezado(h.addRow(cols.map((x) => x.titulo)));
   h.getRow(1).height = 90;
   filas.forEach((f) => h.addRow(cols.map((x) => x.valor(f))));
-  cols.forEach((_, i) => (h.getColumn(i + 1).width = i < 2 ? 18 : 24));
+  cols.forEach((_, i) => (h.getColumn(i + 1).width = i < 3 ? 18 : 24));
 
   // ---------- 4. Comentarios y respuestas «Otro» ----------
   const m = wb.addWorksheet("Comentarios", { views: [{ state: "frozen", ySplit: 1 }] });
