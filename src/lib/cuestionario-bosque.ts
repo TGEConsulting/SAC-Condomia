@@ -34,7 +34,7 @@ const DETALLE_PROYECTO: Record<string, string> = {
   [PROYECTOS[10]]: "Paneles solares para la iluminación de las áreas comunes y el calentamiento de la alberca.",
   [PROYECTOS[11]]: "Riego eficiente (programado o por goteo) y áreas verdes con plantas de bajo consumo de agua.",
   [PROYECTOS[12]]: "Cambio a iluminación LED en calles y áreas comunes, con mayor cobertura nocturna y ahorro de energía.",
-  [PROYECTOS[13]]: "Contenedores adecuados, horarios definidos y separación de residuos para evitar malos olores, fauna y conflictos entre vecinos.",
+  [PROYECTOS[13]]: "Contenedores adecuados con tapa, horarios definidos y separación de residuos para evitar que la basura quede fuera de las casas, los malos olores, las moscas y los animales que rompen las bolsas.",
   [PROYECTOS[14]]: "Aplicación para reportes, pagos, avisos y reservaciones de los residentes.",
 };
 
@@ -174,15 +174,18 @@ export const ESTRUCTURA_BOSQUE: Estructura = {
           "Limpieza general del condominio",
           "Recolección de basura",
         ]),
-        unica("p29", "¿Cuál es el principal problema que ha observado relacionado con la basura? Seleccione una.", [
+        multiple("p29", "¿Cuáles son los principales problemas que ha observado relacionados con la basura? Seleccione hasta 3.", [
+          "Basura que se deja fuera de las casas",
+          "Malos olores",
+          "Moscas y otras plagas",
+          "Animales sueltos que rompen las bolsas",
           "Contenedores insuficientes",
           "Contenedores sucios o malolientes",
-          "Basura fuera de horario",
-          "Mascotas o fauna que abren bolsas",
+          "Basura sacada fuera de horario",
           "Mala separación de residuos",
           "Recolección tardía",
           "No he tenido problemas",
-        ], true),
+        ], 3, true),
       ],
     },
     {
