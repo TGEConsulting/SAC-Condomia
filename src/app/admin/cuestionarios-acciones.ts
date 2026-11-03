@@ -138,6 +138,17 @@ export async function cambiarVisibilidad(id: string, formData: FormData) {
   revalidatePath("/residente/comunidad");
 }
 
+/** Cambia o quita la fecha de cierre de una encuesta publicada (la última fecha en que aún se puede responder). */
+export async function cambiarCierre(id: string, formData: FormData) {
+  const { supabase, condominioId } = await contextoAdmin();
+  const cierre = String(formData.get("cierra_en") ?? "").trim();
+  if (!hoyOk(cierre)) aviso("error", "La fecha de cierre no es válida.");
+  await supabase.from("cuestionarios").update({ cierra_en: cierre || null }).eq("id", id).eq("condominio_id", condominioId);
+  revalidatePath(RUTA);
+  revalidatePath("/residente/comunidad");
+  aviso("ok", cierre ? `Fecha de cierre guardada: ${fechaCorta(`${cierre}T12:00:00`)}.` : "Se quitó la fecha de cierre: la encuesta sigue abierta hasta que la cierres.");
+}
+
 export async function eliminarBorrador(id: string) {
   const { supabase, condominioId } = await contextoAdmin();
   await supabase.from("cuestionarios").delete().eq("id", id).eq("condominio_id", condominioId).eq("borrador", true);

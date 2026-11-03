@@ -3,7 +3,7 @@ import { fechaCorta } from "@/lib/fechas";
 import { Resultados } from "@/app/resultados";
 import { BotonConfirmar, BotonEnvio } from "../componentes";
 import { cerrarEncuestaAdmin, crearEncuestaAdmin } from "../encuestas-acciones";
-import { cerrarCuestionario, crearBorrador, eliminarBorrador, publicarBorrador } from "../cuestionarios-acciones";
+import { cambiarCierre, cerrarCuestionario, crearBorrador, eliminarBorrador, publicarBorrador } from "../cuestionarios-acciones";
 import { ESTRUCTURA_BOSQUE, TITULO_BOSQUE } from "@/lib/cuestionario-bosque";
 import { preguntasDe } from "@/lib/cuestionarios";
 import { URL_SITIO } from "@/lib/envio";
@@ -114,6 +114,18 @@ export default async function Encuestas({ searchParams }: { searchParams: Promis
                   )}
                 </div>
               </div>
+              {c.abierto && (
+                <form action={cambiarCierre.bind(null, c.id)} className="mt-3 flex flex-wrap items-end gap-3 border-t border-line pt-3">
+                  <label className="block text-sm font-semibold">
+                    Fecha de cierre (último día para responder)
+                    <input name="cierra_en" type="date" defaultValue={c.cierra_en ?? ""} className={campo} />
+                  </label>
+                  <BotonEnvio className="min-h-11 border-2 border-navy bg-surface px-3 text-sm font-extrabold" pendiente="Guardando…">
+                    Guardar fecha
+                  </BotonEnvio>
+                  <p className="w-full text-xs text-mute">Déjala vacía para quitar la fecha. Pasado ese día la encuesta deja de aceptar respuestas en la app, el enlace y el QR.</p>
+                </form>
+              )}
               <div className="mt-3 flex flex-wrap items-center gap-4 border-t border-line pt-3">
                 <div className="bg-white p-1">
                   <QR valor={enlace} tamano={96} />
