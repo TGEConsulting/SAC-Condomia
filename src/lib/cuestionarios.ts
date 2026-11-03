@@ -21,7 +21,7 @@ export type Pregunta = {
   sinNumero?: boolean;
 };
 export type Seccion = { titulo: string; instruccion?: string; preguntas: Pregunta[] };
-export type Estructura = { introduccion: string; escala: string; aviso: string; cierre: string; secciones: Seccion[] };
+export type Estructura = { minutos?: number; introduccion: string; escala: string; aviso: string; cierre: string; secciones: Seccion[] };
 
 export type Respuestas = Record<string, string | string[] | number | Record<string, number | Record<string, number>>>;
 

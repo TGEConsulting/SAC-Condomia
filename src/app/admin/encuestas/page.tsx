@@ -4,7 +4,8 @@ import { Resultados } from "@/app/resultados";
 import { BotonConfirmar, BotonEnvio } from "../componentes";
 import { cerrarEncuestaAdmin, crearEncuestaAdmin } from "../encuestas-acciones";
 import { cerrarCuestionario, publicarCuestionario } from "../cuestionarios-acciones";
-import { TITULO_BOSQUE } from "@/lib/cuestionario-bosque";
+import { ESTRUCTURA_BOSQUE, TITULO_BOSQUE } from "@/lib/cuestionario-bosque";
+import { preguntasDe } from "@/lib/cuestionarios";
 import { URL_SITIO } from "@/lib/envio";
 import { QR } from "../qr";
 import { Aviso, botonPrimario, campo, Etiqueta, Titulo } from "../ui";
@@ -27,7 +28,7 @@ export default async function Encuestas({ searchParams }: { searchParams: Promis
       <form action={publicarCuestionario} className="mb-4 flex max-w-xl flex-wrap items-end gap-3 border-2 border-navy bg-surface p-4">
         <div className="w-full">
           <p className="font-extrabold">{TITULO_BOSQUE}</p>
-          <p className="text-xs text-mute">38 preguntas en 11 secciones (prioridades de inversión, seguridad, agua, alberca, cuotas). Se responde en la app, una vez por residente, y se descarga en Excel.</p>
+          <p className="text-xs text-mute">{preguntasDe(ESTRUCTURA_BOSQUE).filter((p) => !p.sinNumero).length} preguntas en {ESTRUCTURA_BOSQUE.secciones.length} secciones (una por proyecto, prioridades, cuotas) · unos {ESTRUCTURA_BOSQUE.minutos} minutos. Se responde en la app, una vez por residente, y se descarga en Excel.</p>
         </div>
         <label className="block text-sm font-semibold">
           Fecha de cierre (opcional)

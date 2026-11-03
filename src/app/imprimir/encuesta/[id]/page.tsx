@@ -120,7 +120,7 @@ export default async function Imprimir({ params }: { params: Promise<{ id: strin
         <div>
           <p className="text-xs font-bold uppercase">Condominio {condominio.nombre}</p>
           <h1 className="text-xl font-extrabold">“{titulo}”</h1>
-          <p className="mt-1">Fecha de cierre: {fechaCierre} · Tiempo estimado: 7 minutos</p>
+          <p className="mt-1">Fecha de cierre: {fechaCierre} · Tiempo estimado: {e.minutos ?? 7} minutos</p>
           <p className="mt-1">Entregue este formato lleno en: ______________________________</p>
         </div>
         {enlace && (

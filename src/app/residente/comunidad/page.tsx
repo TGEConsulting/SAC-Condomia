@@ -21,7 +21,7 @@ export default async function Comunidad({ searchParams }: { searchParams: Promis
     supabase.from("encuestas").select("*").eq("condominio_id", condominioId).order("creado_en", { ascending: false }).limit(5),
     supabase.from("encuesta_votos").select("encuesta_id").eq("user_id", user.id),
     supabase.from("areas_reservables").select("nombre").eq("condominio_id", condominioId).order("nombre"),
-    supabase.from("cuestionarios").select("id, titulo, cierra_en").eq("condominio_id", condominioId).eq("abierto", true).order("creado_en", { ascending: false }),
+    supabase.from("cuestionarios").select("id, titulo, cierra_en, estructura").eq("condominio_id", condominioId).eq("abierto", true).order("creado_en", { ascending: false }),
     supabase.from("cuestionario_respuestas").select("cuestionario_id").eq("user_id", user.id),
   ]);
   const contestados = new Set(misRespuestas?.map((r) => r.cuestionario_id));
@@ -35,7 +35,7 @@ export default async function Comunidad({ searchParams }: { searchParams: Promis
       {pendientes.map((c) => (
         <Tarjeta key={c.id} titulo="Encuesta para residentes">
           <p className="font-extrabold">{c.titulo}</p>
-          <p className="text-xs text-mute">Tiempo estimado: 7 minutos{c.cierra_en ? ` · cierra el ${fechaCorta(`${c.cierra_en}T12:00:00`)}` : ""}</p>
+          <p className="text-xs text-mute">Tiempo estimado: {(c.estructura as { minutos?: number } | null)?.minutos ?? 7} minutos{c.cierra_en ? ` · cierra el ${fechaCorta(`${c.cierra_en}T12:00:00`)}` : ""}</p>
           <Link href={`/residente/cuestionario/${c.id}`} className="mt-3 flex min-h-11 items-center justify-center border-2 border-navy bg-green font-extrabold text-[#132c4b]">
             Responder encuesta
           </Link>

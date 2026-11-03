@@ -1,7 +1,8 @@
-import type { Estructura, Pregunta } from "@/lib/cuestionarios";
+import type { Estructura, Pregunta, Seccion } from "@/lib/cuestionarios";
 
 export const TITULO_BOSQUE = "Construyamos el Futuro de Nuestro Condominio";
 
+/** Cada proyecto tiene su propia sección con entre 3 y 5 preguntas (ver `validarSeccionesDeProyecto`). */
 const PROYECTOS = [
   "Vialidades Seguras — Banquetas, avenidas y señalización renovadas",
   "Arbolado Inteligente — Control técnico de árboles y raíces",
@@ -9,45 +10,57 @@ const PROYECTOS = [
   "Gran Entrada — Acceso principal, caseta y fachada",
   "Agua Bajo Control — Agua CEA como gasto fijo",
   "Alberca Renovada — Mejora integral de la alberca",
-  "Alberca Solar — Calefacción solar para la alberca",
   "Zona de Alegría — Juegos infantiles seguros y renovados",
   "Terraza Verde — Roof garden techado, cómodo y atractivo",
   "Centro de Encuentros — Salón de usos múltiples (palapa) amueblado",
-  "Energía Compartida — Paneles solares para iluminación y calentamiento de alberca",
+  "Energía Solar — Paneles solares para iluminación de áreas comunes y calefacción de la alberca",
   "Jardines que Ahorran — Riego eficiente y áreas verdes",
   "Luz que Cuida — Iluminación LED y mayor seguridad",
   "Basura Cero Conflictos — Contenedores, horarios y separación",
   "Condominio Conectado — App para reportes, pagos y avisos",
 ];
 
-const DETALLE_PROYECTO: Record<string, string> = {
-  [PROYECTOS[0]]: "Reparación y renivelación de banquetas y guarniciones, repavimentación de avenidas, topes, pintura vial y señalización para peatones y control de velocidad.",
-  [PROYECTOS[1]]: "Diagnóstico técnico de los árboles, poda y retiro de ejemplares riesgosos y control de raíces para evitar banquetas levantadas y daños a casas y drenajes.",
-  [PROYECTOS[2]]: "Cámaras de videovigilancia, malla electrificada y control de accesos peatonal y vehicular (tags) reforzados, con monitoreo, y apertura remota del portón desde tu casa.",
-  [PROYECTOS[3]]: "Renovación del acceso principal: caseta, fachada, jardinería e iluminación, para una mejor imagen y control de entrada.",
-  [PROYECTOS[4]]: "El recibo de agua de la CEA se paga como gasto fijo dentro de la cuota, con presupuesto aprobado en asamblea, control de fugas y reporte mensual, en lugar de prorratear cada recibo.",
-  [PROYECTOS[5]]: "Mejora integral de la alberca: acabados, equipo de bombeo y filtración, seguridad y área de descanso.",
-  [PROYECTOS[6]]: "Calefacción solar para que la alberca esté templada más meses del año, con ahorro frente al gas o la electricidad.",
-  [PROYECTOS[7]]: "Juegos infantiles nuevos con piso seguro, sombra y programa de mantenimiento.",
-  [PROYECTOS[8]]: "Roof garden techado, cómodo y atractivo, con mobiliario y vegetación para convivir todo el año.",
-  [PROYECTOS[9]]: "Salón de usos múltiples (palapa) amueblado, con puertas corredizas, TV y sala.",
-  [PROYECTOS[10]]: "Paneles solares para la iluminación de las áreas comunes y el calentamiento de la alberca.",
-  [PROYECTOS[11]]: "Riego eficiente (programado o por goteo) y áreas verdes con plantas de bajo consumo de agua.",
-  [PROYECTOS[12]]: "Cambio a iluminación LED en calles y áreas comunes, con mayor cobertura nocturna y ahorro de energía.",
-  [PROYECTOS[13]]: "Contenedores adecuados con tapa, horarios definidos y separación de residuos para evitar que la basura quede fuera de las casas, los malos olores, las moscas y los animales que rompen las bolsas.",
-  [PROYECTOS[14]]: "Aplicación para reportes, pagos, avisos y reservaciones de los residentes.",
-};
+const DETALLES = [
+  "Reparación y renivelación de banquetas y guarniciones, repavimentación de avenidas, topes, pintura vial y señalización para peatones y control de velocidad.",
+  "Diagnóstico técnico de los árboles, poda y retiro de ejemplares riesgosos y control de raíces para evitar banquetas levantadas y daños a casas y drenajes.",
+  "Cámaras de videovigilancia, malla electrificada y control de accesos peatonal y vehicular (tags) reforzados, con monitoreo, y apertura remota del portón desde tu casa.",
+  "Renovación del acceso principal: caseta, fachada, jardinería e iluminación, para una mejor imagen y control de entrada.",
+  "El recibo de agua de la CEA se paga como gasto fijo dentro de la cuota, con presupuesto aprobado en asamblea, control de fugas y reporte mensual, en lugar de prorratear cada recibo.",
+  "Mejora integral de la alberca: acabados, equipo de bombeo y filtración, seguridad y área de descanso.",
+  "Juegos infantiles nuevos con piso seguro, sombra y programa de mantenimiento.",
+  "Roof garden techado, cómodo y atractivo, con mobiliario y vegetación para convivir todo el año.",
+  "Salón de usos múltiples (palapa) amueblado, con puertas corredizas, TV y sala.",
+  "Paneles solares para la iluminación de las áreas comunes y para calentar la alberca, con ahorro frente al gas o la electricidad y agua templada más meses del año.",
+  "Riego eficiente (programado o por goteo) y áreas verdes con plantas de bajo consumo de agua.",
+  "Cambio a iluminación LED en calles y áreas comunes, con mayor cobertura nocturna y ahorro de energía.",
+  "Contenedores adecuados con tapa, horarios definidos y separación de residuos para evitar que la basura quede fuera de las casas, los malos olores, las moscas y los animales que rompen las bolsas.",
+  "Aplicación para reportes, pagos, avisos y reservaciones de los residentes.",
+];
+const DETALLE_PROYECTO: Record<string, string> = Object.fromEntries(PROYECTOS.map((p, i) => [p, DETALLES[i]]));
 
 const SI_NO = ["Sí", "No"];
+const SI_TAL_NO = ["Sí", "Tal vez", "No"];
+const FRECUENCIA = ["Nunca", "Ocasionalmente", "Frecuentemente", "Muy frecuentemente"];
+const USO = ["Nunca", "Algunas veces al año", "Una vez al mes", "Una vez a la semana", "Casi todos los días"];
+
 const sat = (id: string, texto: string): Pregunta => ({ id, texto, tipo: "escala", extremos: ["Muy insatisfecho", "Muy satisfecho"], obligatoria: true });
 const unica = (id: string, texto: string, opciones: string[], otro = false, detalles?: Record<string, string>): Pregunta => ({ id, texto, tipo: "unica", opciones, otro, obligatoria: true, detalles });
 const multiple = (id: string, texto: string, opciones: string[], max?: number, otro = false, detalles?: Record<string, string>): Pregunta => ({ id, texto, tipo: "multiple", opciones, max, otro, detalles });
 const calif = (id: string, texto: string, filas: string[]): Pregunta => ({ id, texto, tipo: "tabla", filas, columnas: ["Calificación"], extremos: ["Muy malo", "Excelente"] });
 const importancia = (id: string, texto: string): Pregunta => ({ id, texto, tipo: "escala", extremos: ["Nada importante", "Muy importante"], obligatoria: true });
+const escala = (id: string, texto: string, extremos: [string, string]): Pregunta => ({ id, texto, tipo: "escala", extremos, obligatoria: true });
+
+/** Sección dedicada a un proyecto: lleva su nombre y su descripción como introducción. */
+const proyecto = (i: number, preguntas: Pregunta[]): Seccion => ({
+  titulo: `Proyecto: ${PROYECTOS[i].split(" — ")[0]}`,
+  instruccion: DETALLES[i],
+  preguntas,
+});
 
 export const ESTRUCTURA_BOSQUE: Estructura = {
+  minutos: 15,
   introduccion:
-    "Su opinión es fundamental para definir las inversiones que protegerán el valor de su casa, mejorarán la seguridad y elevarán la calidad de vida de todas las familias. Esta encuesta identifica los proyectos de mejora e inversión más prioritarios para el condominio. Sus respuestas se analizan de forma confidencial y se presentan de manera agregada en la próxima asamblea. Tiempo estimado: 7 minutos.",
+    "Su opinión es fundamental para definir las inversiones que protegerán el valor de su casa, mejorarán la seguridad y elevarán la calidad de vida de todas las familias. Esta encuesta identifica los proyectos de mejora e inversión más prioritarios para el condominio. Cada proyecto tiene su propia sección con pocas preguntas. Sus respuestas se analizan de forma confidencial y se presentan de manera agregada en la próxima asamblea.",
   escala: "1 = Muy insatisfecho / Nada importante · 2 = Insatisfecho / Poco importante · 3 = Regular · 4 = Satisfecho / Bastante importante · 5 = Muy satisfecho / Muy importante",
   aviso:
     "La información proporcionada será utilizada exclusivamente para identificar prioridades de mejora, planear proyectos de inversión y dar seguimiento a las necesidades de la comunidad. Los resultados se presentarán de forma agregada, sin identificar respuestas individuales.",
@@ -78,88 +91,179 @@ export const ESTRUCTURA_BOSQUE: Estructura = {
         },
       ],
     },
-    {
-      titulo: "Vialidades y arbolado",
-      preguntas: [
-        sat("p9", "¿Qué tan satisfecho está con el estado actual de banquetas, avenidas, guarniciones y pavimento?"),
-        unica("p10", "¿Con qué frecuencia ha observado banquetas levantadas, grietas o riesgo de tropiezo causado por raíces de árboles?", ["Nunca", "Ocasionalmente", "Frecuentemente", "Muy frecuentemente"]),
-        sat("p11", "¿Qué tan satisfecho está con la señalización vial, topes, flechas y señales de velocidad?"),
-        unica("p12", "¿Qué mejora vial considera más urgente? Seleccione una.", ["Reparación de banquetas", "Repintado de señalización", "Nuevos topes o reductores de velocidad", "Mejor iluminación", "Señalización para peatones y niños", "Control de velocidad vehicular"], true),
-      ],
-    },
-    {
-      titulo: "Seguridad y accesos",
-      preguntas: [
-        { ...sat("p13", "¿Qué tan seguro se siente dentro del condominio durante el día?"), extremos: ["Nada seguro", "Muy seguro"] },
-        { ...sat("p14", "¿Qué tan seguro se siente dentro del condominio durante la noche?"), extremos: ["Nada seguro", "Muy seguro"] },
-        calif("p15", "Califique los siguientes servicios del 1 al 5", [
-          "Vigilancia y presencia de guardias",
-          "Tiempo de respuesta ante incidentes",
-          "Tags peatonales",
-          "Tags vehiculares",
-          "Malla electrificada",
-          "Control de visitantes",
-          "Aplicación web administrativa",
-          "Iluminación nocturna",
-        ]),
-        unica("p16", "¿Ha tenido problemas con tags, acceso vehicular, acceso peatonal o registro de visitantes en los últimos 6 meses?", SI_NO),
-        { id: "p17", texto: "Si respondió «Sí», describa brevemente el problema", tipo: "texto" },
-      ],
-    },
-    {
-      titulo: "Agua y facturación",
-      preguntas: [
-        { ...sat("p18", "Actualmente, el recibo de agua de la CEA se prorratea entre las casas. ¿Qué tan justo considera este esquema?"), extremos: ["Muy injusto", "Muy justo"] },
-        unica("p19", "¿Prefiere que el costo del agua se maneje como gasto fijo dentro de la cuota mensual del condominio?", ["Sí", "No", "Tal vez, con condiciones"]),
-        multiple("p20", "Si el agua se integra a la cuota, ¿qué debe incluir ese gasto fijo? Seleccione todos los que apliquen.", [
-          "Consumo doméstico de las 95 casas",
-          "Agua de alberca",
-          "Riego de jardines y áreas verdes",
-          "Limpieza de áreas comunes",
-          "Caseta y vigilancia",
-          "Fugas o pérdidas técnicas",
-          "Reserva para variaciones tarifarias",
-          "Solo áreas comunes; el consumo de cada casa por separado",
-        ]),
-        unica("p21", "¿Estaría de acuerdo en que la cuota mensual aumente temporalmente para incluir el agua, siempre que se elimine o reduzca el cobro separado por prorrateo?", ["Sí", "No", "Tal vez"]),
-        multiple("p22", "¿Qué control considera indispensable antes de aprobar este cambio? Seleccione hasta 3.", [
-          "Presupuesto anual de agua aprobado en asamblea",
-          "Reporte mensual de consumo y facturación CEA",
-          "Detección y reparación de fugas",
-          "Regla para excedentes o ahorros",
-          "Auditoría anual del gasto de agua",
-          "Comparativo contra consumo histórico",
-          "Comunicación clara de la nueva cuota",
-          "Revisión del reglamento interno",
-        ], 3),
-      ],
-    },
-    {
-      titulo: "Alberca y calefacción solar",
-      preguntas: [
-        importancia("p23", "¿Qué tan importante considera que la alberca tenga agua templada durante más meses del año?"),
-        { ...importancia("p24", "¿Qué tan prioritario considera instalar calefacción solar para la alberca?"), extremos: ["No prioritario", "Muy prioritario"] },
-        multiple("p25", "¿Qué beneficio valora más de un sistema solar para la alberca? Seleccione hasta 2.", [
-          "Poder usar la alberca más meses al año",
-          "Ahorro en gas o electricidad",
-          "Menor impacto ambiental",
-          "Mayor atractivo del condominio al vender o rentar",
-          "Menores costos de mantenimiento",
-          "Uso más confortable para niños y adultos mayores",
-        ], 2),
-        unica("p26", "¿Estaría dispuesto a apoyar una inversión extraordinaria para instalar calefacción solar en la alberca?", ["Sí", "No", "Tal vez, según costo y ahorro comprobable"]),
-        multiple("p27", "¿Qué información necesitaría para aprobar este proyecto? Seleccione hasta 3.", [
-          "Cotizaciones de al menos tres proveedores",
-          "Dimensionamiento según el volumen de la alberca",
-          "Ahorro estimado anual en pesos",
-          "Tiempo estimado de recuperación de la inversión",
-          "Garantía de equipos e instalación",
-          "Impacto visual en techos o roof garden",
-          "Plan de mantenimiento",
-          "Comparativo contra calentador de gas o eléctrico",
-        ], 3),
-      ],
-    },
+
+    // ---------- Una sección por proyecto (3 a 5 preguntas cada una) ----------
+    proyecto(0, [
+      sat("p9", "¿Qué tan satisfecho está con el estado actual de banquetas, avenidas, guarniciones y pavimento?"),
+      sat("p11", "¿Qué tan satisfecho está con la señalización vial, topes, flechas y señales de velocidad?"),
+      unica("p40", "¿Con qué frecuencia ha visto situaciones de riesgo vial (exceso de velocidad, peatones o niños cruzando sin protección)?", FRECUENCIA),
+      unica("p12", "¿Qué mejora vial considera más urgente? Seleccione una.", ["Reparación de banquetas", "Repintado de señalización", "Nuevos topes o reductores de velocidad", "Mejor iluminación", "Señalización para peatones y niños", "Control de velocidad vehicular"], true),
+    ]),
+    proyecto(1, [
+      unica("p10", "¿Con qué frecuencia ha observado banquetas levantadas, grietas o riesgo de tropiezo causado por raíces de árboles?", FRECUENCIA),
+      sat("p41", "¿Qué tan satisfecho está con la poda y el mantenimiento actual de los árboles?"),
+      unica("p42", "¿Ha tenido daños o riesgos por árboles o raíces en su casa o vehículo (bardas, drenaje, cocheras, ramas)?", ["Sí, con daños en mi propiedad", "Sí, hubo riesgo pero sin daños", "No", "No sé"]),
+      importancia("p43", "¿Qué tan importante es contar con un diagnóstico técnico y un plan de manejo de los árboles?"),
+    ]),
+    proyecto(2, [
+      {
+        id: "p13",
+        texto: "¿Qué tan seguro se siente dentro del condominio? Califique de 1 a 5.",
+        tipo: "tabla",
+        extremos: ["Nada seguro", "Muy seguro"],
+        filas: ["Durante el día", "Durante la noche"],
+        columnas: ["Seguridad"],
+      },
+      calif("p15", "Califique los siguientes servicios del 1 al 5", [
+        "Vigilancia y presencia de guardias",
+        "Tiempo de respuesta ante incidentes",
+        "Tags peatonales",
+        "Tags vehiculares",
+        "Malla electrificada",
+        "Control de visitantes",
+        "Aplicación web administrativa",
+        "Iluminación nocturna",
+      ]),
+      unica("p16", "¿Ha tenido problemas con tags, acceso vehicular, acceso peatonal o registro de visitantes en los últimos 6 meses?", SI_NO),
+      { id: "p17", texto: "Si respondió «Sí», describa brevemente el problema", tipo: "texto" },
+      importancia("p44", "¿Qué tan importante sería poder abrir el portón de forma remota desde su casa?"),
+    ]),
+    proyecto(3, [
+      sat("p45", "¿Qué tan satisfecho está con la imagen y el funcionamiento actual del acceso principal, la caseta y la fachada?"),
+      unica("p46", "¿Qué aspecto del acceso principal considera más importante mejorar? Seleccione uno.", ["Imagen y fachada", "Funcionamiento de la caseta y control de entrada", "Iluminación y jardinería", "Fluidez vehicular (filas de entrada y salida)", "Seguridad de la caseta"], true),
+      importancia("p47", "¿Qué tan importante es que el acceso principal mejore la imagen y el valor de las casas?"),
+    ]),
+    proyecto(4, [
+      escala("p18", "Actualmente, el recibo de agua de la CEA se prorratea entre las casas. ¿Qué tan justo considera este esquema?", ["Muy injusto", "Muy justo"]),
+      unica("p19", "¿Prefiere que el costo del agua se maneje como gasto fijo dentro de la cuota mensual del condominio?", ["Sí", "No", "Tal vez, con condiciones"]),
+      multiple("p20", "Si el agua se integra a la cuota, ¿qué debe incluir ese gasto fijo? Seleccione todos los que apliquen.", [
+        "Consumo doméstico de las 95 casas",
+        "Agua de alberca",
+        "Riego de jardines y áreas verdes",
+        "Limpieza de áreas comunes",
+        "Caseta y vigilancia",
+        "Fugas o pérdidas técnicas",
+        "Reserva para variaciones tarifarias",
+        "Solo áreas comunes; el consumo de cada casa por separado",
+      ]),
+      unica("p21", "¿Estaría de acuerdo en que la cuota mensual aumente temporalmente para incluir el agua, siempre que se elimine o reduzca el cobro separado por prorrateo?", ["Sí", "No", "Tal vez"]),
+      multiple("p22", "¿Qué control considera indispensable antes de aprobar este cambio? Seleccione hasta 3.", [
+        "Presupuesto anual de agua aprobado en asamblea",
+        "Reporte mensual de consumo y facturación CEA",
+        "Detección y reparación de fugas",
+        "Regla para excedentes o ahorros",
+        "Auditoría anual del gasto de agua",
+        "Comparativo contra consumo histórico",
+        "Comunicación clara de la nueva cuota",
+        "Revisión del reglamento interno",
+      ], 3),
+    ]),
+    proyecto(5, [
+      sat("p48", "¿Qué tan satisfecho está con el estado actual de la alberca (limpieza, acabados, equipo y seguridad)?"),
+      multiple("p49", "¿Qué mejoras necesita más la alberca? Seleccione hasta 3.", [
+        "Acabados y recubrimiento",
+        "Bomba y filtración",
+        "Seguridad (cercado y accesos)",
+        "Área de descanso y sombra",
+        "Baños y regaderas",
+        "Iluminación",
+      ], 3, true),
+      unica("p50", "¿Con qué frecuencia usa la alberca su familia?", USO),
+    ]),
+    proyecto(6, [
+      sat("p51", "¿Qué tan satisfecho está con los juegos infantiles actuales (estado y seguridad)?"),
+      multiple("p52", "¿Qué necesitan más los juegos infantiles? Seleccione hasta 3.", [
+        "Piso seguro",
+        "Juegos nuevos",
+        "Sombra",
+        "Bancas y vigilancia para adultos",
+        "Iluminación",
+        "Mantenimiento y limpieza",
+      ], 3, true),
+      unica("p53", "¿Con qué frecuencia usan los juegos infantiles en su familia?", USO),
+    ]),
+    proyecto(7, [
+      sat("p54", "¿Qué tan satisfecho está con el roof garden actual?"),
+      multiple("p55", "¿Qué debe tener un roof garden techado, cómodo y atractivo? Seleccione hasta 3.", [
+        "Techo o estructura que lo cubra",
+        "Mobiliario cómodo",
+        "Plantas y jardinería",
+        "Iluminación",
+        "Asadores o cocineta",
+        "Sonido o pantalla",
+      ], 3, true),
+      unica("p56", "¿Con qué frecuencia usa el roof garden su familia?", USO),
+    ]),
+    proyecto(8, [
+      sat("p57", "¿Qué tan satisfecho está con el salón de usos múltiples actual?"),
+      multiple("p58", "¿Qué equipamiento valora más en el salón (palapa)? Seleccione hasta 3.", [
+        "Mobiliario y sala",
+        "Puertas corredizas",
+        "TV",
+        "Cocineta o barra",
+        "Ventilación o aire acondicionado",
+        "Baños",
+      ], 3, true),
+      unica("p59", "¿Con qué frecuencia usa o reserva el salón?", ["Nunca", "Una o dos veces al año", "Varias veces al año", "Una vez al mes o más"]),
+    ]),
+    proyecto(9, [
+      importancia("p23", "¿Qué tan importante considera que la alberca tenga agua templada durante más meses del año?"),
+      { ...importancia("p24", "¿Qué tan prioritario considera instalar paneles solares para la iluminación de áreas comunes y el calentamiento de la alberca?"), extremos: ["No prioritario", "Muy prioritario"] },
+      multiple("p25", "¿Qué beneficio valora más de un sistema solar? Seleccione hasta 2.", [
+        "Poder usar la alberca más meses al año",
+        "Ahorro en gas o electricidad de la alberca",
+        "Ahorro en la iluminación de áreas comunes",
+        "Menor impacto ambiental",
+        "Mayor atractivo del condominio al vender o rentar",
+        "Menores costos de mantenimiento",
+      ], 2),
+      unica("p26", "¿Estaría dispuesto a apoyar una inversión extraordinaria para instalar paneles solares?", ["Sí", "No", "Tal vez, según costo y ahorro comprobable"]),
+      multiple("p27", "¿Qué información necesitaría para aprobar este proyecto? Seleccione hasta 3.", [
+        "Cotizaciones de al menos tres proveedores",
+        "Dimensionamiento según el volumen de la alberca y la iluminación",
+        "Ahorro estimado anual en pesos",
+        "Tiempo estimado de recuperación de la inversión",
+        "Garantía de equipos e instalación",
+        "Impacto visual en techos o roof garden",
+        "Plan de mantenimiento",
+        "Comparativo contra calentador de gas o eléctrico",
+      ], 3),
+    ]),
+    proyecto(10, [
+      sat("p60", "¿Qué tan satisfecho está con el estado de los jardines y áreas verdes?"),
+      unica("p61", "¿Con qué frecuencia ha observado desperdicio de agua en el riego (agua en banquetas, riego a mediodía, fugas)?", FRECUENCIA),
+      importancia("p62", "¿Qué tan importante es reducir el consumo de agua en jardines con riego eficiente y plantas de bajo consumo?"),
+    ]),
+    proyecto(11, [
+      sat("p63", "¿Qué tan satisfecho está con la iluminación nocturna actual de calles y áreas comunes?"),
+      unica("p64", "¿Hay zonas oscuras o con luminarias fundidas que le preocupen?", ["Sí, varias", "Sí, algunas", "No", "No sé"]),
+      importancia("p65", "¿Qué tan importante es cambiar a iluminación LED para ahorrar energía y mejorar la seguridad?"),
+    ]),
+    proyecto(12, [
+      multiple("p29", "¿Cuáles son los principales problemas que ha observado relacionados con la basura? Seleccione hasta 3.", [
+        "Basura que se deja fuera de las casas",
+        "Malos olores",
+        "Moscas y otras plagas",
+        "Animales sueltos que rompen las bolsas",
+        "Contenedores insuficientes",
+        "Contenedores sucios o malolientes",
+        "Basura sacada fuera de horario",
+        "Mala separación de residuos",
+        "Recolección tardía",
+        "No he tenido problemas",
+      ], 3, true),
+      sat("p66", "¿Qué tan satisfecho está con la recolección de basura (frecuencia y puntualidad)?"),
+      unica("p67", "¿Cómo prefiere que se maneje la basura? Seleccione una.", ["Contenedores comunes con tapa", "Recolección puerta por puerta en horario fijo", "Puntos de acopio por zona"], true),
+      escala("p68", "¿Qué tan dispuesto estaría a separar residuos (orgánico y reciclable) si se instalan contenedores?", ["Nada dispuesto", "Muy dispuesto"]),
+    ]),
+    proyecto(13, [
+      sat("p30", "¿Qué tan satisfecho está con la comunicación de la administración sobre mantenimientos, reglamentos, cuotas, incidencias y proyectos?"),
+      sat("p31", "Cuando reporta un problema, ¿qué tan satisfecho está con la atención y el seguimiento recibido?"),
+      unica("p32", "¿Qué canal prefiere para recibir avisos importantes? Seleccione uno.", ["Aplicación web administrativa", "WhatsApp oficial", "Correo electrónico", "Carteles físicos", "Asambleas"], true),
+      unica("p69", "¿Usaría una aplicación para reportes, pagos, avisos y reservaciones?", SI_TAL_NO),
+    ]),
+
+    // ---------- Secciones generales ----------
     {
       titulo: "Áreas comunes y servicios",
       preguntas: [
@@ -174,26 +278,6 @@ export const ESTRUCTURA_BOSQUE: Estructura = {
           "Limpieza general del condominio",
           "Recolección de basura",
         ]),
-        multiple("p29", "¿Cuáles son los principales problemas que ha observado relacionados con la basura? Seleccione hasta 3.", [
-          "Basura que se deja fuera de las casas",
-          "Malos olores",
-          "Moscas y otras plagas",
-          "Animales sueltos que rompen las bolsas",
-          "Contenedores insuficientes",
-          "Contenedores sucios o malolientes",
-          "Basura sacada fuera de horario",
-          "Mala separación de residuos",
-          "Recolección tardía",
-          "No he tenido problemas",
-        ], 3, true),
-      ],
-    },
-    {
-      titulo: "Administración y comunicación",
-      preguntas: [
-        sat("p30", "¿Qué tan satisfecho está con la comunicación de la administración sobre mantenimientos, reglamentos, cuotas, incidencias y proyectos?"),
-        sat("p31", "Cuando reporta un problema, ¿qué tan satisfecho está con la atención y el seguimiento recibido?"),
-        unica("p32", "¿Qué canal prefiere para recibir avisos importantes? Seleccione uno.", ["Aplicación web administrativa", "WhatsApp oficial", "Correo electrónico", "Carteles físicos", "Asambleas"], true),
       ],
     },
     {
@@ -233,7 +317,7 @@ export const ESTRUCTURA_BOSQUE: Estructura = {
             "Salón de usos múltiples (palapa)",
             "Roof garden",
             "Reservaciones de esas áreas",
-            "Tags vehiculares o de invitados, y pases QR para visitas",
+            "Tags vehiculares",
             "Notificación de Vigilancia: visitas y paquetería",
             "Recolección de basura",
             "Jardinería",
@@ -251,3 +335,11 @@ export const ESTRUCTURA_BOSQUE: Estructura = {
     },
   ],
 };
+
+/** Cada sección «Proyecto: …» debe tener entre 3 y 5 preguntas. Devuelve los problemas encontrados. */
+export function validarSeccionesDeProyecto(e: Estructura): string[] {
+  return e.secciones
+    .filter((s) => s.titulo.startsWith("Proyecto: "))
+    .filter((s) => s.preguntas.length < 3 || s.preguntas.length > 5)
+    .map((s) => `${s.titulo}: ${s.preguntas.length} preguntas (debe tener de 3 a 5)`);
+}
