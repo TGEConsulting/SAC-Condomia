@@ -133,7 +133,7 @@ export default async function Imprimir({ params }: { params: Promise<{ id: strin
 
       <p className="mt-3">{e.introduccion}</p>
       <p className="mt-2 font-semibold">Escala: {e.escala}</p>
-      <p className="mt-1">Casa: ____________ (una encuesta por casa)</p>
+      <p className="mt-1">Casa: ____________ (máximo 2 encuestas por casa)</p>
 
       {e.secciones.map((s, i) => (
         <section key={s.titulo} className="mt-4">

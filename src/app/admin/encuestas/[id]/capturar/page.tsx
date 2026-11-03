@@ -16,7 +16,7 @@ export default async function Capturar({ params, searchParams }: { params: Promi
     <>
       <Titulo>Capturar formato impreso</Titulo>
       <p className="mb-3 max-w-xl text-sm text-mute">
-        Transcribe aquí cada formato en papel que te entreguen. Se guarda como respuesta del canal «impresa» y entra al mismo Excel. Una por casa.{" "}
+        Transcribe aquí cada formato en papel que te entreguen. Se guarda como respuesta del canal «impresa» y entra al mismo Excel. Máximo 2 por casa.{" "}
         <Link href="/admin/encuestas" className="underline">
           Volver a Encuestas
         </Link>

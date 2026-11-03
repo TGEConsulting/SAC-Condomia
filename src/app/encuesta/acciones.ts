@@ -5,13 +5,13 @@ import { adminClient } from "@/lib/supabase/admin";
 import { hoyISO } from "@/lib/fechas";
 import { leerRespuestas, type Estructura } from "@/lib/cuestionarios";
 
-/** Respuesta por el enlace público o el QR: sin sesión. Una por casa; la casa debe existir en el condominio. */
+/** Respuesta por el enlace público o el QR: sin sesión. Máximo 2 por casa; la casa debe existir en el condominio. */
 export async function responderPublico(token: string, formData: FormData) {
   const volver = (m: string): never => redirect(`/encuesta/${token}?error=${encodeURIComponent(m)}`);
   // Campo oculto que solo llenan los robots: se finge éxito sin guardar nada.
   if (String(formData.get("sitio_web") ?? "")) redirect(`/encuesta/${token}?gracias=1`);
   const db = adminClient();
-  const { data: c } = await db.from("cuestionarios").select("id, condominio_id, estructura, abierto, visible, cierra_en").eq("token", token).maybeSingle();
+  const { data: c } = await db.from("cuestionarios").select("id, condominio_id, estructura, abierto, visible, cierra_en, max_por_unidad").eq("token", token).maybeSingle();
   if (!c || !c.abierto || !c.visible || (c.cierra_en && c.cierra_en < hoyISO())) return volver("Esta encuesta ya está cerrada.");
   const leido = leerRespuestas(c.estructura as Estructura, formData);
   if ("error" in leido) return volver(leido.error);
@@ -20,7 +20,7 @@ export async function responderPublico(token: string, formData: FormData) {
   const { data: unidad } = await db.from("unidades").select("numero").eq("condominio_id", c.condominio_id).eq("activa", true).eq("numero", casa).maybeSingle();
   if (!unidad) return volver(`La casa ${casa} no existe en este condominio. Revisa el número.`);
   const { count } = await db.from("cuestionario_respuestas").select("id", { count: "exact", head: true }).eq("cuestionario_id", c.id).eq("unidad", casa);
-  if (count) return volver(`La casa ${casa} ya respondió esta encuesta. ¡Gracias!`);
+  if ((count ?? 0) >= c.max_por_unidad) return volver(`La casa ${casa} ya alcanzó el máximo de ${c.max_por_unidad} respuestas. ¡Gracias!`);
 
   const { error } = await db.from("cuestionario_respuestas").insert({
     cuestionario_id: c.id,
@@ -29,6 +29,7 @@ export async function responderPublico(token: string, formData: FormData) {
     respuestas: leido.respuestas,
     origen: "web",
   });
+  if (error?.message.includes("limite_unidad")) return volver(`La casa ${casa} ya alcanzó el máximo de ${c.max_por_unidad} respuestas. ¡Gracias!`);
   if (error) return volver("No se pudo guardar tu respuesta. Intenta de nuevo.");
   redirect(`/encuesta/${token}?gracias=1`);
 }

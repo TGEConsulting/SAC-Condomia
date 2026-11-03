@@ -217,6 +217,7 @@ export async function responderCuestionario(id: string, formData: FormData) {
     respuestas: (leido as { respuestas: Respuestas }).respuestas,
   });
   if (error && error.code === "23505") volver("Ya respondiste esta encuesta. ¡Gracias!");
+  if (error && error.message.includes("limite_unidad")) volver("Tu casa ya alcanzó el máximo de 2 respuestas para esta encuesta. ¡Gracias!");
   if (error) volver("No se pudo guardar tu respuesta. Intenta de nuevo.");
   revalidatePath("/residente/comunidad");
   redirect("/residente/comunidad?cuestionario_ok=1");
