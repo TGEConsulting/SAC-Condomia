@@ -11,20 +11,38 @@ const PROYECTOS = [
   "Alberca Renovada — Mejora integral de la alberca",
   "Alberca Solar — Calefacción solar para la alberca",
   "Zona de Alegría — Juegos infantiles seguros y renovados",
-  "Terraza Verde — Roof garden cómodo y atractivo",
-  "Centro de Encuentros — Salón de usos múltiples mejorado",
-  "Energía Compartida — Paneles solares en áreas comunes",
+  "Terraza Verde — Roof garden techado, cómodo y atractivo",
+  "Centro de Encuentros — Salón de usos múltiples (palapa) amueblado",
+  "Energía Compartida — Paneles solares para iluminación y calentamiento de alberca",
   "Jardines que Ahorran — Riego eficiente y áreas verdes",
   "Luz que Cuida — Iluminación LED y mayor seguridad",
   "Basura Cero Conflictos — Contenedores, horarios y separación",
   "Condominio Conectado — App para reportes, pagos y avisos",
 ];
 
+const DETALLE_PROYECTO: Record<string, string> = {
+  [PROYECTOS[0]]: "Reparación y renivelación de banquetas y guarniciones, repavimentación de avenidas, topes, pintura vial y señalización para peatones y control de velocidad.",
+  [PROYECTOS[1]]: "Diagnóstico técnico de los árboles, poda y retiro de ejemplares riesgosos y control de raíces para evitar banquetas levantadas y daños a casas y drenajes.",
+  [PROYECTOS[2]]: "Cámaras de videovigilancia, malla electrificada y control de accesos peatonal y vehicular (tags) reforzados, con monitoreo.",
+  [PROYECTOS[3]]: "Renovación del acceso principal: caseta, fachada, jardinería e iluminación, para una mejor imagen y control de entrada.",
+  [PROYECTOS[4]]: "El recibo de agua de la CEA se paga como gasto fijo dentro de la cuota, con presupuesto aprobado en asamblea, control de fugas y reporte mensual, en lugar de prorratear cada recibo.",
+  [PROYECTOS[5]]: "Mejora integral de la alberca: acabados, equipo de bombeo y filtración, seguridad y área de descanso.",
+  [PROYECTOS[6]]: "Calefacción solar para que la alberca esté templada más meses del año, con ahorro frente al gas o la electricidad.",
+  [PROYECTOS[7]]: "Juegos infantiles nuevos con piso seguro, sombra y programa de mantenimiento.",
+  [PROYECTOS[8]]: "Roof garden techado, cómodo y atractivo, con mobiliario y vegetación para convivir todo el año.",
+  [PROYECTOS[9]]: "Salón de usos múltiples (palapa) amueblado, con puertas corredizas, TV y sala.",
+  [PROYECTOS[10]]: "Paneles solares para la iluminación de las áreas comunes y el calentamiento de la alberca.",
+  [PROYECTOS[11]]: "Riego eficiente (programado o por goteo) y áreas verdes con plantas de bajo consumo de agua.",
+  [PROYECTOS[12]]: "Cambio a iluminación LED en calles y áreas comunes, con mayor cobertura nocturna y ahorro de energía.",
+  [PROYECTOS[13]]: "Contenedores adecuados, horarios definidos y separación de residuos para evitar malos olores, fauna y conflictos entre vecinos.",
+  [PROYECTOS[14]]: "Aplicación para reportes, pagos, avisos y reservaciones de los residentes.",
+};
+
 const SI_NO = ["Sí", "No"];
 const sat = (id: string, texto: string): Pregunta => ({ id, texto, tipo: "escala", extremos: ["Muy insatisfecho", "Muy satisfecho"], obligatoria: true });
-const unica = (id: string, texto: string, opciones: string[], otro = false): Pregunta => ({ id, texto, tipo: "unica", opciones, otro, obligatoria: true });
-const multiple = (id: string, texto: string, opciones: string[], max?: number, otro = false): Pregunta => ({ id, texto, tipo: "multiple", opciones, max, otro });
-const calif = (id: string, texto: string, filas: string[]): Pregunta => ({ id, texto, tipo: "tabla", filas, columnas: ["Calificación"] });
+const unica = (id: string, texto: string, opciones: string[], otro = false, detalles?: Record<string, string>): Pregunta => ({ id, texto, tipo: "unica", opciones, otro, obligatoria: true, detalles });
+const multiple = (id: string, texto: string, opciones: string[], max?: number, otro = false, detalles?: Record<string, string>): Pregunta => ({ id, texto, tipo: "multiple", opciones, max, otro, detalles });
+const calif = (id: string, texto: string, filas: string[]): Pregunta => ({ id, texto, tipo: "tabla", filas, columnas: ["Calificación"], extremos: ["Muy malo", "Excelente"] });
 const importancia = (id: string, texto: string): Pregunta => ({ id, texto, tipo: "escala", extremos: ["Nada importante", "Muy importante"], obligatoria: true });
 
 export const ESTRUCTURA_BOSQUE: Estructura = {
@@ -36,38 +54,32 @@ export const ESTRUCTURA_BOSQUE: Estructura = {
   cierre: "¡Gracias por participar! Su opinión ayuda a construir un condominio más seguro, eficiente, atractivo y con mayor plusvalía.",
   secciones: [
     {
-      titulo: "Sección 1. Datos generales",
+      titulo: "Datos generales",
       preguntas: [
         { id: "p1", texto: "Número de casa", tipo: "texto", obligatoria: true },
         unica("p2", "¿Cuántas personas viven en su casa?", ["1", "2", "3", "4", "5 o más"]),
         unica("p3", "¿En su hogar hay niños, adultos mayores o personas con movilidad reducida?", SI_NO),
-        multiple("p4", "¿Utiliza actualmente alguna de estas áreas? Seleccione todas las que apliquen.", ["Alberca", "Juegos infantiles", "Salón de usos múltiples", "Roof garden", "Ninguna"]),
+        multiple("p4", "¿Utiliza actualmente alguna de estas áreas? Seleccione todas las que apliquen.", ["Alberca", "Juegos infantiles", "Salón de usos múltiples (palapa)", "Roof garden", "Ninguna"]),
       ],
     },
     {
-      titulo: "Sección 2. Prioridades de inversión",
-      preguntas: [
-        multiple("p5", "Si el condominio pudiera invertir durante el próximo año, ¿cuáles serían los tres proyectos que más aumentarían el valor de su casa y mejorarían su calidad de vida? Seleccione máximo 3.", PROYECTOS, 3, true),
-        unica("p6", "¿Qué proyecto considera que más aumentaría el valor de su casa al venderla o rentarla? Seleccione uno.", PROYECTOS, true),
-        unica("p7", "¿Qué proyecto mejoraría más su día a día y el de su familia? Seleccione uno.", PROYECTOS, true),
-        unica("p8", "¿Qué proyecto considera más urgente, aunque no sea el más visible o atractivo? Seleccione uno.", PROYECTOS, true),
-      ],
-    },
-    {
-      titulo: "Sección 3. Evaluación de proyectos",
-      instruccion: "Califique cada proyecto del 1 al 5 en cada aspecto (puede dejar en blanco los que no quiera evaluar).",
+      titulo: "Evaluación de proyectos",
+      instruccion: "Califique cada proyecto del 1 al 5 en cada aspecto: 1 = Nada, 5 = Mucho (en «Es prioritario»: 1 = Nada prioritario, 5 = Muy prioritario). Puede dejar en blanco los que no quiera evaluar.",
       preguntas: [
         {
           id: "p_eval",
           texto: "Evaluación de proyectos",
           tipo: "tabla",
+          sinNumero: true,
+          extremos: ["Nada", "Mucho"],
+          detalles: DETALLE_PROYECTO,
           filas: PROYECTOS,
           columnas: ["Mejoraría la seguridad", "Mejoraría la imagen", "Mejoraría su calidad de vida", "Aumentaría el valor de su casa", "Es prioritario"],
         },
       ],
     },
     {
-      titulo: "Sección 4. Vialidades y arbolado",
+      titulo: "Vialidades y arbolado",
       preguntas: [
         sat("p9", "¿Qué tan satisfecho está con el estado actual de banquetas, avenidas, guarniciones y pavimento?"),
         unica("p10", "¿Con qué frecuencia ha observado banquetas levantadas, grietas o riesgo de tropiezo causado por raíces de árboles?", ["Nunca", "Ocasionalmente", "Frecuentemente", "Muy frecuentemente"]),
@@ -76,7 +88,7 @@ export const ESTRUCTURA_BOSQUE: Estructura = {
       ],
     },
     {
-      titulo: "Sección 5. Seguridad y accesos",
+      titulo: "Seguridad y accesos",
       preguntas: [
         { ...sat("p13", "¿Qué tan seguro se siente dentro del condominio durante el día?"), extremos: ["Nada seguro", "Muy seguro"] },
         { ...sat("p14", "¿Qué tan seguro se siente dentro del condominio durante la noche?"), extremos: ["Nada seguro", "Muy seguro"] },
@@ -95,7 +107,7 @@ export const ESTRUCTURA_BOSQUE: Estructura = {
       ],
     },
     {
-      titulo: "Sección 6. Agua y facturación",
+      titulo: "Agua y facturación",
       preguntas: [
         { ...sat("p18", "Actualmente, el recibo de agua de la CEA se prorratea entre las casas. ¿Qué tan justo considera este esquema?"), extremos: ["Muy injusto", "Muy justo"] },
         unica("p19", "¿Prefiere que el costo del agua se maneje como gasto fijo dentro de la cuota mensual del condominio?", ["Sí", "No", "Tal vez, con condiciones"]),
@@ -123,7 +135,7 @@ export const ESTRUCTURA_BOSQUE: Estructura = {
       ],
     },
     {
-      titulo: "Sección 7. Alberca y calefacción solar",
+      titulo: "Alberca y calefacción solar",
       preguntas: [
         importancia("p23", "¿Qué tan importante considera que la alberca tenga agua templada durante más meses del año?"),
         { ...importancia("p24", "¿Qué tan prioritario considera instalar calefacción solar para la alberca?"), extremos: ["No prioritario", "Muy prioritario"] },
@@ -149,12 +161,12 @@ export const ESTRUCTURA_BOSQUE: Estructura = {
       ],
     },
     {
-      titulo: "Sección 8. Áreas comunes y servicios",
+      titulo: "Áreas comunes y servicios",
       preguntas: [
         calif("p28", "Califique la limpieza, mantenimiento y funcionamiento del 1 al 5", [
           "Alberca",
           "Juegos infantiles",
-          "Salón de usos múltiples",
+          "Salón de usos múltiples (palapa)",
           "Roof garden",
           "Jardines y áreas verdes",
           "Calles, banquetas y estacionamientos",
@@ -174,7 +186,7 @@ export const ESTRUCTURA_BOSQUE: Estructura = {
       ],
     },
     {
-      titulo: "Sección 9. Administración y comunicación",
+      titulo: "Administración y comunicación",
       preguntas: [
         sat("p30", "¿Qué tan satisfecho está con la comunicación de la administración sobre mantenimientos, reglamentos, cuotas, incidencias y proyectos?"),
         sat("p31", "Cuando reporta un problema, ¿qué tan satisfecho está con la atención y el seguimiento recibido?"),
@@ -182,7 +194,16 @@ export const ESTRUCTURA_BOSQUE: Estructura = {
       ],
     },
     {
-      titulo: "Sección 10. Disposición a invertir",
+      titulo: "Prioridades de inversión",
+      preguntas: [
+        multiple("p5", "Si el condominio pudiera invertir durante el próximo año, ¿cuáles serían los tres proyectos que más aumentarían el valor de su casa y mejorarían su calidad de vida? Seleccione máximo 3.", PROYECTOS, 3, true, DETALLE_PROYECTO),
+        unica("p6", "¿Qué proyecto considera que más aumentaría el valor de su casa al venderla o rentarla? Seleccione uno.", PROYECTOS, true, DETALLE_PROYECTO),
+        unica("p7", "¿Qué proyecto mejoraría más su día a día y el de su familia? Seleccione uno.", PROYECTOS, true, DETALLE_PROYECTO),
+        unica("p8", "¿Qué proyecto considera más urgente, aunque no sea el más visible o atractivo? Seleccione uno.", PROYECTOS, true, DETALLE_PROYECTO),
+      ],
+    },
+    {
+      titulo: "Disposición a invertir",
       preguntas: [
         unica("p33", "¿Estaría dispuesto a participar en una cuota extraordinaria para ejecutar los proyectos más votados?", ["Sí", "No", "Tal vez, según costo y proyecto"]),
         unica("p34", "Si la cuota extraordinaria se pagara en mensualidades, ¿qué esquema le parecería más viable?", ["6 meses", "12 meses", "18 meses", "24 meses", "Pago único", "No participaría"]),
@@ -201,7 +222,7 @@ export const ESTRUCTURA_BOSQUE: Estructura = {
       ],
     },
     {
-      titulo: "Sección 11. Comentarios finales",
+      titulo: "Comentarios finales",
       preguntas: [
         { id: "p37", texto: "¿Qué proyecto cree que daría el mayor beneficio a la comunidad?", tipo: "texto" },
         { id: "p38", texto: "¿Tiene alguna otra sugerencia para mejorar el condominio?", tipo: "texto" },

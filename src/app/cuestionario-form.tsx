@@ -1,9 +1,17 @@
 import { BotonEnvio } from "@/app/admin/componentes";
 import { botonPrimario, campo } from "@/app/admin/ui";
-import type { Estructura, Pregunta } from "@/lib/cuestionarios";
+import { numerar, tituloSeccion, type Estructura, type Pregunta } from "@/lib/cuestionarios";
 import { Tarjeta } from "@/app/residente/tarjeta";
 
-const numero = (p: Pregunta) => (/^p\d+$/.test(p.id) ? `${p.id.slice(1)}. ` : "");
+
+function Leyenda({ extremos }: { extremos: [string, string] }) {
+  return (
+    <p className="mt-1.5 flex justify-between gap-3 text-xs font-semibold">
+      <span>1 = {extremos[0]}</span>
+      <span className="text-right">5 = {extremos[1]}</span>
+    </p>
+  );
+}
 
 function Escala({ p }: { p: Pregunta }) {
   return (
@@ -16,12 +24,7 @@ function Escala({ p }: { p: Pregunta }) {
           </label>
         ))}
       </div>
-      {p.extremos && (
-        <p className="mt-1 flex justify-between text-xs text-mute">
-          <span>1 = {p.extremos[0]}</span>
-          <span>5 = {p.extremos[1]}</span>
-        </p>
-      )}
+      {p.extremos && <Leyenda extremos={p.extremos} />}
     </div>
   );
 }
@@ -42,7 +45,10 @@ function Campo({ p, unidad }: { p: Pregunta; unidad: string | null }) {
         {p.opciones!.map((o) => (
           <label key={o} className="flex min-h-11 cursor-pointer items-center gap-3 border border-line bg-surface px-3 py-2 text-sm has-[:checked]:border-navy has-[:checked]:bg-green-soft">
             <input type={tipo} name={p.id} value={o} required={p.tipo === "unica" && p.obligatoria} className="size-4 shrink-0" />
-            {o}
+            <span>
+              {o}
+              {p.detalles?.[o] && <span className="mt-0.5 block text-xs font-normal text-mute">{p.detalles[o]}</span>}
+            </span>
           </label>
         ))}
         {p.otro && (
@@ -57,9 +63,12 @@ function Campo({ p, unidad }: { p: Pregunta; unidad: string | null }) {
   // tabla: una calificación de 1 a 5 por cada concepto (y columna)
   return (
     <div className="space-y-4">
+      {p.extremos && <Leyenda extremos={p.extremos} />}
       {p.filas!.map((fila, i) => (
         <div key={fila} className="border border-line bg-surface p-3">
-          <p className="mb-2 text-sm font-semibold">{fila}</p>
+          <p className="text-sm font-semibold">{fila}</p>
+          {p.detalles?.[fila] && <p className="mt-0.5 text-xs text-mute">{p.detalles[fila]}</p>}
+          <div className="mb-2" />
           <div className="space-y-2">
             {p.columnas!.map((col, j) => (
               <div key={col}>
@@ -98,20 +107,20 @@ export function FormularioCuestionario({
   /** Campo oculto que solo llenan los robots (enlace público). */
   trampa?: boolean;
 }) {
+  const nums = numerar(e);
   return (
     <form action={accion} className="space-y-4">
       <fieldset disabled={soloLectura} className="space-y-4">
         {trampa && <input name="sitio_web" tabIndex={-1} autoComplete="off" aria-hidden className="absolute -left-[9999px] size-0 opacity-0" />}
-        {e.secciones.map((s) => (
-          <Tarjeta key={s.titulo} titulo={s.titulo}>
+        {e.secciones.map((s, i) => (
+          <Tarjeta key={s.titulo} titulo={tituloSeccion(i, s.titulo)}>
             {s.instruccion && <p className="mb-3 text-sm text-mute">{s.instruccion}</p>}
             <div className="space-y-5">
               {s.preguntas.map((p) => (
                 <fieldset key={p.id} className="space-y-2">
-                  {p.id !== "p_eval" && (
+                  {!p.sinNumero && (
                     <legend className="mb-2 text-sm font-extrabold">
-                      {numero(p)}
-                      {p.texto}
+                      {nums.get(p.id)}. {p.texto}
                     </legend>
                   )}
                   <Campo p={p} unidad={unidad} />

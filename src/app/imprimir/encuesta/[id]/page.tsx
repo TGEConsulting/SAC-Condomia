@@ -3,12 +3,11 @@ import { notFound } from "next/navigation";
 import { contextoRol } from "@/lib/contexto";
 import { ESTRUCTURA_BOSQUE, TITULO_BOSQUE } from "@/lib/cuestionario-bosque";
 import { URL_SITIO } from "@/lib/envio";
-import type { Estructura, Pregunta } from "@/lib/cuestionarios";
+import { numerar, tituloSeccion, type Estructura, type Pregunta } from "@/lib/cuestionarios";
 import { BotonImprimir, QR } from "@/app/admin/qr";
 
 export const metadata: Metadata = { title: "Formato impreso de la encuesta", robots: { index: false, follow: false } };
 
-const numero = (p: Pregunta) => (/^p\d+$/.test(p.id) ? `${p.id.slice(1)}. ` : "");
 const Caja = () => <span className="mr-2 inline-block size-3.5 shrink-0 border border-black align-[-2px]" />;
 const Circulos = () => (
   <span className="inline-flex gap-2">
@@ -27,7 +26,7 @@ function Respuesta({ p }: { p: Pregunta }) {
     return (
       <p className="flex flex-wrap items-center gap-3">
         <Circulos />
-        {p.extremos && <span className="text-[10px]">1 = {p.extremos[0]} · 5 = {p.extremos[1]}</span>}
+        {p.extremos && <span className="text-[10px] font-bold">1 = {p.extremos[0]} · 5 = {p.extremos[1]}</span>}
       </p>
     );
   if (p.tipo === "unica" || p.tipo === "multiple")
@@ -37,7 +36,10 @@ function Respuesta({ p }: { p: Pregunta }) {
         {p.opciones!.map((o) => (
           <li key={o} className="flex items-start">
             <Caja />
-            {o}
+            <span>
+              {o}
+              {p.detalles?.[o] && <span className="block text-[9px] text-gray-700">{p.detalles[o]}</span>}
+            </span>
           </li>
         ))}
         {p.otro && (
@@ -51,6 +53,8 @@ function Respuesta({ p }: { p: Pregunta }) {
   const cols = p.columnas!;
   const simple = cols.length === 1;
   return (
+    <>
+    {p.extremos && <p className="mb-1 text-[10px] font-bold">Califique de 1 a 5: 1 = {p.extremos[0]} · 5 = {p.extremos[1]}</p>}
     <table className="w-full border-collapse text-[10px]">
       <thead>
         <tr>
@@ -69,7 +73,10 @@ function Respuesta({ p }: { p: Pregunta }) {
       <tbody>
         {p.filas!.map((f) => (
           <tr key={f} className="break-inside-avoid">
-            <td className="border border-black p-1">{f}</td>
+            <td className="border border-black p-1">
+              {f}
+              {p.detalles?.[f] && <span className="block text-[9px] text-gray-700">{p.detalles[f]}</span>}
+            </td>
             {simple ? (
               <td className="w-40 border border-black p-1 text-center">1 · 2 · 3 · 4 · 5</td>
             ) : (
@@ -79,6 +86,7 @@ function Respuesta({ p }: { p: Pregunta }) {
         ))}
       </tbody>
     </table>
+    </>
   );
 }
 
@@ -97,6 +105,7 @@ export default async function Imprimir({ params }: { params: Promise<{ id: strin
     cierre = c.cierra_en;
     enlace = `${URL_SITIO}/encuesta/${c.token}`;
   }
+  const nums = numerar(e);
   const fechaCierre = cierre ? new Date(`${cierre}T12:00:00`).toLocaleDateString("es-MX", { day: "numeric", month: "long", year: "numeric" }) : "____________________";
 
   return (
@@ -126,17 +135,16 @@ export default async function Imprimir({ params }: { params: Promise<{ id: strin
       <p className="mt-2 font-semibold">Escala: {e.escala}</p>
       <p className="mt-1">Casa: ____________ (una encuesta por casa)</p>
 
-      {e.secciones.map((s) => (
+      {e.secciones.map((s, i) => (
         <section key={s.titulo} className="mt-4">
-          <h2 className="bg-black px-2 py-1 text-xs font-bold uppercase text-white">{s.titulo}</h2>
+          <h2 className="bg-black px-2 py-1 text-xs font-bold uppercase text-white">{tituloSeccion(i, s.titulo)}</h2>
           {s.instruccion && <p className="mt-1 italic">{s.instruccion}</p>}
           <div className="space-y-3 pt-2">
             {s.preguntas.map((p) => (
               <div key={p.id} className={p.tipo === "tabla" ? "" : "break-inside-avoid"}>
-                {p.id !== "p_eval" && p.id !== "p1" && (
+                {!p.sinNumero && p.id !== "p1" && (
                   <p className="mb-1 font-bold">
-                    {numero(p)}
-                    {p.texto}
+                    {nums.get(p.id)}. {p.texto}
                   </p>
                 )}
                 <Respuesta p={p} />

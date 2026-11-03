@@ -1,7 +1,7 @@
 import { type NextRequest } from "next/server";
 import ExcelJS from "exceljs";
 import { contextoRol } from "@/lib/contexto";
-import { preguntasDe, type Estructura, type Pregunta, type Respuestas } from "@/lib/cuestionarios";
+import { numerar, preguntasDe, tituloSeccion, type Estructura, type Pregunta, type Respuestas } from "@/lib/cuestionarios";
 
 const AZUL = "FF132C4B";
 const GRIS = "FFE1E3E8";
@@ -10,7 +10,6 @@ const VERDE = "FFC8E6C9";
 type Fila = { unidad: string | null; creado_en: string; respuestas: Respuestas; origen: string };
 const CANAL: Record<string, string> = { app: "App", web: "Enlace / QR", impresa: "Formato impreso" };
 
-const num = (p: Pregunta) => (/^p\d+$/.test(p.id) ? `${p.id.slice(1)}. ` : "");
 const prom = (v: number[]) => (v.length ? Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 100) / 100 : null);
 const comoLista = (v: unknown) => (Array.isArray(v) ? (v as string[]) : typeof v === "string" ? [v] : []);
 const celdas = (v: unknown) => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, number | Record<string, number>>) : {});
@@ -35,6 +34,8 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   const filas = (data ?? []) as Fila[];
   const e = c.estructura as Estructura;
   const preguntas = preguntasDe(e);
+  const nums = numerar(e);
+  const num = (p: Pregunta) => (nums.has(p.id) ? `${nums.get(p.id)}. ` : "");
   const casas = new Set(filas.map((f) => f.unidad).filter(Boolean));
 
   const wb = new ExcelJS.Workbook();
@@ -54,8 +55,8 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   [2, 3, 4].forEach((i) => (r.getColumn(i).width = 18));
   r.getColumn(1).alignment = { wrapText: true, vertical: "top" };
 
-  for (const s of e.secciones) {
-    sombrear(r.addRow([s.titulo.toUpperCase()]), VERDE);
+  for (const [i, s] of e.secciones.entries()) {
+    sombrear(r.addRow([tituloSeccion(i, s.titulo).toUpperCase()]), VERDE);
     for (const p of s.preguntas) {
       if (p.tipo === "texto") continue;
       const respondieron = filas.filter((f) => f.respuestas[p.id] !== undefined);
@@ -104,7 +105,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   k.addRow([`RANKING DE PROYECTOS · ${c.titulo}`]).font = { bold: true, size: 13 };
   k.addRow([`${filas.length} respuestas · votos = número de residentes que eligieron el proyecto · calificaciones de 1 a 5`]);
   k.addRow([]);
-  encabezado(k.addRow(["#", "PROYECTO", "TOP 3 (P5)", "MÁS VALOR A LA CASA (P6)", "MEJORA EL DÍA A DÍA (P7)", "MÁS URGENTE (P8)", "TOTAL DE VOTOS", ...criterios.map((x) => x.toUpperCase()), "PROMEDIO GENERAL"]));
+  encabezado(k.addRow(["#", "PROYECTO", `TOP 3 (P${nums.get("p5")})`, `MÁS VALOR A LA CASA (P${nums.get("p6")})`, `MEJORA EL DÍA A DÍA (P${nums.get("p7")})`, `MÁS URGENTE (P${nums.get("p8")})`, "TOTAL DE VOTOS", ...criterios.map((x) => x.toUpperCase()), "PROMEDIO GENERAL"]));
   const votos = (pid: string, proyecto: string) => filas.filter((f) => comoLista(f.respuestas[pid]).includes(proyecto)).length;
   const lineas = proyectos.map((pr) => {
     const v = ["p5", "p6", "p7", "p8"].map((pid) => votos(pid, pr));

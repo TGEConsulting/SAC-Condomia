@@ -15,6 +15,10 @@ export type Pregunta = {
   columnas?: string[];
   obligatoria?: boolean;
   ayuda?: string;
+  /** Descripción breve de cada opción o fila (clave = texto de la opción/fila). */
+  detalles?: Record<string, string>;
+  /** No lleva número de pregunta (bloque de evaluación). */
+  sinNumero?: boolean;
 };
 export type Seccion = { titulo: string; instruccion?: string; preguntas: Pregunta[] };
 export type Estructura = { introduccion: string; escala: string; aviso: string; cierre: string; secciones: Seccion[] };
@@ -22,6 +26,15 @@ export type Estructura = { introduccion: string; escala: string; aviso: string; 
 export type Respuestas = Record<string, string | string[] | number | Record<string, number | Record<string, number>>>;
 
 export const preguntasDe = (e: Estructura) => e.secciones.flatMap((s) => s.preguntas);
+
+/** Número de pregunta que ve el residente, según el orden de las secciones. */
+export function numerar(e: Estructura): Map<string, number> {
+  const m = new Map<string, number>();
+  let n = 0;
+  for (const p of preguntasDe(e)) if (!p.sinNumero) m.set(p.id, ++n);
+  return m;
+}
+export const tituloSeccion = (i: number, titulo: string) => `Sección ${i + 1}. ${titulo}`;
 
 const entero15 = (v: unknown) => {
   const n = Number(v);
@@ -31,8 +44,9 @@ const entero15 = (v: unknown) => {
 /** Convierte el formulario en respuestas válidas. Devuelve un mensaje si falta o sobra algo. */
 export function leerRespuestas(e: Estructura, f: FormData): { respuestas: Respuestas } | { error: string } {
   const out: Respuestas = {};
+  const nums = numerar(e);
   for (const p of preguntasDe(e)) {
-    const etiqueta = `pregunta ${p.id.replace(/^p/, "")}`;
+    const etiqueta = `pregunta ${nums.get(p.id) ?? ""}`.trim();
     const otroTexto = String(f.get(`${p.id}__otro`) ?? "").trim().slice(0, 200);
     if (p.tipo === "texto") {
       const t = String(f.get(p.id) ?? "").trim().slice(0, 1000);
