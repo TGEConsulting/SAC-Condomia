@@ -1,5 +1,5 @@
 import { contextoRol } from "@/lib/contexto";
-import { fechaCorta, hoyISO } from "@/lib/fechas";
+import { fechaCorta, haceDias, hoyISO } from "@/lib/fechas";
 import { botonPrimario, campo, Etiqueta } from "@/app/admin/ui";
 import { avisarPaquete, avisarVisita, cancelarVisita } from "../acciones";
 import { BotonEnvio } from "@/app/admin/componentes";
@@ -20,8 +20,9 @@ export default async function Visitas({ searchParams }: { searchParams: Promise<
   const bloqueo = await cargarBloqueo(supabase, condominioId, unidad);
   const hoy = hoyISO();
   const [{ data: visitas }, { data: paquetes }] = await Promise.all([
-    supabase.from("visitas").select("*").eq("residente_id", user.id).order("fecha", { ascending: false }).limit(20),
-    supabase.from("paquetes").select("*").or(`residente_id.eq.${user.id},unidad.eq.${unidad ?? "-"}`).order("creado_en", { ascending: false }).limit(10),
+    // A los 7 días dejan de verse las visitas pasadas y los paquetes ya entregados (se conservan para la administración según la retención).
+    supabase.from("visitas").select("*").eq("residente_id", user.id).or(`creado_en.gte.${haceDias(7)},fecha.gte.${hoy}`).order("fecha", { ascending: false }).limit(20),
+    supabase.from("paquetes").select("*").or(`residente_id.eq.${user.id},unidad.eq.${unidad ?? "-"}`).or(`creado_en.gte.${haceDias(7)},estado.in.(esperado,recibido)`).order("creado_en", { ascending: false }).limit(10),
   ]);
 
   const fotos = await urlsFirmadas(supabase, (paquetes ?? []).map((p) => p.foto_url));

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { conVenceEfectivo } from "@/lib/cuotas";
 import { UserRound, Package, CalendarDays, TriangleAlert } from "lucide-react";
 import { contextoRol } from "@/lib/contexto";
-import { fechaCorta, hoyISO } from "@/lib/fechas";
+import { fechaCorta, haceDias, hoyISO } from "@/lib/fechas";
 import { Etiqueta } from "@/app/admin/ui";
 import { confirmarPaquete } from "./acciones";
 import { DatosDePago } from "./datos-pago";
@@ -24,7 +24,7 @@ export default async function Inicio() {
   const hoy = hoyISO();
 
   const [aviso, paquete, cuota, reserva, incidencia, contacto, avisoPriv, firmaPriv] = await Promise.all([
-    supabase.from("comunicados").select("titulo, creado_en").eq("condominio_id", condominioId).order("creado_en", { ascending: false }).limit(1),
+    supabase.from("comunicados").select("titulo, creado_en").eq("condominio_id", condominioId).gte("creado_en", haceDias(7)).order("creado_en", { ascending: false }).limit(1),
     supabase.from("paquetes").select("id, mensajeria, estado, modo").or(`residente_id.eq.${user.id},unidad.eq.${unidad ?? "-"}`).in("estado", ["esperado", "recibido"]).order("creado_en", { ascending: false }).limit(1),
     supabase.from("cuotas").select("id, concepto, monto, recargo, monto_pagado, vence, estado, vence_efectiva").eq("condominio_id", condominioId).eq("unidad", unidad ?? "").not("estado", "in", "(pagada,cancelada)").order("vence").limit(1),
     supabase.from("reservaciones").select("area, fecha, estado").eq("residente_id", user.id).gte("fecha", hoy).order("fecha").limit(1),

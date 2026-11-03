@@ -69,7 +69,7 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" 
   <rect x="480" y="1425" width="680" height="84" rx="42" fill="#132c4b"/>
   <text x="820" y="1482" font-size="40" font-weight="900" text-anchor="middle" fill="#ffd23f">condomia.mx</text>
 
-  <text x="640" y="1612" font-size="26" text-anchor="middle" fill="#c9e7ff">Fecha límite: ______________   ·   Una solución de TGE Consulting</text>
+  <text x="640" y="1612" font-size="26" text-anchor="middle" fill="#c9e7ff">Fecha límite: 12 de noviembre   ·   Una solución de TGE Consulting</text>
 </svg>`;
 
 (async () => {

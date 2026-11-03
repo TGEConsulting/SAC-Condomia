@@ -1,5 +1,5 @@
 import { contextoRol } from "@/lib/contexto";
-import { fechaHora } from "@/lib/fechas";
+import { fechaHora, haceDias } from "@/lib/fechas";
 
 type Evento = { cuando: string; texto: string };
 
@@ -8,7 +8,7 @@ export default async function Bitacora() {
   const [paquetes, rondas, sos] = await Promise.all([
     supabase.from("paquetes").select("unidad, mensajeria, estado, llegada_en").eq("condominio_id", condominioId).not("llegada_en", "is", null).order("llegada_en", { ascending: false }).limit(15),
     supabase.from("rondas").select("puntos, novedad, cerrada_en").eq("condominio_id", condominioId).not("cerrada_en", "is", null).order("cerrada_en", { ascending: false }).limit(10),
-    supabase.from("alertas_sos").select("creado_en").eq("condominio_id", condominioId).order("creado_en", { ascending: false }).limit(10),
+    supabase.from("alertas_sos").select("creado_en").eq("condominio_id", condominioId).gte("creado_en", haceDias(7)).order("creado_en", { ascending: false }).limit(10),
   ]);
 
   const eventos: Evento[] = [

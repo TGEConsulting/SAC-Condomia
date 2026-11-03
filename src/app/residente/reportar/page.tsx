@@ -1,5 +1,5 @@
 import { contextoRol } from "@/lib/contexto";
-import { fechaCorta } from "@/lib/fechas";
+import { fechaCorta, haceDias } from "@/lib/fechas";
 import { botonPrimario, campo, Etiqueta } from "@/app/admin/ui";
 import { FotoInput } from "@/app/foto-input";
 import { Miniatura } from "@/app/miniatura";
@@ -16,6 +16,8 @@ export default async function Reportar() {
     .from("incidencias")
     .select("*")
     .eq("reportada_por", user.id)
+    // Las ya resueltas dejan de verse a los 7 días; se conservan para la administración según la retención.
+    .or(`creado_en.gte.${haceDias(7)},estado.not.in.(resuelta,cerrada)`)
     .order("creado_en", { ascending: false })
     .limit(20);
   const fotos = await urlsFirmadas(supabase, (data ?? []).flatMap((i) => [i.foto_url, i.evidencia_foto]));
