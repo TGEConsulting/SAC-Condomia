@@ -6,6 +6,7 @@ import type { Estructura } from "@/lib/cuestionarios";
 import { FormularioCuestionario } from "@/app/cuestionario-form";
 import { responderCuestionario } from "../../acciones";
 import { Tarjeta } from "../../tarjeta";
+import { LimpiarBorradorCuestionario } from "@/app/cuestionario-control";
 
 export default async function Cuestionario({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> }) {
   const { id } = await params;
@@ -22,6 +23,7 @@ export default async function Cuestionario({ params, searchParams }: { params: P
       <>
         <h1 className="text-2xl">{c.titulo}</h1>
         <Tarjeta>
+          {previa && <LimpiarBorradorCuestionario />}
           <p className="font-semibold">{previa ? "Ya respondiste esta encuesta. ¡Gracias por participar!" : "Esta encuesta ya está cerrada."}</p>
           <Link href="/residente/comunidad" className="mt-3 inline-block underline">
             Volver a Comunidad
@@ -42,7 +44,7 @@ export default async function Cuestionario({ params, searchParams }: { params: P
           {error}
         </p>
       )}
-      <FormularioCuestionario estructura={e} accion={responderCuestionario.bind(null, id)} unidad={unidad} />
+      <FormularioCuestionario estructura={e} accion={responderCuestionario.bind(null, id)} unidad={unidad} borradorClave={id} />
     </>
   );
 }

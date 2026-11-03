@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LimpiarBorradorCuestionario } from "@/app/cuestionario-control";
 import { contextoRol } from "@/lib/contexto";
 import { fechaCorta, haceDias, hoyISO } from "@/lib/fechas";
 import { botonPrimario, campo, Etiqueta } from "@/app/admin/ui";
@@ -31,7 +32,12 @@ export default async function Comunidad({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      {cuestionario_ok && <p role="status" className="rounded-lg bg-green-soft p-3 text-sm font-semibold">¡Gracias! Recibimos tus respuestas.</p>}
+      {cuestionario_ok && (
+        <p role="status" className="rounded-lg bg-green-soft p-3 text-sm font-semibold">
+          <LimpiarBorradorCuestionario />
+          ¡Gracias! Recibimos tus respuestas.
+        </p>
+      )}
       {pendientes.map((c) => (
         <Tarjeta key={c.id} titulo="Encuesta para residentes">
           <p className="font-extrabold">{c.titulo}</p>

@@ -2,6 +2,7 @@ import { BotonEnvio } from "@/app/admin/componentes";
 import { botonPrimario, campo } from "@/app/admin/ui";
 import { numerar, tituloSeccion, type Estructura, type Pregunta } from "@/lib/cuestionarios";
 import { Tarjeta } from "@/app/residente/tarjeta";
+import { ControlCuestionario } from "@/app/cuestionario-control";
 
 
 function Leyenda({ extremos }: { extremos: [string, string] }) {
@@ -41,10 +42,14 @@ function Campo({ p, unidad }: { p: Pregunta; unidad: string | null }) {
     const tipo = p.tipo === "unica" ? "radio" : "checkbox";
     return (
       <div className="space-y-2">
-        {p.max && <p className="text-xs text-mute">Máximo {p.max}.</p>}
+        {p.max && (
+          <p data-contador={p.id} className="text-xs font-semibold text-mute">
+            Elige máximo {p.max}.
+          </p>
+        )}
         {p.opciones!.map((o) => (
           <label key={o} className="flex min-h-11 cursor-pointer items-center gap-3 border border-line bg-surface px-3 py-2 text-sm has-[:checked]:border-navy has-[:checked]:bg-green-soft">
-            <input type={tipo} name={p.id} value={o} required={p.tipo === "unica" && p.obligatoria} className="size-4 shrink-0" />
+            <input type={tipo} name={p.id} value={o} data-max={p.tipo === "multiple" ? p.max : undefined} required={p.tipo === "unica" && p.obligatoria} className="size-4 shrink-0" />
             <span>
               {o}
               {p.detalles?.[o] && <span className="mt-0.5 block text-xs font-normal text-mute">{p.detalles[o]}</span>}
@@ -53,7 +58,7 @@ function Campo({ p, unidad }: { p: Pregunta; unidad: string | null }) {
         ))}
         {p.otro && (
           <div className="flex min-h-11 items-center gap-3 border border-line bg-surface px-3 py-2 text-sm has-[:checked]:border-navy has-[:checked]:bg-green-soft">
-            <input type={tipo} name={p.id} value="__otro" required={p.tipo === "unica" && p.obligatoria} className="size-4 shrink-0" aria-label="Otro" />
+            <input type={tipo} name={p.id} value="__otro" data-max={p.tipo === "multiple" ? p.max : undefined} required={p.tipo === "unica" && p.obligatoria} className="size-4 shrink-0" aria-label="Otro" />
             <input name={`${p.id}__otro`} maxLength={200} placeholder="Otro: escríbalo aquí" className="min-h-9 flex-1 bg-transparent outline-none" />
           </div>
         )}
@@ -98,6 +103,7 @@ export function FormularioCuestionario({
   soloLectura = false,
   etiquetaEnvio = "Enviar mis respuestas",
   trampa = false,
+  borradorClave,
 }: {
   estructura: Estructura;
   accion?: (formData: FormData) => void | Promise<void>;
@@ -106,11 +112,14 @@ export function FormularioCuestionario({
   etiquetaEnvio?: string;
   /** Campo oculto que solo llenan los robots (enlace público). */
   trampa?: boolean;
+  /** Identifica la encuesta para guardar las respuestas en el dispositivo mientras se llenan. */
+  borradorClave?: string;
 }) {
   const nums = numerar(e);
   return (
     <form action={accion} className="space-y-4">
       <fieldset disabled={soloLectura} className="space-y-4">
+        {!soloLectura && <ControlCuestionario clave={borradorClave} />}
         {trampa && <input name="sitio_web" tabIndex={-1} autoComplete="off" aria-hidden className="absolute -left-[9999px] size-0 opacity-0" />}
         {e.secciones.map((s, i) => (
           <Tarjeta key={s.titulo} titulo={tituloSeccion(i, s.titulo)}>

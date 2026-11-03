@@ -7,6 +7,7 @@ import { FormularioCuestionario } from "@/app/cuestionario-form";
 import { MarcaSAC } from "@/app/marca";
 import { Tarjeta } from "@/app/residente/tarjeta";
 import { responderPublico } from "../acciones";
+import { LimpiarBorradorCuestionario } from "@/app/cuestionario-control";
 
 export const metadata: Metadata = { title: "Encuesta para residentes", robots: { index: false, follow: false } };
 
@@ -31,6 +32,7 @@ export default async function EncuestaPublica({ params, searchParams }: { params
       </header>
       {gracias ? (
         <Tarjeta>
+          <LimpiarBorradorCuestionario />
           <p className="font-extrabold">¡Gracias! Recibimos tus respuestas.</p>
           <p className="mt-1 text-sm">{e.cierre}</p>
         </Tarjeta>
@@ -49,7 +51,7 @@ export default async function EncuestaPublica({ params, searchParams }: { params
               {error}
             </p>
           )}
-          <FormularioCuestionario estructura={e} accion={responderPublico.bind(null, token)} trampa />
+          <FormularioCuestionario estructura={e} accion={responderPublico.bind(null, token)} trampa borradorClave={token} />
         </>
       )}
     </main>
