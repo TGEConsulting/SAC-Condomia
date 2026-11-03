@@ -5,7 +5,7 @@ export const TITULO_BOSQUE = "Construyamos el Futuro de Nuestro Condominio";
 const PROYECTOS = [
   "Vialidades Seguras — Banquetas, avenidas y señalización renovadas",
   "Arbolado Inteligente — Control técnico de árboles y raíces",
-  "Escudo Digital — Seguridad, cámaras, malla y accesos",
+  "Escudo Digital — Seguridad, cámaras, malla, accesos y apertura remota de portón",
   "Gran Entrada — Acceso principal, caseta y fachada",
   "Agua Bajo Control — Agua CEA como gasto fijo",
   "Alberca Renovada — Mejora integral de la alberca",
@@ -23,7 +23,7 @@ const PROYECTOS = [
 const DETALLE_PROYECTO: Record<string, string> = {
   [PROYECTOS[0]]: "Reparación y renivelación de banquetas y guarniciones, repavimentación de avenidas, topes, pintura vial y señalización para peatones y control de velocidad.",
   [PROYECTOS[1]]: "Diagnóstico técnico de los árboles, poda y retiro de ejemplares riesgosos y control de raíces para evitar banquetas levantadas y daños a casas y drenajes.",
-  [PROYECTOS[2]]: "Cámaras de videovigilancia, malla electrificada y control de accesos peatonal y vehicular (tags) reforzados, con monitoreo.",
+  [PROYECTOS[2]]: "Cámaras de videovigilancia, malla electrificada y control de accesos peatonal y vehicular (tags) reforzados, con monitoreo, y apertura remota del portón desde tu casa.",
   [PROYECTOS[3]]: "Renovación del acceso principal: caseta, fachada, jardinería e iluminación, para una mejor imagen y control de entrada.",
   [PROYECTOS[4]]: "El recibo de agua de la CEA se paga como gasto fijo dentro de la cuota, con presupuesto aprobado en asamblea, control de fugas y reporte mensual, en lugar de prorratear cada recibo.",
   [PROYECTOS[5]]: "Mejora integral de la alberca: acabados, equipo de bombeo y filtración, seguridad y área de descanso.",
