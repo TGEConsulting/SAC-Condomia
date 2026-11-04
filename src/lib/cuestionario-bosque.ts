@@ -18,6 +18,7 @@ const PROYECTOS = [
   "Luz que Cuida — Iluminación LED y mayor seguridad",
   "Basura Cero Conflictos — Contenedores, horarios y separación",
   "Condominio Conectado — App para reportes, pagos y avisos",
+  "Red Hidráulica Nueva — Renovación del sistema hidráulico para evitar fugas",
 ];
 
 const DETALLES = [
@@ -35,6 +36,7 @@ const DETALLES = [
   "Cambio a iluminación LED en calles y áreas comunes, con mayor cobertura nocturna y ahorro de energía.",
   "Contenedores adecuados con tapa, horarios definidos y separación de residuos para evitar que la basura quede fuera de las casas, los malos olores, las moscas y los animales que rompen las bolsas.",
   "Aplicación para reportes, pagos, avisos y reservaciones de los residentes.",
+  "Renovación del sistema hidráulico del condominio (tuberías y conexiones) para evitar más fugas, ya que el actual es deficiente por el daño de las raíces de los árboles.",
 ];
 const DETALLE_PROYECTO: Record<string, string> = Object.fromEntries(PROYECTOS.map((p, i) => [p, DETALLES[i]]));
 
@@ -157,6 +159,13 @@ export const ESTRUCTURA_BOSQUE: Estructura = {
         "Comunicación clara de la nueva cuota",
         "Revisión del reglamento interno",
       ], 3),
+    ]),
+    proyecto(14, [
+      unica("p70", "¿Con qué frecuencia ha observado o sufrido fugas de agua, baja presión o encharcamientos por tuberías dañadas (en su casa o en áreas comunes)?", FRECUENCIA),
+      sat("p71", "¿Qué tan satisfecho está con la presión y el suministro de agua que recibe en su casa?"),
+      unica("p72", "¿Considera que el sistema hidráulico actual está dañado por las raíces de los árboles?", ["Sí, claramente", "Posiblemente", "No", "No sé"]),
+      importancia("p73", "¿Qué tan importante es renovar el sistema hidráulico para evitar más fugas?"),
+      unica("p74", "¿Estaría de acuerdo en renovarlo por etapas (por zonas) para reducir costos y molestias?", ["Sí", "Tal vez, según costo", "No"]),
     ]),
     proyecto(5, [
       sat("p48", "¿Qué tan satisfecho está con el estado actual de la alberca (limpieza, acabados, equipo y seguridad)?"),
