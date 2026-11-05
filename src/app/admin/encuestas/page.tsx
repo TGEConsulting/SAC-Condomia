@@ -79,7 +79,7 @@ export default async function Encuestas({ searchParams }: { searchParams: Promis
                 <form action={publicarBorrador.bind(null, c.id)} className="mt-3 flex flex-wrap items-end gap-3 border-t border-line pt-3">
                   <label className="block text-sm font-semibold">
                     Fecha de cierre (opcional)
-                    <input name="cierra_en" type="date" className={campo} />
+                    <input name="cierra_en" type="date" defaultValue={c.cierra_en ?? ""} className={campo} />
                   </label>
                   <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold">
                     <input name="visible" type="checkbox" defaultChecked className="size-4" />
