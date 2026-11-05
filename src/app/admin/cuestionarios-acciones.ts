@@ -30,22 +30,42 @@ async function avisarEncuesta(id: string, condominioId: string, condominio: stri
     .eq("visible", true)
     .eq("borrador", false)
     .is("notificada_en", null)
-    .select("titulo, cierra_en, estructura")
+    .select("titulo, cierra_en, estructura, complementa_a")
     .maybeSingle();
   if (!c) return;
   const minutos = (c.estructura as Estructura | null)?.minutos;
-  await supabase.rpc("notificar", {
-    p_condominio: condominioId,
-    p_titulo: `Nueva encuesta: ${c.titulo}`,
-    p_cuerpo: "Entra a la aplicación para completarla.",
-    p_url: `/residente/cuestionario/${id}`,
-    p_unidad: null,
-  });
+  // Un complemento solo se avisa (y solo lo ven) a quienes ya respondieron la encuesta principal.
+  let destinatarios: string[] | null = null;
+  if (c.complementa_a) {
+    const { data: previas } = await db.from("cuestionario_respuestas").select("user_id").eq("cuestionario_id", c.complementa_a).not("user_id", "is", null);
+    destinatarios = [...new Set((previas ?? []).map((p) => p.user_id as string))];
+    if (destinatarios.length)
+      await db.from("notificaciones").insert(
+        destinatarios.map((u) => ({
+          user_id: u,
+          condominio_id: condominioId,
+          titulo: `Encuesta complementaria: ${c.titulo}`,
+          cuerpo: "Gracias por responder la encuesta. Te pedimos unos minutos más: entra a la aplicación para completarla.",
+          url: `/residente/cuestionario/${id}`,
+        })),
+      );
+  } else {
+    await supabase.rpc("notificar", {
+      p_condominio: condominioId,
+      p_titulo: `Nueva encuesta: ${c.titulo}`,
+      p_cuerpo: "Entra a la aplicación para completarla.",
+      p_url: `/residente/cuestionario/${id}`,
+      p_unidad: null,
+    });
+  }
   after(async () => {
     await despacharPush().catch(() => 0);
     if (!correoConfigurado()) return;
-    const { data: insc } = await db.from("inscripciones").select("user_id").eq("condominio_id", condominioId).eq("rol", "residente").eq("estado", "activo");
-    const ids = [...new Set((insc ?? []).map((i) => i.user_id))];
+    let ids = destinatarios;
+    if (!ids) {
+      const { data: insc } = await db.from("inscripciones").select("user_id").eq("condominio_id", condominioId).eq("rol", "residente").eq("estado", "activo");
+      ids = [...new Set((insc ?? []).map((i) => i.user_id))];
+    }
     if (!ids.length) return;
     const { data: perfiles } = await db.from("perfiles").select("nombre, correo").in("id", ids);
     const cierra = c.cierra_en ? fechaCorta(`${c.cierra_en}T12:00:00`) : null;
