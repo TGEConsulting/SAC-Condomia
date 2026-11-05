@@ -8,6 +8,10 @@ const RUTA = "/admin/cobranza/avisos";
 const aviso = (tipo: "ok" | "error", mensaje: string): never => redirect(`${RUTA}?${tipo}=${encodeURIComponent(mensaje)}`);
 const mensajeDe = (e: { code?: string; message: string } | null) => (e && e.code === "P0001" ? e.message : "No se pudo completar la operación.");
 const texto = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
+const fechaPago = (f: FormData) => {
+  const v = texto(f, "fecha");
+  return /^d{4}-d{2}-d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) ? v : null;
+};
 
 /** Confirma el aviso del residente y registra el pago con folio. */
 export async function aprobarAviso(id: string, formData: FormData) {
@@ -24,6 +28,7 @@ export async function aprobarAviso(id: string, formData: FormData) {
     p_cuota: texto(formData, "cuota") || null,
     p_monto: monto > 0 ? monto : null,
     p_cuenta: texto(formData, "cuenta") || null,
+    p_fecha: fechaPago(formData),
   });
   revalidatePath(RUTA);
   revalidatePath("/admin/cobranza");
@@ -44,6 +49,7 @@ export async function confirmarAvisoSinAbonar(id: string, formData: FormData) {
     p_cuota: texto(formData, "cuota") || null,
     p_monto: monto > 0 ? monto : null,
     p_sin_abono: true,
+    p_fecha: fechaPago(formData),
   });
   revalidatePath(RUTA);
   revalidatePath("/admin/cobranza");

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { contextoAdmin } from "@/lib/contexto";
-import { fechaCorta } from "@/lib/fechas";
+import { fechaCorta, hoyISO } from "@/lib/fechas";
 import { mxn } from "@/lib/finanzas";
 import { aprobarAviso, cancelarResolucion, confirmarAvisoSinAbonar, rechazarAviso } from "../../avisos-acciones";
 import { BotonConfirmar, BotonEnvio } from "../../componentes";
@@ -116,6 +116,10 @@ export default async function Avisos({ searchParams }: { searchParams: Promise<{
                       </select>
                     </label>
                     <MontoAviso avisado={Number(a.monto)} className={campo} />
+                    <label className="block text-sm font-semibold">
+                      Fecha en que se hizo el pago
+                      <input name="fecha" type="date" defaultValue={a.fecha} max={hoyISO()} required className={campo} />
+                    </label>
                     <label className="block text-sm font-semibold">
                       Cuenta de depósito
                       <select name="cuenta" className={campo}>
