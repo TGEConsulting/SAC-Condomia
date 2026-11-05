@@ -15,12 +15,10 @@ export default async function Cuestionario({ params, searchParams }: { params: P
   if (!c)
     return (
       <>
-        <h1 className="text-2xl">Encuesta no disponible</h1>
+        <h1 className="text-2xl">Encuesta complementaria</h1>
         <Tarjeta>
-          <p className="font-semibold">Esta encuesta ya no está disponible para tu cuenta.</p>
-          <p className="mt-2 text-sm">
-            Puede ser una encuesta complementaria que ya no necesitas responder, o que ya cerró. Si aún no contestas la encuesta principal, la encuentras en Comunidad.
-          </p>
+          <p className="font-semibold">Esta encuesta ya se incluye en la Encuesta Principal, no hace falta responderla. ¡Gracias!</p>
+          <p className="mt-2 text-sm">Si aún no contestas la Encuesta Principal, la encuentras en Comunidad.</p>
           <Link href="/residente/comunidad" className="mt-3 flex min-h-11 items-center justify-center border-2 border-navy bg-green font-extrabold text-[#132c4b]">
             Ir a Comunidad
           </Link>
