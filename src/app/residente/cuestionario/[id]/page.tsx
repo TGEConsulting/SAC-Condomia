@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { contextoRol } from "@/lib/contexto";
 import { hoyISO } from "@/lib/fechas";
 import type { Estructura } from "@/lib/cuestionarios";
@@ -13,7 +12,21 @@ export default async function Cuestionario({ params, searchParams }: { params: P
   const { error } = await searchParams;
   const { supabase, user, condominioId, unidad } = await contextoRol(["residente"]);
   const { data: c } = await supabase.from("cuestionarios").select("titulo, estructura, abierto, cierra_en").eq("id", id).eq("condominio_id", condominioId).maybeSingle();
-  if (!c) notFound();
+  if (!c)
+    return (
+      <>
+        <h1 className="text-2xl">Encuesta no disponible</h1>
+        <Tarjeta>
+          <p className="font-semibold">Esta encuesta ya no está disponible para tu cuenta.</p>
+          <p className="mt-2 text-sm">
+            Puede ser una encuesta complementaria que ya no necesitas responder, o que ya cerró. Si aún no contestas la encuesta principal, la encuentras en Comunidad.
+          </p>
+          <Link href="/residente/comunidad" className="mt-3 flex min-h-11 items-center justify-center border-2 border-navy bg-green font-extrabold text-[#132c4b]">
+            Ir a Comunidad
+          </Link>
+        </Tarjeta>
+      </>
+    );
   const { data: previa } = await supabase.from("cuestionario_respuestas").select("id").eq("cuestionario_id", id).eq("user_id", user.id).maybeSingle();
   const e = c.estructura as Estructura;
   const cerrada = !c.abierto || (c.cierra_en && c.cierra_en < hoyISO());
