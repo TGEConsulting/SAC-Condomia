@@ -20,6 +20,7 @@ export async function elegirCondominio(inscripcionId: string) {
     .eq("estado", "activo")
     .single();
   if (!data) redirect("/seleccionar-condominio");
+  await supabase.rpc("registrar_ingreso", { p_inscripcion: inscripcionId });
 
   (await cookies()).set("inscripcion_activa", inscripcionId, {
     httpOnly: true,

@@ -23,6 +23,7 @@ export async function GET(request: NextRequest) {
     .maybeSingle();
   if (!data) return NextResponse.redirect(new URL("/seleccionar-condominio", request.url));
 
+  await supabase.rpc("registrar_ingreso", { p_inscripcion: data.id });
   const respuesta = NextResponse.redirect(new URL("/panel", request.url));
   respuesta.cookies.set("inscripcion_activa", data.id, { httpOnly: true, sameSite: "lax", path: "/" });
   return respuesta;

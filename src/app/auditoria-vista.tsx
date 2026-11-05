@@ -16,6 +16,7 @@ const ENTIDADES: Record<string, string> = {
   contacto: "Directorio",
   periodo: "Cierres de periodo",
   sos: "Alertas SOS",
+  sesion: "Ingresos",
 };
 const CAMPOS: Record<string, string> = {
   concepto: "Concepto", monto: "Monto", recargo: "Recargo", vence: "Vencimiento", recargo_condonado: "Recargo condonado",
@@ -25,10 +26,10 @@ const CAMPOS: Record<string, string> = {
   recibe_pagos: "Mostrar a residentes", dias_antes: "Días de aviso", canales: "Canales", recargo_tipo: "Tipo de recargo",
   recargo_valor: "Valor del recargo", dias_gracia: "Días de gracia", auto_generar_cuotas: "Generar cuotas solas",
   dia_generacion: "Día de generación", dia_vencimiento: "Día de vencimiento", auto_recargos: "Recargos automáticos",
-  auto_recordatorios: "Recordatorios automáticos", motivo: "Motivo", atendida: "Atendida",
+  auto_recordatorios: "Recordatorios automáticos", motivo: "Motivo", atendida: "Atendida", rol: "Rol", unidad: "Unidad",
 };
-const TONO: Record<string, string> = { crear: "verde", editar: "azul", eliminar: "rojo", cerrar: "gris", reabrir: "ambar" };
-const VERBO: Record<string, string> = { crear: "Creó", editar: "Modificó", eliminar: "Eliminó", cerrar: "Cerró", reabrir: "Reabrió" };
+const TONO: Record<string, string> = { crear: "verde", editar: "azul", eliminar: "rojo", cerrar: "gris", reabrir: "ambar", ingreso: "azul" };
+const VERBO: Record<string, string> = { crear: "Creó", editar: "Modificó", eliminar: "Eliminó", cerrar: "Cerró", reabrir: "Reabrió", ingreso: "Ingresó" };
 
 const valor = (v: unknown) => (v === null || v === undefined || v === "" ? "—" : typeof v === "boolean" ? (v ? "sí" : "no") : Array.isArray(v) ? v.join(", ") : String(v));
 
@@ -46,7 +47,7 @@ export async function VistaAuditoria({ supabase, condominioId, entidad, base }: 
     <>
       <Titulo>Bitácora de cambios</Titulo>
       <p className="mb-4 max-w-3xl text-sm text-mute">
-        Registro de lo que hacen las personas en la administración: pagos, cuotas, recargos condonados, gastos, unidades, cuentas y cierres de periodo. Se muestran los últimos 300 movimientos. Los procesos automáticos tienen su propia bitácora en Cobranza.
+        Registro de lo que hacen las personas en la administración: pagos, cuotas, recargos condonados, gastos, unidades, cuentas y cierres de periodo, además de los ingresos de usuarios al condominio (una marca cada 10 minutos por persona). Se muestran los últimos 300 movimientos. Los procesos automáticos tienen su propia bitácora en Cobranza.
       </p>
       <nav aria-label="Filtrar por tipo" className="mb-4 flex flex-wrap gap-2">
         {[["", "Todo"], ...Object.entries(ENTIDADES)].map(([k, v]) => (
