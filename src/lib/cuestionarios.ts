@@ -189,3 +189,8 @@ export function validarEstructura(raw: unknown): { estructura: Estructura } | { 
     },
   };
 }
+
+/** Preguntas propias de un complemento (todas menos el número de casa). Sirven para detectar respuestas duplicadas. */
+export const idsDeComplemento = (e: Estructura) => preguntasDe(e).map((p) => p.id).filter((id) => id !== "p1");
+/** ¿La respuesta ya trae todas esas preguntas? */
+export const tieneTodas = (r: Respuestas, ids: string[]) => ids.length > 0 && ids.every((id) => r[id] !== undefined);

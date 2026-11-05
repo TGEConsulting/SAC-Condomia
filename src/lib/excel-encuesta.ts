@@ -46,9 +46,15 @@ export function fusionarRespuestas(base: FilaRespuesta[], complementos: FilaResp
   const filas = base.map((f) => ({ ...f, respuestas: { ...f.respuestas } }));
   for (const x of complementos) {
     const nuevas = Object.keys(x.respuestas).filter((k) => k !== "p1");
-    const destino = filas.find((f) => f.unidad === x.unidad && nuevas.every((k) => f.respuestas[k] === undefined));
-    if (destino) for (const k of nuevas) destino.respuestas[k] = x.respuestas[k];
-    else filas.push({ ...x, respuestas: { ...x.respuestas } });
+    const deLaCasa = filas.filter((f) => f.unidad === x.unidad);
+    const destino = deLaCasa.find((f) => nuevas.some((k) => f.respuestas[k] === undefined));
+    if (destino) {
+      for (const k of nuevas) if (destino.respuestas[k] === undefined) destino.respuestas[k] = x.respuestas[k];
+    } else if (!deLaCasa.length) {
+      // La casa solo respondió el complemento.
+      filas.push({ ...x, respuestas: { ...x.respuestas } });
+    }
+    // Si la casa ya respondió esas preguntas en la principal, la respuesta del complemento se ignora para no duplicar.
   }
   return filas.sort((a, b) => a.creado_en.localeCompare(b.creado_en));
 }

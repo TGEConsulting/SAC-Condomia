@@ -73,6 +73,18 @@ export function plantillaEstadoBancario(o: { condominio: string; nombre: string;
   return { asunto: `Estado de cuenta bancario · ${o.periodo} · ${o.condominio}`, html };
 }
 
+/** Respuesta de la administración a una incidencia. */
+export function plantillaRespuestaIncidencia(o: { condominio: string; nombre: string; numero: number | null; categoria: string; respuesta: string; destino: string }) {
+  const html = `<div style="font-family:Arial,sans-serif;color:#132c4b;max-width:520px">
+    <h2 style="margin:0 0 12px">${escapar(o.condominio)}</h2>
+    <p>Hola ${escapar(o.nombre)},</p>
+    <p>La administración respondió a tu incidencia${o.numero ? ` <strong>#${o.numero}</strong>` : ""} (${escapar(o.categoria)}):</p>
+    <p style="background:#eef3f8;border-left:4px solid #132c4b;padding:10px 12px;white-space:pre-line">${escapar(o.respuesta)}</p>
+    <p style="margin:16px 0"><a href="${URL_SITIO}${o.destino}" style="background:#8cc56f;color:#132c4b;font-weight:bold;padding:12px 18px;text-decoration:none;border:2px solid #132c4b;display:inline-block">Ver y responder</a></p>
+    <p style="font-size:12px;color:#3b4660">Enviado por SAC Condomia. Entra con tu cuenta para ver el seguimiento.</p></div>`;
+  return { asunto: `Respuesta a tu incidencia${o.numero ? ` #${o.numero}` : ""} · ${o.condominio}`, html };
+}
+
 /** Recordatorio de firma del aviso de privacidad de estados de cuenta. */
 export function plantillaFirmaAviso(o: { condominio: string; nombre: string; unidades: string[] }) {
   const html = `<div style="font-family:Arial,sans-serif;color:#132c4b;max-width:520px">

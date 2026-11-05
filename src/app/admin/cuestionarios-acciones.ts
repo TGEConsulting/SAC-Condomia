@@ -5,7 +5,7 @@ import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { contextoAdmin } from "@/lib/contexto";
 import { ESTRUCTURA_BOSQUE, TITULO_BOSQUE } from "@/lib/cuestionario-bosque";
-import { ENCUESTA_EN_BLANCO, leerRespuestas, validarEstructura, type Estructura } from "@/lib/cuestionarios";
+import { ENCUESTA_EN_BLANCO, idsDeComplemento, leerRespuestas, tieneTodas, validarEstructura, type Estructura, type Respuestas } from "@/lib/cuestionarios";
 import { adminClient } from "@/lib/supabase/admin";
 import { correoConfigurado, enviarCorreosEnLote, plantillaEncuesta } from "@/lib/envio";
 import { despacharPush } from "@/lib/push";
@@ -37,8 +37,11 @@ async function avisarEncuesta(id: string, condominioId: string, condominio: stri
   // Un complemento solo se avisa (y solo lo ven) a quienes ya respondieron la encuesta principal.
   let destinatarios: string[] | null = null;
   if (c.complementa_a) {
-    const { data: previas } = await db.from("cuestionario_respuestas").select("user_id").eq("cuestionario_id", c.complementa_a).not("user_id", "is", null);
-    destinatarios = [...new Set((previas ?? []).map((p) => p.user_id as string))];
+    const faltan = idsDeComplemento(c.estructura as Estructura);
+    const { data: previas } = await db.from("cuestionario_respuestas").select("user_id, respuestas").eq("cuestionario_id", c.complementa_a).not("user_id", "is", null);
+    const { data: yaRespondieron } = await db.from("cuestionario_respuestas").select("user_id").eq("cuestionario_id", id).not("user_id", "is", null);
+    const hechos = new Set((yaRespondieron ?? []).map((y) => y.user_id as string));
+    destinatarios = [...new Set((previas ?? []).filter((p) => !tieneTodas(p.respuestas as Respuestas, faltan) && !hechos.has(p.user_id as string)).map((p) => p.user_id as string))];
     if (destinatarios.length)
       await db.from("notificaciones").insert(
         destinatarios.map((u) => ({
@@ -195,7 +198,7 @@ export async function cerrarCuestionario(id: string) {
 export async function capturarImpresa(id: string, formData: FormData) {
   const { supabase, user, condominioId } = await contextoAdmin();
   const vuelta = (tipo: "ok" | "error", m: string): never => redirect(`/admin/encuestas/${id}/capturar?${tipo}=${encodeURIComponent(m)}`);
-  const { data: c } = await supabase.from("cuestionarios").select("estructura, max_por_unidad").eq("id", id).eq("condominio_id", condominioId).maybeSingle();
+  const { data: c } = await supabase.from("cuestionarios").select("estructura, max_por_unidad, complementa_a").eq("id", id).eq("condominio_id", condominioId).maybeSingle();
   if (!c) return vuelta("error", "No se encontró la encuesta.");
   const leido = leerRespuestas(c.estructura as Estructura, formData);
   if ("error" in leido) return vuelta("error", leido.error);
@@ -203,6 +206,11 @@ export async function capturarImpresa(id: string, formData: FormData) {
   const { data: validas } = await supabase.rpc("numeros_de_unidad", { p_condominio: condominioId });
   if (!((validas ?? []) as string[]).map(String).includes(casa)) return vuelta("error", `La casa ${casa} no existe en este condominio.`);
   const db = adminClient();
+  if (c.complementa_a) {
+    const ids = idsDeComplemento(c.estructura as Estructura);
+    const { data: previas } = await db.from("cuestionario_respuestas").select("respuestas").eq("cuestionario_id", c.complementa_a).eq("unidad", casa);
+    if ((previas ?? []).some((p) => tieneTodas(p.respuestas as Respuestas, ids))) return vuelta("error", `La casa ${casa} ya respondió estas preguntas en la encuesta principal.`);
+  }
   const { count } = await db.from("cuestionario_respuestas").select("id", { count: "exact", head: true }).eq("cuestionario_id", id).eq("unidad", casa);
   if ((count ?? 0) >= c.max_por_unidad) return vuelta("error", `La casa ${casa} ya alcanzó el máximo de ${c.max_por_unidad} respuestas.`);
   const { error } = await db.from("cuestionario_respuestas").insert({
