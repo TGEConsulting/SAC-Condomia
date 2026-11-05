@@ -52,6 +52,7 @@ export default async function Cobranza({
   const visibles = todas.filter((c) => {
     if (estado === "vencidas") return vencida(c);
     if (estado === "pagadas") return pagada(c);
+    if (estado === "conpago") return c.estado !== "cancelada" && Number(c.monto_pagado) > 0; // pagadas y también las que tienen un pago parcial
     if (estado === "canceladas") return c.estado === "cancelada";
     if (estado === "todas") return true;
     return c.estado !== "cancelada" && !pagada(c); // abiertas
@@ -231,6 +232,7 @@ export default async function Cobranza({
         {filtro("abiertas", "Con saldo")}
         {filtro("vencidas", "Vencidas")}
         {filtro("pagadas", "Pagadas")}
+        {filtro("conpago", "Con pago (incluye parciales)")}
         {filtro("canceladas", "Canceladas")}
         {filtro("todas", "Todas")}
         <form action="/admin/cobranza" className="ml-auto flex flex-wrap items-center gap-2">
