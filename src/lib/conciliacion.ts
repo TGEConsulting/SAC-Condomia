@@ -72,7 +72,12 @@ async function leerFilas(nombre: string, bytes: Uint8Array): Promise<unknown[][]
 }
 
 /** Lee un estado de cuenta bancario (CSV o Excel) y devuelve sus movimientos normalizados. */
-export async function leerEstadoBancario(nombre: string, bytes: Uint8Array): Promise<{ movimientos: Movimiento[]; error?: string }> {
+export async function leerEstadoBancario(nombre: string, bytes: Uint8Array): Promise<{ movimientos: Movimiento[]; error?: string; aviso?: string }> {
+  if (/\.pdf$/i.test(nombre)) {
+    if (!(bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46)) return { movimientos: [], error: "El archivo no es un PDF válido." };
+    const { leerEstadoBancarioPdf } = await import("@/lib/conciliacion-pdf");
+    return leerEstadoBancarioPdf(bytes);
+  }
   const filas = await leerFilas(nombre, bytes);
   const esFecha = (s: string) => /fecha/.test(s);
   const esMonto = (s: string) => /(abono|cargo|importe|monto|deposito|retiro|egreso|ingreso)/.test(s);

@@ -4,7 +4,7 @@ import { botonPrimario, campo, Etiqueta } from "@/app/admin/ui";
 import { FotoInput } from "@/app/foto-input";
 import { Miniatura } from "@/app/miniatura";
 import { urlsFirmadas } from "@/lib/fotos";
-import { reportarIncidencia } from "../acciones";
+import { reportarIncidencia, responderIncidencia } from "../acciones";
 import { Tarjeta } from "../tarjeta";
 
 const FLUJO = ["nueva", "asignada", "en_proceso", "resuelta", "cerrada"];
@@ -21,6 +21,8 @@ export default async function Reportar() {
     .order("creado_en", { ascending: false })
     .limit(20);
   const fotos = await urlsFirmadas(supabase, (data ?? []).flatMap((i) => [i.foto_url, i.evidencia_foto]));
+  const idsInc = (data ?? []).map((i) => i.id);
+  const { data: comentarios } = idsInc.length ? await supabase.from("incidencia_comentarios").select("id, incidencia_id, user_id, cuerpo, creado_en").in("incidencia_id", idsInc).order("creado_en") : { data: [] as { id: string; incidencia_id: string; user_id: string; cuerpo: string; creado_en: string }[] };
 
   return (
     <>
@@ -61,7 +63,10 @@ export default async function Reportar() {
           <Tarjeta key={i.id}>
             <div className="flex items-start justify-between gap-2">
               <div>
-                <p className="font-extrabold">{i.categoria}</p>
+                <p className="font-extrabold">
+                  {i.numero ? `#${i.numero} · ` : ""}
+                  {i.categoria}
+                </p>
                 <p className="text-sm text-mute">
                   {fechaCorta(i.creado_en)}
                   {i.ubicacion ? ` · ${i.ubicacion}` : ""}
@@ -80,6 +85,20 @@ export default async function Reportar() {
                 </li>
               ))}
             </ol>
+            <div className="mt-3 space-y-2 border-t border-line pt-3">
+              {(comentarios ?? []).filter((c) => c.incidencia_id === i.id).map((c) => (
+                <p key={c.id} className={`rounded-lg p-2 text-sm ${c.user_id === user.id ? "bg-bg" : "bg-green-soft"}`}>
+                  <span className="block text-xs font-semibold text-mute">
+                    {c.user_id === user.id ? "Tú" : "Administración"} · {fechaCorta(c.creado_en)}
+                  </span>
+                  {c.cuerpo}
+                </p>
+              ))}
+              <form action={responderIncidencia.bind(null, i.id)} className="flex gap-2">
+                <input name="cuerpo" required maxLength={2000} aria-label="Escribe un mensaje" placeholder="Escribe un mensaje…" className={`${campo} mt-0 flex-1`} />
+                <button className="min-h-11 border-2 border-navy bg-surface px-3 text-sm font-extrabold">Enviar</button>
+              </form>
+            </div>
           </Tarjeta>
         );
       })}

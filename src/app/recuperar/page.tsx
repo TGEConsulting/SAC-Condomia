@@ -30,6 +30,7 @@ export default function Recuperar() {
     const p = new URLSearchParams(location.hash.replace(/^#/, "") || location.search);
     const q = new URLSearchParams(location.search);
     const desc = p.get("error_description") ?? q.get("error_description");
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- lee la URL del navegador tras montar
     if (desc) setMotivo(/expired|invalid/i.test(desc) ? "El enlace venció o ya se usó." : "No se pudo validar el enlace.");
   }, []);
 

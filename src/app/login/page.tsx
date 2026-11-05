@@ -15,6 +15,7 @@ export default function Login() {
   const [cargando, setCargando] = useState(false);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- lee la URL del navegador tras montar
     if (new URLSearchParams(location.search).has("expirada")) setAviso("Tu sesión se cerró automáticamente después de 24 horas. Inicia sesión de nuevo.");
   }, []);
 

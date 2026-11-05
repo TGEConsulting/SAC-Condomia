@@ -43,14 +43,17 @@ export default async function Perfil({
     pago = !r.ok ? "error" : r.estado === "aprobado" ? "ok" : r.estado === "pendiente" ? "pendiente" : "error";
   }
   const aviso = pago ? AVISOS[pago] : undefined;
-  const [{ data: perfil }, { data: cuotasBase }, { data: avisosPago }, { data: contactoFila }] = await Promise.all([
+  const [{ data: perfil }, { data: cuotasBase }, { data: avisosPago }, { data: contactoFila }, { data: avisoPriv }, { data: firmasPriv }] = await Promise.all([
     supabase.from("perfiles").select("nombre").eq("id", user.id).single(),
     supabase.from("cuotas").select("*, vence_efectiva").eq("condominio_id", condominioId).eq("unidad", unidad ?? "").neq("estado", "cancelada").order("vence", { ascending: false }).limit(12),
     supabase.from("avisos_pago").select("id, monto, fecha, estado, motivo, abono_folio, creado_en").eq("user_id", user.id).eq("condominio_id", condominioId).order("creado_en", { ascending: false }).limit(5),
     unidad ? supabase.rpc("mi_contacto", { p_condominio: condominioId, p_unidad: unidad }) : Promise.resolve({ data: null }),
+    supabase.from("avisos_condominio").select("id").eq("condominio_id", condominioId).eq("vigente", true).maybeSingle(),
+    supabase.from("firmas_aviso").select("aviso_id").eq("user_id", user.id).eq("unidad", unidad ?? "-"),
   ]);
   const contacto = ((contactoFila ?? []) as { tipo: string; telefono: string | null; celular: string | null; confirmado: boolean }[])[0];
   const propietario = contacto?.tipo === "propietario";
+  const veEstadosBanco = propietario && !!avisoPriv && (firmasPriv ?? []).some((f) => f.aviso_id === avisoPriv.id);
   const cuotas = conVenceEfectivo(cuotasBase);
   const abiertas = cuotas.filter((c) => c.estado !== "pagada");
   const hoyMx = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date());
@@ -69,6 +72,11 @@ export default async function Perfil({
           {condominio.nombre}
           {unidad ? ` · Unidad ${unidad}` : ""}
         </p>
+        {veEstadosBanco && (
+          <Link href="/residente/estados-bancarios" className="mt-3 inline-block text-sm font-semibold underline">
+            Estados de cuenta del banco
+          </Link>
+        )}
       </Tarjeta>
 
       {(datos_ok || datos_error || (unidad && !contacto?.confirmado)) && (

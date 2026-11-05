@@ -16,15 +16,17 @@ type Props = {
   telefono: string;
   cuotasVencidas: number;
   fondoVencido: number;
+  encuestas: { titulo: string; href: string }[];
   children: React.ReactNode;
 };
 
 /** Ventana que aparece al iniciar sesión mientras el propietario no haya firmado el aviso de privacidad vigente. */
-export function PopupAviso({ clave, avisoId, titulo, nombre, unidad, correo, telefono, cuotasVencidas, fondoVencido, children }: Props) {
+export function PopupAviso({ clave, avisoId, titulo, nombre, unidad, correo, telefono, cuotasVencidas, fondoVencido, encuestas, children }: Props) {
   const [abierto, setAbierto] = useState(false);
 
   useEffect(() => {
     try {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- sessionStorage solo existe en el navegador
       if (!sessionStorage.getItem(clave)) setAbierto(true);
     } catch {
       setAbierto(true);
@@ -66,6 +68,23 @@ export function PopupAviso({ clave, avisoId, titulo, nombre, unidad, correo, tel
               )}
             </ul>
             <p className="mt-2 text-xs">Cualquier duda o aclaración, favor de reportarla a Administración.</p>
+          </div>
+        )}
+
+        {encuestas.length > 0 && (
+          <div role="status" className="mt-3 rounded-xl border-2 border-navy bg-green-soft p-3 text-sm">
+            <p className="font-extrabold">{encuestas.length > 1 ? "Tienes encuestas por contestar" : "Tienes una encuesta por contestar"}</p>
+            <ul className="mt-2 space-y-2">
+              {encuestas.map((e) => (
+                <li key={e.href} className="flex items-center justify-between gap-2">
+                  <span>{e.titulo}</span>
+                  <a href={e.href} className="inline-flex min-h-11 shrink-0 items-center border-2 border-navy bg-green px-3 font-extrabold text-[#132c4b]">
+                    Contestar
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2 text-xs">Este aviso aparecerá cada vez que inicies sesión hasta que la contestes.</p>
           </div>
         )}
 

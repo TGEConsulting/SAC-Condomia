@@ -5,7 +5,7 @@ import { fechaCorta, haceDias, hoyISO } from "@/lib/fechas";
 import { cerrarSesion } from "@/app/acciones";
 import { botonPrimario, campo, Etiqueta } from "@/app/admin/ui";
 import { Resultados } from "@/app/resultados";
-import { cerrarEncuesta, crearEncuesta, resolverGasto } from "./acciones";
+import { cerrarEncuesta, crearEncuesta, crearIncidenciaComite, resolverGasto } from "./acciones";
 
 const MXN = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
 
@@ -125,6 +125,37 @@ export default async function Comite() {
           </ul>
         )}
       </section>
+
+      <details className="max-w-xl border-2 border-navy bg-surface p-4">
+        <summary className="cursor-pointer font-extrabold">+ Levantar una incidencia</summary>
+        <form action={crearIncidenciaComite} className="mt-3 space-y-3">
+          <label className="block text-sm font-semibold">
+            Categoría
+            <select name="categoria" className={campo}>
+              {["Mantenimiento", "Seguridad", "Limpieza", "Ruido", "Áreas comunes", "Otro"].map((c) => (
+                <option key={c}>{c}</option>
+              ))}
+            </select>
+          </label>
+          <label className="block text-sm font-semibold">
+            Prioridad
+            <select name="prioridad" defaultValue="media" className={campo}>
+              <option value="baja">Baja</option>
+              <option value="media">Media</option>
+              <option value="alta">Alta</option>
+            </select>
+          </label>
+          <label className="block text-sm font-semibold">
+            Ubicación
+            <input name="ubicacion" maxLength={120} className={campo} />
+          </label>
+          <label className="block text-sm font-semibold">
+            Descripción
+            <textarea name="descripcion" rows={3} maxLength={2000} className={`${campo} py-2`} />
+          </label>
+          <button className={botonPrimario}>Enviar a la administración</button>
+        </form>
+      </details>
 
       <section className="grid gap-6 lg:grid-cols-2">
         <div className="space-y-4">

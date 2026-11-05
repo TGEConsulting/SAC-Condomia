@@ -18,15 +18,17 @@ export async function importarEstadoBancario(formData: FormData) {
   if (!(archivo instanceof File) || archivo.size === 0) aviso("error", "Elige el archivo del banco (CSV o Excel).");
   const f = archivo as File;
   if (f.size > MAX) aviso("error", "El archivo pesa más de 5 MB.");
-  if (!/\.(csv|txt|xlsx)$/i.test(f.name)) aviso("error", "Usa un archivo CSV o Excel (.xlsx). Si tu banco da .xls, ábrelo y guárdalo como .xlsx.", `cuenta=${cuentaId}`);
+  if (!/\.(csv|txt|xlsx|pdf)$/i.test(f.name)) aviso("error", "Usa el PDF del estado de cuenta (BBVA), un CSV o un Excel (.xlsx). Si tu banco da .xls, ábrelo y guárdalo como .xlsx.", `cuenta=${cuentaId}`);
   const { data: cuenta } = await supabase.from("cuentas").select("id").eq("id", cuentaId).eq("condominio_id", condominioId).maybeSingle();
   if (!cuenta) aviso("error", "Cuenta inválida.");
 
   let leido;
   try {
     leido = await leerEstadoBancario(f.name, new Uint8Array(await f.arrayBuffer()));
-  } catch {
-    aviso("error", "No se pudo leer el archivo. Verifica que no esté protegido ni dañado.", `cuenta=${cuentaId}`);
+  } catch (e) {
+    console.error("conciliación: lectura del estado de cuenta", e);
+    const detalle = e instanceof Error ? e.message.slice(0, 160) : "";
+    aviso("error", `No se pudo leer el archivo. Verifica que no esté protegido ni dañado.${detalle ? ` (${detalle})` : ""}`, `cuenta=${cuentaId}`);
   }
   if (!leido || leido.error) aviso("error", leido?.error ?? "No se pudo leer el archivo.", `cuenta=${cuentaId}`);
 
@@ -34,7 +36,7 @@ export async function importarEstadoBancario(formData: FormData) {
   const { data: nuevos, error } = await supabase.from("movimientos_banco").upsert(filas, { onConflict: "cuenta_id,huella", ignoreDuplicates: true }).select("id");
   revalidatePath(RUTA);
   if (error) aviso("error", "No se pudieron guardar los movimientos.", `cuenta=${cuentaId}`);
-  aviso("ok", `Se leyeron ${filas.length} movimientos: ${nuevos?.length ?? 0} nuevos y ${filas.length - (nuevos?.length ?? 0)} que ya estaban.`, `cuenta=${cuentaId}`);
+  aviso("ok", `Se leyeron ${filas.length} movimientos: ${nuevos?.length ?? 0} nuevos y ${filas.length - (nuevos?.length ?? 0)} que ya estaban.${leido!.aviso ? ` ${leido!.aviso}` : ""}`, `cuenta=${cuentaId}`);
 }
 
 export async function conciliarMovimiento(id: string, tipo: "abono" | "gasto" | "ingreso", destino: string, cuentaId: string) {

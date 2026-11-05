@@ -31,3 +31,6 @@ export function nombreMes(ym: string): string {
   const [a, m] = ym.split("-").map(Number);
   return new Date(Date.UTC(a, m - 1, 1)).toLocaleDateString("es-MX", { month: "short", timeZone: "UTC" });
 }
+
+/** Hora actual en milisegundos (para páginas del servidor que miden antigüedad). */
+export const ahoraMs = () => Date.now();

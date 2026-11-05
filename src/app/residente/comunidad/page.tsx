@@ -16,7 +16,7 @@ export default async function Comunidad({ searchParams }: { searchParams: Promis
   const { data: bloqueada } = unidad ? await supabase.rpc("reservas_bloqueadas", { p_condominio: condominioId, p_unidad: unidad }) : { data: false };
   const hoy = hoyISO();
   const [{ data: coms }, { data: leidos }, { data: reservas }, { data: encuestas }, { data: misVotos }, { data: areas }, { data: cuestionarios }, { data: misRespuestas }] = await Promise.all([
-    supabase.from("comunicados").select("*").eq("condominio_id", condominioId).gte("creado_en", haceDias(7)).order("creado_en", { ascending: false }).limit(20),
+    supabase.from("comunicados").select("*").eq("condominio_id", condominioId).gte("creado_en", haceDias(30)).order("creado_en", { ascending: false }).limit(20),
     supabase.from("comunicado_lecturas").select("comunicado_id").eq("user_id", user.id),
     supabase.from("reservaciones").select("*").eq("residente_id", user.id).order("fecha", { ascending: false }).limit(10),
     supabase.from("encuestas").select("*").eq("condominio_id", condominioId).order("creado_en", { ascending: false }).limit(5),

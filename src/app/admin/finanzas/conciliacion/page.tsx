@@ -71,8 +71,8 @@ export default async function Conciliacion({ searchParams }: { searchParams: Pro
               </select>
             </label>
             <label className="block text-sm font-semibold">
-              Estado de cuenta (CSV o .xlsx)
-              <input name="archivo" type="file" accept=".csv,.txt,.xlsx" required className={campo} />
+              Estado de cuenta (PDF de BBVA, CSV o .xlsx)
+              <input name="archivo" type="file" accept=".pdf,.csv,.txt,.xlsx" required className={campo} />
             </label>
             <BotonEnvio className={botonPrimario} pendiente="Leyendo…">
               Cargar

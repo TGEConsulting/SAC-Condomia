@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { adminClient } from "@/lib/supabase/admin";
 import { enviarCorreo } from "@/lib/envio";
 import { plantillaReporteMensual, type ResumenMensual } from "@/lib/reporte-correo";
+import { etiquetaMes, nombreArchivoIncidencias, reporteIncidenciasDocx, REPORTES_INCIDENCIAS } from "@/lib/reporte-incidencias";
 
 /**
  * Resumen mensual por correo. Vercel Cron lo invoca el día 1 de cada mes (ver vercel.json) con
@@ -37,9 +38,17 @@ export async function GET(request: Request) {
     const { data: resumen } = await db.rpc("resumen_mensual", { p_condominio: c.condominio_id, p_mes: mesAnterior });
     if (!resumen) continue;
     const { asunto, html } = plantillaReporteMensual(condo.nombre, resumen as ResumenMensual);
+    // Los tres reportes de incidencias del mes (residentes, administración y comité) en Word
+    const adjuntos: { filename: string; content: string }[] = [];
+    for (const rep of REPORTES_INCIDENCIAS) {
+      try {
+        const buf = await reporteIncidenciasDocx(db, c.condominio_id, condo.nombre, mesAnterior, rep.origen);
+        adjuntos.push({ filename: nombreArchivoIncidencias(rep.origen, mesAnterior), content: buf.toString("base64") });
+      } catch {}
+    }
     let alguno = false;
     for (const correo of c.destinatarios as string[]) {
-      const r = await enviarCorreo([correo], asunto, html);
+      const r = await enviarCorreo([correo], asunto, html + (adjuntos.length ? `<p style="font-family:Arial,sans-serif;font-size:13px;color:#132c4b">Se adjuntan los reportes de incidencias de ${etiquetaMes(mesAnterior)} (residentes, administración y comité) en Word.</p>` : ""), adjuntos);
       if (r.ok) alguno = true;
       await new Promise((ok) => setTimeout(ok, 600));
     }

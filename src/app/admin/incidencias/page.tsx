@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { contextoAdmin } from "@/lib/contexto";
-import { fechaCorta, fechaHora } from "@/lib/fechas";
+import { ahoraMs, fechaCorta, fechaHora } from "@/lib/fechas";
 import { urlsFirmadas } from "@/lib/fotos";
 import { Miniatura } from "@/app/miniatura";
 import { FotoInput } from "@/app/foto-input";
@@ -25,7 +25,7 @@ const edad = (n: number) => (n === 0 ? "hoy" : n === 1 ? "hace 1 día" : `hace $
 export default async function Incidencias({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; ver?: string }> }) {
   const { ok, error, ver = "abiertas" } = await searchParams;
   const { supabase, condominioId } = await contextoAdmin();
-  const ahora = Date.now();
+  const ahora = ahoraMs();
 
   const [{ data: todas }, { data: provs }] = await Promise.all([
     supabase.from("incidencias").select("*").eq("condominio_id", condominioId).order("creado_en", { ascending: false }).limit(300),

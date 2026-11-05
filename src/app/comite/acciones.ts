@@ -29,6 +29,25 @@ export async function crearEncuesta(formData: FormData) {
   revalidatePath("/comite");
 }
 
+/** El comité levanta una incidencia; llega a la mesa de ayuda de la administración marcada como del comité. */
+export async function crearIncidenciaComite(formData: FormData) {
+  const { supabase, user, condominioId } = await contextoRol(["comite"]);
+  const categoria = String(formData.get("categoria") ?? "").trim().slice(0, 80);
+  const prioridad = String(formData.get("prioridad") ?? "");
+  if (!categoria || !["baja", "media", "alta"].includes(prioridad)) return;
+  await supabase.from("incidencias").insert({
+    condominio_id: condominioId,
+    reportada_por: user.id,
+    origen: "comite",
+    categoria,
+    prioridad,
+    ubicacion: String(formData.get("ubicacion") ?? "").trim().slice(0, 120) || null,
+    descripcion: String(formData.get("descripcion") ?? "").trim().slice(0, 2000) || null,
+  });
+  revalidatePath("/comite");
+  revalidatePath("/admin/incidencias");
+}
+
 export async function cerrarEncuesta(id: string) {
   const { supabase, condominioId } = await contextoRol(["comite"]);
   await supabase.from("encuestas").update({ abierta: false }).eq("id", id).eq("condominio_id", condominioId);

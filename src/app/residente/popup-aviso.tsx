@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { AvisoTexto } from "@/app/aviso-texto";
 import { conVenceEfectivo } from "@/lib/cuotas";
-import { hoyISO } from "@/lib/fechas";
+import { haceDias, hoyISO } from "@/lib/fechas";
 import { PopupAviso } from "./popup-cliente";
 
 /** Al iniciar sesión: adeudo vencido (cuotas y fondo de reserva) para propietarios y residentes, y el aviso de privacidad solo a quien no lo ha firmado. */
@@ -31,19 +31,37 @@ export async function PopupInicioSesion({ supabase, user, condominioId, unidad }
   }
   cuotasVencidas = Math.round(cuotasVencidas * 100) / 100;
   fondoVencido = Math.round(fondoVencido * 100) / 100;
-  if (!porFirmar && cuotasVencidas < 0.01 && fondoVencido < 0.01) return null;
+
+  // Encuestas publicadas hace menos de un mes que este usuario aún no contesta
+  const desde = haceDias(30);
+  const [{ data: cuestionarios }, { data: respondidas }, { data: simples }, { data: votos }] = await Promise.all([
+    supabase.from("cuestionarios").select("id, titulo, cierra_en, creado_en, notificada_en").eq("condominio_id", condominioId).eq("abierto", true).eq("visible", true).eq("borrador", false),
+    supabase.from("cuestionario_respuestas").select("cuestionario_id").eq("user_id", user.id),
+    supabase.from("encuestas").select("id, pregunta, creado_en").eq("condominio_id", condominioId).eq("abierta", true).gte("creado_en", desde),
+    supabase.from("encuesta_votos").select("encuesta_id").eq("user_id", user.id),
+  ]);
+  const hechas = new Set((respondidas ?? []).map((r) => r.cuestionario_id));
+  const votadas = new Set((votos ?? []).map((v) => v.encuesta_id));
+  const encuestas = [
+    ...(cuestionarios ?? [])
+      .filter((q) => !hechas.has(q.id) && (!q.cierra_en || q.cierra_en >= hoy) && (q.notificada_en ?? q.creado_en) >= desde)
+      .map((q) => ({ titulo: q.titulo as string, href: `/residente/cuestionario/${q.id}` })),
+    ...(simples ?? []).filter((e) => !votadas.has(e.id)).map((e) => ({ titulo: e.pregunta as string, href: "/residente/comunidad#encuestas" })),
+  ];
+  if (!porFirmar && cuotasVencidas < 0.01 && fondoVencido < 0.01 && !encuestas.length) return null;
 
   return (
     <PopupAviso
       clave={`popup-inicio-${user.id}`}
       avisoId={porFirmar ? aviso!.id : null}
-      titulo={aviso?.titulo ?? "Adeudo vencido"}
+      titulo={aviso?.titulo ?? "Avisos de la administración"}
       nombre={perfil?.nombre ?? ""}
       unidad={unidad}
       correo={user.email ?? ""}
       telefono={c?.celular ?? c?.telefono ?? ""}
       cuotasVencidas={cuotasVencidas}
       fondoVencido={fondoVencido}
+      encuestas={encuestas}
     >
       {porFirmar ? <AvisoTexto contenido={aviso!.contenido} /> : null}
     </PopupAviso>

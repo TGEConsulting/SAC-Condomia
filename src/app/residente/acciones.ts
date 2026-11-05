@@ -102,6 +102,15 @@ export async function reportarIncidencia(formData: FormData) {
   revalidatePath("/residente");
 }
 
+/** El residente responde en el seguimiento de su propia incidencia. */
+export async function responderIncidencia(incidenciaId: string, formData: FormData) {
+  const { supabase, user, condominioId } = await contextoRol(["residente"]);
+  const cuerpo = texto(formData, "cuerpo").slice(0, 2000);
+  if (!cuerpo) return;
+  await supabase.from("incidencia_comentarios").insert({ incidencia_id: incidenciaId, condominio_id: condominioId, user_id: user.id, cuerpo, interno: false });
+  revalidatePath("/residente/reportar");
+}
+
 export async function solicitarReservacion(formData: FormData) {
   const { supabase, user, condominioId } = await contextoRol(["residente"]);
   const area = texto(formData, "area");
