@@ -38,6 +38,21 @@ function valorTabla(f: FilaRespuesta, pid: string, fila: string, col: string): n
   return v && typeof v === "object" ? ((v as Record<string, number>)[col] ?? null) : null;
 }
 
+/**
+ * Une las respuestas de una encuesta complementaria a la principal: si la casa ya respondió la principal y todavía no tiene
+ * esas preguntas, se agregan a su fila; si no, queda como una fila nueva (casa que solo respondió el complemento).
+ */
+export function fusionarRespuestas(base: FilaRespuesta[], complementos: FilaRespuesta[]): FilaRespuesta[] {
+  const filas = base.map((f) => ({ ...f, respuestas: { ...f.respuestas } }));
+  for (const x of complementos) {
+    const nuevas = Object.keys(x.respuestas).filter((k) => k !== "p1");
+    const destino = filas.find((f) => f.unidad === x.unidad && nuevas.every((k) => f.respuestas[k] === undefined));
+    if (destino) for (const k of nuevas) destino.respuestas[k] = x.respuestas[k];
+    else filas.push({ ...x, respuestas: { ...x.respuestas } });
+  }
+  return filas.sort((a, b) => a.creado_en.localeCompare(b.creado_en));
+}
+
 export async function construirLibroEncuesta(o: {
   titulo: string;
   condominio: string;
@@ -45,6 +60,8 @@ export async function construirLibroEncuesta(o: {
   filas: FilaRespuesta[];
   /** Números de casa activos del condominio (para medir la participación). */
   unidades: string[];
+  /** Títulos de las encuestas complementarias cuyas respuestas ya vienen fusionadas en `filas`. */
+  complementos?: string[];
 }): Promise<Buffer> {
   const { filas, estructura: e } = o;
   const preguntas = preguntasDe(e);
@@ -129,7 +146,7 @@ export async function construirLibroEncuesta(o: {
   P.getCell("A2").alignment = { vertical: "middle", indent: 1 };
   P.getRow(2).height = 44;
   P.mergeCells("A3:P3");
-  P.getCell("A3").value = `Panel de resultados · generado el ${new Date().toLocaleDateString("es-MX", { timeZone: "America/Mexico_City", day: "numeric", month: "long", year: "numeric" })}`;
+  P.getCell("A3").value = `Panel de resultados · generado el ${new Date().toLocaleDateString("es-MX", { timeZone: "America/Mexico_City", day: "numeric", month: "long", year: "numeric" })}${o.complementos?.length ? ` · incluye las respuestas de: ${o.complementos.join("; ")}` : ""}`;
   P.getCell("A3").font = { italic: true, color: { argb: "FF3B4660" } };
   P.getCell("A3").alignment = { indent: 1 };
 

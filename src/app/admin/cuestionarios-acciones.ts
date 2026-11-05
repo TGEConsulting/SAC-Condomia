@@ -59,7 +59,7 @@ async function avisarEncuesta(id: string, condominioId: string, condominio: stri
   });
 }
 
-const hoyOk = (v: string) => !v || /^d{4}-d{2}-d{2}$/.test(v);
+const hoyOk = (v: string) => !v || /^\d{4}-\d{2}-\d{2}$/.test(v);
 
 /** Crea un borrador: en blanco, desde la plantilla de Bosque de Ahuehuetes o copiando una encuesta existente. Luego se edita y se publica. */
 export async function crearBorrador(formData: FormData) {

@@ -78,7 +78,7 @@ export async function crearCuota(formData: FormData) {
   const monto = Number(formData.get("monto"));
   const vence = String(formData.get("vence") ?? "");
   const tipo = String(formData.get("tipo") ?? "extraordinaria");
-  if (!unidad || !concepto || !(monto > 0) || !/^d{4}-d{2}-d{2}$/.test(vence)) volver("error", "Completa la unidad, el concepto, el monto y la fecha de vencimiento.");
+  if (!unidad || !concepto || !(monto > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(vence)) volver("error", "Completa la unidad, el concepto, el monto y la fecha de vencimiento.");
   if (!["ordinaria", "fondo_reserva", "extraordinaria"].includes(tipo)) volver("error", "Tipo de cuota inválido.");
   const { data: existe } = await supabase.from("unidades").select("numero").eq("condominio_id", condominioId).eq("numero", unidad).maybeSingle();
   if (!existe) volver("error", `La unidad ${unidad} no existe en este condominio.`);
