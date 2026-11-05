@@ -1,6 +1,7 @@
 import { contextoAdmin } from "@/lib/contexto";
 import { correoConfigurado } from "@/lib/envio";
 import { fechaCorta } from "@/lib/fechas";
+import { etiquetaMes, mesAnteriorMx, REPORTES_INCIDENCIAS } from "@/lib/reporte-incidencias";
 import { enviarVistaPrevia, guardarReporte } from "../reportes-acciones";
 import { BotonEnvio } from "../componentes";
 import { Aviso, botonPrimario, campo, Titulo } from "../ui";
@@ -8,6 +9,12 @@ import { Aviso, botonPrimario, campo, Titulo } from "../ui";
 export default async function Reportes({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { ok, error } = await searchParams;
   const { supabase, condominioId } = await contextoAdmin();
+  const meses = Array.from({ length: 12 }, (_, n) => {
+    const d = new Date(`${mesAnteriorMx()}T12:00:00Z`);
+    d.setUTCMonth(d.getUTCMonth() - n);
+    const valor = d.toISOString().slice(0, 7);
+    return { valor, etiqueta: etiquetaMes(`${valor}-01`) };
+  });
   const { data: r } = await supabase.from("reportes_config").select("activo, destinatarios, ultimo_envio").eq("condominio_id", condominioId).maybeSingle();
 
   return (
@@ -31,6 +38,29 @@ export default async function Reportes({ searchParams }: { searchParams: Promise
         <BotonEnvio className={botonPrimario} pendiente="Guardando…">
           Guardar
         </BotonEnvio>
+      </form>
+      <form method="get" className="mb-6 max-w-2xl border-2 border-navy bg-surface p-4">
+        <h2 className="mb-1 text-xl">Reportes de incidencias (Word)</h2>
+        <p className="mb-3 text-sm text-mute">
+          Cada mes se generan tres reportes del mes anterior: incidencias de residentes, de la administración y del comité. Se adjuntan al correo mensual de arriba y puedes descargarlos de cualquier mes aquí.
+        </p>
+        <label className="mb-3 block text-sm font-semibold">
+          Mes
+          <select name="mes" defaultValue={meses[0].valor} className={campo}>
+            {meses.map((m) => (
+              <option key={m.valor} value={m.valor}>
+                {m.etiqueta}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className="flex flex-wrap gap-2">
+          {REPORTES_INCIDENCIAS.map((r) => (
+            <button key={r.origen} formAction={`/admin/reportes/incidencias/${r.origen}`} className="min-h-11 border-2 border-navy bg-surface px-3 text-sm font-extrabold">
+              {r.titulo}
+            </button>
+          ))}
+        </div>
       </form>
       <form action={enviarVistaPrevia} className="max-w-2xl border-2 border-navy bg-surface p-4">
         <h2 className="mb-1 text-xl">Vista previa</h2>

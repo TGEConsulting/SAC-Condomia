@@ -116,7 +116,7 @@ export async function publicarBorrador(id: string, formData: FormData) {
   if (!hoyOk(cierre)) aviso("error", "La fecha de cierre no es válida.");
   const { data, error } = await supabase
     .from("cuestionarios")
-    .update({ borrador: false, abierto: true, visible: formData.get("visible") === "on", cierra_en: cierre || null })
+    .update({ borrador: false, abierto: true, visible: formData.get("visible") === "on", enlace_activo: formData.get("enlace") === "on", cierra_en: cierre || null })
     .eq("id", id)
     .eq("condominio_id", condominioId)
     .eq("borrador", true)
@@ -125,10 +125,10 @@ export async function publicarBorrador(id: string, formData: FormData) {
   if (formData.get("visible") === "on") await avisarEncuesta(id, condominioId, condominio.nombre, supabase);
   revalidatePath(RUTA);
   revalidatePath("/residente/comunidad");
-  aviso("ok", formData.get("visible") === "on" ? "Encuesta publicada y visible: se avisó a los residentes por la aplicación y por correo, y funcionan el enlace y el QR." : "Encuesta publicada pero oculta a los residentes. Marca «Visible a los residentes» cuando quieras mostrarla.");
+  aviso("ok", formData.get("visible") === "on" ? "Encuesta publicada y visible: se avisó a los residentes por la aplicación y por correo, y funcionan el enlace y el QR." : "Encuesta publicada sin mostrarla en la app ni avisar. Marca «Visible en la app» cuando quieras mostrarla y avisar.");
 }
 
-/** Muestra u oculta una encuesta publicada a los residentes (app, enlace público y QR). */
+/** Muestra u oculta una encuesta publicada en la app de los residentes (el enlace público y el QR se controlan aparte). */
 export async function cambiarVisibilidad(id: string, formData: FormData) {
   const { supabase, condominioId, condominio } = await contextoAdmin();
   const visible = formData.get("visible") === "on";
@@ -147,6 +147,13 @@ export async function cambiarCierre(id: string, formData: FormData) {
   revalidatePath(RUTA);
   revalidatePath("/residente/comunidad");
   aviso("ok", cierre ? `Fecha de cierre guardada: ${fechaCorta(`${cierre}T12:00:00`)}.` : "Se quitó la fecha de cierre: la encuesta sigue abierta hasta que la cierres.");
+}
+
+/** Activa o desactiva el enlace público y el QR de una encuesta publicada. */
+export async function cambiarEnlace(id: string, formData: FormData) {
+  const { supabase, condominioId } = await contextoAdmin();
+  await supabase.from("cuestionarios").update({ enlace_activo: formData.get("enlace") === "on" }).eq("id", id).eq("condominio_id", condominioId);
+  revalidatePath(RUTA);
 }
 
 export async function eliminarBorrador(id: string) {

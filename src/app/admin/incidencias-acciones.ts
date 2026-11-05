@@ -1,0 +1,117 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { contextoAdmin } from "@/lib/contexto";
+import { correoConfigurado, enviarCorreo, plantillaRespuestaIncidencia } from "@/lib/envio";
+import { adminClient } from "@/lib/supabase/admin";
+
+const RUTA = "/admin/incidencias";
+const ESTADOS = ["nueva", "asignada", "en_proceso", "resuelta", "cerrada"];
+const PRIORIDADES = ["baja", "media", "alta"];
+const volver = (tipo: "ok" | "error", mensaje: string, extra = ""): never => redirect(`${RUTA}?${tipo}=${encodeURIComponent(mensaje)}${extra}`);
+const texto = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
+
+/** Envía la respuesta pública por correo a quien la recibe en la app y deja constancia del resultado. */
+async function enviarRespuestaPorCorreo(comentarioId: string, incidenciaId: string, condominioId: string, respuesta: string): Promise<"enviado" | "sin_correo" | "fallido" | "no_configurado"> {
+  const db = adminClient();
+  const [{ data: avisos }, { data: inc }, { data: condo }] = await Promise.all([
+    db.from("incidencia_avisos").select("id, destinatario").eq("comentario_id", comentarioId),
+    db.from("incidencias").select("numero, categoria, proveedor_id").eq("id", incidenciaId).single(),
+    db.from("condominios").select("nombre").eq("id", condominioId).single(),
+  ]);
+  if (!avisos?.length) return "sin_correo";
+  const { data: perfiles } = await db.from("perfiles").select("id, nombre, correo").in("id", avisos.map((a) => a.destinatario));
+  const porId = new Map((perfiles ?? []).map((p) => [p.id, p]));
+  const configurado = correoConfigurado();
+  let resultado: "enviado" | "sin_correo" | "fallido" | "no_configurado" = configurado ? "sin_correo" : "no_configurado";
+  for (const a of avisos) {
+    const p = porId.get(a.destinatario);
+    if (!p?.correo) {
+      await db.from("incidencia_avisos").update({ correo_estado: "sin_correo" }).eq("id", a.id);
+      continue;
+    }
+    if (!configurado) {
+      await db.from("incidencia_avisos").update({ correo_estado: "fallido" }).eq("id", a.id);
+      continue;
+    }
+    const { asunto, html } = plantillaRespuestaIncidencia({ condominio: condo?.nombre ?? "", nombre: p.nombre ?? "", numero: inc?.numero ?? null, categoria: inc?.categoria ?? "", respuesta, destino: a.destinatario === inc?.proveedor_id ? "/proveedor" : "/residente/reportar" });
+    const r = await enviarCorreo([p.correo], asunto, html);
+    await db.from("incidencia_avisos").update({ correo_estado: r.ok ? "enviado" : "fallido", correo_enviado_en: r.ok ? new Date().toISOString() : null }).eq("id", a.id);
+    if (r.ok) resultado = "enviado";
+    else if (resultado !== "enviado") resultado = "fallido";
+  }
+  return resultado;
+}
+
+/** La administración levanta una incidencia (queda marcada como creada por la administración). */
+export async function crearIncidenciaAdmin(formData: FormData) {
+  const { supabase, user, condominioId } = await contextoAdmin();
+  const categoria = texto(formData, "categoria").slice(0, 80);
+  const prioridad = texto(formData, "prioridad");
+  if (!categoria) volver("error", "Elige la categoría.");
+  if (!PRIORIDADES.includes(prioridad)) volver("error", "Elige la prioridad.");
+  const foto = texto(formData, "foto");
+  const { error } = await supabase.from("incidencias").insert({
+    condominio_id: condominioId,
+    reportada_por: user.id,
+    origen: "administracion",
+    categoria,
+    ubicacion: texto(formData, "ubicacion").slice(0, 120) || null,
+    unidad: texto(formData, "unidad").slice(0, 20) || null,
+    descripcion: texto(formData, "descripcion").slice(0, 2000) || null,
+    prioridad,
+    foto_url: foto.startsWith(`${condominioId}/incidencias/`) ? foto : null,
+  });
+  if (error) volver("error", "No se pudo crear la incidencia.");
+  revalidatePath(RUTA);
+  revalidatePath("/admin");
+  volver("ok", "Incidencia creada.");
+}
+
+/** Respuesta o nota en el hilo de la incidencia. Las notas internas solo las ve la administración y el comité. */
+export async function comentarIncidencia(incidenciaId: string, formData: FormData) {
+  const { supabase, user, condominioId } = await contextoAdmin();
+  const cuerpo = texto(formData, "cuerpo").slice(0, 2000);
+  if (!cuerpo) volver("error", "Escribe el comentario.");
+  const interno = formData.get("interno") === "on";
+  const { data: creado, error } = await supabase.from("incidencia_comentarios").insert({ incidencia_id: incidenciaId, condominio_id: condominioId, user_id: user.id, cuerpo, interno }).select("id").single();
+  if (error || !creado) volver("error", "No se pudo guardar el comentario.");
+  let mensaje = interno ? "Nota interna guardada." : "Respuesta guardada y notificada en la app.";
+  if (!interno) {
+    const r = await enviarRespuestaPorCorreo(creado!.id, incidenciaId, condominioId, cuerpo);
+    mensaje = r === "enviado" ? "Respuesta guardada, notificada en la app y enviada por correo." : r === "sin_correo" ? "Respuesta guardada y notificada en la app. No se envió correo: el usuario no tiene correo registrado." : r === "no_configurado" ? "Respuesta guardada y notificada en la app. El envío de correo no está configurado en el servidor." : "Respuesta guardada y notificada en la app, pero el correo falló.";
+  }
+  revalidatePath(RUTA);
+  volver("ok", mensaje, `#inc-${incidenciaId}`);
+}
+
+/** Vuelve a enviar por correo una respuesta pública y actualiza su estado de envío. */
+export async function reenviarRespuesta(comentarioId: string) {
+  const { supabase, condominioId } = await contextoAdmin();
+  const { data: c } = await supabase.from("incidencia_comentarios").select("id, incidencia_id, cuerpo, interno").eq("id", comentarioId).eq("condominio_id", condominioId).maybeSingle();
+  if (!c || c.interno) volver("error", "Solo se pueden enviar las respuestas públicas.");
+  const r = await enviarRespuestaPorCorreo(c!.id, c!.incidencia_id, condominioId, c!.cuerpo);
+  revalidatePath(RUTA);
+  const extra = `#inc-${c!.incidencia_id}`;
+  if (r === "enviado") volver("ok", "Mensaje enviado por correo.", extra);
+  volver("error", r === "sin_correo" ? "No se envió: el usuario no tiene correo registrado." : r === "no_configurado" ? "El envío de correo no está configurado en el servidor." : "El correo falló. Intenta de nuevo.", extra);
+}
+
+export async function cambiarPrioridadIncidencia(id: string, formData: FormData) {
+  const { supabase, condominioId } = await contextoAdmin();
+  const prioridad = texto(formData, "prioridad");
+  if (!PRIORIDADES.includes(prioridad)) return;
+  await supabase.from("incidencias").update({ prioridad }).eq("id", id).eq("condominio_id", condominioId);
+  revalidatePath(RUTA);
+}
+
+/** Cambio libre de estado, incluida la reapertura de una incidencia resuelta o cerrada. */
+export async function cambiarEstadoIncidencia(id: string, formData: FormData) {
+  const { supabase, condominioId } = await contextoAdmin();
+  const estado = texto(formData, "estado");
+  if (!ESTADOS.includes(estado)) return;
+  await supabase.from("incidencias").update({ estado }).eq("id", id).eq("condominio_id", condominioId);
+  revalidatePath(RUTA);
+  revalidatePath("/admin");
+}

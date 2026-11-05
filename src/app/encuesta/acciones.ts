@@ -11,8 +11,8 @@ export async function responderPublico(token: string, formData: FormData) {
   // Campo oculto que solo llenan los robots: se finge éxito sin guardar nada.
   if (String(formData.get("sitio_web") ?? "")) redirect(`/encuesta/${token}?gracias=1`);
   const db = adminClient();
-  const { data: c } = await db.from("cuestionarios").select("id, condominio_id, estructura, abierto, visible, cierra_en, max_por_unidad").eq("token", token).maybeSingle();
-  if (!c || !c.abierto || !c.visible || (c.cierra_en && c.cierra_en < hoyISO())) return volver("Esta encuesta ya está cerrada.");
+  const { data: c } = await db.from("cuestionarios").select("id, condominio_id, estructura, abierto, enlace_activo, cierra_en, max_por_unidad").eq("token", token).maybeSingle();
+  if (!c || !c.abierto || !c.enlace_activo || (c.cierra_en && c.cierra_en < hoyISO())) return volver("Esta encuesta ya está cerrada.");
   const leido = leerRespuestas(c.estructura as Estructura, formData);
   if ("error" in leido) return volver(leido.error);
 
