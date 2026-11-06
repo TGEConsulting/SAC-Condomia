@@ -74,6 +74,56 @@ export default async function Perfil({
         </p>
       </Tarjeta>
 
+      {propietario && (
+      <Tarjeta titulo="Estado de cuenta">
+        {cuotas?.length ? (
+          <ul className="space-y-2">
+            {cuotas.map((c) => (
+              <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2 text-sm">
+                <div>
+                  <p className="font-semibold">{c.concepto}</p>
+                  <p className="text-mute">
+                    {fechaCorta(`${c.vence}T12:00:00`)}
+                    {c.folio && (
+                      <>
+                        {" · "}
+                        <Link href={`/residente/recibo/${encodeURIComponent(c.folio)}`} className="underline">
+                          recibo {c.folio}
+                        </Link>
+                      </>
+                    )}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="font-extrabold">{MXN.format(Number(c.monto) + Number(c.recargo))}</p>
+                  {Number(c.recargo) > 0 && <p className="text-xs text-red">incluye recargo {MXN.format(Number(c.recargo))}</p>}
+                  {Number(c.monto_pagado) > 0 && c.estado !== "pagada" && (
+                    <p className="text-xs">pagado {MXN.format(Number(c.monto_pagado))} · saldo {MXN.format(Number(c.monto) + Number(c.recargo) - Number(c.monto_pagado))}</p>
+                  )}
+                  <Etiqueta tono={c.estado === "pagada" ? "verde" : Number(c.monto_pagado) > 0 ? "azul" : "ambar"}>
+                    {c.estado === "pagada" ? "pagada" : Number(c.monto_pagado) > 0 ? "parcial" : "pendiente"}
+                  </Etiqueta>
+                </div>
+                {c.estado !== "pagada" && <div className="basis-full"><BotonPagar cuotaId={c.id} /></div>}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-mute">Sin cuotas registradas.</p>
+        )}
+      </Tarjeta>
+      )}
+
+      {veEstadosBanco && (
+        <Tarjeta titulo="Estados de cuenta del banco">
+          <p className="text-sm text-mute">Consulta los estados de cuenta mensuales del condominio.</p>
+          <Link href="/residente/estados-bancarios" className="mt-3 flex min-h-11 items-center justify-center border-2 border-navy bg-green font-extrabold text-[#132c4b]">
+            Ver estados de cuenta del banco
+          </Link>
+        </Tarjeta>
+      )}
+
+
       {(datos_ok || datos_error || (unidad && !contacto?.confirmado)) && (
         <Tarjeta titulo="Completa tus datos">
           {datos_ok && <p role="status" className="mb-3 rounded-lg bg-green-soft p-3 text-sm font-semibold">{datos_ok}</p>}
@@ -169,55 +219,6 @@ export default async function Perfil({
           </ul>
         )}
       </Tarjeta>
-      )}
-
-      {propietario && (
-      <Tarjeta titulo="Estado de cuenta">
-        {cuotas?.length ? (
-          <ul className="space-y-2">
-            {cuotas.map((c) => (
-              <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2 text-sm">
-                <div>
-                  <p className="font-semibold">{c.concepto}</p>
-                  <p className="text-mute">
-                    {fechaCorta(`${c.vence}T12:00:00`)}
-                    {c.folio && (
-                      <>
-                        {" · "}
-                        <Link href={`/residente/recibo/${encodeURIComponent(c.folio)}`} className="underline">
-                          recibo {c.folio}
-                        </Link>
-                      </>
-                    )}
-                  </p>
-                </div>
-                <div className="text-right">
-                  <p className="font-extrabold">{MXN.format(Number(c.monto) + Number(c.recargo))}</p>
-                  {Number(c.recargo) > 0 && <p className="text-xs text-red">incluye recargo {MXN.format(Number(c.recargo))}</p>}
-                  {Number(c.monto_pagado) > 0 && c.estado !== "pagada" && (
-                    <p className="text-xs">pagado {MXN.format(Number(c.monto_pagado))} · saldo {MXN.format(Number(c.monto) + Number(c.recargo) - Number(c.monto_pagado))}</p>
-                  )}
-                  <Etiqueta tono={c.estado === "pagada" ? "verde" : Number(c.monto_pagado) > 0 ? "azul" : "ambar"}>
-                    {c.estado === "pagada" ? "pagada" : Number(c.monto_pagado) > 0 ? "parcial" : "pendiente"}
-                  </Etiqueta>
-                </div>
-                {c.estado !== "pagada" && <div className="basis-full"><BotonPagar cuotaId={c.id} /></div>}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-mute">Sin cuotas registradas.</p>
-        )}
-      </Tarjeta>
-      )}
-
-      {veEstadosBanco && (
-        <Tarjeta titulo="Estados de cuenta del banco">
-          <p className="text-sm text-mute">Consulta los estados de cuenta mensuales del condominio.</p>
-          <Link href="/residente/estados-bancarios" className="mt-3 flex min-h-11 items-center justify-center border-2 border-navy bg-green font-extrabold text-[#132c4b]">
-            Ver estados de cuenta del banco
-          </Link>
-        </Tarjeta>
       )}
 
       <div className="flex flex-col gap-3">

@@ -38,6 +38,17 @@ export default async function Comunidad({ searchParams }: { searchParams: Promis
           ¡Gracias! Recibimos tus respuestas.
         </p>
       )}
+      <Tarjeta titulo="Asambleas y documentos">
+        <div className="flex flex-wrap gap-4 text-sm font-semibold">
+          <Link href="/residente/asambleas" className="underline">
+            Asambleas y votaciones
+          </Link>
+          <Link href="/residente/documentos" className="underline">
+            Reglamento y documentos
+          </Link>
+        </div>
+      </Tarjeta>
+
       {pendientes.map((c) => (
         <Tarjeta key={c.id} titulo="Encuesta para residentes">
           <p className="font-extrabold">{c.titulo}</p>
