@@ -3,7 +3,7 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "SAC Condomia",
-    short_name: "SAC",
+    short_name: "Condomia",
     description: "Visitas, paquetería, incidencias y cobranza de tu condominio.",
     start_url: "/panel",
     display: "standalone",

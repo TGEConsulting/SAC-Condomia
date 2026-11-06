@@ -11,6 +11,8 @@ const archivo = Archivo({
 
 export const metadata: Metadata = {
   title: "SAC Condomia",
+  applicationName: "Condomia",
+  appleWebApp: { title: "Condomia" },
   description:
     "Plataforma para administradoras y condominios: visitas, paquetería, incidencias, cobranza y más.",
 };
