@@ -1,4 +1,9 @@
 // Service worker de SAC Condomia: muestra las notificaciones push y abre la pantalla correspondiente.
+// Sin caché: la aplicación siempre carga de la red. El manejador de «fetch» existe para que el navegador permita instalarla.
+self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
+self.addEventListener("fetch", () => {});
+
 self.addEventListener("push", (event) => {
   let d = {};
   try {

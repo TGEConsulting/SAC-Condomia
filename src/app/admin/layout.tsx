@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AvisoApp } from "../aviso-app";
 import { contextoAdmin } from "@/lib/contexto";
 import { cerrarSesion } from "../acciones";
 import { Menu } from "./menu";
@@ -28,6 +29,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             <button className="min-h-11 px-3 font-semibold underline">Cerrar sesión</button>
           </form>
         </div>
+        <AvisoApp />
         {children}
       </div>
     </div>

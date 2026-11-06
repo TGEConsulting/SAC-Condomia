@@ -5,6 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "SAC Condomia",
     short_name: "Condomia",
     description: "Visitas, paquetería, incidencias y cobranza de tu condominio.",
+    id: "/panel",
     start_url: "/panel",
     display: "standalone",
     background_color: "#f3f2f2",

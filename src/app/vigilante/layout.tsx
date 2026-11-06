@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { contextoRol } from "@/lib/contexto";
 import { MarcaSAC } from "../marca";
+import { AvisoApp } from "../aviso-app";
 
 export default async function VigilanteLayout({ children }: { children: React.ReactNode }) {
   const { condominio } = await contextoRol(["vigilante"]);
@@ -18,7 +19,10 @@ export default async function VigilanteLayout({ children }: { children: React.Re
           Inicio
         </Link>
       </header>
-      <div className="space-y-4 p-4">{children}</div>
+      <div className="space-y-4 p-4">
+        <AvisoApp />
+        {children}
+      </div>
     </div>
   );
 }

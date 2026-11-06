@@ -4,6 +4,7 @@ import { Bell } from "lucide-react";
 import { NavInferior } from "./nav";
 import { MarcaSAC } from "../marca";
 import { PopupInicioSesion } from "./popup-aviso";
+import { AvisoApp } from "../aviso-app";
 
 export default async function ResidenteLayout({ children }: { children: React.ReactNode }) {
   const { supabase, user, condominio, condominioId, unidad } =await contextoRol(["residente"]);
@@ -31,7 +32,10 @@ export default async function ResidenteLayout({ children }: { children: React.Re
         </div>
       </header>
       <PopupInicioSesion supabase={supabase} user={user} condominioId={condominioId} unidad={unidad} />
-      <div className="space-y-4 p-4">{children}</div>
+      <div className="space-y-4 p-4">
+        <AvisoApp />
+        {children}
+      </div>
       <NavInferior />
     </div>
   );

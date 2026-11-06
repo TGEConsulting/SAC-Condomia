@@ -1,12 +1,15 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { contextoRol } from "@/lib/contexto";
+import { contextoRol, type Rol } from "@/lib/contexto";
 
 type Suscripcion = { endpoint: string; keys: { p256dh: string; auth: string } };
 
+/** Cualquier persona con sesión y rol activo puede recibir avisos (residentes, administración, comité y vigilancia). */
+const TODOS: Rol[] = ["administrador", "vigilante", "residente", "comite", "proveedor", "contador"];
+
 export async function guardarSuscripcion(s: Suscripcion): Promise<boolean> {
-  const { supabase, user } = await contextoRol(["residente"]);
+  const { supabase, user } = await contextoRol(TODOS);
   if (!s?.endpoint?.startsWith("https://") || !s.keys?.p256dh || !s.keys?.auth) return false;
   const { error } = await supabase
     .from("suscripciones_push")
@@ -15,7 +18,7 @@ export async function guardarSuscripcion(s: Suscripcion): Promise<boolean> {
 }
 
 export async function quitarSuscripcion(endpoint: string): Promise<void> {
-  const { supabase, user } = await contextoRol(["residente"]);
+  const { supabase, user } = await contextoRol(TODOS);
   await supabase.from("suscripciones_push").delete().eq("user_id", user.id).eq("endpoint", endpoint);
 }
 

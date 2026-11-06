@@ -12,7 +12,7 @@ function aBytes(base64: string) {
 }
 
 /** Activa o desactiva los avisos push en este teléfono. Se oculta si el navegador no los admite o no hay llaves. */
-export function PushBoton() {
+export function PushBoton({ soloActivar = false }: { soloActivar?: boolean }) {
   const [estado, setEstado] = useState<"cargando" | "no_disponible" | "inactivo" | "activo" | "bloqueado">("cargando");
   const [msg, setMsg] = useState("");
 
@@ -56,6 +56,7 @@ export function PushBoton() {
   }
 
   if (estado === "cargando" || estado === "no_disponible") return null;
+  if (soloActivar && estado !== "inactivo") return null;
   return (
     <div className="space-y-2 text-sm">
       {estado === "bloqueado" && <p className="text-mute">Los avisos están bloqueados en este navegador. Actívalos en los permisos del sitio.</p>}

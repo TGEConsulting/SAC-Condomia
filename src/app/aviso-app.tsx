@@ -1,0 +1,127 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { PushBoton } from "@/app/residente/push-boton";
+
+type EventoInstalar = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
+const DESCARTE = "app:aviso-descartado";
+const SIETE_DIAS = 7 * 86400000;
+const LLAVE = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "";
+
+/**
+ * Invita a instalar la aplicación y, ya instalada, a activar los avisos en el teléfono.
+ * Android/Chrome: botón «Instalar» (usa el aviso del navegador). iPhone/iPad: instrucciones de «Agregar a pantalla de inicio»,
+ * porque Safari no permite instalar desde un botón, y porque en iPhone los avisos solo funcionan con la app instalada.
+ */
+export function AvisoApp() {
+  const [modo, setModo] = useState<"nada" | "android" | "ios" | "avisos">("nada");
+  const evento = useRef<EventoInstalar | null>(null);
+
+  useEffect(() => {
+    // Se decide después del primer dibujo: depende del navegador y del dispositivo.
+    const mostrar = (m: typeof modo) => queueMicrotask(() => setModo(m));
+    const standalone = window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => null);
+    let descartado = 0;
+    try {
+      descartado = Number(localStorage.getItem(DESCARTE) ?? 0);
+    } catch {
+      /* sin almacenamiento: se muestra siempre */
+    }
+    if (Date.now() - descartado < SIETE_DIAS) return;
+
+    if (standalone) {
+      // Instalada: si el teléfono admite avisos y aún no se activan, se invita a activarlos.
+      if (LLAVE && "PushManager" in window && "Notification" in window && Notification.permission === "default") mostrar("avisos");
+      return;
+    }
+    const ua = navigator.userAgent;
+    const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    if (ios) {
+      mostrar("ios");
+      return;
+    }
+    const alInstalar = (e: Event) => {
+      e.preventDefault();
+      evento.current = e as EventoInstalar;
+      setModo("android");
+    };
+    const instalada = () => setModo("nada");
+    window.addEventListener("beforeinstallprompt", alInstalar);
+    window.addEventListener("appinstalled", instalada);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", alInstalar);
+      window.removeEventListener("appinstalled", instalada);
+    };
+  }, []);
+
+  function descartar() {
+    try {
+      localStorage.setItem(DESCARTE, String(Date.now()));
+    } catch {
+      /* se ignora */
+    }
+    setModo("nada");
+  }
+
+  async function instalar() {
+    const e = evento.current;
+    if (!e) return;
+    await e.prompt();
+    const { outcome } = await e.userChoice.catch(() => ({ outcome: "dismissed" as const }));
+    evento.current = null;
+    if (outcome === "accepted") setModo("nada");
+    else descartar();
+  }
+
+  if (modo === "nada") return null;
+  return (
+    <section role="region" aria-label="Instalar la aplicación" className="border-2 border-navy bg-green-soft p-4 text-sm">
+      {modo === "android" && (
+        <>
+          <p className="font-extrabold">Instala Condomia en tu teléfono</p>
+          <p className="mt-1">Entra con un toque y recibe avisos de visitas, paquetes, cuotas y comunicados.</p>
+          <div className="mt-3 flex gap-2">
+            <button type="button" onClick={instalar} className="min-h-11 flex-1 border-2 border-navy bg-green font-extrabold text-[#132c4b]">
+              Instalar
+            </button>
+            <button type="button" onClick={descartar} className="min-h-11 border-2 border-navy bg-surface px-3 font-extrabold">
+              Ahora no
+            </button>
+          </div>
+        </>
+      )}
+      {modo === "ios" && (
+        <>
+          <p className="font-extrabold">Instala Condomia en tu iPhone</p>
+          <ol className="mt-1 list-decimal space-y-1 pl-5">
+            <li>
+              Abre esta página en <strong>Safari</strong>.
+            </li>
+            <li>
+              Toca el botón <strong>Compartir</strong> (el cuadro con una flecha hacia arriba).
+            </li>
+            <li>
+              Elige <strong>«Agregar a pantalla de inicio»</strong> y confirma.
+            </li>
+            <li>Abre Condomia desde su ícono y activa los avisos.</li>
+          </ol>
+          <p className="mt-2 text-xs text-mute">En iPhone los avisos solo funcionan con la app instalada.</p>
+          <button type="button" onClick={descartar} className="mt-3 min-h-11 w-full border-2 border-navy bg-surface font-extrabold">
+            Entendido
+          </button>
+        </>
+      )}
+      {modo === "avisos" && (
+        <>
+          <p className="font-extrabold">Activa los avisos</p>
+          <p className="mt-1 mb-3">Entérate al instante de visitas, paquetes, cuotas y comunicados.</p>
+          <PushBoton soloActivar />
+          <button type="button" onClick={descartar} className="mt-2 min-h-11 w-full text-sm font-semibold underline">
+            Ahora no
+          </button>
+        </>
+      )}
+    </section>
+  );
+}
