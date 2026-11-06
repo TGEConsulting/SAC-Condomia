@@ -72,11 +72,6 @@ export default async function Perfil({
           {condominio.nombre}
           {unidad ? ` · Unidad ${unidad}` : ""}
         </p>
-        {veEstadosBanco && (
-          <Link href="/residente/estados-bancarios" className="mt-3 inline-block text-sm font-semibold underline">
-            Estados de cuenta del banco
-          </Link>
-        )}
       </Tarjeta>
 
       {(datos_ok || datos_error || (unidad && !contacto?.confirmado)) && (
@@ -115,7 +110,7 @@ export default async function Perfil({
       )}
 
       {propietario && (
-      <Tarjeta titulo="Avisar mi pago">
+      <Tarjeta titulo="Avisar mi pago" id="avisar-pago">
         <p className="text-sm text-mute">¿Ya transferiste? Cuéntanos y adjunta tu comprobante; la administración lo confirmará y registrará tu pago.</p>
         {aviso_ok && <p role="status" className="mt-2 rounded-lg bg-green-soft p-3 text-sm font-semibold">{aviso_ok}</p>}
         {aviso_error && <p role="alert" className="mt-2 rounded-lg bg-red-soft p-3 text-sm font-semibold text-red">{aviso_error}</p>}
@@ -214,6 +209,15 @@ export default async function Perfil({
           <p className="text-mute">Sin cuotas registradas.</p>
         )}
       </Tarjeta>
+      )}
+
+      {veEstadosBanco && (
+        <Tarjeta titulo="Estados de cuenta del banco">
+          <p className="text-sm text-mute">Consulta los estados de cuenta mensuales del condominio.</p>
+          <Link href="/residente/estados-bancarios" className="mt-3 flex min-h-11 items-center justify-center border-2 border-navy bg-green font-extrabold text-[#132c4b]">
+            Ver estados de cuenta del banco
+          </Link>
+        </Tarjeta>
       )}
 
       <div className="flex flex-col gap-3">

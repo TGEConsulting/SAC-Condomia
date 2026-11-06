@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { conVenceEfectivo } from "@/lib/cuotas";
-import { UserRound, Package, CalendarDays, TriangleAlert } from "lucide-react";
+import { UserRound, Package, CalendarDays, TriangleAlert, HandCoins } from "lucide-react";
 import { contextoRol } from "@/lib/contexto";
 import { fechaCorta, haceDias, hoyISO } from "@/lib/fechas";
 import { Etiqueta } from "@/app/admin/ui";
@@ -69,6 +69,15 @@ export default async function Inicio() {
             {etiqueta}
           </Link>
         ))}
+        {propietario && (
+          <Link
+            href="/residente/perfil#avisar-pago"
+            className="col-span-2 flex min-h-16 items-center justify-center gap-3 border-2 border-navy bg-orange p-3 text-center text-lg font-extrabold text-[#132c4b] shadow-[6px_6px_0_var(--navy)]"
+          >
+            <HandCoins size={28} />
+            Avisar mi pago
+          </Link>
+        )}
       </div>
 
       <Tarjeta titulo="Aviso">
