@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { PushBoton } from "@/app/residente/push-boton";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { PushBoton, type EstadoPush } from "@/app/residente/push-boton";
 
 type EventoInstalar = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
 const DESCARTE = "app:aviso-descartado";
@@ -53,6 +53,11 @@ export function AvisoApp() {
       window.removeEventListener("beforeinstallprompt", alInstalar);
       window.removeEventListener("appinstalled", instalada);
     };
+  }, []);
+
+  // Al activar los avisos (o si el teléfono los bloquea o no los admite) la tarjeta ya no tiene nada que ofrecer.
+  const alCambiarAvisos = useCallback((estado: EstadoPush) => {
+    if (estado === "activo" || estado === "bloqueado" || estado === "no_disponible") setModo("nada");
   }, []);
 
   function descartar() {
@@ -116,7 +121,7 @@ export function AvisoApp() {
         <>
           <p className="font-extrabold">Activa los avisos</p>
           <p className="mt-1 mb-3">Entérate al instante de visitas, paquetes, cuotas y comunicados.</p>
-          <PushBoton soloActivar />
+          <PushBoton soloActivar alCambiar={alCambiarAvisos} />
           <button type="button" onClick={descartar} className="mt-2 min-h-11 w-full text-sm font-semibold underline">
             Ahora no
           </button>

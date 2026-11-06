@@ -12,8 +12,10 @@ function aBytes(base64: string) {
 }
 
 /** Activa o desactiva los avisos push en este teléfono. Se oculta si el navegador no los admite o no hay llaves. */
-export function PushBoton({ soloActivar = false }: { soloActivar?: boolean }) {
-  const [estado, setEstado] = useState<"cargando" | "no_disponible" | "inactivo" | "activo" | "bloqueado">("cargando");
+export type EstadoPush = "cargando" | "no_disponible" | "inactivo" | "activo" | "bloqueado";
+
+export function PushBoton({ soloActivar = false, alCambiar }: { soloActivar?: boolean; alCambiar?: (estado: EstadoPush) => void }) {
+  const [estado, setEstado] = useState<EstadoPush>("cargando");
   const [msg, setMsg] = useState("");
 
   useEffect(() => {
@@ -29,6 +31,11 @@ export function PushBoton({ soloActivar = false }: { soloActivar?: boolean }) {
       }
     })();
   }, []);
+
+  // Avisa al contenedor (por ejemplo, la tarjeta de invitación) para que se oculte al activar o bloquear los avisos.
+  useEffect(() => {
+    alCambiar?.(estado);
+  }, [estado, alCambiar]);
 
   async function activar() {
     setMsg("");
