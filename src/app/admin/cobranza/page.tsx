@@ -63,6 +63,10 @@ export default async function Cobranza({
   const cobrado = vigentes.reduce((s, c) => s + Number(c.monto_pagado), 0);
   const enMora = vigentes.filter(vencida).reduce((s, c) => s + saldo(c), 0);
   const mesActual = hoy.slice(0, 7);
+  let favorQ = supabase.from("saldos_favor").select("monto, aplicado").eq("condominio_id", condominioId);
+  if (unidad) favorQ = favorQ.eq("unidad", unidad);
+  const { data: favorData } = await favorQ;
+  const aFavor = (favorData ?? []).reduce((s, x) => s + Number(x.monto) - Number(x.aplicado), 0);
 
   const filtro = (e: string, texto: string) => (
     <Link
@@ -79,10 +83,10 @@ export default async function Cobranza({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <Titulo>Cobranza</Titulo>
         <div className="flex flex-wrap gap-2">
-          <Link href="/admin/unidades" className="flex min-h-11 items-center border-2 border-navy bg-surface px-4 font-extrabold">
+          <Link href="/admin/cobranza/unidades" className="flex min-h-11 items-center border-2 border-navy bg-surface px-4 font-extrabold">
             Unidades y cuotas
           </Link>
-          <Link href="/admin/unidades/bloqueadas" className="flex min-h-11 items-center border-2 border-navy bg-surface px-4 font-extrabold">
+          <Link href="/admin/cobranza/bloqueadas" className="flex min-h-11 items-center border-2 border-navy bg-surface px-4 font-extrabold">
             Unidades bloqueadas
           </Link>
           <Link href="/admin/cobranza/reporte" className="flex min-h-11 items-center border-2 border-navy bg-surface px-4 font-extrabold">
@@ -101,11 +105,12 @@ export default async function Cobranza({
       </div>
       <Aviso ok={ok} error={error} />
 
-      <div className="mb-6 grid gap-4 sm:grid-cols-3">
+      <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[
           ["Por cobrar", porCobrar],
           ["Cobrado", cobrado],
           ["En mora", enMora],
+          ["Saldo a favor", aFavor],
         ].map(([e, v]) => (
           <div key={e as string} className="border-2 border-navy bg-surface p-4 shadow-[6px_6px_0_var(--navy)]">
             <p className="text-sm font-semibold text-mute">{e}</p>
