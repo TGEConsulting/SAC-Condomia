@@ -19,7 +19,7 @@ export default async function Avisos({ searchParams }: { searchParams: Promise<{
       .in("estado", resueltos ? ["aprobado", "rechazado"] : ["pendiente"])
       .order("creado_en", { ascending: !resueltos })
       .limit(100),
-    supabase.from("cuentas").select("id, nombre").eq("condominio_id", condominioId).eq("activa", true).order("nombre"),
+    supabase.from("cuentas").select("id, nombre").eq("condominio_id", condominioId).eq("activa", true).eq("recibe_pagos", true).order("nombre"),
   ]);
   const lista = avisos ?? [];
   const unidades = [...new Set(lista.map((a) => a.unidad))];
@@ -122,8 +122,7 @@ export default async function Avisos({ searchParams }: { searchParams: Promise<{
                     </label>
                     <label className="block text-sm font-semibold">
                       Cuenta de depósito
-                      <select name="cuenta" className={campo}>
-                        <option value="">Sin asignar</option>
+                      <select name="cuenta" required className={campo}>
                         {(cuentas ?? []).map((c) => (
                           <option key={c.id} value={c.id}>
                             {c.nombre}
@@ -136,6 +135,7 @@ export default async function Avisos({ searchParams }: { searchParams: Promise<{
                     </BotonEnvio>
                     <button
                       formAction={confirmarAvisoSinAbonar.bind(null, a.id)}
+                      formNoValidate
                       className="min-h-11 rounded-lg border border-navy bg-surface px-4 font-extrabold sm:col-span-3"
                       title="Da la cuota por pagada y genera el recibo, pero no lo cuenta como ingreso: úsalo cuando el pago ya está registrado en otra parte"
                     >
