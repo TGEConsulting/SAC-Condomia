@@ -31,12 +31,13 @@ export default async function DetalleCuota({
   const c = { ...cBase, vence: (cBase.vence_efectiva as string | null) ?? cBase.vence };
 
   const [{ data: favor }, { data: abonos }, { data: cuentas }] = await Promise.all([
-    supabase.from("saldos_favor").select("monto, aplicado").eq("condominio_id", condominioId).eq("unidad", c.unidad),
+    supabase.from("saldos_favor").select("monto, aplicado, ingreso_registrado").eq("condominio_id", condominioId).eq("unidad", c.unidad),
     supabase.from("abonos").select("*").eq("cuota_id", id).order("creado_en"),
     supabase.from("cuentas").select("id, nombre").eq("condominio_id", condominioId).eq("activa", true).order("nombre"),
   ]);
   const aFavor = (favor ?? []).reduce((t, x) => t + Number(x.monto) - Number(x.aplicado), 0);
-  const nombresCuenta = new Map((cuentas ?? []).map((x) => [x.id, x.nombre]));
+  const aFavorSinIngreso = (favor ?? []).filter((x) => x.ingreso_registrado).reduce((t, x) => t + Number(x.monto) - Number(x.aplicado), 0);
+  const nombresCuenta =new Map((cuentas ?? []).map((x) => [x.id, x.nombre]));
   const total = Number(c.monto) + Number(c.recargo);
   // Se redondea a centavos: sin esto, restas como 1150.18 − 950.18 dan 199.99999999999989 y el navegador rechaza escribir 200
   const saldo = c.estado === "cancelada" ? 0 : Math.round((total - Number(c.monto_pagado)) * 100) / 100;
@@ -92,6 +93,11 @@ export default async function DetalleCuota({
         <section className="mb-6 flex flex-wrap items-center justify-between gap-3 border-2 border-navy bg-green-soft p-4">
           <p className="text-sm font-semibold">
             La unidad {c.unidad} tiene <strong>{mxn(aFavor)}</strong> de saldo a favor (excedente de pagos anteriores).
+            {aFavorSinIngreso > 0.009 && (
+              <span className="mt-1 block font-normal">
+                {mxn(aFavorSinIngreso)} ya se registraron como ingreso en el banco: al aplicarlos, el recibo se genera <strong>sin ingreso</strong> para no contarlos dos veces.
+              </span>
+            )}
           </p>
           {!cancelada && !saldada && (
             <form action={aplicarSaldoFavor.bind(null, id)}>
