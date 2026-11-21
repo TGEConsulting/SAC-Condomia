@@ -127,7 +127,7 @@ export default async function Directorio({ searchParams }: { searchParams: Promi
                   <td className="p-3">
                     <input form={formId} type="checkbox" name="verificado" defaultChecked={f.verificado} aria-label="Verificado" className="size-5 accent-[#8cc56f]" />
                   </td>
-                  <td className="p-3 text-xs">{f.invitado_en ? new Date(f.invitado_en).toLocaleDateString("es-MX", { timeZone: "America/Mexico_City" }) : "–"}</td>
+                  <td className="p-3 text-xs">{f.invitado_en ? new Date(f.invitado_en).toLocaleDateString("es-MX", { timeZone: "America/Mexico_City", day: "2-digit", month: "2-digit", year: "numeric" }) : "–"}</td>
                   <td className="p-3 font-mono text-xs tracking-wider">{f.codigo_invitacion ?? "–"}</td>
                   <td className="p-2">
                     <button form={formId} className="min-h-11 border-2 border-navy px-3 text-sm font-extrabold">

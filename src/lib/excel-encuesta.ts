@@ -202,7 +202,7 @@ export async function construirLibroEncuesta(o: {
   // ---------- Resumen por pregunta ----------
   r.addRow([o.condominio.toUpperCase()]).font = { bold: true, size: 14 };
   r.addRow([o.titulo]).font = { bold: true };
-  r.addRow([`Generado el ${new Date().toLocaleDateString("es-MX", { timeZone: "America/Mexico_City" })}`]);
+  r.addRow([`Generado el ${new Date().toLocaleDateString("es-MX", { timeZone: "America/Mexico_City", day: "2-digit", month: "2-digit", year: "numeric" })}`]);
   r.addRow(["Respuestas recibidas", filas.length]).font = { bold: true };
   r.addRow(["Casas participantes", casas.size]).font = { bold: true };
   r.addRow([`Por canal: ${porCanal.map(([n, v]) => `${n} ${v}`).join(" · ")}`]);
@@ -450,7 +450,7 @@ export async function construirLibroEncuesta(o: {
       casa,
       suyas.length,
       [...new Set(suyas.map((f) => CANAL[f.origen] ?? f.origen))].join(", "),
-      ultima ? new Date(ultima).toLocaleString("es-MX", { timeZone: "America/Mexico_City" }) : "",
+      ultima ? new Date(ultima).toLocaleString("es-MX", { timeZone: "America/Mexico_City", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }) : "",
       suyas.length ? "Respondió" : "Sin responder",
     ]);
     fila.getCell(5).fill = relleno(suyas.length ? "FFC8E6C9" : "FFFADBD8");
@@ -459,7 +459,7 @@ export async function construirLibroEncuesta(o: {
 
   // ---------- Respuestas (una fila por respuesta) ----------
   const cols: { titulo: string; valor: (f: FilaRespuesta) => string | number | null }[] = [
-    { titulo: "Fecha", valor: (f) => new Date(f.creado_en).toLocaleString("es-MX", { timeZone: "America/Mexico_City" }) },
+    { titulo: "Fecha", valor: (f) => new Date(f.creado_en).toLocaleString("es-MX", { timeZone: "America/Mexico_City", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }) },
     { titulo: "Casa", valor: (f) => f.unidad },
     { titulo: "Canal", valor: (f) => CANAL[f.origen] ?? f.origen },
   ];

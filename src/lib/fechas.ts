@@ -11,11 +11,11 @@ export function haceDias(n: number): string {
 }
 
 export function fechaCorta(iso: string): string {
-  return new Date(iso).toLocaleDateString("es-MX", { timeZone: ZONA });
+  return new Date(iso).toLocaleDateString("es-MX", { timeZone: ZONA, day: "2-digit", month: "2-digit", year: "numeric" });
 }
 
 export function fechaHora(iso: string): string {
-  return new Date(iso).toLocaleString("es-MX", { timeZone: ZONA, dateStyle: "short", timeStyle: "short" });
+  return new Date(iso).toLocaleString("es-MX", { timeZone: ZONA, day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
 }
 
 /** Últimos n meses como "AAAA-MM", del más antiguo al actual. */

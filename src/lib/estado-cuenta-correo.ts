@@ -1,7 +1,7 @@
 import { escapar, URL_SITIO } from "@/lib/envio";
 
 const mxn = (n: number) => new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(n);
-const fecha = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("es-MX", { day: "2-digit", month: "short", year: "numeric" });
+const fecha = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("es-MX", { day: "2-digit", month: "2-digit", year: "numeric" });
 
 export type FilaEstado = { concepto: string; vence: string; saldo: number; vencida: boolean };
 

@@ -25,7 +25,7 @@ export default async function Soporte() {
             <div>
               <p className="text-sm text-mute">
                 {(t.condominios as unknown as { nombre: string } | null)?.nombre} ·{" "}
-                {new Date(t.creado_en).toLocaleDateString("es-MX", { timeZone: "America/Mexico_City" })}
+                {new Date(t.creado_en).toLocaleDateString("es-MX", { timeZone: "America/Mexico_City", day: "2-digit", month: "2-digit", year: "numeric" })}
               </p>
               <p className="font-extrabold">{t.asunto}</p>
               {t.descripcion && <p className="text-sm">{t.descripcion}</p>}

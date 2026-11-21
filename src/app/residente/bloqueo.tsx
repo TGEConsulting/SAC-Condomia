@@ -15,7 +15,7 @@ export async function cargarBloqueo(supabase: SupabaseClient, condominioId: stri
 
 export const estaBloqueada = (b: Bloqueo | null) => !!b && (b.morosidad || b.fondo);
 
-const fechaLarga = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("es-MX", { day: "numeric", month: "long", year: "numeric" });
+const fechaLarga = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("es-MX", { day: "2-digit", month: "2-digit", year: "numeric" });
 
 /** Aviso de servicios suspendidos, o advertencia previa cuando el bloqueo por fondo de reserva está por empezar. */
 export function AvisoBloqueo({ b }: { b: Bloqueo | null }) {

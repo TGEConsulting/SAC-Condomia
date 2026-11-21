@@ -11,7 +11,7 @@ function hoja(wb: ExcelJS.Workbook, nombre: string, condominio: string, titulo: 
   const ws = wb.addWorksheet(nombre, { views: [{ state: "frozen", ySplit: 5 }] });
   ws.addRow([condominio.toUpperCase()]).font = { bold: true, size: 14 };
   ws.addRow([titulo]).font = { bold: true };
-  ws.addRow([`Al ${new Date().toLocaleDateString("es-MX", { timeZone: "America/Mexico_City" })}`]);
+  ws.addRow([`Al ${new Date().toLocaleDateString("es-MX", { timeZone: "America/Mexico_City", day: "2-digit", month: "2-digit", year: "numeric" })}`]);
   ws.addRow([]);
   const enc = ws.addRow(columnas);
   enc.font = { bold: true, color: { argb: "FFFFFFFF" } };

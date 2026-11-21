@@ -193,7 +193,7 @@ const cambios = (actual: FilaMor[], antes: FilaMor[]) => {
   const previo = new Map(antes.map((m) => [m.periodo, pct(m.facturado, m.cobrado)]));
   return new Map(actual.map((m) => [m.periodo, previo.has(m.periodo) ? Math.round((pct(m.facturado, m.cobrado) - (previo.get(m.periodo) as number)) * 10) / 10 : null]));
 };
-const fechaLarga = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("es-MX", { day: "numeric", month: "long", year: "numeric" });
+const fechaLarga = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("es-MX", { day: "2-digit", month: "2-digit", year: "numeric" });
 
 /** Cambio: bajar la morosidad (o lo pendiente) es bueno y sube en verde; subir es malo y va en rojo. */
 function Delta({ valor, tipo }: { valor: number | null; tipo: "puntos" | "dinero" }) {
@@ -602,7 +602,7 @@ export async function PanelFinanzas({
                 <dt className="text-mute">Días de atraso</dt>
                 <dd className="text-right font-semibold">{x.dias_max_atraso ?? "–"}</dd>
                 <dt className="text-mute">Último pago</dt>
-                <dd className="text-right font-semibold">{x.ultimo_pago ? new Date(`${x.ultimo_pago}T12:00:00`).toLocaleDateString("es-MX") : "–"}</dd>
+                <dd className="text-right font-semibold">{x.ultimo_pago ? new Date(`${x.ultimo_pago}T12:00:00`).toLocaleDateString("es-MX", { day: "2-digit", month: "2-digit", year: "numeric" }) : "–"}</dd>
               </dl>
             </div>
           ))}
@@ -636,7 +636,7 @@ export async function PanelFinanzas({
                   <td className="px-3 py-2">{mxn(Number(x.saldo_total))}</td>
                   <td className="px-3 py-2">{mxn(Number(x.recargos))}</td>
                   <td className="px-3 py-2">{x.dias_max_atraso ?? "–"}</td>
-                  <td className="px-3 py-2">{x.ultimo_pago ? new Date(`${x.ultimo_pago}T12:00:00`).toLocaleDateString("es-MX") : "–"}</td>
+                  <td className="px-3 py-2">{x.ultimo_pago ? new Date(`${x.ultimo_pago}T12:00:00`).toLocaleDateString("es-MX", { day: "2-digit", month: "2-digit", year: "numeric" }) : "–"}</td>
                 </tr>
               ))}
             </tbody>
@@ -672,7 +672,7 @@ export async function PanelFinanzas({
                     <div>
                       <p className="font-semibold">{d.concepto}</p>
                       <p className="text-xs text-mute">
-                        {new Date(`${d.fecha}T12:00:00`).toLocaleDateString("es-MX")} · {d.categoria}
+                        {new Date(`${d.fecha}T12:00:00`).toLocaleDateString("es-MX", { day: "2-digit", month: "2-digit", year: "numeric" })} · {d.categoria}
                         {Number(d.recargo) > 0 ? ` · recargo ${mxn(Number(d.recargo))}` : ""}
                       </p>
                     </div>
@@ -698,7 +698,7 @@ export async function PanelFinanzas({
                   <tbody>
                     {filas.map((d, i) => (
                       <tr key={i} className="border-b border-line">
-                        <td className="px-3 py-2">{new Date(`${d.fecha}T12:00:00`).toLocaleDateString("es-MX")}</td>
+                        <td className="px-3 py-2">{new Date(`${d.fecha}T12:00:00`).toLocaleDateString("es-MX", { day: "2-digit", month: "2-digit", year: "numeric" })}</td>
                         <td className="px-3 py-2">{d.concepto}</td>
                         <td className="px-3 py-2">{d.categoria}</td>
                         <td className="px-3 py-2">{mxn(Number(d.cargo) - Number(d.pagado))}</td>

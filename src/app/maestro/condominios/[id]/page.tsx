@@ -138,7 +138,7 @@ export default async function Detalle({ params }: { params: Promise<{ id: string
                   ? "Usada"
                   : new Date(i.expira_en).getTime() < ahora
                     ? "Vencida"
-                    : `Vigente hasta ${new Date(i.expira_en).toLocaleDateString("es-MX", { timeZone: "America/Mexico_City" })}`;
+                    : `Vigente hasta ${new Date(i.expira_en).toLocaleDateString("es-MX", { timeZone: "America/Mexico_City", day: "2-digit", month: "2-digit", year: "numeric" })}`;
                 return (
                   <tr key={i.id} className="border-b border-line">
                     <td className="p-2 font-mono font-extrabold tracking-widest">{i.codigo}</td>
