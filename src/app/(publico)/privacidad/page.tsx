@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { CONTACTO } from "../contenido";
+import { CONTACTO, DATOS_LEGALES } from "../contenido";
 
 export const metadata = { title: "Aviso de privacidad · SAC Condomia" };
 
-const ULTIMA_ACTUALIZACION = "14 de octubre de 2026";
+const ULTIMA_ACTUALIZACION = "10 de noviembre de 2026";
 
 function Seccion({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
@@ -15,6 +15,12 @@ function Seccion({ titulo, children }: { titulo: string; children: React.ReactNo
 }
 
 export default function Privacidad() {
+  const { razonSocial, domicilio, responsableARCO } = DATOS_LEGALES;
+  const correo = (
+    <a className="underline" href={`mailto:${CONTACTO.correo}`}>
+      {CONTACTO.correo}
+    </a>
+  );
   return (
     <main className="suave mx-auto w-full max-w-3xl space-y-8 px-6 py-12 pr-20 leading-relaxed">
       <Link href="/" className="text-sm underline">
@@ -25,20 +31,16 @@ export default function Privacidad() {
         <p className="mt-2 text-sm text-mute">SAC Condomia · Última actualización: {ULTIMA_ACTUALIZACION}</p>
       </div>
 
-      <p role="note" className="border-2 border-navy bg-amber-soft p-4 text-sm font-semibold text-amber">
-        Texto elaborado conforme a la Ley Federal de Protección de Datos Personales en Posesión de los Particulares
-        (LFPDPPP). Antes de operar con datos reales, un asesor legal debe revisarlo y completar el domicilio y la razón
-        social del responsable, y confirmar los plazos de conservación marcados como propuesta.
-      </p>
-
       <Seccion titulo="1. Responsable">
         <p>
-          TGE Consulting (razón social y domicilio por confirmar), en adelante «TGE», es responsable del tratamiento de
-          tus datos personales a través de la plataforma SAC Condomia, que opera en nombre de la administración de tu condominio. Para cualquier asunto de privacidad escribe a{" "}
-          <a className="underline" href={`mailto:${CONTACTO.correo}`}>
-            {CONTACTO.correo}
-          </a>{" "}
-          o por WhatsApp al {CONTACTO.whatsappVisible}.
+          {razonSocial}, con domicilio en {domicilio}, quien opera bajo el nombre comercial «TGE Consulting» (en adelante «TGE»), presta la plataforma SAC Condomia y es responsable del
+          tratamiento de los datos de las cuentas de la plataforma y de quienes solicitan una demostración. Respecto de los datos que la
+          administración de cada condominio captura y utiliza para operar (directorio, visitas, cuotas, encuestas, entre otros), el
+          condominio decide su uso y TGE los trata por su cuenta, bajo sus instrucciones y con las medidas de seguridad descritas en este aviso.
+        </p>
+        <p>
+          Para cualquier asunto de privacidad escribe a {correo}
+          {responsableARCO ? `, a la atención de ${responsableARCO}` : ""}.
         </p>
       </Seccion>
 
@@ -61,26 +63,33 @@ export default function Privacidad() {
           </li>
           <li>
             Operación del condominio: paquetería, incidencias reportadas (con fotografías), reservaciones, comunicados
-            leídos, asistencia y votos en asambleas y encuestas, rondas de vigilancia, mantenimiento y documentos.
+            leídos, asistencia y votos en asambleas, rondas de vigilancia, mantenimiento y documentos.
           </li>
           <li>
-            Cuotas y pagos: cuotas, recargos, pagos, folios, saldos y estados de cuenta por unidad, así como los
-            comprobantes de transferencia que el residente decida adjuntar.
+            Encuestas: las respuestas que das a las encuestas del condominio, <strong>asociadas a tu unidad y a tu cuenta, por lo que no son anónimas</strong>.
+            Si contestas por el enlace público o en un formato impreso que captura la administración, se registra la unidad y tus respuestas.
           </li>
-          <li>Registro de las acciones que realizan las personas con cuenta en la administración (bitácora de cambios).</li>
           <li>
-            Datos para notificaciones: la suscripción de tu teléfono a los avisos de la aplicación y, cuando se active,
-            tu número de celular para mensajes de WhatsApp.
+            Cuotas y pagos: cuotas, recargos, pagos, folios, saldos y estados de cuenta por unidad, los avisos de pago
+            que registres, y los comprobantes de transferencia que decidas adjuntar. La administración también puede
+            publicar los estados de cuenta bancarios del condominio.
+          </li>
+          <li>
+            Registro de las acciones de las personas con cuenta (bitácora de cambios) y registro de ingresos a la plataforma
+            (quién inició sesión y cuándo).
+          </li>
+          <li>
+            Datos para notificaciones: la suscripción de tu teléfono o navegador a los avisos de la aplicación, el historial
+            de los avisos que recibes y tu correo electrónico para los avisos por correo.
           </li>
           <li>Datos de quienes solicitan una demostración: nombre, correo, nombre del condominio y número de unidades.</li>
           <li>Datos técnicos mínimos de sesión necesarios para mantener tu cuenta iniciada.</li>
         </ul>
         <p>
-          No recabamos datos personales sensibles en términos de la LFPDPPP ni números de tarjeta. Los comprobantes de
-          transferencia que adjuntes pueden mostrar datos de tu cuenta bancaria; te pedimos cubrir los que no sean
-          necesarios. Si el condominio activa el cobro en línea, el pago lo procesa directamente un tercero (por
-          ejemplo Mercado Pago, Stripe o PayPal) bajo su propio aviso de privacidad, y SAC Condomia no almacena datos de
-          tarjetas.
+          No recabamos datos personales sensibles en términos de la LFPDPPP ni números de tarjeta. Los pagos de las
+          cuotas se hacen únicamente por transferencia bancaria a la cuenta del condominio; la plataforma no procesa pagos ni
+          almacena datos de tarjetas. Los comprobantes de transferencia que adjuntes pueden mostrar datos de tu cuenta
+          bancaria; te pedimos cubrir los que no sean necesarios.
         </p>
       </Seccion>
 
@@ -88,10 +97,10 @@ export default function Privacidad() {
         <p>
           <strong>Necesarias para el servicio:</strong> crear y administrar tu cuenta e inscripción; controlar accesos,
           visitas y proveedores, incluida la verificación de identidad de visitantes sin pase por motivos de seguridad;
-          gestionar paquetería, incidencias, reservaciones, asambleas, mantenimiento y documentos; llevar la cobranza,
-          emitir recibos y estados de cuenta y conciliar pagos; enviarte avisos y recordatorios (en la aplicación, por
-          correo y, cuando se active, por WhatsApp); generar bitácoras de seguridad y de auditoría; dar soporte; y
-          responder solicitudes de demostración.
+          gestionar paquetería, incidencias, reservaciones, asambleas, encuestas, mantenimiento y documentos; llevar la
+          cobranza, emitir recibos y estados de cuenta y conciliar pagos; enviarte avisos y recordatorios (en la
+          aplicación, por notificaciones al teléfono y por correo); generar bitácoras de seguridad y de auditoría; dar
+          soporte; y responder solicitudes de demostración.
         </p>
         <p>
           <strong>Adicionales:</strong> enviarte información sobre mejoras o nuevos servicios de SAC Condomia. Si no
@@ -105,30 +114,30 @@ export default function Privacidad() {
           administración ve las inscripciones, el directorio, la cobranza y la bitácora completa de visitas de su
           condominio. El comité y el contador (solo lectura) ven la información financiera y la bitácora de cambios, no
           el directorio. El vigilante ve únicamente las visitas por entrar o que están dentro ese día, y los paquetes. El
-          residente ve únicamente lo de su unidad. <strong>La fotografía de la INE solo puede verla la administración.</strong>{" "}
-          Ningún condominio puede ver los datos de otro. El personal de TGE puede acceder para dar soporte y administrar
-          la plataforma.
+          residente ve únicamente lo de su unidad. <strong>La fotografía de la INE solo puede verla la administración.</strong> Ningún condominio puede
+          ver los datos de otro. El personal de TGE puede acceder para dar soporte y administrar la plataforma.
         </p>
       </Seccion>
 
       <Seccion titulo="5. Proveedores y transferencias">
         <p>
           Para operar la plataforma utilizamos proveedores de infraestructura en la nube (alojamiento de la aplicación y
-          base de datos, envío de correo y, cuando se active, mensajería de WhatsApp y servicios de notificaciones al
-          teléfono), que tratan los datos por cuenta de TGE y bajo sus instrucciones. Los servidores pueden estar fuera
-          de México. No vendemos ni cedemos tus datos a terceros para fines comerciales. Solo los comunicaremos sin tu
-          consentimiento cuando lo exija una autoridad competente.
+          base de datos, envío de correo electrónico y servicios de notificaciones al teléfono), que tratan los datos por
+          cuenta de TGE y bajo sus instrucciones. Los servidores pueden estar fuera de México. No vendemos ni cedemos tus datos a terceros para
+          fines comerciales. Solo los comunicaremos sin tu consentimiento cuando lo exija una autoridad competente.
         </p>
       </Seccion>
 
       <Seccion titulo="6. Conservación">
         <ul className="list-disc space-y-1 pl-6">
-          <li>Cuenta e inscripciones: mientras estén activas, y hasta 12 meses después de la baja (propuesta, por confirmar).</li>
-          <li>Bitácoras de visitas, paquetería y rondas: 12 meses (propuesta, por confirmar).</li>
-          <li>Fotografías de placas, de la INE de visitantes sin pase, de incidencias y de paquetería: 90 días (propuesta, por confirmar).</li>
-          <li>Registros de cobranza, pagos y estados de cuenta: 5 años, por obligaciones contables (propuesta, por confirmar).</li>
-          <li>Bitácora de cambios y actas de asambleas: 24 meses y hasta que el condominio las requiera, respectivamente (propuesta, por confirmar).</li>
-          <li>Solicitudes de demostración: 24 meses (propuesta, por confirmar).</li>
+          <li>Cuenta e inscripciones: mientras estén activas, y hasta 12 meses después de la baja.</li>
+          <li>Bitácoras de visitas, paquetería y rondas, y alertas SOS: 90 días.</li>
+          <li>Fotografías de placas, de la INE de visitantes sin pase, de incidencias, de paquetería y de rondas: 90 días.</li>
+          <li>Registros de cobranza, pagos y estados de cuenta: 5 años, por obligaciones contables.</li>
+          <li>Recordatorios de cobranza: 12 meses.</li>
+          <li>Respuestas de encuestas, bitácora de cambios, registro de ingresos y historial de notificaciones: 24 meses.</li>
+          <li>Actas de asambleas: hasta que el condominio las requiera.</li>
+          <li>Solicitudes de demostración: 24 meses.</li>
         </ul>
         <p>Transcurridos los plazos, los datos se eliminan o se anonimizan.</p>
       </Seccion>
@@ -136,12 +145,11 @@ export default function Privacidad() {
       <Seccion titulo="7. Derechos ARCO, revocación y limitación">
         <p>
           Tienes derecho a Acceder a tus datos, Rectificarlos, Cancelarlos u Oponerte a su tratamiento, así como a
-          revocar tu consentimiento o limitar el uso o divulgación de tus datos. Envía tu solicitud a{" "}
-          <a className="underline" href={`mailto:${CONTACTO.correo}`}>
-            {CONTACTO.correo}
-          </a>{" "}
-          indicando tu nombre, el condominio y unidad, el derecho que deseas ejercer y una descripción clara de tu
-          petición, acompañada de una identificación oficial. Responderemos en un máximo de 20 días hábiles.
+          revocar tu consentimiento o limitar el uso o divulgación de tus datos. Envía tu solicitud a {correo}
+          {responsableARCO ? ` (atiende: ${responsableARCO})` : ""} indicando tu nombre, el condominio y unidad, el derecho
+          que deseas ejercer y una descripción clara de tu petición, acompañada de una identificación oficial.
+          Responderemos en un máximo de 20 días hábiles. También puedes limitar el uso de tus datos desactivando los
+          avisos de la aplicación en tu teléfono o pidiéndonos que dejemos de enviarte información adicional.
         </p>
       </Seccion>
 

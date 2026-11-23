@@ -10,6 +10,7 @@ const TABS = [
   { href: "/maestro/demos", etiqueta: "Demostraciones" },
   { href: "/maestro/planes", etiqueta: "Planes" },
   { href: "/maestro/retencion", etiqueta: "Retención" },
+  { href: "/maestro/respaldos", etiqueta: "Respaldos" },
 ];
 
 export default async function MaestroLayout({ children }: { children: React.ReactNode }) {

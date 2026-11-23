@@ -6,6 +6,9 @@ import { contextoAdmin } from "@/lib/contexto";
 import { hoyISO } from "@/lib/fechas";
 import { enviarPendientes } from "@/lib/recordatorios";
 import { despacharPush } from "@/lib/push";
+import { adminClient } from "@/lib/supabase/admin";
+import { rutaValida, urlImagenComunicado } from "@/lib/fotos";
+import { correoConfigurado, enviarCorreosEnLote, plantillaComunicado } from "@/lib/envio";
 
 const ROLES = ["administrador", "vigilante", "residente", "comite", "proveedor", "contador"];
 const ESTADOS_INCIDENCIA = ["nueva", "asignada", "en_proceso", "resuelta", "cerrada"];
@@ -14,11 +17,15 @@ export async function publicarComunicado(formData: FormData) {
   const { supabase, user, condominioId } = await contextoAdmin();
   const titulo = String(formData.get("titulo") ?? "").trim();
   if (!titulo) return;
+  // Protección contra doble envío: el mismo título no se publica dos veces en un minuto.
+  const { data: reciente } = await supabase.from("comunicados").select("id").eq("condominio_id", condominioId).eq("titulo", titulo).gte("creado_en", new Date(Date.now() - 60_000).toISOString()).limit(1);
+  if (reciente?.length) return;
   await supabase.from("comunicados").insert({
     condominio_id: condominioId,
     autor_id: user.id,
     titulo,
     cuerpo: String(formData.get("cuerpo") ?? "").trim() || null,
+    imagen_ruta: rutaValida(String(formData.get("imagen") ?? ""), condominioId),
     confirmar_lectura: formData.get("confirmar") === "on",
   });
   // Aviso dentro de la aplicación (y push al teléfono si está configurado)
@@ -26,6 +33,52 @@ export async function publicarComunicado(formData: FormData) {
   await despacharPush().catch(() => 0);
   revalidatePath("/admin/comunicados");
   revalidatePath("/admin");
+}
+
+/** Un mismo comunicado no se puede enviar por correo más de una vez por minuto. */
+const ESPERA_ENVIO_MS = 60_000;
+
+/** Envía (o reenvía) un comunicado por correo a todos los usuarios activos del condominio. */
+export async function enviarComunicadoPorCorreo(id: string) {
+  const { supabase, condominioId, condominio } = await contextoAdmin();
+  const db = adminClient();
+  const volver = (tipo: "ok" | "error", mensaje: string): never => redirect(`/admin/comunicados?${tipo}=${encodeURIComponent(mensaje)}`);
+  if (!correoConfigurado()) volver("error", "El envío de correos no está configurado.");
+  const { data: c } = await db.from("comunicados").select("titulo, cuerpo, imagen_ruta, correo_enviado_en").eq("id", id).eq("condominio_id", condominioId).maybeSingle();
+  if (!c) volver("error", "El comunicado ya no existe.");
+  const previo = c!.correo_enviado_en as string | null;
+
+  // Se reclama el envío antes de mandar: con un doble clic solo uno pasa. Debe haber pasado al menos un minuto del envío anterior.
+  const limite = new Date(Date.now() - ESPERA_ENVIO_MS).toISOString();
+  const consulta = db.from("comunicados").update({ correo_enviado_en: new Date().toISOString() }).eq("id", id).eq("condominio_id", condominioId);
+  const { data: reclamado } = await (previo ? consulta.eq("correo_enviado_en", previo).lte("correo_enviado_en", limite) : consulta.is("correo_enviado_en", null)).select("id");
+  if (!reclamado?.length) {
+    const falta = previo ? Math.max(1, Math.ceil((ESPERA_ENVIO_MS - (Date.now() - Date.parse(previo))) / 1000)) : 0;
+    volver("error", falta ? `Este comunicado se envió hace menos de un minuto. Espera ${falta} segundo${falta === 1 ? "" : "s"} para reenviarlo.` : "Este comunicado ya se está enviando.");
+  }
+
+  // La notificación dentro de la app solo sale la primera vez; los reenvíos son solo por correo.
+  if (!previo) {
+    await supabase.rpc("notificar", { p_condominio: condominioId, p_titulo: c!.titulo, p_cuerpo: c!.cuerpo ? c!.cuerpo.slice(0, 140) : "Entra a la aplicación para leer el comunicado.", p_url: "/residente/comunidad", p_unidad: null });
+    await despacharPush().catch(() => 0);
+  }
+  const { data: insc } = await db.from("inscripciones").select("user_id").eq("condominio_id", condominioId).eq("estado", "activo");
+  const ids = [...new Set((insc ?? []).map((i) => i.user_id))];
+  const { data: perfiles } = ids.length ? await db.from("perfiles").select("nombre, correo").in("id", ids) : { data: [] };
+  const correos = (perfiles ?? [])
+    .filter((p) => p.correo)
+    .map((p) => {
+      const m = plantillaComunicado({ condominio: condominio.nombre, nombre: p.nombre ?? "", titulo: c!.titulo, cuerpo: c!.cuerpo, imagenUrl: urlImagenComunicado(c!.imagen_ruta) });
+      return { para: p.correo as string, asunto: m.asunto, html: m.html };
+    });
+  const { enviados } = await enviarCorreosEnLote(correos);
+  if (enviados === 0) {
+    // Nada salió: se devuelve la marca anterior para poder intentarlo de nuevo.
+    await db.from("comunicados").update({ correo_enviado_en: previo }).eq("id", id);
+    volver("error", "No se pudo enviar el correo. Intenta de nuevo en un momento.");
+  }
+  revalidatePath("/admin/comunicados");
+  volver("ok", `Comunicado enviado por correo a ${enviados} persona${enviados === 1 ? "" : "s"}.`);
 }
 
 export async function resolverReservacion(id: string, estado: "aprobada" | "rechazada") {

@@ -42,7 +42,7 @@ export async function avisarPago(formData: FormData) {
   const referencia = String(formData.get("referencia") ?? "").trim().slice(0, 80) || null;
   const nota = String(formData.get("nota") ?? "").trim().slice(0, 300) || null;
   if (!(monto > 0) || monto > 1000000) aviso("error", "Escribe el monto que transferiste.");
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha) || Number.isNaN(Date.parse(fecha)) || fecha > new Date().toISOString().slice(0, 10)) aviso("error", "Revisa la fecha de la transferencia.");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha) || Number.isNaN(Date.parse(fecha)) || fecha > new Date().toLocaleDateString("en-CA", { timeZone: "America/Mexico_City" })) aviso("error", "Revisa la fecha de la transferencia.");
 
   let cuota: string | null = null;
   if (cuotaId) {
@@ -52,6 +52,7 @@ export async function avisarPago(formData: FormData) {
 
   let ruta: string | null = null;
   const archivo = formData.get("comprobante");
+  if (!(archivo instanceof File) || archivo.size === 0) aviso("error", "Adjunta el comprobante de tu pago.");
   if (archivo instanceof File && archivo.size > 0) {
     const ext = TIPOS[archivo.type];
     if (!ext) aviso("error", "El comprobante debe ser una imagen (PNG, JPG, WebP) o un PDF.");

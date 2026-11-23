@@ -1,10 +1,13 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLICAS = ["/", "/login", "/recuperar", "/privacidad", "/terminos", "/registro", "/api/mercadopago/webhook", "/api/stripe/webhook", "/api/cron/retencion", "/api/cron/cobranza", "/api/cron/reportes", "/api/push/despachar", "/sw.js"];
+const PUBLICAS = ["/", "/login", "/recuperar", "/privacidad", "/terminos", "/registro", "/api/mercadopago/webhook", "/api/stripe/webhook", "/api/cron/retencion", "/api/cron/cobranza", "/api/cron/reportes", "/api/cron/respaldo", "/api/cron/servicios", "/api/cron/tags", "/api/push/despachar", "/sw.js"];
 
 export async function proxy(request: NextRequest) {
-  let response = NextResponse.next({ request });
+  // La ruta viaja como encabezado para que contextoRol bloquee los módulos apagados.
+  const cabeceras = new Headers(request.headers);
+  cabeceras.set("x-pathname", request.nextUrl.pathname);
+  let response = NextResponse.next({ request: { headers: cabeceras } });
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -14,7 +17,7 @@ export async function proxy(request: NextRequest) {
         getAll: () => request.cookies.getAll(),
         setAll: (list) => {
           list.forEach(({ name, value }) => request.cookies.set(name, value));
-          response = NextResponse.next({ request });
+          response = NextResponse.next({ request: { headers: cabeceras } });
           list.forEach(({ name, value, options }) =>
             response.cookies.set(name, value, options),
           );
@@ -32,7 +35,7 @@ export async function proxy(request: NextRequest) {
   const inicio = user?.last_sign_in_at ? Date.parse(user.last_sign_in_at) : NaN;
   if (user && pathname !== "/login" && Number.isFinite(inicio) && Date.now() - inicio > 24 * 3600 * 1000) {
     await supabase.auth.signOut();
-    const salida = NextResponse.redirect(new URL("/login?expirada=1", request.url));
+    const salida = NextResponse.redirect(new URL("/", request.url));
     response.cookies.getAll().forEach((c) => salida.cookies.set(c));
     return salida;
   }

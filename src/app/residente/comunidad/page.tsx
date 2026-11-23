@@ -1,18 +1,23 @@
 import Link from "next/link";
 import { LimpiarBorradorCuestionario } from "@/app/cuestionario-control";
 import { contextoRol } from "@/lib/contexto";
+import { moduloActivo } from "@/lib/modulos";
 import { fechaCorta, haceDias, hoyISO } from "@/lib/fechas";
 import { botonPrimario, campo, Etiqueta } from "@/app/admin/ui";
 import { Resultados } from "@/app/resultados";
 import { confirmarLectura, solicitarReservacion, votar } from "../acciones";
 import { BotonEnvio } from "@/app/admin/componentes";
 import { Tarjeta } from "../tarjeta";
+import { ImagenAmpliable } from "@/components/ImagenAmpliable";
+import { urlImagenComunicado } from "@/lib/fotos";
+import { IncidenciasSeccion } from "../incidencias-seccion";
 
 const TONO: Record<string, string> = { solicitada: "ambar", aprobada: "verde", rechazada: "rojo", cancelada: "gris" };
 
 export default async function Comunidad({ searchParams }: { searchParams: Promise<{ reserva_ok?: string; reserva_error?: string; cuestionario_ok?: string }> }) {
   const { reserva_ok, reserva_error, cuestionario_ok } = await searchParams;
-  const { supabase, user, condominioId, unidad } = await contextoRol(["residente"]);
+  const { supabase, user, condominioId, unidad, condominio } = await contextoRol(["residente"]);
+  const on = (k: string) => moduloActivo(condominio.modulos, k);
   const { data: bloqueada } = unidad ? await supabase.rpc("reservas_bloqueadas", { p_condominio: condominioId, p_unidad: unidad }) : { data: false };
   const hoy = hoyISO();
   const [{ data: coms }, { data: leidos }, { data: reservas }, { data: encuestas }, { data: misVotos }, { data: areas }, { data: cuestionarios }, { data: misRespuestas }] = await Promise.all([
@@ -38,18 +43,24 @@ export default async function Comunidad({ searchParams }: { searchParams: Promis
           ¡Gracias! Recibimos tus respuestas.
         </p>
       )}
-      <Tarjeta titulo="Asambleas y documentos">
-        <div className="flex flex-wrap gap-4 text-sm font-semibold">
-          <Link href="/residente/asambleas" className="underline">
-            Asambleas y votaciones
-          </Link>
-          <Link href="/residente/documentos" className="underline">
-            Reglamento y documentos
-          </Link>
-        </div>
-      </Tarjeta>
+      {(on("asambleas") || on("documentos")) && (
+        <Tarjeta titulo="Asambleas y documentos">
+          <div className="flex flex-wrap gap-4 text-sm font-semibold">
+            {on("asambleas") && (
+              <Link href="/residente/asambleas" className="underline">
+                Asambleas y votaciones
+              </Link>
+            )}
+            {on("documentos") && (
+              <Link href="/residente/documentos" className="underline">
+                Reglamento y documentos
+              </Link>
+            )}
+          </div>
+        </Tarjeta>
+      )}
 
-      {pendientes.map((c) => (
+      {(on("encuestas") ? pendientes : []).map((c) => (
         <Tarjeta key={c.id} titulo="Encuesta para residentes">
           <p className="font-extrabold">{c.titulo}</p>
           <p className="text-xs text-mute">Tiempo estimado: {(c.estructura as { minutos?: number } | null)?.minutos ?? 7} minutos{c.cierra_en ? ` · cierra el ${fechaCorta(`${c.cierra_en}T12:00:00`)}` : ""}</p>
@@ -58,13 +69,14 @@ export default async function Comunidad({ searchParams }: { searchParams: Promis
           </Link>
         </Tarjeta>
       ))}
-      <h1 className="text-2xl">Comunicados</h1>
-      {coms?.length ? (
+      {on("comunicados") && <h1 className="text-2xl">Comunicados</h1>}
+      {!on("comunicados") ? null : coms?.length ? (
         coms.map((c) => (
           <Tarjeta key={c.id}>
             <p className="font-extrabold">{c.titulo}</p>
             <p className="text-xs text-mute">{fechaCorta(c.creado_en)}</p>
             {c.cuerpo && <p className="mt-2 whitespace-pre-line text-sm">{c.cuerpo}</p>}
+            {c.imagen_ruta && <ImagenAmpliable url={urlImagenComunicado(c.imagen_ruta)!} alt={c.titulo} className="mt-2" />}
             {c.confirmar_lectura &&
               (ya.has(c.id) ? (
                 <div className="mt-3">
@@ -85,8 +97,8 @@ export default async function Comunidad({ searchParams }: { searchParams: Promis
         </Tarjeta>
       )}
 
-      {!!encuestas?.length && <h2 className="pt-2 text-2xl">Encuestas</h2>}
-      {encuestas?.map((e) => (
+      {on("encuestas") && !!encuestas?.length && <h2 className="pt-2 text-2xl">Encuestas</h2>}
+      {(on("encuestas") ? encuestas : [])?.map((e) => (
         <Tarjeta key={e.id} titulo={e.pregunta}>
           {votadas.has(e.id) || !e.abierta ? (
             <Resultados encuestaId={e.id} opciones={e.opciones as string[]} />
@@ -104,6 +116,7 @@ export default async function Comunidad({ searchParams }: { searchParams: Promis
         </Tarjeta>
       ))}
 
+      {on("reservaciones") && (<>
       <h2 id="reservaciones" className="scroll-mt-4 pt-2 text-2xl">Reservaciones</h2>
       <Tarjeta titulo="Solicitar un área común">
         {reserva_ok && <p role="status" className="mb-3 rounded-lg bg-green-soft p-3 text-sm font-semibold">Solicitud enviada. Tu administrador la revisará.</p>}
@@ -145,6 +158,9 @@ export default async function Comunidad({ searchParams }: { searchParams: Promis
           </div>
         </Tarjeta>
       ))}
+      </>)}
+
+      {on("incidencias") && <IncidenciasSeccion supabase={supabase} user={user} condominioId={condominioId} />}
     </>
   );
 }

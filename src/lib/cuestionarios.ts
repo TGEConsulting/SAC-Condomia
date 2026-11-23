@@ -44,18 +44,19 @@ const entero15 = (v: unknown) => {
 /** Convierte el formulario en respuestas válidas. Devuelve un mensaje si falta o sobra algo. */
 export function leerRespuestas(e: Estructura, f: FormData): { respuestas: Respuestas } | { error: string } {
   const out: Respuestas = {};
+  const faltan: string[] = [];
   const nums = numerar(e);
   for (const p of preguntasDe(e)) {
     const etiqueta = `pregunta ${nums.get(p.id) ?? ""}`.trim();
     const otroTexto = String(f.get(`${p.id}__otro`) ?? "").trim().slice(0, 200);
     if (p.tipo === "texto") {
       const t = String(f.get(p.id) ?? "").trim().slice(0, 1000);
-      if (!t && p.obligatoria) return { error: `Falta responder la ${etiqueta}.` };
+      if (!t && p.obligatoria) faltan.push(String(nums.get(p.id) ?? ""));
       if (t) out[p.id] = t;
     } else if (p.tipo === "unica") {
       const v = String(f.get(p.id) ?? "");
       if (!v) {
-        if (p.obligatoria) return { error: `Falta responder la ${etiqueta}.` };
+        if (p.obligatoria) faltan.push(String(nums.get(p.id) ?? ""));
         continue;
       }
       if (v === "__otro") {
@@ -68,12 +69,12 @@ export function leerRespuestas(e: Estructura, f: FormData): { respuestas: Respue
       const lista = vs.map((v) => (v === "__otro" ? (otroTexto ? `Otro: ${otroTexto}` : "") : v)).filter(Boolean);
       if (vs.includes("__otro") && !otroTexto) return { error: `Escribe la opción «Otro» de la ${etiqueta}.` };
       if (p.max && lista.length > p.max) return { error: `En la ${etiqueta} puedes elegir máximo ${p.max}.` };
-      if (!lista.length && p.obligatoria) return { error: `Falta responder la ${etiqueta}.` };
+      if (!lista.length && p.obligatoria) faltan.push(String(nums.get(p.id) ?? ""));
       if (lista.length) out[p.id] = lista;
     } else if (p.tipo === "escala") {
       const n = entero15(f.get(p.id));
       if (n === null) {
-        if (p.obligatoria) return { error: `Falta responder la ${etiqueta}.` };
+        if (p.obligatoria) faltan.push(String(nums.get(p.id) ?? ""));
         continue;
       }
       out[p.id] = n;
@@ -88,6 +89,7 @@ export function leerRespuestas(e: Estructura, f: FormData): { respuestas: Respue
       if (Object.keys(celdas).length) out[p.id] = celdas;
     }
   }
+  if (faltan.length) return { error: faltan.length === 1 ? `Falta responder la pregunta ${faltan[0]}. Tus demás respuestas se conservaron.` : `Faltan por responder las preguntas: ${faltan.join(", ")}. Tus demás respuestas se conservaron.` };
   return { respuestas: out };
 }
 

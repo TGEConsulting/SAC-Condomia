@@ -2,6 +2,7 @@ import Link from "next/link";
 import { conVenceEfectivo } from "@/lib/cuotas";
 import { UserRound, Package, CalendarDays, TriangleAlert, HandCoins } from "lucide-react";
 import { contextoRol } from "@/lib/contexto";
+import { moduloActivo } from "@/lib/modulos";
 import { fechaCorta, haceDias, hoyISO } from "@/lib/fechas";
 import { Etiqueta } from "@/app/admin/ui";
 import { confirmarPaquete } from "./acciones";
@@ -11,17 +12,21 @@ import { Tarjeta } from "./tarjeta";
 import { AvisoBloqueo, cargarBloqueo } from "./bloqueo";
 
 const BOTONES = [
-  { href: "/residente/visitas", etiqueta: "Visitas", icono: UserRound },
-  { href: "/residente/visitas#paquetes", etiqueta: "Paquetería", icono: Package },
-  { href: "/residente/comunidad#reservaciones", etiqueta: "Reservaciones", icono: CalendarDays },
-  { href: "/residente/reportar", etiqueta: "Incidencias", icono: TriangleAlert },
+  { href: "/residente/visitas", etiqueta: "Visitas", icono: UserRound, modulo: "visitas" },
+  { href: "/residente/visitas#paquetes", etiqueta: "Paquetería", icono: Package, modulo: "paqueteria" },
+  { href: "/residente/comunidad#reservaciones", etiqueta: "Reservaciones", icono: CalendarDays, modulo: "reservaciones" },
+  { href: "/residente/comunidad#incidencias", etiqueta: "Incidencias", icono: TriangleAlert, modulo: "incidencias" },
 ];
 
 const MXN = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
 
 export default async function Inicio() {
-  const { supabase, user, condominioId, unidad } = await contextoRol(["residente"]);
+  const { supabase, user, condominioId, unidad, condominio } = await contextoRol(["residente"]);
+  const on = (k: string) => moduloActivo(condominio.modulos, k);
   const hoy = hoyISO();
+
+  const { data: favorData } = await supabase.from("saldos_favor").select("monto, aplicado").eq("condominio_id", condominioId).eq("unidad", unidad ?? "-");
+  const aFavor = (favorData ?? []).reduce((s, x) => s + Number(x.monto) - Number(x.aplicado), 0);
 
   const [aviso, paquete, cuota, reserva, incidencia, contacto, avisoPriv, firmaPriv] = await Promise.all([
     supabase.from("comunicados").select("titulo, creado_en").eq("condominio_id", condominioId).gte("creado_en", haceDias(30)).order("creado_en", { ascending: false }).limit(1),
@@ -59,7 +64,7 @@ export default async function Inicio() {
         </Link>
       )}
       <div className="grid grid-cols-2 gap-3">
-        {BOTONES.map(({ href, etiqueta, icono: Icono }) => (
+        {BOTONES.filter((b) => on(b.modulo)).map(({ href, etiqueta, icono: Icono }) => (
           <Link
             key={href}
             href={href}
@@ -80,6 +85,7 @@ export default async function Inicio() {
         )}
       </div>
 
+      {on("comunicados") && (
       <Tarjeta titulo="Aviso">
         {a ? (
           <>
@@ -93,7 +99,9 @@ export default async function Inicio() {
           <p className="text-mute">Sin avisos nuevos.</p>
         )}
       </Tarjeta>
+      )}
 
+      {on("paqueteria") && (
       <Tarjeta titulo="Paquetería">
         {p ? (
           <div className="space-y-2">
@@ -118,6 +126,14 @@ export default async function Inicio() {
           Avisar un paquete
         </Link>
       </Tarjeta>
+      )}
+
+      {propietario && aFavor > 0.009 && (
+      <Tarjeta titulo="Saldo a favor">
+        <p className="text-3xl font-extrabold">{MXN.format(aFavor)}</p>
+        <p className="text-sm text-mute">Ya está depositado en tu cuenta de la unidad; se aplicará a tus cuotas.</p>
+      </Tarjeta>
+      )}
 
       {propietario && (
       <Tarjeta titulo="Próximo pago">
@@ -138,6 +154,7 @@ export default async function Inicio() {
       </Tarjeta>
       )}
 
+      {on("reservaciones") && (
       <Tarjeta titulo="Reservaciones">
         {r ? (
           <div className="flex items-center justify-between gap-2">
@@ -153,7 +170,9 @@ export default async function Inicio() {
           Solicitar una reservación
         </Link>
       </Tarjeta>
+      )}
 
+      {on("incidencias") && (
       <Tarjeta titulo="Incidencia activa">
         {i ? (
           <div className="flex items-center justify-between gap-2">
@@ -164,6 +183,7 @@ export default async function Inicio() {
           <p className="text-mute">No tienes incidencias abiertas.</p>
         )}
       </Tarjeta>
+      )}
     </>
   );
 }

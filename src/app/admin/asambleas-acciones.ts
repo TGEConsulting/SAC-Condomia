@@ -5,6 +5,8 @@ import { redirect } from "next/navigation";
 import { contextoAdmin } from "@/lib/contexto";
 
 const texto = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
+/** El campo datetime-local trae la hora de México (UTC-6, sin horario de verano). */
+const fechaMx = (v: string) => new Date(`${v.slice(0, 16)}:00-06:00`).toISOString();
 const ruta = (id: string) => `/admin/asambleas/${id}`;
 const aviso = (r: string, tipo: "ok" | "error", mensaje: string): never => redirect(`${r}?${tipo}=${encodeURIComponent(mensaje)}`);
 const mensajeDe = (e: { code?: string; message: string } | null) => (e && e.code === "P0001" ? e.message : "No se pudo completar la operación.");
@@ -21,7 +23,7 @@ export async function crearAsamblea(formData: FormData) {
       condominio_id: condominioId,
       titulo,
       tipo: texto(formData, "tipo") === "extraordinaria" ? "extraordinaria" : "ordinaria",
-      fecha: new Date(fecha).toISOString(),
+      fecha: fechaMx(fecha),
       lugar: texto(formData, "lugar") || null,
       descripcion: texto(formData, "descripcion") || null,
       quorum_pct: quorum,
@@ -32,6 +34,22 @@ export async function crearAsamblea(formData: FormData) {
   if (error || !data) aviso("/admin/asambleas", "error", "No se pudo crear la asamblea.");
   revalidatePath("/admin/asambleas");
   redirect(ruta(data!.id));
+}
+
+export async function editarAsamblea(id: string, formData: FormData) {
+  const { supabase, condominioId } = await contextoAdmin();
+  const titulo = texto(formData, "titulo");
+  const fecha = texto(formData, "fecha");
+  if (titulo.length < 3 || !fecha || Number.isNaN(Date.parse(fecha))) aviso(ruta(id), "error", "Escribe el título y la fecha.");
+  const quorum = Math.min(100, Math.max(1, Number(texto(formData, "quorum")) || 50));
+  const { error } = await supabase
+    .from("asambleas")
+    .update({ titulo, fecha: fechaMx(fecha), lugar: texto(formData, "lugar") || null, descripcion: texto(formData, "descripcion") || null, quorum_pct: quorum })
+    .eq("id", id)
+    .eq("condominio_id", condominioId);
+  revalidatePath(ruta(id));
+  revalidatePath("/admin/asambleas");
+  aviso(ruta(id), error ? "error" : "ok", error ? "No se pudo guardar." : "Asamblea actualizada.");
 }
 
 export async function cambiarEstadoAsamblea(id: string, estado: "programada" | "en_curso" | "cerrada" | "cancelada") {

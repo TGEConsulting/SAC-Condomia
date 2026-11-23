@@ -1,7 +1,5 @@
-import Link from "next/link";
 import { contextoRol } from "@/lib/contexto";
 import { fechaCorta } from "@/lib/fechas";
-import { cerrarSesion } from "@/app/acciones";
 import { campo, Etiqueta } from "@/app/admin/ui";
 import { FotoInput } from "@/app/foto-input";
 import { aceptarOrden, completarOrden } from "./acciones";
@@ -9,7 +7,7 @@ import { aceptarOrden, completarOrden } from "./acciones";
 const PRIORIDAD: Record<string, string> = { baja: "gris", media: "ambar", alta: "rojo" };
 
 export default async function Proveedor() {
-  const { supabase, user, condominio, condominioId } = await contextoRol(["proveedor"]);
+  const { supabase, user, condominioId } = await contextoRol(["proveedor"]);
   // Solo las órdenes asignadas a este proveedor (lo exige también la base de datos).
   const { data } = await supabase
     .from("incidencias")
@@ -18,16 +16,9 @@ export default async function Proveedor() {
     .order("creado_en", { ascending: false });
 
   const activas = data?.filter((o) => o.estado === "asignada" || o.estado === "en_proceso") ?? [];
-  const terminadas = data?.filter((o) => o.estado === "resuelta" || o.estado === "cerrada") ?? [];
 
   return (
-    <div className="mx-auto min-h-screen w-full max-w-[420px] bg-bg">
-      <header className="border-b-2 border-navy bg-navy px-4 py-3 pr-16 text-surface">
-        <p className="text-xs font-semibold opacity-80">Proveedor</p>
-        <p className="font-extrabold">{condominio.nombre}</p>
-      </header>
-
-      <div className="space-y-4 p-4">
+    <>
         <h1 className="text-2xl">Órdenes asignadas</h1>
         {activas.length ? (
           activas.map((o) => (
@@ -68,31 +59,7 @@ export default async function Proveedor() {
           <p className="border-2 border-navy bg-surface p-4 text-mute">No tienes órdenes pendientes.</p>
         )}
 
-        {!!terminadas.length && (
-          <>
-            <h2 className="text-lg">Completadas</h2>
-            <ul className="space-y-2">
-              {terminadas.map((o) => (
-                <li key={o.id} className="border-2 border-navy bg-surface p-3 text-sm">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold">{o.categoria}</span>
-                    <Etiqueta tono="verde">{o.estado}</Etiqueta>
-                  </div>
-                  {o.evidencia && <p className="mt-1 text-mute">{o.evidencia}</p>}
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
 
-        <Link href="/seleccionar-condominio?cambiar=1" className="flex min-h-11 items-center justify-center text-sm font-semibold underline">
-          Cambiar de rol o usar un código de invitación
-        </Link>
-
-        <form action={cerrarSesion}>
-          <button className="min-h-11 w-full text-sm font-semibold underline">Cerrar sesión</button>
-        </form>
-      </div>
-    </div>
+    </>
   );
 }

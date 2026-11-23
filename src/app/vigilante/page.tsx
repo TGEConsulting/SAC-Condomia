@@ -1,21 +1,23 @@
 import Link from "next/link";
 import { QrCode, UserRound, Package, Flag, ClipboardList, ShieldAlert, HardHat } from "lucide-react";
 import { contextoRol } from "@/lib/contexto";
+import { moduloActivo } from "@/lib/modulos";
 import { cerrarSesion } from "@/app/acciones";
 import { hoyISO } from "@/lib/fechas";
 import { emitirSOS } from "./acciones";
 
 const BOTONES = [
-  { href: "/vigilante/validar", etiqueta: "Validar QR", icono: QrCode },
-  { href: "/vigilante/sin-qr", etiqueta: "Visita sin QR", icono: UserRound },
-  { href: "/vigilante/proveedores", etiqueta: "Proveedores", icono: HardHat },
-  { href: "/vigilante/paquetes", etiqueta: "Registrar paquete", icono: Package },
-  { href: "/vigilante/ronda", etiqueta: "Iniciar ronda", icono: Flag },
+  { href: "/vigilante/validar", etiqueta: "Validar QR", icono: QrCode, modulo: "visitas" },
+  { href: "/vigilante/sin-qr", etiqueta: "Visita sin QR", icono: UserRound, modulo: "visitas" },
+  { href: "/vigilante/proveedores", etiqueta: "Proveedores", icono: HardHat, modulo: "proveedores" },
+  { href: "/vigilante/paquetes", etiqueta: "Registrar paquete", icono: Package, modulo: "paqueteria" },
+  { href: "/vigilante/ronda", etiqueta: "Iniciar ronda", icono: Flag, modulo: "rondas" },
 ];
 
 export default async function Inicio({ searchParams }: { searchParams: Promise<{ sos?: string }> }) {
   const { sos } = await searchParams;
-  const { supabase, condominioId } = await contextoRol(["vigilante"]);
+  const { supabase, condominioId, condominio } = await contextoRol(["vigilante"]);
+  const on = (k: string) => moduloActivo(condominio.modulos, k);
   const { count } = await supabase
     .from("paquetes")
     .select("id", { count: "exact", head: true })
@@ -41,7 +43,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
       )}
 
       <div className="grid grid-cols-2 gap-3">
-        {BOTONES.map(({ href, etiqueta, icono: Icono }) => (
+        {BOTONES.filter((b) => on(b.modulo)).map(({ href, etiqueta, icono: Icono }) => (
           <Link
             key={href}
             href={href}
@@ -53,21 +55,25 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
         ))}
       </div>
 
-      <Link
-        href="/vigilante/visitas"
-        className="flex min-h-14 items-center justify-between border-2 border-navy bg-surface px-4 font-extrabold"
-      >
-        Visitas esperadas
-        <span className="bg-orange px-3 py-1 text-[#132c4b]">{visitasEsperadas ?? 0}</span>
-      </Link>
+      {on("visitas") && (
+        <Link
+          href="/vigilante/visitas"
+          className="flex min-h-14 items-center justify-between border-2 border-navy bg-surface px-4 font-extrabold"
+        >
+          Visitas esperadas
+          <span className="bg-orange px-3 py-1 text-[#132c4b]">{visitasEsperadas ?? 0}</span>
+        </Link>
+      )}
 
-      <Link
-        href="/vigilante/paquetes-esperados"
-        className="flex min-h-14 items-center justify-between border-2 border-navy bg-surface px-4 font-extrabold"
-      >
-        Paquetes esperados
-        <span className="bg-orange px-3 py-1 text-[#132c4b]">{count ?? 0}</span>
-      </Link>
+      {on("paqueteria") && (
+        <Link
+          href="/vigilante/paquetes-esperados"
+          className="flex min-h-14 items-center justify-between border-2 border-navy bg-surface px-4 font-extrabold"
+        >
+          Paquetes esperados
+          <span className="bg-orange px-3 py-1 text-[#132c4b]">{count ?? 0}</span>
+        </Link>
+      )}
 
       <Link
         href="/vigilante/bitacora"

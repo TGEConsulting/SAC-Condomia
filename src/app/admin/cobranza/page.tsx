@@ -4,7 +4,8 @@ import { contextoAdmin } from "@/lib/contexto";
 import { fechaCorta, hoyISO } from "@/lib/fechas";
 import { mxn } from "@/lib/finanzas";
 import { crearCuota } from "../acciones";
-import { cobrarTags, generarCuotasMes, generarExtraordinaria } from "../finanzas-acciones";
+import { BotonEnvio } from "../componentes";
+import { cobrarTags, generarCuotasMes, generarExtraordinaria, registrarPagoAnticipado } from "../finanzas-acciones";
 import { Aviso, botonPrimario, campo, celda, Etiqueta, Tabla, Titulo } from "../ui";
 
 type Cuota = {
@@ -51,8 +52,7 @@ export default async function Cobranza({
   const pagada = (c: Cuota) => c.estado === "pagada" || (c.estado !== "cancelada" && saldo(c) <= 0.009);
   const visibles = todas.filter((c) => {
     if (estado === "vencidas") return vencida(c);
-    if (estado === "pagadas") return pagada(c);
-    if (estado === "conpago") return c.estado !== "cancelada" && Number(c.monto_pagado) > 0; // pagadas y también las que tienen un pago parcial
+    if (estado === "pagadas" || estado === "conpago") return c.estado !== "cancelada" && Number(c.monto_pagado) > 0; // pagadas y también las que tienen un pago parcial
     if (estado === "canceladas") return c.estado === "cancelada";
     if (estado === "todas") return true;
     return c.estado !== "cancelada" && !pagada(c); // abiertas
@@ -67,6 +67,7 @@ export default async function Cobranza({
   if (unidad) favorQ = favorQ.eq("unidad", unidad);
   const { data: favorData } = await favorQ;
   const aFavor = (favorData ?? []).reduce((s, x) => s + Number(x.monto) - Number(x.aplicado), 0);
+  const { data: cuentasPago } = await supabase.from("cuentas").select("id, nombre").eq("condominio_id", condominioId).eq("activa", true).eq("recibe_pagos", true).order("nombre");
 
   const filtro = (e: string, texto: string) => (
     <Link
@@ -105,21 +106,7 @@ export default async function Cobranza({
       </div>
       <Aviso ok={ok} error={error} />
 
-      <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {[
-          ["Por cobrar", porCobrar],
-          ["Cobrado", cobrado],
-          ["En mora", enMora],
-          ["Saldo a favor", aFavor],
-        ].map(([e, v]) => (
-          <div key={e as string} className="border-2 border-navy bg-surface p-4 shadow-[6px_6px_0_var(--navy)]">
-            <p className="text-sm font-semibold text-mute">{e}</p>
-            <p className="text-3xl font-extrabold">{mxn(v as number)}</p>
-          </div>
-        ))}
-      </div>
-
-      <div className="mb-6 grid gap-6 lg:grid-cols-2">
+      <div className="mb-6 grid gap-6 lg:grid-cols-3">
         <form action={generarCuotasMes} className="grid gap-3 border-2 border-navy bg-surface p-5 sm:grid-cols-2 sm:items-end">
           <h2 className="text-xl sm:col-span-2">Generar las cuotas de un mes</h2>
           <p className="text-sm text-mute sm:col-span-2">
@@ -169,6 +156,42 @@ export default async function Cobranza({
             <input name="vence" type="date" required className={campo} />
           </label>
           <button className={botonPrimario}>Generar</button>
+        </form>
+
+        <form action={registrarPagoAnticipado} className="grid gap-3 border-2 border-navy bg-surface p-5 sm:grid-cols-2 sm:items-end">
+          <h2 className="text-xl sm:col-span-2">Registrar pago anticipado</h2>
+          <p className="text-sm text-mute sm:col-span-2">
+            Para un depósito que aún no corresponde a una cuota. Entra al banco como ingreso y queda como saldo a favor de la unidad; al aplicarlo a sus cuotas el recibo se genera sin ingreso.
+          </p>
+          <label className="block text-sm font-semibold">
+            Unidad
+            <input name="unidad" required placeholder="27" className={campo} />
+          </label>
+          <label className="block text-sm font-semibold">
+            Monto
+            <input name="monto" type="number" min={0.01} step="0.01" required className={campo} />
+          </label>
+          <label className="block text-sm font-semibold">
+            Fecha del depósito
+            <input name="fecha" type="date" defaultValue={hoy} max={hoy} required className={campo} />
+          </label>
+          <label className="block text-sm font-semibold">
+            Cuenta de depósito
+            <select name="cuenta" required className={campo}>
+              {(cuentasPago ?? []).map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.nombre}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block text-sm font-semibold sm:col-span-2">
+            Nota (opcional)
+            <input name="nota" className={campo} />
+          </label>
+          <BotonEnvio className={`${botonPrimario} sm:col-span-2`} pendiente="Registrando…">
+            Registrar pago anticipado
+          </BotonEnvio>
         </form>
       </div>
 
@@ -233,11 +256,24 @@ export default async function Cobranza({
         </form>
       </details>
 
+      <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {[
+          ["Por cobrar", porCobrar],
+          ["Cobrado", cobrado],
+          ["En mora", enMora],
+          ["Saldo a favor", aFavor],
+        ].map(([e, v]) => (
+          <div key={e as string} className="border-2 border-navy bg-surface p-4 shadow-[6px_6px_0_var(--navy)]">
+            <p className="text-sm font-semibold text-mute">{e}</p>
+            <p className="text-3xl font-extrabold">{mxn(v as number)}</p>
+          </div>
+        ))}
+      </div>
+
       <div className="mb-4 flex flex-wrap items-center gap-2">
         {filtro("abiertas", "Con saldo")}
         {filtro("vencidas", "Vencidas")}
-        {filtro("pagadas", "Pagadas")}
-        {filtro("conpago", "Con pago (incluye parciales)")}
+        {filtro("pagadas", "Pagadas (incluye parciales)")}
         {filtro("canceladas", "Canceladas")}
         {filtro("todas", "Todas")}
         <form action="/admin/cobranza" className="ml-auto flex flex-wrap items-center gap-2">
@@ -245,8 +281,8 @@ export default async function Cobranza({
           <input name="mes" type="month" defaultValue={mes ?? ""} aria-label="Filtrar por mes" className="min-h-11 border-2 border-navy bg-bg px-2" />
           <input name="unidad" defaultValue={unidad ?? ""} placeholder="Unidad" aria-label="Filtrar por unidad" className="min-h-11 w-28 border-2 border-navy bg-bg px-2" />
           <select name="orden" defaultValue={orden} aria-label="Ordenar" className="min-h-11 border-2 border-navy bg-bg px-2">
-            <option value="vence">Orden: vencimiento</option>
-            <option value="unidad">Orden: unidad</option>
+            <option value="vence">Por vencimiento</option>
+            <option value="unidad">Por unidad</option>
           </select>
           <button className="min-h-11 border-2 border-navy bg-surface px-3 font-extrabold">Filtrar</button>
         </form>

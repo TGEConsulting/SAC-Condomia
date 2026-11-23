@@ -23,7 +23,10 @@ export async function quitarSuscripcion(endpoint: string): Promise<void> {
 }
 
 export async function marcarLeidas() {
-  const { supabase, user } = await contextoRol(["residente"]);
+  const { supabase, user } = await contextoRol(TODOS);
   await supabase.from("notificaciones").update({ leida_en: new Date().toISOString() }).eq("user_id", user.id).is("leida_en", null);
   revalidatePath("/residente", "layout");
+  revalidatePath("/admin", "layout");
+  revalidatePath("/vigilante", "layout");
+  revalidatePath("/comite", "layout");
 }

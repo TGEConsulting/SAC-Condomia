@@ -20,7 +20,7 @@ function Escala({ p }: { p: Pregunta }) {
       <div className="grid grid-cols-5 gap-2">
         {[1, 2, 3, 4, 5].map((n) => (
           <label key={n} className="flex min-h-11 cursor-pointer items-center justify-center border-2 border-navy bg-surface font-extrabold has-[:checked]:bg-green has-[:checked]:text-[#132c4b]">
-            <input type="radio" name={p.id} value={n} required={p.obligatoria} className="sr-only" />
+            <input type="radio" name={p.id} value={n}  className="sr-only" />
             {n}
           </label>
         ))}
@@ -49,7 +49,7 @@ function Campo({ p, unidad }: { p: Pregunta; unidad: string | null }) {
         )}
         {p.opciones!.map((o) => (
           <label key={o} className="flex min-h-11 cursor-pointer items-center gap-3 border border-line bg-surface px-3 py-2 text-sm has-[:checked]:border-navy has-[:checked]:bg-green-soft">
-            <input type={tipo} name={p.id} value={o} data-max={p.tipo === "multiple" ? p.max : undefined} required={p.tipo === "unica" && p.obligatoria} className="size-4 shrink-0" />
+            <input type={tipo} name={p.id} value={o} data-max={p.tipo === "multiple" ? p.max : undefined} className="size-4 shrink-0" />
             <span>
               {o}
               {p.detalles?.[o] && <span className="mt-0.5 block text-xs font-normal text-mute">{p.detalles[o]}</span>}
@@ -58,7 +58,7 @@ function Campo({ p, unidad }: { p: Pregunta; unidad: string | null }) {
         ))}
         {p.otro && (
           <div className="flex min-h-11 items-center gap-3 border border-line bg-surface px-3 py-2 text-sm has-[:checked]:border-navy has-[:checked]:bg-green-soft">
-            <input type={tipo} name={p.id} value="__otro" data-max={p.tipo === "multiple" ? p.max : undefined} required={p.tipo === "unica" && p.obligatoria} className="size-4 shrink-0" aria-label="Otro" />
+            <input type={tipo} name={p.id} value="__otro" data-max={p.tipo === "multiple" ? p.max : undefined} className="size-4 shrink-0" aria-label="Otro" />
             <input name={`${p.id}__otro`} maxLength={200} placeholder="Otro: escríbalo aquí" className="min-h-9 flex-1 bg-transparent outline-none" />
           </div>
         )}

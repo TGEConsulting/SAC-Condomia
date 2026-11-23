@@ -13,7 +13,7 @@ export default async function Presupuesto({
 }) {
   const { ok, error, anio } = await searchParams;
   const { supabase, condominioId } = await contextoAdmin();
-  const a = Number(anio) >= 2020 && Number(anio) <= 2100 ? Number(anio) : new Date().getFullYear();
+  const a = Number(anio) >= 2020 && Number(anio) <= 2100 ? Number(anio) : Number(new Date().toLocaleDateString("en-CA", { timeZone: "America/Mexico_City" }).slice(0, 4));
   const [{ data: categorias }, { data: pres }] = await Promise.all([
     supabase.from("categorias_gasto").select("id, nombre, tipo").eq("condominio_id", condominioId).eq("activa", true).order("orden"),
     supabase.from("presupuestos").select("categoria_id, monto_mensual").eq("condominio_id", condominioId).eq("anio", a),

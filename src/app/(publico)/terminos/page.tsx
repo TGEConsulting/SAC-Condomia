@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { CONTACTO } from "../contenido";
+import { CONTACTO, DATOS_LEGALES } from "../contenido";
 
 export const metadata = { title: "Términos y condiciones · SAC Condomia" };
 
-const ULTIMA_ACTUALIZACION = "11 de octubre de 2026";
+const ULTIMA_ACTUALIZACION = "10 de noviembre de 2026";
 
 function Seccion({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
@@ -15,6 +15,7 @@ function Seccion({ titulo, children }: { titulo: string; children: React.ReactNo
 }
 
 export default function Terminos() {
+  const { razonSocial, domicilio, jurisdiccion } = DATOS_LEGALES;
   return (
     <main className="suave mx-auto w-full max-w-3xl space-y-8 px-6 py-12 pr-20 leading-relaxed">
       <Link href="/" className="text-sm underline">
@@ -25,17 +26,12 @@ export default function Terminos() {
         <p className="mt-2 text-sm text-mute">SAC Condomia · Última actualización: {ULTIMA_ACTUALIZACION}</p>
       </div>
 
-      <p role="note" className="border-2 border-navy bg-amber-soft p-4 text-sm font-semibold text-amber">
-        Borrador pendiente de revisión legal. Antes de publicarlo como definitivo, un asesor legal debe completar la razón
-        social, el domicilio, la jurisdicción y revisar las limitaciones de responsabilidad y las condiciones de cobro.
-      </p>
-
       <Seccion titulo="1. Quiénes somos y qué es el servicio">
         <p>
-          SAC Condomia (Sistema de Administración de Condominios) es una plataforma web y móvil, por suscripción mensual, para administradoras y condominios en
-          México. Permite gestionar visitas, paquetería, incidencias, rondas de vigilancia, comunicados, encuestas,
-          reservaciones, cobranza y usuarios. La presta TGE Consulting (razón social y domicilio por confirmar), en
-          adelante «TGE». Contacto:{" "}
+          SAC Condomia (Sistema de Administración de Condominios) es una plataforma web y móvil, por suscripción mensual,
+          para administradoras y condominios en México. Permite gestionar visitas, paquetería, incidencias, rondas de
+          vigilancia, comunicados, encuestas, reservaciones, asambleas, documentos, mantenimiento, gastos, finanzas,
+          cobranza, estados de cuenta, avisos y notificaciones, y usuarios. La presta {razonSocial}, con domicilio en {domicilio}, quien opera bajo el nombre comercial «TGE Consulting» (en adelante «TGE»). Contacto:{" "}
           <a className="underline" href={`mailto:${CONTACTO.correo}`}>
             {CONTACTO.correo}
           </a>
@@ -47,7 +43,7 @@ export default function Terminos() {
         <p>
           El servicio se contrata por condominio o administradora. Las cuentas se crean por invitación: un administrador
           genera un código de un solo uso, ligado a un condominio, una unidad y un rol (administrador, vigilante,
-          residente, comité o proveedor), que vale 7 días. Cada persona es responsable de mantener en secreto su
+          residente, comité, contador o proveedor), que vale 7 días. Cada persona es responsable de mantener en secreto su
           contraseña y de la actividad realizada con su cuenta. Debes tener capacidad legal para obligarte; los menores
           de edad no deben crear cuentas.
         </p>
@@ -59,20 +55,25 @@ export default function Terminos() {
           <li>No intentar ver datos de otros condominios, ni eludir los permisos de tu rol.</li>
           <li>No subir contenido ilícito, ofensivo, que vulnere derechos de terceros o que contenga datos que no tengas derecho a tratar.</li>
           <li>No interferir con el funcionamiento del servicio, ni automatizar su uso de forma abusiva.</li>
+          <li>En las encuestas, responder con veracidad y solo por tu unidad; el condominio puede limitar el número de respuestas por unidad y descartar las duplicadas o abusivas.</li>
           <li>Los administradores y vigilantes son responsables de la información de visitas, paquetes y residentes que capturan, y de informar a esas personas conforme al aviso de privacidad.</li>
         </ul>
       </Seccion>
 
       <Seccion titulo="4. Planes, precios y pagos">
         <p>
-          Los planes y precios vigentes se publican en la página principal y pueden cambiar con aviso previo. Los precios
-          se expresan en pesos mexicanos y, salvo que se indique lo contrario, no incluyen IVA. La forma de facturación,
-          el periodo de prueba, las renovaciones y las cancelaciones se acordarán con cada cliente (por definir).
+          Los planes (Básico, Esencial, Pro, Premium y Empresarial a la medida) y sus precios vigentes se publican en la
+          página principal y pueden cambiar con aviso previo. Cada plan incluye ciertos módulos; TGE puede activar o
+          desactivar módulos de un condominio conforme a su plan contratado. Los precios se expresan en pesos mexicanos y,
+          salvo que se indique lo contrario, no incluyen IVA. El servicio se factura por mensualidad y se paga por
+          transferencia bancaria; el periodo de prueba, las renovaciones y las cancelaciones se acuerdan por escrito con
+          cada cliente.
         </p>
         <p>
           Las cuotas de mantenimiento que cobra un condominio a sus residentes son una relación entre el condominio y el
-          residente; TGE solo provee la herramienta para registrarlas. Cuando esté disponible el pago en línea, el cobro lo
-          procesa un tercero (Mercado Pago) bajo sus propios términos, y TGE no almacena datos de tarjetas.
+          residente, y se pagan únicamente por transferencia bancaria a la cuenta del condominio. TGE solo provee la
+          herramienta para registrarlas, conciliarlas y avisar los pagos. La plataforma no procesa pagos en línea ni
+          almacena datos de tarjetas.
         </p>
       </Seccion>
 
@@ -83,8 +84,8 @@ export default function Terminos() {
             aviso de privacidad
           </Link>
           . Los datos de cada condominio pertenecen a ese condominio; TGE los trata para prestar el servicio. Al terminar
-          el contrato, el administrador puede solicitar la entrega de su información en un formato razonable dentro de un
-          plazo por definir, tras el cual se eliminará conforme a los plazos de conservación.
+          el contrato, el administrador puede solicitar la entrega de su información en un formato razonable dentro de los
+          30 días naturales siguientes a su solicitud, tras lo cual se eliminará conforme a los plazos de conservación.
         </p>
       </Seccion>
 
@@ -100,10 +101,12 @@ export default function Terminos() {
         <p>
           SAC Condomia es una herramienta de gestión y registro. No sustituye la vigilancia física, los protocolos de
           seguridad, la atención de emergencias ni el criterio de las personas que operan el condominio. La alerta SOS y
-          las notificaciones son un apoyo y no constituyen un servicio de emergencia. En la medida que lo permita la ley,
+          las notificaciones, incluidas las que llegan al teléfono, son un apoyo y no constituyen un servicio de
+          emergencia; su entrega depende de servicios de terceros y del dispositivo. En la medida que lo permita la ley,
           TGE no será responsable por daños indirectos, pérdida de ingresos, ni por hechos derivados del uso indebido de la
-          plataforma o de la información capturada por los usuarios. El límite de responsabilidad económica se definirá
-          en el contrato con cada cliente (por definir).
+          plataforma o de la información capturada por los usuarios. La responsabilidad económica total de TGE frente a un
+          cliente se limita, en la medida que lo permita la ley, al importe de las mensualidades pagadas por ese cliente en
+          los tres meses anteriores al hecho que dio origen a la reclamación.
         </p>
       </Seccion>
 
@@ -133,7 +136,7 @@ export default function Terminos() {
       <Seccion titulo="11. Ley aplicable y jurisdicción">
         <p>
           Estos términos se rigen por las leyes de los Estados Unidos Mexicanos. Para su interpretación y cumplimiento, las
-          partes se someten a los tribunales competentes de (ciudad y estado por definir), renunciando a cualquier otro
+          partes se someten a los tribunales competentes de {jurisdiccion}, renunciando a cualquier otro
           fuero que pudiera corresponderles. Los consumidores conservan los derechos que les otorga la Ley Federal de
           Protección al Consumidor.
         </p>

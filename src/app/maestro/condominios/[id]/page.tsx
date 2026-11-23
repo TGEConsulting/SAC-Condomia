@@ -2,17 +2,9 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { alternarModulo, crearInvitacion } from "../../acciones";
+import { alternarModulo, cambiarPlan, crearInvitacion } from "../../acciones";
 
-const ETIQUETAS: Record<string, string> = {
-  visitas: "Visitas",
-  paqueteria: "Paquetería",
-  incidencias: "Incidencias",
-  rondas: "Rondas de vigilancia",
-  comunicados: "Comunicados y encuestas",
-  reservaciones: "Reservaciones",
-  cobranza: "Cobranza",
-};
+import { MODULOS, moduloActivo } from "@/lib/modulos";
 
 const ROLES: Record<string, string> = {
   administrador: "Administrador",
@@ -62,14 +54,28 @@ export default async function Detalle({ params }: { params: Promise<{ id: string
       <section className="grid gap-6 md:grid-cols-2">
         <div className="border-2 border-navy bg-surface p-5">
           <h3 className="mb-3 text-xl">Módulos</h3>
+          <form action={cambiarPlan.bind(null, id)} className="mb-4 flex flex-wrap items-end gap-2">
+            <label className="block text-sm font-semibold">
+              Plan
+              <select name="plan" defaultValue={c.plan} className="mt-1 min-h-11 border-2 border-navy bg-bg px-3">
+                <option value="basico">Básico</option>
+                <option value="esencial">Esencial</option>
+                <option value="pro">Pro</option>
+                <option value="premium">Premium</option>
+                <option value="empresarial">Empresarial (a la medida)</option>
+              </select>
+            </label>
+            <button className="min-h-11 border-2 border-navy bg-surface px-3 font-extrabold">Aplicar los módulos del plan</button>
+          </form>
+          <p className="mb-3 text-xs text-mute">Al aplicar un plan, los módulos se ajustan a lo que incluye. Después puedes encender o apagar cada uno.</p>
           <ul className="space-y-2">
-            {Object.entries(ETIQUETAS).map(([k, etiqueta]) => (
+            {MODULOS.map(({ clave: k, etiqueta }) => (
               <li key={k}>
-                <form action={alternarModulo.bind(null, id, k, !modulos[k])}>
+                <form action={alternarModulo.bind(null, id, k, !moduloActivo(modulos, k))}>
                   <button className="flex min-h-11 w-full items-center justify-between border-2 border-navy px-3 text-left font-semibold">
                     {etiqueta}
-                    <span className={`px-2 py-0.5 text-sm font-extrabold ${modulos[k] ? "bg-green text-[#132c4b]" : "bg-track"}`}>
-                      {modulos[k] ? "Activo" : "Inactivo"}
+                    <span className={`px-2 py-0.5 text-sm font-extrabold ${moduloActivo(modulos, k) ? "bg-green text-[#132c4b]" : "bg-track"}`}>
+                      {moduloActivo(modulos, k) ? "Activo" : "Inactivo"}
                     </span>
                   </button>
                 </form>
@@ -132,7 +138,7 @@ export default async function Detalle({ params }: { params: Promise<{ id: string
                   ? "Usada"
                   : new Date(i.expira_en).getTime() < ahora
                     ? "Vencida"
-                    : `Vigente hasta ${new Date(i.expira_en).toLocaleDateString("es-MX")}`;
+                    : `Vigente hasta ${new Date(i.expira_en).toLocaleDateString("es-MX", { timeZone: "America/Mexico_City" })}`;
                 return (
                   <tr key={i.id} className="border-b border-line">
                     <td className="p-2 font-mono font-extrabold tracking-widest">{i.codigo}</td>

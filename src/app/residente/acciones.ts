@@ -98,7 +98,7 @@ export async function reportarIncidencia(formData: FormData) {
     prioridad,
     foto_url: rutaValida(texto(formData, "foto"), condominioId),
   });
-  revalidatePath("/residente/reportar");
+  revalidatePath("/residente/comunidad");
   revalidatePath("/residente");
 }
 
@@ -108,7 +108,7 @@ export async function responderIncidencia(incidenciaId: string, formData: FormDa
   const cuerpo = texto(formData, "cuerpo").slice(0, 2000);
   if (!cuerpo) return;
   await supabase.from("incidencia_comentarios").insert({ incidencia_id: incidenciaId, condominio_id: condominioId, user_id: user.id, cuerpo, interno: false });
-  revalidatePath("/residente/reportar");
+  revalidatePath("/residente/comunidad");
 }
 
 export async function solicitarReservacion(formData: FormData) {

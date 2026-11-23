@@ -139,3 +139,48 @@ h1, h2, h3 {
 /* Interfaz de celular: la barra inferior y los encabezados oscuros mantienen sus esquinas suaves */
 .suave .rounded-b-2xl { border-bottom-left-radius: 1rem; border-bottom-right-radius: 1rem; }
 nav[aria-label="Navegación principal"] { border-top-left-radius: 1rem; border-top-right-radius: 1rem; overflow: hidden; }
+
+/*
+ * Administrador en celular: cada renglón de una tabla se muestra como una caja, con el nombre de la
+ * columna junto a cada dato (las etiquetas las pone TablasCajas a partir del encabezado).
+ */
+@media (max-width: 767px) {
+  .tablas-cajas div:has(> table) { overflow: visible !important; border: 0 !important; background: transparent !important; box-shadow: none !important; }
+  .tablas-cajas table { display: block; width: 100%; min-width: 0 !important; }
+  .tablas-cajas thead { display: none; }
+  .tablas-cajas tbody { display: block; }
+  .tablas-cajas tbody tr { display: block; margin-bottom: 0.75rem; padding: 0.25rem 0.75rem; border: 1px solid var(--line); border-radius: 0.75rem; background: var(--white); }
+  .tablas-cajas tbody td { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; padding: 0.5rem 0; border-bottom: 1px dashed var(--line); text-align: right; }
+  .tablas-cajas tbody tr > td:last-child { border-bottom: 0; }
+  .tablas-cajas tbody td::before { content: attr(data-label); flex: 0 0 38%; text-align: left; font-size: 0.75rem; font-weight: 700; color: var(--mute); }
+  .tablas-cajas tbody td[data-label=""]::before { content: none; }
+  .tablas-cajas tbody td[data-label=""] { justify-content: flex-end; }
+  .tablas-cajas tbody td[colspan] { display: block; text-align: center; }
+  .tablas-cajas tbody td[colspan]::before { content: none; }
+}
+
+/*
+ * Administrador en celular: los grupos de botones se acomodan en rejillas de 3 por renglón,
+ * ocupando todo el ancho; el texto de cada botón baja de línea en lugar de cortarse.
+ */
+@media (max-width: 767px) {
+  .tablas-cajas .flex-wrap:is(:has(> a.min-h-11), :has(> button.min-h-11)) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+  .tablas-cajas .flex-wrap:is(:has(> a.min-h-11), :has(> button.min-h-11)) > :not(a):not(button) { grid-column: 1 / -1; margin-left: 0; }
+  .tablas-cajas .flex-wrap:is(:has(> a.min-h-11), :has(> button.min-h-11)) > :is(a, button) {
+    width: 100%; min-width: 0; justify-content: center; text-align: center; white-space: normal; overflow-wrap: anywhere;
+    line-height: 1.15; font-size: 0.8rem; padding: 0.35rem 0.25rem; height: auto; min-height: 2.75rem;
+  }
+}
+
+/*
+ * Administrador en celular: los filtros (formularios que recargan la lista) ocupan todo el renglón,
+ * en rejilla de 2 columnas para que ningún texto de las listas se corte; el último control ocupa lo que sobre.
+ */
+@media (max-width: 767px) {
+  .tablas-cajas form[action^="/admin"] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; width: 100%; margin-left: 0; }
+  .tablas-cajas form[action^="/admin"] > :is(input, select, button, label) { width: 100%; min-width: 0; margin: 0; font-size: 0.85rem; }
+  .tablas-cajas form[action^="/admin"] > label { display: flex; align-items: center; gap: 0.5rem; }
+  .tablas-cajas form[action^="/admin"] > label > input { flex: 1; width: auto; min-width: 0; margin-left: 0; }
+  .tablas-cajas form[action^="/admin"] > button { grid-column: 1 / -1; justify-content: center; }
+  .tablas-cajas form[action^="/admin"] > :is(input, select, label):nth-last-child(2):nth-child(odd):not(:has(~ button)) { grid-column: 1 / -1; }
+}

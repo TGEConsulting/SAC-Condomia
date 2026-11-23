@@ -92,14 +92,14 @@ export async function crearUnidad(formData: FormData) {
   const { supabase, condominioId } = await contextoAdmin();
   const numeroU = texto(formData, "numero");
   const cuota = numero(formData, "cuota_mensual") || 0;
-  if (!numeroU || cuota < 0) aviso("/admin/unidades", "error", "Escribe el número de unidad y una cuota válida.");
+  if (!numeroU || cuota < 0) aviso("/admin/cobranza/unidades", "error", "Escribe el número de unidad y una cuota válida.");
   const coef = texto(formData, "coeficiente");
   const { error } = await supabase
     .from("unidades")
     .insert({ condominio_id: condominioId, numero: numeroU, cuota_mensual: cuota, coeficiente: coef ? Number(coef) : null });
-  revalidatePath("/admin/unidades");
-  if (error) aviso("/admin/unidades", "error", "No se pudo crear la unidad (¿ya existe?).");
-  aviso("/admin/unidades", "ok", `Unidad ${numeroU} creada.`);
+  revalidatePath("/admin/cobranza/unidades");
+  if (error) aviso("/admin/cobranza/unidades", "error", "No se pudo crear la unidad (¿ya existe?).");
+  aviso("/admin/cobranza/unidades", "ok", `Unidad ${numeroU} creada.`);
 }
 
 export async function actualizarUnidad(id: string, formData: FormData) {
@@ -116,8 +116,8 @@ export async function actualizarUnidad(id: string, formData: FormData) {
     })
     .eq("id", id)
     .eq("condominio_id", condominioId);
-  revalidatePath("/admin/unidades");
-  aviso("/admin/unidades", "ok", "Unidad actualizada.");
+  revalidatePath("/admin/cobranza/unidades");
+  aviso("/admin/cobranza/unidades", "ok", "Unidad actualizada.");
 }
 
 /** Importa o actualiza varias unidades. Cada línea: «número; cuota» (también acepta coma o tabulador). */
@@ -131,21 +131,21 @@ export async function importarUnidades(formData: FormData) {
     if (cuota < 0 || partes[0].length > 40) continue;
     filas.push({ condominio_id: condominioId, numero: partes[0], cuota_mensual: cuota });
   }
-  if (!filas.length) aviso("/admin/unidades", "error", "No se encontró ninguna unidad válida en la lista.");
+  if (!filas.length) aviso("/admin/cobranza/unidades", "error", "No se encontró ninguna unidad válida en la lista.");
   const unicas = [...new Map(filas.map((f) => [f.numero, f])).values()];
   const { error } = await supabase.from("unidades").upsert(unicas, { onConflict: "condominio_id,numero" });
-  revalidatePath("/admin/unidades");
-  if (error) aviso("/admin/unidades", "error", "No se pudo importar la lista.");
-  aviso("/admin/unidades", "ok", `${unicas.length} unidades importadas o actualizadas.`);
+  revalidatePath("/admin/cobranza/unidades");
+  if (error) aviso("/admin/cobranza/unidades", "error", "No se pudo importar la lista.");
+  aviso("/admin/cobranza/unidades", "ok", `${unicas.length} unidades importadas o actualizadas.`);
 }
 
 export async function aplicarCuotaATodas(formData: FormData) {
   const { supabase, condominioId } = await contextoAdmin();
   const cuota = numero(formData, "cuota_mensual");
-  if (!(cuota >= 0)) aviso("/admin/unidades", "error", "Cuota inválida.");
+  if (!(cuota >= 0)) aviso("/admin/cobranza/unidades", "error", "Cuota inválida.");
   await supabase.from("unidades").update({ cuota_mensual: cuota }).eq("condominio_id", condominioId).eq("activa", true);
-  revalidatePath("/admin/unidades");
-  aviso("/admin/unidades", "ok", "Se aplicó la misma cuota a todas las unidades activas.");
+  revalidatePath("/admin/cobranza/unidades");
+  aviso("/admin/cobranza/unidades", "ok", "Se aplicó la misma cuota a todas las unidades activas.");
 }
 
 // ---------------- Cuotas: generación masiva ----------------
@@ -246,6 +246,27 @@ export async function aplicarSaldoFavor(cuotaId: string) {
   revalidatePath(ruta);
   if (error) aviso(ruta, "error", mensajeDe(error));
   aviso(ruta, "ok", `Se aplicaron ${Number(data).toLocaleString("es-MX", { style: "currency", currency: "MXN" })} de saldo a favor a esta cuota.`);
+}
+
+/** Pago anticipado: el depósito entra al banco como ingreso y queda como saldo a favor de la unidad para aplicarlo después a sus cuotas. */
+export async function registrarPagoAnticipado(formData: FormData) {
+  const { supabase, condominioId } = await contextoAdmin();
+  const unidad = texto(formData, "unidad");
+  const monto = numero(formData, "monto");
+  const fecha = texto(formData, "fecha");
+  if (!unidad || !(monto > 0) || !fechaOk(fecha)) aviso("/admin/cobranza", "error", "Revisa la unidad, el monto y la fecha.");
+  const { error } = await supabase.rpc("registrar_pago_anticipado", {
+    p_condominio: condominioId,
+    p_unidad: unidad,
+    p_monto: monto,
+    p_fecha: fecha,
+    p_cuenta: texto(formData, "cuenta") || null,
+    p_nota: texto(formData, "nota") || null,
+  });
+  revalidatePath("/admin/cobranza");
+  revalidatePath("/admin/finanzas");
+  if (error) aviso("/admin/cobranza", "error", mensajeDe(error));
+  aviso("/admin/cobranza", "ok", `Pago anticipado de ${monto.toLocaleString("es-MX", { style: "currency", currency: "MXN" })} registrado como saldo a favor de la unidad ${unidad}.`);
 }
 
 /** Confirma el pago de la cuota (total o parcial): genera su recibo con folio pero NO cuenta como ingreso. */

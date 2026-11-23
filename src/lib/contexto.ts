@@ -1,6 +1,7 @@
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { moduloActivo, moduloDeRuta } from "@/lib/modulos";
 
 export type Rol = "administrador" | "vigilante" | "residente" | "comite" | "proveedor" | "contador";
 
@@ -43,6 +44,11 @@ export async function contextoRol(permitidos: Rol[]) {
     logo_ruta: string | null;
   };
   if (condo.estatus === "suspendido") redirect("/seleccionar-condominio");
+
+  // Módulo apagado desde el Panel maestro: bloquea sus pantallas y las acciones enviadas desde ellas.
+  const ruta = (await headers()).get("x-pathname");
+  const modulo = ruta ? moduloDeRuta(ruta) : null;
+  if (modulo && !moduloActivo(condo.modulos, modulo)) redirect(`/modulo-no-disponible?m=${modulo}`);
 
   return {
     supabase,

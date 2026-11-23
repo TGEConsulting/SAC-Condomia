@@ -6,7 +6,7 @@ import { construirLibro } from "@/lib/excel";
 export async function GET(request: NextRequest) {
   const { supabase, condominioId, condominio } = await contextoRol(["administrador", "comite", "contador"]);
   const crudo = Number(request.nextUrl.searchParams.get("anio"));
-  const anio = Number.isInteger(crudo) && crudo >= 2020 && crudo <= 2100 ? crudo : new Date().getFullYear();
+  const anio = Number.isInteger(crudo) && crudo >= 2020 && crudo <= 2100 ? crudo : Number(new Date().toLocaleDateString("en-CA", { timeZone: "America/Mexico_City" }).slice(0, 4));
 
   const libro = await construirLibro(supabase, condominioId, condominio.nombre, anio);
   const nombre = `Finanzas ${condominio.nombre} ${anio}.xlsx`.replace(/[^\w .-]/g, "");

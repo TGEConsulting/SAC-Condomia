@@ -3,10 +3,16 @@ import { notFound } from "next/navigation";
 import { contextoAdmin } from "@/lib/contexto";
 import { fechaHora } from "@/lib/fechas";
 import {
-  abrirVotacion, agregarPunto, cambiarEstadoAsamblea, cerrarVotacion, quitarAsistencia, quitarPunto, registrarAsistencia, registrarVotoPresencial, vincularActa,
+  abrirVotacion, agregarPunto, cambiarEstadoAsamblea, cerrarVotacion, editarAsamblea, quitarAsistencia, quitarPunto, registrarAsistencia, registrarVotoPresencial, vincularActa,
 } from "../../asambleas-acciones";
 import { BotonConfirmar, BotonEnvio } from "../../componentes";
 import { Aviso, botonPrimario, campo, Etiqueta, Titulo } from "../../ui";
+
+/** Valor para datetime-local en hora de México. */
+const fechaInput = (iso: string) => {
+  const d = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Mexico_City", dateStyle: "short", timeStyle: "short" }).format(new Date(iso));
+  return d.replace(" ", "T");
+};
 
 const ESTADO: Record<string, [string, string]> = { programada: ["Programada", "ambar"], en_curso: ["En curso", "verde"], cerrada: ["Cerrada", "gris"], cancelada: ["Cancelada", "rojo"] };
 
@@ -23,6 +29,8 @@ export default async function Asamblea({ params, searchParams }: { params: Promi
     supabase.from("unidades").select("numero, activa, propietario").eq("condominio_id", condominioId).eq("activa", true),
     supabase.from("documentos").select("id, titulo").eq("condominio_id", condominioId).eq("categoria", "acta").order("creado_en", { ascending: false }),
   ]);
+  const { data: bloq } = await supabase.rpc("unidades_bloqueadas", { p_condominio: condominioId });
+  const bloqueadas = new Map(((bloq ?? []) as { unidad: string; por_morosidad: boolean; por_fondo: boolean }[]).filter((b) => b.por_morosidad || b.por_fondo).map((b) => [b.unidad, b]));
   const ids = (puntos ?? []).map((p) => p.id);
   const { data: votos } = ids.length ? await supabase.from("asamblea_votos").select("punto_id, unidad, voto").in("punto_id", ids) : { data: [] };
   const presentes = (asistencia ?? []).slice().sort((x, y) => x.unidad.localeCompare(y.unidad, "es", { numeric: true }));
@@ -75,6 +83,39 @@ export default async function Asamblea({ params, searchParams }: { params: Promi
       </div>
       <Aviso ok={ok} error={error} />
       {a.descripcion && <p className="mb-4 max-w-3xl text-sm">{a.descripcion}</p>}
+
+      {a.estado !== "cerrada" && a.estado !== "cancelada" && (
+        <details className="mb-6 border-2 border-navy bg-surface p-4">
+          <summary className="cursor-pointer font-extrabold">Editar datos de la asamblea</summary>
+          <form action={editarAsamblea.bind(null, id)} className="mt-3 grid gap-3 md:grid-cols-2">
+            <label className="block text-sm font-semibold">
+              Título
+              <input name="titulo" required defaultValue={a.titulo} className={campo} />
+            </label>
+            <label className="block text-sm font-semibold">
+              Fecha y hora (hora de México)
+              <input name="fecha" type="datetime-local" required defaultValue={fechaInput(a.fecha)} className={campo} />
+            </label>
+            <label className="block text-sm font-semibold">
+              Lugar
+              <input name="lugar" defaultValue={a.lugar ?? ""} className={campo} />
+            </label>
+            <label className="block text-sm font-semibold">
+              Quórum requerido (%)
+              <input name="quorum" type="number" min={1} max={100} defaultValue={Number(a.quorum_pct)} className={campo} />
+            </label>
+            <label className="block text-sm font-semibold md:col-span-2">
+              Descripción
+              <textarea name="descripcion" rows={3} defaultValue={a.descripcion ?? ""} className={`${campo} py-2`} />
+            </label>
+            <div>
+              <BotonEnvio className={botonPrimario} pendiente="Guardando…">
+                Guardar cambios
+              </BotonEnvio>
+            </div>
+          </form>
+        </details>
+      )}
 
       <div className="mb-6 grid gap-4 sm:grid-cols-3">
         <div className="border-2 border-navy bg-surface p-4">
@@ -212,6 +253,7 @@ export default async function Asamblea({ params, searchParams }: { params: Promi
                   <option key={u.numero} value={u.numero}>
                     {u.numero}
                     {u.propietario ? ` · ${u.propietario}` : ""}
+                    {bloqueadas.has(u.numero) ? " · BLOQUEADA" : " · sin bloqueo"}
                   </option>
                 ))}
               </select>
@@ -229,7 +271,8 @@ export default async function Asamblea({ params, searchParams }: { params: Promi
           {presentes.map((x) => (
             <li key={x.unidad} className="flex items-center justify-between gap-2 rounded-lg border border-line px-3 py-1 text-sm">
               <span>
-                <strong>{x.unidad}</strong> {x.asistente ? `· ${x.asistente}` : ""} <span className="text-xs text-mute">{x.presencial ? "(en persona)" : "(app)"}</span>
+                <strong>{x.unidad}</strong> {x.asistente ? `· ${x.asistente}` : ""} <span className="text-xs text-mute">{x.presencial ? "(en persona)" : "(app)"}</span>{" "}
+                <Etiqueta tono={bloqueadas.has(x.unidad) ? "rojo" : "verde"}>{bloqueadas.has(x.unidad) ? "Bloqueada" : "Sin bloqueo"}</Etiqueta>
               </span>
               {a.estado !== "cerrada" && (
                 <form action={quitarAsistencia.bind(null, id, x.unidad)}>

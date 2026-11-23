@@ -240,8 +240,8 @@ export async function PanelFinanzas({
   anio: number;
   vista: Vista;
 }) {
-  const hoy = new Date();
-  const mesActual = anio === hoy.getFullYear() ? hoy.getMonth() + 1 : 12;
+  const [anioMx, mesMx] = new Date().toLocaleDateString("en-CA", { timeZone: "America/Mexico_City" }).split("-").map(Number);
+  const mesActual = anio === anioMx ? mesMx : 12;
   const enlace = (v: Vista, a = anio) => `${base}?vista=${v}&anio=${a}`;
   const pestana = (v: Vista, texto: string) => (
     <Link

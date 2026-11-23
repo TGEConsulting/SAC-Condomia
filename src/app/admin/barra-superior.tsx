@@ -1,0 +1,96 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Bell, CalendarDays, ChevronDown, CreditCard, Settings } from "lucide-react";
+import { cerrarSesion } from "../acciones";
+import { ITEMS } from "./menu";
+
+interface Props {
+  condominio: string;
+  logo?: string | null;
+  nombre: string;
+  sinLeer: number;
+  esSuperadmin: boolean;
+  apagados: string[];
+}
+
+/** Barra superior fija del administrador en computadora: condominio, sección actual, accesos rápidos, avisos y cuenta. */
+export function BarraSuperior({ condominio, logo, nombre, sinLeer, esSuperadmin, apagados }: Props) {
+  const ruta = usePathname();
+  // Sección actual: el elemento del menú cuya dirección coincide con la ruta (el más específico).
+  const actual = ITEMS.filter((i) => (i.href === "/admin" ? ruta === i.href : ruta.startsWith(i.href))).sort((a, b) => b.href.length - a.href.length)[0];
+  const Icono = actual?.icono;
+  const iniciales =
+    nombre
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((p) => p[0]?.toUpperCase())
+      .join("") || "A";
+  const hayCobranza = !apagados.includes("cobranza");
+  const hayPrograma = !apagados.includes("servicios");
+  const icono = "relative grid size-10 place-items-center rounded-full text-mute hover:bg-track";
+
+  return (
+    <header className="fixed inset-x-0 top-0 z-40 flex h-[74px] items-center gap-2 border-b-2 border-orange bg-surface pl-3 pr-16 md:h-16 md:gap-3 md:pl-5 md:pr-20">
+      <div className="flex min-w-0 items-center gap-3">
+        {logo && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={logo} alt="" className="max-h-9 max-w-[90px] object-contain" />
+        )}
+        <p className="truncate font-extrabold">{condominio}</p>
+      </div>
+      <span aria-hidden className="hidden h-6 w-px bg-line md:block" />
+      <Link href="/admin/configuracion" aria-label="Configuración" className={`${icono} hidden md:grid`}>
+        <Settings size={20} />
+      </Link>
+      {actual && Icono && (
+        <span className="hidden min-h-9 items-center gap-2 rounded-full bg-blue-soft px-3 text-sm font-bold text-blue md:inline-flex" aria-current="page">
+          <Icono size={16} /> {actual.etiqueta}
+        </span>
+      )}
+
+      <div className="ml-auto flex shrink-0 items-center gap-1 md:gap-2">
+        {hayCobranza && (
+          <Link href="/admin/cobranza" className="hidden min-h-10 items-center gap-2 rounded-full bg-navy px-4 text-sm font-extrabold text-bg md:inline-flex">
+            <CreditCard size={16} /> Cobranza
+          </Link>
+        )}
+        {hayPrograma && (
+          <Link href="/admin/servicios" aria-label="Programa" className={`${icono} hidden md:grid`}>
+            <CalendarDays size={20} />
+          </Link>
+        )}
+        <Link href="/admin/notificaciones" aria-label={`Notificaciones${sinLeer ? `, ${sinLeer} sin leer` : ""}`} className={icono}>
+          <Bell size={20} />
+          {sinLeer > 0 && <span className="absolute right-1 top-1 size-2.5 rounded-full bg-red" />}
+        </Link>
+        <span aria-hidden className="hidden h-6 w-px bg-line md:block" />
+        <details className="relative">
+          <summary className="flex cursor-pointer list-none items-center gap-2 rounded-full py-1 pl-1 pr-2 hover:bg-track [&::-webkit-details-marker]:hidden">
+            <span className="grid size-9 place-items-center rounded-full bg-navy text-sm font-extrabold text-bg">{iniciales}</span>
+            <span className="hidden text-left leading-tight md:block">
+              <span className="block max-w-40 truncate text-sm font-extrabold">{nombre || "Administrador"}</span>
+              <span className="block text-xs text-mute">Administrador</span>
+            </span>
+            <ChevronDown size={14} className="hidden md:block" />
+          </summary>
+          <div className="absolute right-0 top-12 w-56 space-y-1 rounded-xl border border-navy bg-surface p-2 shadow-lg">
+            {esSuperadmin && (
+              <Link href="/maestro" className="flex min-h-10 items-center rounded-lg px-3 text-sm font-semibold hover:bg-track">
+                Panel maestro
+              </Link>
+            )}
+            <Link href="/seleccionar-condominio?cambiar=1" className="flex min-h-10 items-center rounded-lg px-3 text-sm font-semibold hover:bg-track">
+              Cambiar condominio
+            </Link>
+            <form action={cerrarSesion}>
+              <button className="flex min-h-10 w-full items-center rounded-lg px-3 text-left text-sm font-semibold hover:bg-track">Cerrar sesión</button>
+            </form>
+          </div>
+        </details>
+      </div>
+    </header>
+  );
+}

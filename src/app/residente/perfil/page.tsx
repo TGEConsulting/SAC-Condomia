@@ -191,8 +191,8 @@ export default async function Perfil({
             <input name="referencia" maxLength={80} className="mt-1 min-h-11 w-full rounded-lg border border-line bg-bg px-3" />
           </label>
           <label className="block font-semibold">
-            Comprobante (foto o PDF, máx. 4 MB)
-            <input name="comprobante" type="file" accept="image/png,image/jpeg,image/webp,application/pdf" className="mt-1 w-full" />
+            Comprobante de pago (obligatorio; foto o PDF, máx. 4 MB)
+            <input name="comprobante" type="file" required accept="image/png,image/jpeg,image/webp,application/pdf" className="mt-1 w-full" />
           </label>
           <label className="block font-semibold">
             Nota (opcional)

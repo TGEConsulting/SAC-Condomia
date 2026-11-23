@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { contextoAdmin } from "@/lib/contexto";
-import { actualizarContacto, crearContacto, eliminarContacto } from "../../directorio-acciones";
-import { invitarDirectorio, reenviarInvitacion } from "../../invitar-directorio";
+import { actualizarContacto, crearContacto, eliminarContacto } from "../directorio-acciones";
+import { invitarDirectorio, reenviarInvitacion } from "../invitar-directorio";
 import { pendientesDeInvitar } from "@/lib/invitar";
-import { BotonConfirmar, BotonEnvio, BuscadorTabla } from "../../componentes";
-import { Aviso, botonPrimario, campo, Titulo } from "../../ui";
+import { BotonConfirmar, BotonEnvio, BuscadorTabla } from "../componentes";
+import { Aviso, botonPrimario, campo, Titulo } from "../ui";
 
 export const maxDuration = 60;
 
@@ -21,10 +21,12 @@ export default async function Directorio({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <Link href="/admin/unidades" className="text-sm underline">
-        ← Unidades
-      </Link>
-      <Titulo>Directorio</Titulo>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <Titulo>Directorio</Titulo>
+        <Link href="/admin/usuarios" className="flex min-h-11 items-center border-2 border-navy bg-surface px-4 font-extrabold">
+          Usuarios
+        </Link>
+      </div>
       <Aviso ok={ok} error={error} />
       <p className="mb-4 max-w-3xl text-sm text-mute">
         {filas.length} contactos. {sinCorreo} unidades no tienen ningún correo. Son datos personales: solo los ve el administrador del condominio.
@@ -125,7 +127,7 @@ export default async function Directorio({ searchParams }: { searchParams: Promi
                   <td className="p-3">
                     <input form={formId} type="checkbox" name="verificado" defaultChecked={f.verificado} aria-label="Verificado" className="size-5 accent-[#8cc56f]" />
                   </td>
-                  <td className="p-3 text-xs">{f.invitado_en ? new Date(f.invitado_en).toLocaleDateString("es-MX") : "–"}</td>
+                  <td className="p-3 text-xs">{f.invitado_en ? new Date(f.invitado_en).toLocaleDateString("es-MX", { timeZone: "America/Mexico_City" }) : "–"}</td>
                   <td className="p-3 font-mono text-xs tracking-wider">{f.codigo_invitacion ?? "–"}</td>
                   <td className="p-2">
                     <button form={formId} className="min-h-11 border-2 border-navy px-3 text-sm font-extrabold">

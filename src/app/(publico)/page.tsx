@@ -1,10 +1,22 @@
 import Link from "next/link";
-import { Check } from "lucide-react";
+import { Check, CalendarDays, ChartColumn, CreditCard, Gavel, Headset, Lock, MessageSquare, ShieldCheck, Smartphone, Wrench } from "lucide-react";
 import Image from "next/image";
 import { createClient } from "@/lib/supabase/server";
-import { CIFRAS, CONTACTO, MODULOS, PASOS, TESTIMONIOS } from "./contenido";
+import { CIFRAS, CONTACTO, MODULOS, PASOS, PLATAFORMA, TESTIMONIOS } from "./contenido";
 import { PestanasRol } from "./roles";
 import { solicitarDemo } from "./acciones";
+
+const ICONOS_PLATAFORMA: Record<string, React.ComponentType<{ size?: number; color?: string }>> = {
+  comunicacion: MessageSquare,
+  finanzas: ChartColumn,
+  seguridad: ShieldCheck,
+  incidencias: Wrench,
+  programa: CalendarDays,
+  cobranza: CreditCard,
+  asambleas: Gavel,
+  privacidad: Lock,
+  movil: Smartphone,
+};
 
 const campo = "mt-1 min-h-11 w-full border-2 border-navy bg-surface px-3";
 const boton =
@@ -76,18 +88,35 @@ export default async function Landing({
       </section>
 
       <section id="modulos" className="mx-auto w-full max-w-[1200px] px-6 py-16">
-        <h2 className="text-4xl">Seguridad, comunicación y administración</h2>
-        <div className="mt-8 grid gap-6 md:grid-cols-3">
-          {[
-            ["Seguridad", "Control de visitas, paquetería, rondas y alerta SOS."],
-            ["Comunicación", "Comunicados con confirmación de lectura, encuestas e incidencias."],
-            ["Administración", "Cobranza, reservaciones, usuarios, comité y proveedores."],
-          ].map(([t, d]) => (
-            <article key={t} className="border-2 border-navy bg-surface p-6 shadow-[8px_8px_0_var(--navy)]">
-              <h3 className="text-2xl">{t}</h3>
-              <p className="mt-2 text-mute">{d}</p>
-            </article>
-          ))}
+        <div className="mx-auto max-w-3xl text-center">
+          <h2 className="text-4xl md:text-5xl">
+            Una plataforma. <span className="text-[#0891b2]">Todo lo que necesitas.</span>
+          </h2>
+          <p className="mt-4 text-mute md:text-lg">
+            SAC Condomia integra las herramientas que un administrador de condominios necesita para operar con orden y sin papeles, de día a día.
+          </p>
+        </div>
+        <div className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+          {PLATAFORMA.map((p) => {
+            const Icono = ICONOS_PLATAFORMA[p.icono] ?? Headset;
+            return (
+              <article key={p.titulo} className="rounded-2xl border border-line bg-surface p-6 shadow-[0_6px_20px_rgb(19_44_75/0.06)]">
+                <span className="grid size-11 place-items-center rounded-xl" style={{ background: `${p.color}1f` }}>
+                  <Icono size={22} color={p.color} />
+                </span>
+                <h3 className="mt-4 text-xl">{p.titulo}</h3>
+                <p className="mt-1 text-sm text-mute">{p.texto}</p>
+                <ul className="mt-4 divide-y divide-line text-sm">
+                  {p.puntos.map((t) => (
+                    <li key={t} className="flex items-start gap-2 py-2">
+                      <Check size={16} color={p.color} className="mt-0.5 shrink-0" />
+                      {t}
+                    </li>
+                  ))}
+                </ul>
+              </article>
+            );
+          })}
         </div>
       </section>
 
@@ -164,10 +193,40 @@ export default async function Landing({
       </section>
       )}
 
-      <section className="bg-blue text-[#ffffff]" style={{ background: "#2a7ba0" }}>
-        <div className="mx-auto w-full max-w-[1200px] px-6 py-14">
-          <h2 className="text-4xl text-white">Menos llamadas, más control.</h2>
-          <p className="mt-2 max-w-xl text-white/90">Agenda una demostración y mira SAC Condomia con los datos de tu condominio.</p>
+      <section className="mx-auto w-full max-w-[1200px] px-6 py-12">
+        <div className="relative isolate overflow-hidden rounded-3xl text-center text-white shadow-[0_20px_50px_rgb(19_44_75/0.25)]">
+          <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[#1b6f8f]">
+            <Image src="/landing/hero-b.webp" alt="" fill sizes="(min-width: 1200px) 1200px, 100vw" className="object-cover" />
+            <div className="absolute inset-0 bg-gradient-to-br from-[#2aa3bd]/80 via-[#1f86a6]/85 to-[#16607f]/92" />
+          </div>
+          <div className="mx-auto max-w-3xl px-5 py-12 md:py-16">
+            <h2 className="text-3xl text-white [text-shadow:0_2px_10px_rgb(0_0_0/0.25)] md:text-5xl">¿Listo para transformar tu condominio?</h2>
+            <p className="mx-auto mt-3 max-w-xl text-white/90 md:text-lg">Menos llamadas, más control. Mira SAC Condomia con los datos de tu condominio.</p>
+
+            <ul className="mt-8 grid gap-3 text-center md:grid-cols-3 md:gap-4">
+              {[
+                ["Demostración", "Con los datos de tu condominio"],
+                ["Soporte directo", "WhatsApp y correo"],
+                ["Multi-condominio", "Varios condominios, una sola cuenta"],
+              ].map(([titulo, detalle]) => (
+                <li key={titulo} className="rounded-2xl border border-white/30 bg-white/15 px-4 py-5 backdrop-blur-sm">
+                  <p className="text-xl font-extrabold text-white md:text-2xl">{titulo}</p>
+                  <p className="mt-1 text-xs text-white/85 md:text-sm">{detalle}</p>
+                </li>
+              ))}
+            </ul>
+
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+              <a href="#demo" className="inline-flex min-h-12 items-center rounded-full bg-[#6fb33a] px-6 font-extrabold text-white shadow-lg">Solicitar demostración →</a>
+              <a href={CONTACTO.whatsappUrl} className="inline-flex min-h-12 items-center rounded-full bg-white px-6 font-extrabold text-[#16607f] shadow-lg">Hablar por WhatsApp</a>
+            </div>
+
+            <ul className="mt-5 flex flex-wrap justify-center gap-x-5 gap-y-1 text-xs text-white/90 md:text-sm">
+              {["Funciona en celular y computadora", "Sin instalar programas", "Para administradoras y condominios"].map((t) => (
+                <li key={t}>✓ {t}</li>
+              ))}
+            </ul>
+          </div>
         </div>
       </section>
 

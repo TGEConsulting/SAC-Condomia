@@ -1,0 +1,77 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
+import { CalendarDays, CreditCard, Ellipsis, Layers, LayoutDashboard, TriangleAlert, X } from "lucide-react";
+import { moduloDeRuta } from "@/lib/modulos";
+import { ITEMS } from "./menu";
+
+const PRINCIPALES = [
+  { href: "/admin", etiqueta: "Resumen", icono: LayoutDashboard },
+  { href: "/admin/cobranza", etiqueta: "Cobranza", icono: CreditCard },
+  { href: "/admin/incidencias", etiqueta: "Incidencias", icono: TriangleAlert },
+  { href: "/admin/servicios", etiqueta: "Programa", icono: CalendarDays },
+];
+
+/** Barra inferior del administrador en celular: los módulos más usados y «Más» con todos los demás. */
+export function BarraInferior({ apagados = [], varios = false }: { apagados?: string[]; varios?: boolean }) {
+  const ruta = usePathname();
+  const [mas, setMas] = useState(false);
+  const habilitado = (href: string) => {
+    const m = moduloDeRuta(href);
+    return !m || !apagados.includes(m);
+  };
+  const principales = PRINCIPALES.filter((i) => habilitado(i.href));
+  const todos = [...(varios ? [{ href: "/admin/consolidado", etiqueta: "Mis condominios", icono: Layers }] : []), ...ITEMS.filter((i) => habilitado(i.href))];
+  const activo = (href: string) => (href === "/admin" ? ruta === href : ruta.startsWith(href));
+  const enPrincipales = principales.some((i) => activo(i.href));
+
+  // Al navegar se cierra la hoja «Más».
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- se cierra al cambiar de ruta
+    setMas(false);
+  }, [ruta]);
+
+  return (
+    <>
+      <nav
+        aria-label="Módulos principales"
+        style={{ gridTemplateColumns: `repeat(${principales.length + 1}, minmax(0, 1fr))` }}
+        className="fixed inset-x-0 bottom-0 z-40 grid overflow-hidden rounded-t-2xl border-t-2 border-navy bg-surface shadow-[0_-4px_16px_rgb(19_44_75/0.12)] md:hidden"
+      >
+        {principales.map(({ href, etiqueta, icono: Icono }) => (
+          <Link key={href} href={href} aria-current={activo(href) ? "page" : undefined} className={`flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-bold ${activo(href) ? "bg-green text-[#132c4b]" : ""}`}>
+            <Icono size={20} />
+            {etiqueta}
+          </Link>
+        ))}
+        <button type="button" onClick={() => setMas(true)} aria-expanded={mas} className={`flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-bold ${!enPrincipales ? "bg-green text-[#132c4b]" : ""}`}>
+          <Ellipsis size={20} />
+          Más
+        </button>
+      </nav>
+
+      {mas && (
+        <div role="dialog" aria-modal="true" aria-label="Todos los módulos" className="fixed inset-0 z-50 flex items-end bg-black/60 md:hidden" onClick={() => setMas(false)}>
+          <div className="max-h-[80vh] w-full overflow-y-auto rounded-t-2xl border-2 border-navy bg-surface p-4 pb-6" onClick={(e) => e.stopPropagation()}>
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="text-lg font-extrabold">Todos los módulos</h2>
+              <button type="button" onClick={() => setMas(false)} aria-label="Cerrar" className="grid size-11 place-items-center">
+                <X size={20} />
+              </button>
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              {todos.map(({ href, etiqueta, icono: Icono }) => (
+                <Link key={href} href={href} aria-current={activo(href) ? "page" : undefined} className={`flex min-h-20 flex-col items-center justify-center gap-1 rounded-lg border border-navy p-2 text-center text-xs font-bold ${activo(href) ? "bg-green text-[#132c4b]" : "bg-bg"}`}>
+                  <Icono size={22} />
+                  {etiqueta}
+                </Link>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

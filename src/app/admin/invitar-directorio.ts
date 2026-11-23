@@ -6,7 +6,7 @@ import { contextoAdmin } from "@/lib/contexto";
 import { correoConfigurado, enviarCorreo, plantillaInvitacion } from "@/lib/envio";
 import { pendientesDeInvitar } from "@/lib/invitar";
 
-const RUTA = "/admin/unidades/directorio";
+const RUTA = "/admin/directorio";
 const LOTE = 25;
 const DIAS = 30;
 

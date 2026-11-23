@@ -136,7 +136,7 @@ export async function construirLibro(
   // ---------- 3b. Morosidad por unidad ----------
   const { data: porUnidad } = await supabase.rpc("reporte_morosidad_unidades", { p_condominio: condominioId });
   const h3b = wb.addWorksheet("Morosidad por unidad", { views: [{ state: "frozen", ySplit: 3 }] });
-  h3b.addRow([`${condominio.toUpperCase()} · Morosidad por unidad al ${new Date().toLocaleDateString("es-MX")}`]).font = { bold: true, size: 13 };
+  h3b.addRow([`${condominio.toUpperCase()} · Morosidad por unidad al ${new Date().toLocaleDateString("es-MX", { timeZone: "America/Mexico_City" })}`]).font = { bold: true, size: 13 };
   h3b.addRow([]);
   h3b.addRow(["Unidad", "Propietario", "Cuotas abiertas", "Cuotas vencidas", "Saldo vencido", "Saldo total", "Recargos", "Días de atraso", "Último pago"]);
   encabezado(h3b, 3);

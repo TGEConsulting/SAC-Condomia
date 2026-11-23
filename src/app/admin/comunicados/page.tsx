@@ -1,9 +1,14 @@
 import { contextoAdmin } from "@/lib/contexto";
 import { fechaCorta } from "@/lib/fechas";
-import { publicarComunicado } from "../acciones";
-import { botonPrimario, campo, Etiqueta, Titulo } from "../ui";
+import { urlImagenComunicado } from "@/lib/fotos";
+import { FotoInput } from "@/app/foto-input";
+import { ImagenAmpliable } from "@/components/ImagenAmpliable";
+import { enviarComunicadoPorCorreo, publicarComunicado } from "../acciones";
+import { Aviso, botonPrimario, campo, Etiqueta, Titulo } from "../ui";
+import { BotonEnvio } from "../componentes";
 
-export default async function Comunicados() {
+export default async function Comunicados({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
+  const { ok, error } = await searchParams;
   const { supabase, condominioId } = await contextoAdmin();
   const { data } = await supabase
     .from("comunicados")
@@ -28,8 +33,9 @@ export default async function Comunicados() {
   return (
     <>
       <Titulo>Comunicados</Titulo>
+      <Aviso ok={ok} error={error} />
       <div className="grid gap-6 lg:grid-cols-[1fr_1.2fr]">
-        <form action={publicarComunicado} className="space-y-4 border-2 border-navy bg-surface p-5">
+        <form key={data?.length ?? 0} action={publicarComunicado} className="space-y-4 border-2 border-navy bg-surface p-5">
           <h2 className="text-xl">Nuevo comunicado</h2>
           <label className="block">
             <span className="text-sm font-semibold">Título</span>
@@ -39,11 +45,12 @@ export default async function Comunicados() {
             <span className="text-sm font-semibold">Mensaje</span>
             <textarea name="cuerpo" rows={5} className={`${campo} py-2`} />
           </label>
+          <FotoInput name="imagen" condominioId={condominioId} carpeta="comunicados" bucket="comunicados" camara={false} etiqueta="Imagen (opcional, se verá en la app y en el correo)" />
           <label className="flex min-h-11 items-center gap-3 font-semibold">
             <input type="checkbox" name="confirmar" className="size-5 accent-[#8cc56f]" />
             Solicitar confirmación de lectura
           </label>
-          <button className={botonPrimario}>Publicar</button>
+          <BotonEnvio className={botonPrimario} pendiente="Publicando…">Publicar</BotonEnvio>
         </form>
 
         <ul className="space-y-3">
@@ -55,6 +62,13 @@ export default async function Comunicados() {
                   <span className="text-sm text-mute">{fechaCorta(c.creado_en)}</span>
                 </div>
                 {c.cuerpo && <p className="mt-1 whitespace-pre-line text-sm">{c.cuerpo}</p>}
+                {c.imagen_ruta && <ImagenAmpliable url={urlImagenComunicado(c.imagen_ruta)!} alt={c.titulo} className="mt-2" />}
+                <div className="mt-2">
+                  {c.correo_enviado_en && <Etiqueta tono="verde">Enviado por correo el {fechaCorta(c.correo_enviado_en)}</Etiqueta>}
+                  <form action={enviarComunicadoPorCorreo.bind(null, c.id)} className={c.correo_enviado_en ? "mt-2" : ""}>
+                    <BotonEnvio className="text-sm font-semibold underline" pendiente="Enviando…">{c.correo_enviado_en ? "Reenviar por correo (espera 1 minuto entre envíos)" : "Enviar por correo a todos los usuarios"}</BotonEnvio>
+                  </form>
+                </div>
                 {c.confirmar_lectura && (() => {
                   const leyeron = (lecturas ?? []).filter((l) => l.comunicado_id === c.id);
                   const quienes = new Set(leyeron.map((l) => l.user_id));

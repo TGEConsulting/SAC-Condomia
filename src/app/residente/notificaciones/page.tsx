@@ -32,7 +32,7 @@ export default async function Notificaciones() {
                     {n.titulo}
                   </p>
                   {n.cuerpo && <p>{n.cuerpo}</p>}
-                  <p className="text-xs text-mute">{new Date(n.creado_en).toLocaleString("es-MX")}</p>
+                  <p className="text-xs text-mute">{new Date(n.creado_en).toLocaleString("es-MX", { timeZone: "America/Mexico_City" })}</p>
                   {n.url && (
                     <Link href={n.url} className="text-xs underline">
                       Abrir

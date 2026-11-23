@@ -80,9 +80,11 @@ export default async function Condominios() {
         <label className="block">
           <span className="text-sm font-semibold">Plan</span>
           <select name="plan" className="mt-1 min-h-11 w-full border-2 border-navy bg-bg px-3">
+            <option value="basico">Básico</option>
             <option value="esencial">Esencial</option>
             <option value="pro">Pro</option>
-            <option value="empresarial">Empresarial</option>
+            <option value="premium">Premium</option>
+            <option value="empresarial">Empresarial (a la medida)</option>
           </select>
         </label>
         <label className="block">

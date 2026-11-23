@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { firmarAviso } from "./aviso-firma-acciones";
 import { FirmaCanvas } from "./aviso/firma-canvas";
+import { ImagenAmpliable } from "@/components/ImagenAmpliable";
 
 const MXN = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
 
@@ -17,12 +18,14 @@ type Props = {
   cuotasVencidas: number;
   fondoVencido: number;
   encuestas: { titulo: string; href: string }[];
+  comunicados: { titulo: string; cuerpo: string; imagen: string | null }[];
   children: React.ReactNode;
 };
 
 /** Ventana que aparece al iniciar sesión mientras el propietario no haya firmado el aviso de privacidad vigente. */
-export function PopupAviso({ clave, avisoId, titulo, nombre, unidad, correo, telefono, cuotasVencidas, fondoVencido, encuestas, children }: Props) {
+export function PopupAviso({ clave, avisoId, titulo, nombre, unidad, correo, telefono, cuotasVencidas, fondoVencido, encuestas, comunicados, children }: Props) {
   const [abierto, setAbierto] = useState(false);
+  const [ocultos, setOcultos] = useState<string[]>([]);
 
   useEffect(() => {
     try {
@@ -31,16 +34,34 @@ export function PopupAviso({ clave, avisoId, titulo, nombre, unidad, correo, tel
     } catch {
       setAbierto(true);
     }
+    try {
+      setOcultos((JSON.parse(localStorage.getItem(`${clave}-vistos`) ?? "[]") as string[]).filter((x) => !x.startsWith("enc:")));
+    } catch {}
   }, [clave]);
 
-  if (!abierto) return null;
+  const debe = cuotasVencidas > 0.009 || fondoVencido > 0.009;
+  const claveAdeudo = `adeudo:${cuotasVencidas}:${fondoVencido}`;
+  const claves = [...(debe ? [claveAdeudo] : []), ...encuestas.map((e) => "enc:" + e.href), ...comunicados.map((x) => "com:" + x.titulo)];
+  const visibles = claves.filter((k) => !ocultos.includes(k));
+  if (!abierto || (!avisoId && !visibles.length)) return null;
   const cerrar = () => {
     try {
       sessionStorage.setItem(clave, "1");
     } catch {}
     setAbierto(false);
   };
-  const debe = cuotasVencidas > 0.009 || fondoVencido > 0.009;
+  const entendido = (k: string) => {
+    const nuevos = [...ocultos, k];
+    setOcultos(nuevos);
+    try {
+      localStorage.setItem(`${clave}-vistos`, JSON.stringify(nuevos.filter((x) => !x.startsWith("enc:")).slice(-100)));
+    } catch {}
+  };
+  const boton = (k: string) => (
+    <button type="button" onClick={() => entendido(k)} className="mt-3 min-h-11 w-full rounded-lg border border-navy bg-green font-extrabold text-[#132c4b]">
+      Entendido
+    </button>
+  );
 
   return (
     <div role="dialog" aria-modal="true" aria-label={titulo} className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-0 sm:items-center sm:p-4">
@@ -52,7 +73,7 @@ export function PopupAviso({ clave, avisoId, titulo, nombre, unidad, correo, tel
           </>
         )}
 
-        {debe && (
+        {debe && !ocultos.includes(claveAdeudo) && (
           <div role="status" className="mt-3 rounded-xl border-2 border-red bg-red-soft p-3 text-sm">
             <p className="font-extrabold text-red">Adeudo vencido de tu unidad {unidad}</p>
             <ul className="mt-1 space-y-0.5">
@@ -68,31 +89,34 @@ export function PopupAviso({ clave, avisoId, titulo, nombre, unidad, correo, tel
               )}
             </ul>
             <p className="mt-2 text-xs">Cualquier duda o aclaración, favor de reportarla a Administración.</p>
+            {boton(claveAdeudo)}
           </div>
         )}
 
-        {encuestas.length > 0 && (
-          <div role="status" className="mt-3 rounded-xl border-2 border-navy bg-green-soft p-3 text-sm">
-            <p className="font-extrabold">{encuestas.length > 1 ? "Tienes encuestas por contestar" : "Tienes una encuesta por contestar"}</p>
-            <ul className="mt-2 space-y-2">
-              {encuestas.map((e) => (
-                <li key={e.href} className="flex items-center justify-between gap-2">
-                  <span>{e.titulo}</span>
-                  <a href={e.href} className="inline-flex min-h-11 shrink-0 items-center border-2 border-navy bg-green px-3 font-extrabold text-[#132c4b]">
-                    Contestar
-                  </a>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-2 text-xs">Este aviso aparecerá cada vez que inicies sesión hasta que la contestes.</p>
-          </div>
-        )}
+        {encuestas
+          .filter((e) => !ocultos.includes("enc:" + e.href))
+          .map((e) => (
+            <div key={e.href} role="status" className="mt-3 rounded-xl border-2 border-navy bg-green-soft p-3 text-sm">
+              <p className="font-extrabold">Tienes una encuesta por contestar</p>
+              <p className="mt-1">{e.titulo}</p>
+              <a href={e.href} className="mt-2 inline-flex min-h-11 w-full items-center justify-center border-2 border-navy bg-green px-3 font-extrabold text-[#132c4b]">
+                Contestar
+              </a>
+              <p className="mt-2 text-xs">Este aviso aparecerá cada vez que inicies sesión hasta que la contestes.</p>
+              {boton("enc:" + e.href)}
+            </div>
+          ))}
 
-        {!avisoId && (
-          <button type="button" onClick={cerrar} className="mt-3 min-h-11 w-full rounded-lg border border-navy bg-green font-extrabold text-[#132c4b]">
-            Entendido
-          </button>
-        )}
+        {comunicados
+          .filter((x) => !ocultos.includes("com:" + x.titulo))
+          .map((x) => (
+            <div key={x.titulo} role="status" className="mt-3 rounded-xl border-2 border-navy bg-surface p-3 text-sm">
+              <p className="font-extrabold">{x.titulo}</p>
+              {x.cuerpo && <p className="mt-1 max-h-60 overflow-y-auto whitespace-pre-line">{x.cuerpo}</p>}
+              {x.imagen && <ImagenAmpliable url={x.imagen} alt={x.titulo} className="mt-2" />}
+              {boton("com:" + x.titulo)}
+            </div>
+          ))}
 
         {avisoId && (
         <>

@@ -17,10 +17,10 @@ async function reducir(archivo: File): Promise<Blob> {
   );
 }
 
-async function subir(blob: Blob, condominioId: string, carpeta: string, ext: "jpg" | "png") {
+async function subir(blob: Blob, condominioId: string, carpeta: string, ext: "jpg" | "png", bucket = "evidencias") {
   const ruta = `${condominioId}/${carpeta}/${crypto.randomUUID()}.${ext}`;
   const { error } = await createClient()
-    .storage.from("evidencias")
+    .storage.from(bucket)
     .upload(ruta, blob, { contentType: ext === "jpg" ? "image/jpeg" : "image/png" });
   if (error) throw error;
   return ruta;
@@ -32,11 +32,16 @@ export function FotoInput({
   condominioId,
   carpeta,
   etiqueta = "Foto",
+  bucket = "evidencias",
+  camara = true,
 }: {
   name: string;
   condominioId: string;
   carpeta: string;
   etiqueta?: string;
+  bucket?: string;
+  /** false: abre la galería en lugar de la cámara. */
+  camara?: boolean;
 }) {
   const [ruta, setRuta] = useState("");
   const [estado, setEstado] = useState<"" | "subiendo" | "listo" | "error">("");
@@ -57,7 +62,7 @@ export function FotoInput({
         if ((f.type === "image/jpeg" || f.type === "image/png") && f.size <= 5 * 1024 * 1024) blob = f;
         else throw new Error(`Formato no compatible (${f.type || "desconocido"}, ${Math.round(f.size / 1024)} KB). Usa JPG o PNG.`);
       }
-      setRuta(await subir(blob, condominioId, carpeta, blob.type === "image/png" ? "png" : "jpg"));
+      setRuta(await subir(blob, condominioId, carpeta, blob.type === "image/png" ? "png" : "jpg", bucket));
       setVista(URL.createObjectURL(blob));
       setEstado("listo");
     } catch (err) {
@@ -75,7 +80,7 @@ export function FotoInput({
         <input
           type="file"
           accept="image/*"
-          capture="environment"
+          {...(camara ? { capture: "environment" as const } : {})}
           onChange={elegir}
           className="mt-1 block min-h-11 w-full border-2 border-navy bg-surface p-2 text-sm"
         />

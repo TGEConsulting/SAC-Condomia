@@ -1,25 +1,65 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { House, QrCode, TriangleAlert, Megaphone, User } from "lucide-react";
+import { useEffect } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { House, QrCode, Megaphone, User, CalendarDays } from "lucide-react";
+import { moduloDeRuta } from "@/lib/modulos";
 
 const ITEMS = [
   { href: "/residente", etiqueta: "Inicio", icono: House },
   { href: "/residente/visitas", etiqueta: "Visitas", icono: QrCode },
-  { href: "/residente/reportar", etiqueta: "Reportar", icono: TriangleAlert },
+  { href: "/residente/servicios", etiqueta: "Programa", icono: CalendarDays },
   { href: "/residente/comunidad", etiqueta: "Comunidad", icono: Megaphone },
   { href: "/residente/perfil", etiqueta: "Cuenta", icono: User },
 ];
 
-export function NavInferior() {
+export function NavInferior({ apagados = [] }: { apagados?: string[] }) {
   const ruta = usePathname();
+  const router = useRouter();
+  const items = ITEMS.filter((i) => {
+    const m = moduloDeRuta(i.href);
+    return !m || !apagados.includes(m);
+  });
+  const indiceActivo = items.findIndex((i) => (i.href === "/residente" ? ruta === i.href : ruta.startsWith(i.href)));
+  const hrefs = items.map((i) => i.href).join("|");
+
+  // Deslizar a la izquierda abre la siguiente pestaña de la barra; a la derecha, la anterior.
+  useEffect(() => {
+    if (indiceActivo < 0) return;
+    const lista = hrefs.split("|");
+    let x0 = 0;
+    let y0 = 0;
+    let valido = false;
+    const inicio = (e: TouchEvent) => {
+      const t = e.target as HTMLElement | null;
+      valido = e.touches.length === 1 && !t?.closest("input, textarea, select, canvas, [role=dialog], [data-no-swipe]") && !document.querySelector("[role=dialog]");
+      x0 = e.touches[0].clientX;
+      y0 = e.touches[0].clientY;
+    };
+    const fin = (e: TouchEvent) => {
+      if (!valido) return;
+      valido = false;
+      const dx = e.changedTouches[0].clientX - x0;
+      const dy = e.changedTouches[0].clientY - y0;
+      if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.8) return;
+      const destino = lista[indiceActivo + (dx < 0 ? 1 : -1)];
+      if (destino) router.push(destino);
+    };
+    document.addEventListener("touchstart", inicio, { passive: true });
+    document.addEventListener("touchend", fin, { passive: true });
+    return () => {
+      document.removeEventListener("touchstart", inicio);
+      document.removeEventListener("touchend", fin);
+    };
+  }, [indiceActivo, hrefs, router]);
   return (
     <nav
       aria-label="Navegación principal"
-      className="fixed bottom-0 left-1/2 z-40 grid w-full max-w-[420px] -translate-x-1/2 grid-cols-5 border-t-2 border-navy bg-surface"
+      style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
+      className="fixed bottom-0 left-1/2 z-40 grid w-full max-w-[420px] -translate-x-1/2 border-t-2 border-navy bg-surface"
     >
-      {ITEMS.map(({ href, etiqueta, icono: Icono }) => {
+      {items.map(({ href, etiqueta, icono: Icono }) => {
         const activo = href === "/residente" ? ruta === href : ruta.startsWith(href);
         return (
           <Link

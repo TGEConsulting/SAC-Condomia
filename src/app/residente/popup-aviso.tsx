@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { AvisoTexto } from "@/app/aviso-texto";
 import { conVenceEfectivo } from "@/lib/cuotas";
 import { haceDias, hoyISO } from "@/lib/fechas";
+import { urlImagenComunicado } from "@/lib/fotos";
 import { PopupAviso } from "./popup-cliente";
 
 /** Al iniciar sesión: adeudo vencido (cuotas y fondo de reserva) para propietarios y residentes, y el aviso de privacidad solo a quien no lo ha firmado. */
@@ -48,7 +49,15 @@ export async function PopupInicioSesion({ supabase, user, condominioId, unidad }
       .map((q) => ({ titulo: q.titulo as string, href: `/residente/cuestionario/${q.id}` })),
     ...(simples ?? []).filter((e) => !votadas.has(e.id)).map((e) => ({ titulo: e.pregunta as string, href: "/residente/comunidad#encuestas" })),
   ];
-  if (!porFirmar && cuotasVencidas < 0.01 && fondoVencido < 0.01 && !encuestas.length) return null;
+  // Comunicados que la administración envió por correo en los últimos 14 días
+  const { data: recientes } = await supabase
+    .from("comunicados")
+    .select("titulo, cuerpo, imagen_ruta")
+    .eq("condominio_id", condominioId)
+    .gte("correo_enviado_en", haceDias(14))
+    .order("correo_enviado_en", { ascending: false });
+  const comunicados = (recientes ?? []).map((x) => ({ titulo: x.titulo as string, cuerpo: (x.cuerpo as string | null) ?? "", imagen: urlImagenComunicado(x.imagen_ruta as string | null) }));
+  if (!porFirmar && cuotasVencidas < 0.01 && fondoVencido < 0.01 && !encuestas.length && !comunicados.length) return null;
 
   return (
     <PopupAviso
@@ -62,6 +71,7 @@ export async function PopupInicioSesion({ supabase, user, condominioId, unidad }
       cuotasVencidas={cuotasVencidas}
       fondoVencido={fondoVencido}
       encuestas={encuestas}
+      comunicados={comunicados}
     >
       {porFirmar ? <AvisoTexto contenido={aviso!.contenido} /> : null}
     </PopupAviso>

@@ -5,6 +5,7 @@ import { NavInferior } from "./nav";
 import { MarcaSAC } from "../marca";
 import { PopupInicioSesion } from "./popup-aviso";
 import { AvisoApp } from "../aviso-app";
+import { CLAVES_MODULOS, moduloActivo } from "@/lib/modulos";
 
 export default async function ResidenteLayout({ children }: { children: React.ReactNode }) {
   const { supabase, user, condominio, condominioId, unidad } =await contextoRol(["residente"]);
@@ -36,7 +37,7 @@ export default async function ResidenteLayout({ children }: { children: React.Re
         <AvisoApp />
         {children}
       </div>
-      <NavInferior />
+      <NavInferior apagados={CLAVES_MODULOS.filter((k) => !moduloActivo(condominio.modulos, k))} />
     </div>
   );
 }

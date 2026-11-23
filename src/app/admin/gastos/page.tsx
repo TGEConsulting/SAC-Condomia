@@ -1,3 +1,4 @@
+import { cuentaDeshabilitada, cuentaPorDefecto } from "@/lib/cuentas";
 import Link from "next/link";
 import { contextoAdmin } from "@/lib/contexto";
 import { fechaCorta, hoyISO } from "@/lib/fechas";
@@ -118,11 +119,12 @@ export default async function Gastos({
           </label>
           <label className="block text-sm font-semibold">
             Cuenta de donde sale
-            <select name="cuenta" className={campo}>
+            <select name="cuenta" defaultValue={cuentaPorDefecto(cuentas ?? [])} className={campo}>
               <option value="">Sin asignar</option>
               {(cuentas ?? []).map((c) => (
-                <option key={c.id} value={c.id}>
+                <option key={c.id} value={c.id} disabled={cuentaDeshabilitada(c.nombre)}>
                   {c.nombre}
+                  {cuentaDeshabilitada(c.nombre) ? " (deshabilitada)" : ""}
                 </option>
               ))}
             </select>

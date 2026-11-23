@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { contextoAdmin } from "@/lib/contexto";
 
-const RUTA = "/admin/unidades/directorio";
+const RUTA = "/admin/directorio";
 const texto = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const aviso = (tipo: "ok" | "error", mensaje: string): never => redirect(`${RUTA}?${tipo}=${encodeURIComponent(mensaje)}`);
 

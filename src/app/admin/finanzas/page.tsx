@@ -34,7 +34,7 @@ export default async function Finanzas({
         supabase={supabase}
         condominioId={condominioId}
         base="/admin/finanzas"
-        anio={Number.isInteger(a) && a >= 2020 && a <= 2100 ? a : new Date().getFullYear()}
+        anio={Number.isInteger(a) && a >= 2020 && a <= 2100 ? a : Number(new Date().toLocaleDateString("en-CA", { timeZone: "America/Mexico_City" }).slice(0, 4))}
         vista={vista === "morosidad" || vista === "unidades" || vista === "detalle" || vista === "presupuesto" ? vista : "estado"}
       />
     </>

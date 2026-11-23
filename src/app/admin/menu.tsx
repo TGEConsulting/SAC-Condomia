@@ -6,12 +6,13 @@ import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
   QrCode,
+  Nfc,
   Package,
   TriangleAlert,
   Megaphone,
   Calendar,
+  CalendarDays,
   CreditCard,
-  Users,
   LifeBuoy,
   Flag,
   Building2,
@@ -30,19 +31,20 @@ import {
   Menu as IconoMenu,
 } from "lucide-react";
 
-const ITEMS = [
+export const ITEMS = [
   { href: "/admin", etiqueta: "Resumen", icono: LayoutDashboard },
   { href: "/admin/visitas", etiqueta: "Visitas", icono: QrCode },
+  { href: "/admin/tags", etiqueta: "Tags de acceso", icono: Nfc },
   { href: "/admin/paqueteria", etiqueta: "Paquetería", icono: Package },
   { href: "/admin/incidencias", etiqueta: "Incidencias", icono: TriangleAlert },
   { href: "/admin/rondas", etiqueta: "Rondas", icono: Flag },
   { href: "/admin/comunicados", etiqueta: "Comunicados", icono: Megaphone },
+  { href: "/admin/servicios", etiqueta: "Programa", icono: CalendarDays },
   { href: "/admin/reservaciones", etiqueta: "Reservaciones", icono: Calendar },
   { href: "/admin/cobranza", etiqueta: "Cobranza", icono: CreditCard },
-  { href: "/admin/unidades", etiqueta: "Unidades", icono: Building2 },
+  { href: "/admin/directorio", etiqueta: "Directorio", icono: Building2 },
   { href: "/admin/gastos", etiqueta: "Gastos", icono: Wallet },
   { href: "/admin/finanzas", etiqueta: "Finanzas", icono: ChartColumn },
-  { href: "/admin/usuarios", etiqueta: "Usuarios", icono: Users },
   { href: "/admin/proveedores", etiqueta: "Proveedores", icono: HardHat },
   { href: "/admin/mantenimiento", etiqueta: "Mantenimiento", icono: Wrench },
   { href: "/admin/asambleas", etiqueta: "Asambleas", icono: Gavel },
@@ -56,14 +58,19 @@ const ITEMS = [
 ];
 
 import { MarcaSAC } from "../marca";
+import { moduloDeRuta } from "@/lib/modulos";
 
-export function Menu({ condominio, logo, varios }: { condominio: string; logo?: string | null; varios?: boolean }) {
-  const items = varios ? [{ href: "/admin/consolidado", etiqueta: "Mis condominios", icono: Layers }, ...ITEMS] : ITEMS;
+export function Menu({ condominio, logo, varios, apagados = [] }: { condominio: string; logo?: string | null; varios?: boolean; apagados?: string[] }) {
+  const visibles = ITEMS.filter((i) => {
+    const m = moduloDeRuta(i.href);
+    return !m || !apagados.includes(m);
+  });
+  const items = varios ? [{ href: "/admin/consolidado", etiqueta: "Mis condominios", icono: Layers }, ...visibles] : visibles;
   const [abierto, setAbierto] = useState(false);
   const ruta = usePathname();
 
   return (
-    <aside className="border-b-2 border-navy bg-surface md:w-60 md:shrink-0 md:border-b-0 md:border-r-2">
+    <aside className="hidden border-b-2 border-navy bg-surface md:block md:w-60 md:shrink-0 md:border-b-0 md:border-r-2">
       <div className="flex items-center justify-between p-4 pr-16 md:block md:pr-4">
         <div>
           {logo && (

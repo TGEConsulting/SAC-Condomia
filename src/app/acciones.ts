@@ -33,5 +33,5 @@ export async function elegirCondominio(inscripcionId: string) {
 export async function cerrarSesion() {
   await (await createClient()).auth.signOut();
   (await cookies()).delete("inscripcion_activa");
-  redirect("/login");
+  redirect("/");
 }

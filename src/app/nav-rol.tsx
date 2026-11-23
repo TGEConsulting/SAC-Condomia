@@ -1,0 +1,32 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { ChartColumn, ClipboardList, Hammer, History, House, Megaphone, User } from "lucide-react";
+
+const ICONOS = { inicio: House, finanzas: ChartColumn, comunidad: Megaphone, bitacora: History, cuenta: User, ordenes: ClipboardList, historial: Hammer };
+export type IconoNav = keyof typeof ICONOS;
+export type ItemNav = { href: string; etiqueta: string; icono: IconoNav };
+
+/** Barra inferior de la aplicación móvil para un rol (comité, proveedor…). La primera opción es el inicio del rol. */
+export function NavRol({ items }: { items: ItemNav[] }) {
+  const ruta = usePathname();
+  return (
+    <nav
+      aria-label="Navegación principal"
+      style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
+      className="fixed bottom-0 left-1/2 z-40 grid w-full max-w-[420px] -translate-x-1/2 border-t-2 border-navy bg-surface"
+    >
+      {items.map(({ href, etiqueta, icono }, i) => {
+        const Icono = ICONOS[icono];
+        const activo = i === 0 ? ruta === href : ruta.startsWith(href);
+        return (
+          <Link key={href} href={href} aria-current={activo ? "page" : undefined} className={`flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-semibold ${activo ? "bg-green text-[#132c4b]" : ""}`}>
+            <Icono size={20} />
+            {etiqueta}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}

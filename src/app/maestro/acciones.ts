@@ -4,18 +4,10 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
-const MODULOS = [
-  "visitas",
-  "paqueteria",
-  "incidencias",
-  "rondas",
-  "comunicados",
-  "reservaciones",
-  "cobranza",
-] as const;
+import { CLAVES_MODULOS, modulosDePlan, PLANES_CONDOMINIO } from "@/lib/modulos";
 
 const ROLES = ["administrador", "vigilante", "residente", "comite", "proveedor", "contador"];
-const PLANES = ["esencial", "pro", "empresarial"];
+const PLANES = PLANES_CONDOMINIO;
 
 async function exigirSuperadmin() {
   const supabase = await createClient();
@@ -38,8 +30,18 @@ export async function crearCondominio(formData: FormData) {
   const plan = String(formData.get("plan") ?? "esencial");
   const unidades = Math.max(0, Number(formData.get("unidades") ?? 0) | 0);
   if (!nombre || !PLANES.includes(plan)) return;
-  await supabase.from("condominios").insert({ nombre, plan, unidades });
+  await supabase.from("condominios").insert({ nombre, plan, unidades, modulos: modulosDePlan(plan) });
   revalidatePath("/maestro");
+}
+
+/** Cambia el plan y deja los módulos tal como los incluye ese plan (después se pueden ajustar uno por uno). */
+export async function cambiarPlan(id: string, formData: FormData) {
+  const plan = String(formData.get("plan") ?? "");
+  if (!PLANES.includes(plan)) return;
+  const supabase = await exigirSuperadmin();
+  await supabase.from("condominios").update({ plan, modulos: modulosDePlan(plan) }).eq("id", id);
+  revalidatePath("/maestro");
+  revalidatePath(`/maestro/condominios/${id}`);
 }
 
 export async function cambiarEstatus(id: string, estatus: "activo" | "suspendido") {
@@ -50,7 +52,7 @@ export async function cambiarEstatus(id: string, estatus: "activo" | "suspendido
 }
 
 export async function alternarModulo(id: string, modulo: string, activo: boolean) {
-  if (!(MODULOS as readonly string[]).includes(modulo)) return;
+  if (!CLAVES_MODULOS.includes(modulo)) return;
   const supabase = await exigirSuperadmin();
   const { data } = await supabase.from("condominios").select("modulos").eq("id", id).single();
   if (!data) return;

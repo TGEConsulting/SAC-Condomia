@@ -11,6 +11,18 @@
     {
       "path": "/api/cron/reportes",
       "schedule": "0 14 1 * *"
+    },
+    {
+      "path": "/api/cron/servicios",
+      "schedule": "0 14 * * *"
+    },
+    {
+      "path": "/api/cron/tags",
+      "schedule": "30 12 * * *"
+    },
+    {
+      "path": "/api/cron/respaldo",
+      "schedule": "0 8 * * 0"
     }
   ]
 }

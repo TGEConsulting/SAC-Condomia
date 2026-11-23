@@ -12,6 +12,7 @@ export async function resolverGasto(id: string, estado: "aprobado" | "rechazado"
     .eq("condominio_id", condominioId)
     .eq("estado", "pendiente");
   revalidatePath("/comite");
+  revalidatePath("/comite/comunidad");
 }
 
 export async function crearEncuesta(formData: FormData) {
@@ -27,6 +28,7 @@ export async function crearEncuesta(formData: FormData) {
     .from("encuestas")
     .insert({ condominio_id: condominioId, creada_por: user.id, pregunta, opciones });
   revalidatePath("/comite");
+  revalidatePath("/comite/comunidad");
 }
 
 /** El comité levanta una incidencia; llega a la mesa de ayuda de la administración marcada como del comité. */
@@ -45,6 +47,7 @@ export async function crearIncidenciaComite(formData: FormData) {
     descripcion: String(formData.get("descripcion") ?? "").trim().slice(0, 2000) || null,
   });
   revalidatePath("/comite");
+  revalidatePath("/comite/comunidad");
   revalidatePath("/admin/incidencias");
 }
 
@@ -52,4 +55,5 @@ export async function cerrarEncuesta(id: string) {
   const { supabase, condominioId } = await contextoRol(["comite"]);
   await supabase.from("encuestas").update({ abierta: false }).eq("id", id).eq("condominio_id", condominioId);
   revalidatePath("/comite");
+  revalidatePath("/comite/comunidad");
 }

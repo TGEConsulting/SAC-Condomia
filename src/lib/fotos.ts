@@ -23,3 +23,9 @@ export async function urlsFirmadas(
   });
   return mapa;
 }
+
+/** Enlace público de la imagen de un comunicado (bucket público: los correos necesitan una dirección que no caduque). */
+export function urlImagenComunicado(ruta: string | null | undefined): string | null {
+  if (!ruta) return null;
+  return `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/comunicados/${ruta.split("/").map(encodeURIComponent).join("/")}`;
+}
