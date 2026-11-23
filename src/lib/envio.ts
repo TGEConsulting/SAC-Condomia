@@ -88,6 +88,24 @@ export function plantillaRecordatorioFondo(o: { condominio: string; nombre: stri
   return { asunto: `${o.suspendida ? "Servicios suspendidos" : "Evita la suspensión de tus servicios"} · Fondo de reserva · Unidad ${o.unidad}`, html };
 }
 
+/** Recordatorio de pago con el desglose por concepto (cuota ordinaria, extraordinaria, fondo de reserva). */
+export function plantillaRecordatorioPago(o: { condominio: string; nombre: string; unidad: string; conceptos: { nombre: string; saldo: number }[]; suspendida: boolean; limite: string | null }) {
+  const mxn = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
+  const lista = o.conceptos.map((c) => `<li>${escapar(c.nombre)}: <strong>${mxn.format(c.saldo)}</strong></li>`).join("");
+  const cierre = o.suspendida
+    ? `Por ese motivo, las <strong>reservaciones, pases de visita y paquetería de tu unidad están suspendidos</strong>. Se reactivan en cuanto regularices tu pago.`
+    : `Págalo${o.limite ? ` <strong>antes del ${escapar(o.limite)}</strong>` : " a la brevedad"} para <strong>evitar que se suspendan las reservaciones, los pases de visita y la paquetería</strong> de tu unidad.`;
+  const html = `<div style="font-family:Arial,sans-serif;color:#132c4b;max-width:520px">
+    <h2 style="margin:0 0 12px">${escapar(o.condominio)}</h2>
+    <p>Hola ${escapar(o.nombre)},</p>
+    <p>Tu unidad <strong>${escapar(o.unidad)}</strong> tiene saldo pendiente:</p>
+    <ul>${lista}</ul>
+    <p>${cierre}</p>
+    <p>Encuentras los datos para pagar y puedes avisar tu pago con tu comprobante en <a href="${URL_SITIO}/residente/perfil">${URL_SITIO}</a> (pestaña Cuenta).</p>
+    <p style="font-size:12px;color:#3b4660">Si ya pagaste o tienes un convenio de pago con la administración, ignora este mensaje. Cualquier duda o aclaración, favor de reportarla a Administración. Enviado por SAC Condomia.</p></div>`;
+  return { asunto: `${o.suspendida ? "Servicios suspendidos" : "Recordatorio de pago"} · ${o.conceptos.map((c) => c.nombre).join(", ")} · Unidad ${o.unidad}`, html };
+}
+
 /** Respuesta de la administración a una incidencia. */
 export function plantillaRespuestaIncidencia(o: { condominio: string; nombre: string; numero: number | null; categoria: string; respuesta: string; destino: string }) {
   const html = `<div style="font-family:Arial,sans-serif;color:#132c4b;max-width:520px">

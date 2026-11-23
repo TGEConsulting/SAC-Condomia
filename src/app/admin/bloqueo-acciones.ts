@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { contextoAdmin } from "@/lib/contexto";
-import { correoConfigurado, enviarCorreo, plantillaRecordatorioFondo } from "@/lib/envio";
+import { correoConfigurado, enviarCorreo, plantillaRecordatorioPago } from "@/lib/envio";
 import { despacharPush } from "@/lib/push";
 import { adminClient } from "@/lib/supabase/admin";
 
@@ -41,46 +41,89 @@ export async function guardarFechasBloqueo(formData: FormData) {
   volver("ok", "Fechas de bloqueo guardadas. Ya aplican a reservaciones y pases.");
 }
 
-const LOTE_FONDO = 25;
+const LOTE = 25;
 const fechaLarga = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("es-MX", { day: "numeric", month: "long", year: "numeric" });
+const NOMBRE = { ord: "Cuota ordinaria", ext: "Cuota extraordinaria", fondo: "Fondo de reserva" } as const;
+type Concepto = keyof typeof NOMBRE;
+const CLAVE: Record<Concepto, string> = { ord: "ordinaria", ext: "extraordinaria", fondo: "fondo" };
 
-type FilaFondo = { unidad: string; saldo_fondo: number; por_fondo: boolean; fondo_desde: string | null; convenio_fondo: boolean };
+type FilaRpc = { unidad: string; saldo_fondo: number; por_morosidad: boolean; por_fondo: boolean; fondo_desde: string | null; convenio: boolean; convenio_fondo: boolean };
+type Objetivo = { unidad: string; saldos: Partial<Record<Concepto, number>>; suspendida: boolean; limite: string | null };
 
-/** Unidades con saldo de fondo de reserva por pagar y sin convenio, que no recibieron recordatorio en los últimos 7 días. */
-async function unidadesParaRecordatorioFondo(supabase: Awaited<ReturnType<typeof contextoAdmin>>["supabase"], condominioId: string) {
+/** Unidades con saldo por concepto (ordinaria y extraordinaria vencidas; fondo de reserva), sin convenio y no avisadas en 7 días por esos conceptos. */
+async function objetivos(supabase: Awaited<ReturnType<typeof contextoAdmin>>["supabase"], condominioId: string, conceptos: Concepto[]) {
   const { data } = await supabase.rpc("unidades_bloqueadas", { p_condominio: condominioId });
-  const filas = ((data ?? []) as FilaFondo[]).map((f) => ({ ...f, saldo_fondo: Number(f.saldo_fondo) })).filter((f) => f.saldo_fondo > 0.009 && !f.convenio_fondo);
+  const rpc = new Map(((data ?? []) as FilaRpc[]).map((f) => [f.unidad, { ...f, saldo_fondo: Number(f.saldo_fondo) }]));
+  const hoy = new Date().toISOString().slice(0, 10);
+  const { data: cuotas } = await supabase
+    .from("cuotas")
+    .select("unidad, tipo, monto, recargo, monto_pagado")
+    .eq("condominio_id", condominioId)
+    .neq("estado", "cancelada")
+    .in("tipo", ["ordinaria", "extraordinaria"])
+    .lt("vence", hoy);
+  const porUnidad = new Map<string, Objetivo>();
+  const obj = (u: string) => {
+    if (!porUnidad.has(u)) porUnidad.set(u, { unidad: u, saldos: {}, suspendida: false, limite: null });
+    return porUnidad.get(u)!;
+  };
+  for (const c of cuotas ?? []) {
+    const k: Concepto = c.tipo === "ordinaria" ? "ord" : "ext";
+    const saldo = Number(c.monto) + Number(c.recargo) - Number(c.monto_pagado);
+    const f = rpc.get(c.unidad as string);
+    if (!conceptos.includes(k) || saldo <= 0.009 || f?.convenio) continue;
+    const o = obj(c.unidad as string);
+    o.saldos[k] = (o.saldos[k] ?? 0) + saldo;
+    if (f?.por_morosidad) o.suspendida = true;
+  }
+  if (conceptos.includes("fondo")) {
+    for (const f of rpc.values()) {
+      if (f.saldo_fondo <= 0.009 || f.convenio_fondo) continue;
+      const o = obj(f.unidad);
+      o.saldos.fondo = f.saldo_fondo;
+      if (f.por_fondo) o.suspendida = true;
+      else if (f.fondo_desde) o.limite = fechaLarga(new Date(Date.parse(`${f.fondo_desde}T12:00:00Z`) - 86400000).toISOString().slice(0, 10));
+    }
+  }
+  const todas = [...porUnidad.values()].sort((a, b) => a.unidad.localeCompare(b.unidad, "es", { numeric: true }));
   const corte = new Date(Date.now() - 7 * 86400000).toISOString();
-  const { data: recientes } = await adminClient().from("envios_recordatorio_fondo").select("unidad").eq("condominio_id", condominioId).gte("creado_en", corte);
-  const ya = new Set((recientes ?? []).map((r) => r.unidad as string));
-  return { todas: filas, pendientes: filas.filter((f) => !ya.has(f.unidad)) };
+  const { data: recientes } = await adminClient().from("envios_recordatorio_fondo").select("unidad, conceptos").eq("condominio_id", condominioId).gte("creado_en", corte);
+  const claves = conceptos.map((c) => CLAVE[c]);
+  const ya = new Set((recientes ?? []).filter((r) => ((r.conceptos as string[] | null) ?? ["fondo"]).some((x) => claves.includes(x))).map((r) => r.unidad as string));
+  return { todas, pendientes: todas.filter((o) => !ya.has(o.unidad)) };
 }
 
-/** Cuántas unidades tienen saldo de fondo de reserva y cuántas faltan por avisar. */
-export async function contarRecordatorioFondo() {
+/** Cuántas unidades tienen saldo en cada concepto y cuántas faltan por avisar. */
+export async function contarRecordatorios() {
   const { supabase, condominioId } = await contextoAdmin();
-  const { todas, pendientes } = await unidadesParaRecordatorioFondo(supabase, condominioId);
-  return { total: todas.length, pendientes: pendientes.length };
+  const cuenta = async (c: Concepto) => {
+    const { todas, pendientes } = await objetivos(supabase, condominioId, [c]);
+    return { total: todas.length, pendientes: pendientes.length };
+  };
+  const [ord, ext, fondo] = await Promise.all([cuenta("ord"), cuenta("ext"), cuenta("fondo")]);
+  return { ord, ext, fondo };
 }
 
-/** Recordatorio del fondo de reserva por correo y en la aplicación (con aviso push si está activo), en lotes de 25 unidades. */
-export async function enviarRecordatorioFondo(formData: FormData) {
+/** Recordatorio de pago por correo y en la aplicación (con push si está activo) para los conceptos marcados, en lotes de 25 unidades. */
+export async function enviarRecordatorioPago(formData: FormData) {
   const { supabase, condominioId, condominio } = await contextoAdmin();
   if (formData.get("confirmo") !== "on") volver("error", "Marca la casilla para confirmar el envío.");
   if (!correoConfigurado()) volver("error", "El envío de correo no está configurado en el servidor.");
-  const { pendientes } = await unidadesParaRecordatorioFondo(supabase, condominioId);
+  const conceptos = (["ord", "ext", "fondo"] as Concepto[]).filter((c) => formData.get(c) === "on");
+  if (!conceptos.length) volver("error", "Marca al menos un tipo de cuota para recordar.");
+  const { pendientes } = await objetivos(supabase, condominioId, conceptos);
   const db = adminClient();
+  const mxn = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
   let unidades = 0;
   let correos = 0;
   let notificados = 0;
   let fallidos = 0;
-  for (const f of pendientes.slice(0, LOTE_FONDO)) {
-    const limite = f.fondo_desde && !f.por_fondo ? fechaLarga(new Date(Date.parse(`${f.fondo_desde}T12:00:00Z`) - 86400000).toISOString().slice(0, 10)) : null;
-    const titulo = f.por_fondo ? "Fondo de reserva: servicios suspendidos" : "Evita que tus servicios sean suspendidos";
-    const monto = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(f.saldo_fondo);
-    const cuerpo = f.por_fondo
-      ? `Tu unidad ${f.unidad} debe ${monto} del fondo de reserva y sus reservaciones, pases y paquetería están suspendidos. Regulariza tu pago para reactivarlos.`
-      : `Tu unidad ${f.unidad} debe ${monto} del fondo de reserva. Págalo${limite ? ` antes del ${limite}` : ""} para evitar que se suspendan tus reservaciones, pases y paquetería.`;
+  for (const f of pendientes.slice(0, LOTE)) {
+    const detalle = (Object.keys(f.saldos) as Concepto[]).map((k) => ({ nombre: NOMBRE[k], saldo: f.saldos[k]! }));
+    const titulo = f.suspendida ? "Servicios suspendidos por adeudo" : "Recordatorio de pago";
+    const cuerpo = `Tu unidad ${f.unidad} tiene saldo pendiente: ${detalle.map((d) => `${d.nombre} ${mxn.format(d.saldo)}`).join("; ")}. ${
+      f.suspendida ? "Tus reservaciones, pases y paquetería están suspendidos; regulariza tu pago para reactivarlos." : `Págalo${f.limite ? ` antes del ${f.limite}` : " a la brevedad"} para evitar que se suspendan tus reservaciones, pases y paquetería.`
+    }`;
 
     // En la aplicación: a quienes tienen cuenta en la unidad
     const { data: insc } = await db.from("inscripciones").select("user_id").eq("condominio_id", condominioId).eq("unidad", f.unidad).eq("rol", "residente").eq("estado", "activo");
@@ -98,14 +141,14 @@ export async function enviarRecordatorioFondo(formData: FormData) {
       const correo = String(c.correo ?? "").trim().toLowerCase();
       if (!correo || vistos.has(correo)) continue;
       vistos.add(correo);
-      const { asunto, html } = plantillaRecordatorioFondo({ condominio: condominio.nombre, nombre: c.nombre ?? "vecino", unidad: f.unidad, saldo: f.saldo_fondo, suspendida: f.por_fondo, limite });
+      const { asunto, html } = plantillaRecordatorioPago({ condominio: condominio.nombre, nombre: c.nombre ?? "vecino", unidad: f.unidad, conceptos: detalle, suspendida: f.suspendida, limite: f.limite });
       const r = await enviarCorreo([correo], asunto, html);
       if (r.ok) enviadosUnidad++;
       else fallidos++;
       await new Promise((ok) => setTimeout(ok, 600));
     }
     correos += enviadosUnidad;
-    await db.from("envios_recordatorio_fondo").insert({ condominio_id: condominioId, unidad: f.unidad, correos: enviadosUnidad, notificados: usuarios.length });
+    await db.from("envios_recordatorio_fondo").insert({ condominio_id: condominioId, unidad: f.unidad, correos: enviadosUnidad, notificados: usuarios.length, conceptos: conceptos.map((c) => CLAVE[c]) });
     unidades++;
   }
   await despacharPush().catch(() => 0);

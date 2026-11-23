@@ -43,9 +43,82 @@ const titulo = (t: string) => (
   </tr>
 );
 
+function FilaMovil({ f, fuerte }: { f: Fila; fuerte?: boolean }) {
+  const detalle = f.meses.some((v) => v !== 0);
+  const cabecera = (
+    <>
+      <span className={fuerte ? "font-extrabold" : ""}>{f.concepto}</span>
+      <span className={`tabular-nums ${fuerte ? "font-extrabold" : "font-semibold"} ${clase(f.total)}`}>{num(f.total)}</span>
+    </>
+  );
+  if (!detalle) return <div className={`flex items-center justify-between gap-2 border-b border-line px-3 py-2 text-sm ${fuerte ? "bg-track" : ""}`}>{cabecera}</div>;
+  return (
+    <details className={`border-b border-line text-sm ${fuerte ? "bg-track" : ""}`}>
+      <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-3 py-2">{cabecera}</summary>
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-1 px-3 pb-3 text-xs">
+        {f.meses.map((v, i) => (
+          <Fragment key={i}>
+            <dt className="text-mute">{MESES[i]}</dt>
+            <dd className={`text-right tabular-nums ${clase(v)}`}>{num(v)}</dd>
+          </Fragment>
+        ))}
+      </dl>
+    </details>
+  );
+}
+
+function EstadoMovil({ ef }: { ef: EstadoFinanciero }) {
+  const sec = (t: string) => <p className="border-b border-line bg-blue-soft px-3 py-1.5 text-xs font-extrabold text-blue">{t}</p>;
+  return (
+    <div className="border-2 border-navy bg-surface @3xl:hidden">
+      <p className="border-b border-line bg-navy px-3 py-2 text-xs font-extrabold text-surface">Toca un concepto para ver el detalle por mes · {ef.anio}</p>
+      {sec("INGRESOS")}
+      {ef.ingresos.map((f) => (
+        <FilaMovil key={f.concepto} f={f} />
+      ))}
+      <FilaMovil f={{ ...suma(ef.totalIngresos), concepto: "TOTAL INGRESOS" }} fuerte />
+      {sec("GASTOS FIJOS")}
+      {ef.fijos.map((f) => (
+        <FilaMovil key={f.concepto} f={f} />
+      ))}
+      <FilaMovil f={{ ...suma(ef.subtotalFijos), concepto: "GASTOS FIJOS" }} fuerte />
+      {sec("GASTOS VARIABLES")}
+      {ef.variables.map((f) => (
+        <FilaMovil key={f.concepto} f={f} />
+      ))}
+      <FilaMovil f={{ ...suma(ef.subtotalVariables), concepto: "GASTOS VARIABLES" }} fuerte />
+      {ef.otros.some((f) => f.total !== 0) && (
+        <>
+          {sec("OTROS EGRESOS")}
+          {ef.otros.map((f) => (
+            <FilaMovil key={f.concepto} f={f} />
+          ))}
+          <FilaMovil f={{ ...suma(ef.subtotalOtros), concepto: "OTROS EGRESOS" }} fuerte />
+        </>
+      )}
+      <FilaMovil f={{ ...suma(ef.totalGastos), concepto: "TOTAL GASTOS" }} fuerte />
+      <FilaMovil f={{ ...suma(ef.flujo), concepto: "FLUJO" }} fuerte />
+      {sec("RESUMEN BANCARIO (saldo al cierre de cada mes)")}
+      {ef.cuentas.map((f) => (
+        <FilaMovil key={f.concepto} f={f} />
+      ))}
+      <FilaMovil f={{ concepto: "SALDO", meses: ef.saldoFinal, total: ef.saldoFinal[11] }} fuerte />
+    </div>
+  );
+}
+
 export function TablaEstado({ ef }: { ef: EstadoFinanciero }) {
   return (
-    <div className="overflow-x-auto border-2 border-navy bg-surface">
+    <>
+      <EstadoMovil ef={ef} />
+      <TablaEstadoAncha ef={ef} />
+    </>
+  );
+}
+
+function TablaEstadoAncha({ ef }: { ef: EstadoFinanciero }) {
+  return (
+    <div className="hidden overflow-x-auto border-2 border-navy bg-surface @3xl:block">
       <table className="w-full min-w-[1100px] border-collapse">
         <thead className="bg-navy text-surface">
           <tr>
@@ -303,7 +376,50 @@ export async function PanelFinanzas({
           )}
         </section>
 
-        <div className="overflow-x-auto border-2 border-navy bg-surface">
+        <div className="space-y-2 @3xl:hidden">
+          {mor.length === 0 && <p className="border-2 border-navy bg-surface p-4 text-mute">Aún no hay cuotas para mostrar.</p>}
+          {mor.map((m) => (
+            <div key={m.periodo} className="border-2 border-navy bg-surface p-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-extrabold">
+                  {m.etiqueta ?? MES_CORTO(m.periodo)}
+                  {m.periodo === inicioMes && <span className="ml-2 rounded-full bg-blue-soft px-2 py-0.5 text-xs font-semibold text-blue">en curso</span>}
+                  {m.periodo > inicioMes && <span className="ml-2 rounded-full bg-track px-2 py-0.5 text-xs font-semibold text-mute">por venir</span>}
+                </span>
+                <span className={`text-lg font-extrabold ${m.porcentaje >= 10 ? "text-red" : ""}`}>{m.porcentaje}%</span>
+              </div>
+              <dl className="mt-2 grid grid-cols-3 gap-2 text-xs">
+                <div>
+                  <dt className="text-mute">Cuotas</dt>
+                  <dd className="font-semibold">{mxn(m.facturado)}</dd>
+                </div>
+                <div>
+                  <dt className="text-mute">Cobradas</dt>
+                  <dd className="font-semibold">{mxn(m.cobrado)}</dd>
+                </div>
+                <div>
+                  <dt className="text-mute">Pendientes</dt>
+                  <dd className="font-semibold">{mxn(m.pendiente)}</dd>
+                </div>
+              </dl>
+              {cambioVivo && (
+                <p className="mt-1 text-xs">
+                  Cambio vs foto: <Delta valor={cambioVivo.get(m.periodo) ?? null} tipo="puntos" />
+                </p>
+              )}
+            </div>
+          ))}
+          {mor.length > 0 && (
+            <div className="flex items-center justify-between border-2 border-navy bg-track p-3 font-extrabold">
+              <span>Total (sin meses por venir)</span>
+              <span>
+                {mxn(tf - tc)} · {tf ? Math.round(((tf - tc) / tf) * 1000) / 10 : 0}%
+              </span>
+            </div>
+          )}
+        </div>
+
+        <div className="hidden overflow-x-auto border-2 border-navy bg-surface @3xl:block">
           <table className="w-full min-w-[760px] text-left text-sm">
             <thead className="bg-navy text-surface">
               <tr>
@@ -463,7 +579,35 @@ export async function PanelFinanzas({
         <p className="text-sm text-mute">
           Unidades con saldo abierto a hoy, de mayor a menor adeudo vencido. {filas.filter((x) => Number(x.saldo_vencido) > 0).length} con saldo vencido: {mxn(tv)}. Saldo total por cobrar: {mxn(tt)}.
         </p>
-        <div className="overflow-x-auto border-2 border-navy bg-surface">
+        <div className="space-y-2 @3xl:hidden">
+          {filas.length === 0 && <p className="border-2 border-navy bg-surface p-4 text-mute">Ninguna unidad tiene saldo abierto.</p>}
+          {filas.map((x) => (
+            <div key={x.unidad} className="border-2 border-navy bg-surface p-3">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="font-extrabold">Unidad {x.unidad}</p>
+                  <p className="text-xs text-mute">{x.propietario ?? "–"}</p>
+                </div>
+                <p className={`text-lg font-extrabold ${Number(x.saldo_vencido) > 0 ? "text-red" : ""}`}>{mxn(Number(x.saldo_vencido))}</p>
+              </div>
+              <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
+                <dt className="text-mute">Saldo total</dt>
+                <dd className="text-right font-semibold">{mxn(Number(x.saldo_total))}</dd>
+                <dt className="text-mute">Recargos</dt>
+                <dd className="text-right font-semibold">{mxn(Number(x.recargos))}</dd>
+                <dt className="text-mute">Cuotas abiertas / vencidas</dt>
+                <dd className="text-right font-semibold">
+                  {x.cuotas_abiertas} / {x.cuotas_vencidas}
+                </dd>
+                <dt className="text-mute">Días de atraso</dt>
+                <dd className="text-right font-semibold">{x.dias_max_atraso ?? "–"}</dd>
+                <dt className="text-mute">Último pago</dt>
+                <dd className="text-right font-semibold">{x.ultimo_pago ? new Date(`${x.ultimo_pago}T12:00:00`).toLocaleDateString("es-MX") : "–"}</dd>
+              </dl>
+            </div>
+          ))}
+        </div>
+        <div className="hidden overflow-x-auto border-2 border-navy bg-surface @3xl:block">
           <table className="w-full min-w-[860px] text-left text-sm">
             <thead className="bg-navy text-surface">
               <tr>
@@ -522,7 +666,25 @@ export async function PanelFinanzas({
                 </span>
                 <span>{mxn(tc + tr)}</span>
               </summary>
-              <div className="overflow-x-auto">
+              <ul className="divide-y divide-line border-t border-line text-sm @3xl:hidden">
+                {filas.map((d, i) => (
+                  <li key={i} className="flex items-start justify-between gap-2 px-3 py-2">
+                    <div>
+                      <p className="font-semibold">{d.concepto}</p>
+                      <p className="text-xs text-mute">
+                        {new Date(`${d.fecha}T12:00:00`).toLocaleDateString("es-MX")} · {d.categoria}
+                        {Number(d.recargo) > 0 ? ` · recargo ${mxn(Number(d.recargo))}` : ""}
+                      </p>
+                    </div>
+                    <span className="font-extrabold">{mxn(Number(d.total))}</span>
+                  </li>
+                ))}
+                <li className="flex justify-between bg-track px-3 py-2 font-extrabold">
+                  <span>TOTAL</span>
+                  <span>{mxn(tc + tr)}</span>
+                </li>
+              </ul>
+              <div className="hidden overflow-x-auto @3xl:block">
                 <table className="w-full min-w-[560px] text-left text-sm">
                   <thead className="bg-track">
                     <tr>
@@ -569,7 +731,28 @@ export async function PanelFinanzas({
         <p className="text-sm text-mute">
           {mesCerrado > 0 ? `Enero a ${MESES[mesCerrado - 1].toLowerCase()} de ${anio}; el mes en curso se incluye cuando termina.` : `Aún no hay un mes terminado en ${anio}.`} El presupuesto se captura en Gastos → Presupuesto.
         </p>
-        <div className="overflow-x-auto border-2 border-navy bg-surface">
+        <div className="space-y-2 @3xl:hidden">
+          {pres.length === 0 && <p className="border-2 border-navy bg-surface p-4 text-mute">Aún no hay presupuesto para {anio}.</p>}
+          {pres.map((p) => (
+            <div key={p.categoria} className="border-2 border-navy bg-surface p-3">
+              <div className="flex items-center justify-between gap-2">
+                <p className="font-extrabold">{p.categoria}</p>
+                <p className={`font-extrabold ${p.porcentaje !== null && p.porcentaje > 100 ? "text-red" : ""}`}>{p.porcentaje === null ? "–" : `${p.porcentaje}%`}</p>
+              </div>
+              <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
+                <dt className="text-mute">Presupuesto mensual</dt>
+                <dd className="text-right font-semibold">{mxn(p.mensual)}</dd>
+                <dt className="text-mute">Presupuesto acumulado</dt>
+                <dd className="text-right font-semibold">{mxn(p.presupuestoAcumulado)}</dd>
+                <dt className="text-mute">Gasto real</dt>
+                <dd className="text-right font-semibold">{mxn(p.real)}</dd>
+                <dt className="text-mute">Diferencia</dt>
+                <dd className={`text-right font-extrabold ${p.diferencia < 0 ? "text-red" : ""}`}>{mxn(p.diferencia)}</dd>
+              </dl>
+            </div>
+          ))}
+        </div>
+        <div className="hidden overflow-x-auto border-2 border-navy bg-surface @3xl:block">
           <table className="w-full min-w-[720px] text-left text-sm">
             <thead className="bg-navy text-surface">
               <tr>
@@ -634,7 +817,7 @@ export async function PanelFinanzas({
   }
 
   return (
-    <div className="space-y-5">
+    <div className="@container space-y-5">
       <div className="flex flex-wrap items-center gap-3">
         <nav aria-label="Reportes" className="flex flex-wrap gap-2">
           {pestana("estado", "Estado financiero")}

@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { contextoAdmin } from "@/lib/contexto";
 import { BuscadorTabla } from "../../componentes";
-import { contarRecordatorioFondo, enviarRecordatorioFondo, guardarFechasBloqueo } from "../../bloqueo-acciones";
+import { contarRecordatorios, enviarRecordatorioPago, guardarFechasBloqueo } from "../../bloqueo-acciones";
 import { BotonEnvio } from "../../componentes";
 import { CheckConvenio } from "./check-convenio";
 import { Aviso, botonPrimario, campo, celda, Etiqueta, Tabla, Titulo } from "../../ui";
@@ -18,7 +18,7 @@ export default async function UnidadesBloqueadas({ searchParams }: { searchParam
     supabase.rpc("unidades_bloqueadas", { p_condominio: condominioId }),
     supabase.from("cobranza_reglas").select("bloqueo_ordinarias_desde, bloqueo_extraordinarias_desde, bloqueo_fondo_desde, bloqueo_fondo_segunda_desde, bloqueo_fondo_umbral, bloqueo_ordinarias_meses").eq("condominio_id", condominioId).maybeSingle(),
   ]);
-  const recordatorio = await contarRecordatorioFondo();
+  const recordatorio = await contarRecordatorios();
   const todasConProximas =((data ?? []) as Fila[]).map((f) => ({ ...f, saldo_morosidad: Number(f.saldo_morosidad), saldo_fondo: Number(f.saldo_fondo) }));
   const todas = todasConProximas;
   const filtro = motivo === "morosidad" || motivo === "fondo" || motivo === "proximas" || motivo === "convenio" ? motivo : "todas";
@@ -56,27 +56,27 @@ export default async function UnidadesBloqueadas({ searchParams }: { searchParam
         </div>
       </div>
       <Aviso ok={ok} error={error} />
-      {recordatorio.total > 0 && (
-        <form action={enviarRecordatorioFondo} className="mb-4 flex max-w-4xl flex-wrap items-center gap-3 border-2 border-navy bg-surface p-4">
-          <div className="min-w-60 flex-1 text-sm">
-            <p className="font-extrabold">Recordatorio del fondo de reserva</p>
-            <p>
-              {recordatorio.total} unidades deben fondo de reserva (sin convenio); <strong>{recordatorio.pendientes}</strong> por avisar. Llega por correo y como notificación en la app, e indica cómo evitar (o revertir) el bloqueo. No se repite a quien se avisó en los últimos 7 días.
-            </p>
-          </div>
-          {recordatorio.pendientes > 0 && (
-            <>
-              <label className="flex items-center gap-2 text-xs font-semibold">
-                <input type="checkbox" name="confirmo" className="size-5 accent-[#8cc56f]" />
-                Confirmo el envío (hasta 25 unidades por vez)
-              </label>
-              <BotonEnvio className="min-h-11 border-2 border-navy bg-green px-4 font-extrabold text-[#132c4b]" pendiente="Enviando…">
-                Enviar recordatorio
-              </BotonEnvio>
-            </>
-          )}
-        </form>
-      )}
+      <form action={enviarRecordatorioPago} className="mb-4 max-w-4xl space-y-3 border-2 border-navy bg-surface p-4">
+        <div className="text-sm">
+          <p className="font-extrabold">Recordatorio de pago</p>
+          <p>Llega por correo y como notificación en la app, con el desglose por concepto, e indica cómo evitar (o revertir) el bloqueo. No se repite a quien se avisó en los últimos 7 días por ese concepto. Las unidades con convenio se omiten.</p>
+        </div>
+        <div className="flex flex-wrap gap-x-6 gap-y-1">
+          {([["ord", "Cuota ordinaria vencida", recordatorio.ord], ["ext", "Cuota extraordinaria vencida", recordatorio.ext], ["fondo", "Fondo de reserva", recordatorio.fondo]] as const).map(([k, t, n]) => (
+            <label key={k} className="flex min-h-11 items-center gap-2 text-sm font-semibold">
+              <input type="checkbox" name={k} defaultChecked={k === "fondo"} className="size-5 accent-[#8cc56f]" />
+              {t} ({n.total} unidades, {n.pendientes} por avisar)
+            </label>
+          ))}
+        </div>
+        <label className="flex items-center gap-2 text-xs font-semibold">
+          <input type="checkbox" name="confirmo" className="size-5 accent-[#8cc56f]" />
+          Confirmo el envío (hasta 25 unidades por vez)
+        </label>
+        <BotonEnvio className="min-h-11 border-2 border-navy bg-green px-4 font-extrabold text-[#132c4b]" pendiente="Enviando…">
+          Enviar recordatorio
+        </BotonEnvio>
+      </form>
       <p className="mb-4 max-w-3xl text-sm text-mute">
         Se calcula sola con las cuotas de hoy. Bloquear significa que la unidad no puede hacer reservaciones, generar pases de visita ni recibir paquetería (la caseta no la registra y el residente no puede avisar paquetes); al pagar, sale de la lista. Los pases ya generados siguen vigentes. Marca <strong>Convenio</strong> (morosidad o fondo de reserva) en las unidades con pago a plazos de ese saldo: se desbloquean por ese concepto hasta que quites la marca.
       </p>
