@@ -154,7 +154,7 @@ export default async function Perfil({
         </Tarjeta>
       )}
 
-      {propietario && (
+      {!!unidad && (
       <Tarjeta titulo="Cómo pagar">
         <DatosDePago supabase={supabase} condominioId={condominioId} unidad={unidad} />
       </Tarjeta>
