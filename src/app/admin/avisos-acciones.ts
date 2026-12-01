@@ -10,7 +10,7 @@ const mensajeDe = (e: { code?: string; message: string } | null) => (e && e.code
 const texto = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const fechaPago = (f: FormData) => {
   const v = texto(f, "fecha");
-  return /^d{4}-d{2}-d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) ? v : null;
+  return /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) ? v : null;
 };
 
 /** Confirma el aviso del residente y registra el pago con folio. */

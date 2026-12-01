@@ -31,3 +31,10 @@ La cobranza del superadministrador es otra cosa: sirve para cobrar **el servicio
 
 ## Estado actual: APAGADO
 Por decisión, **por ahora solo se reciben pagos por transferencia y el administrador los registra a mano**. El cobro en línea está apagado con un interruptor: sin la variable `PAGOS_EN_LINEA=si` en Vercel no se muestran botones de pago a los residentes, no se puede iniciar un cobro y la sección «Cobro de cuotas en línea» no aparece en Configuración. Todo el código y las credenciales ya guardadas se conservaron (las credenciales quedaron pausadas). Para volver a encenderlo: definir `PAGOS_EN_LINEA=si` en Vercel, volver a desplegar y reactivar los proveedores en Configuración.
+
+## Stripe: tarjeta, OXXO y SPEI, solo propietarios, con comisión a cargo del residente
+- **Métodos:** el Checkout de Stripe ofrece tarjeta, OXXO (referencia para pagar en tienda, vigente 3 días) y SPEI (transferencia con CLABE de Stripe). OXXO y SPEI deben estar **habilitados en la cuenta de Stripe México** del condominio; el SPEI además requiere probarse en modo de pruebas antes de cobrar.
+- **Solo propietarios:** los botones de pago en línea (todos los proveedores) solo se muestran a propietarios, y el servidor lo valida también al iniciar el pago.
+- **Comisión:** el residente paga la cuota más la comisión de Stripe, de modo que al condominio le llegue la cuota completa. Tarifa por defecto de tarjeta en México: 3.6 % + $3.00 MXN + IVA de 16 % sobre la comisión (ej.: cuota de $950 → comisión de $45.03, paga $995.03). Se aplica la misma comisión a todos los métodos; puede cambiarse por condominio agregando `comision_pct` y `comision_fija` a las credenciales de Stripe. Al residente se le muestra el desglose antes de pagar.
+- **Conciliación:** el pago aprobado abona a la cuota solo el monto de la cuota (sin la comisión) y el monto cobrado debe coincidir con cuota + comisión; si no, queda «por revisar».
+- **Pendiente de encender:** `PAGOS_EN_LINEA=si` y `CREDENCIALES_KEY` en Vercel, y las credenciales de Stripe en Configuración (ver arriba).

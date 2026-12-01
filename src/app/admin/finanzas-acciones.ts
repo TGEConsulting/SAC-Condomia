@@ -162,13 +162,19 @@ export async function generarCuotasMes(formData: FormData) {
   const nombreMes = new Date(Date.UTC(anio, m - 1, 1)).toLocaleDateString("es-MX", { month: "long", year: "numeric", timeZone: "UTC" });
   const { count } = await supabase.from("unidades").select("numero", { count: "exact", head: true }).eq("condominio_id", condominioId).eq("activa", true).gt("cuota_mensual", 0);
   if (!count) aviso("/admin/cobranza", "error", "Primero captura tus unidades y su cuota mensual en Unidades.");
-  const { data: nuevas, error } = await supabase.rpc("generar_cuotas_mes", {
-    p_condominio: condominioId,
-    p_periodo: periodo,
-    p_dia: dia,
-    p_tipo: tipo,
-    p_concepto: texto(formData, "concepto") || null,
-  });
+  // Monto opcional: si se captura, todas las unidades reciben ese monto; si no, cada una su cuota mensual
+  const montoTexto = texto(formData, "monto");
+  const monto = numero(formData, "monto");
+  if (montoTexto && !(monto > 0)) aviso("/admin/cobranza", "error", "El monto debe ser mayor a cero.");
+  const { data: nuevas, error } = montoTexto
+    ? await supabase.rpc("generar_cuotas_mes_monto", { p_condominio: condominioId, p_periodo: periodo, p_dia: dia, p_tipo: tipo, p_concepto: texto(formData, "concepto") || null, p_monto: monto })
+    : await supabase.rpc("generar_cuotas_mes", {
+        p_condominio: condominioId,
+        p_periodo: periodo,
+        p_dia: dia,
+        p_tipo: tipo,
+        p_concepto: texto(formData, "concepto") || null,
+      });
   revalidatePath("/admin/cobranza");
   if (error) aviso("/admin/cobranza", "error", "No se pudieron generar las cuotas.");
   const ya = (count ?? 0) - Number(nuevas ?? 0);
@@ -211,6 +217,8 @@ export async function registrarPago(cuotaId: string, formData: FormData) {
   const ruta = `/admin/cobranza/${cuotaId}`;
   const fecha = texto(formData, "fecha");
   if (!fechaOk(fecha)) aviso(ruta, "error", "Fecha inválida.");
+  const delSaldo = texto(formData, "saldo_favor"); // "si" | "no" | "" (la unidad no tiene saldo a favor)
+  if (delSaldo !== "si" && !texto(formData, "cuenta")) aviso(ruta, "error", "Elige la cuenta donde se depositó.");
   const { data: cuota } = await supabase.from("cuotas").select("monto, recargo, monto_pagado").eq("id", cuotaId).maybeSingle();
   const condonar = texto(formData, "recargo") === "condonar";
   if (cuota && Number(cuota.recargo) > 0 && !condonar && texto(formData, "recargo") !== "cobrar") aviso(ruta, "error", "Elige si cobras o cancelas el recargo.");
@@ -220,6 +228,15 @@ export async function registrarPago(cuotaId: string, formData: FormData) {
     const saldoAntes = Number(cuota.monto) + Number(cuota.recargo) - Number(cuota.monto_pagado);
     const saldoSin = Number(cuota.monto) + Math.max(0, Number(cuota.monto_pagado) - Number(cuota.monto)) - Number(cuota.monto_pagado);
     if (Math.abs(monto - saldoAntes) < 0.01) monto = Math.round(saldoSin * 100) / 100;
+  }
+  if (delSaldo === "si") {
+    // El pago sale del saldo a favor de la unidad: no entra dinero nuevo al banco
+    if (condonar) aviso(ruta, "error", "Para pagar con saldo a favor deja el recargo en «Cobrar»; cancélalo antes desde la cuota.");
+    const { data: aplicado, error: errSaldo } = await supabase.rpc("aplicar_saldo_favor_monto", { p_cuota: cuotaId, p_monto: monto, p_fecha: fecha });
+    revalidatePath("/admin/cobranza");
+    revalidatePath(ruta);
+    if (errSaldo) aviso(ruta, "error", mensajeDe(errSaldo));
+    aviso(ruta, "ok", `Se tomaron ${Number(aplicado).toLocaleString("es-MX", { style: "currency", currency: "MXN" })} del saldo a favor de la unidad.`);
   }
   const { data, error } = await supabase.rpc("registrar_abono", {
     p_condonar_recargo: condonar,

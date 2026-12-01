@@ -5,14 +5,17 @@ import { moduloActivo } from "@/lib/modulos";
 import { fechaCorta, haceDias, hoyISO } from "@/lib/fechas";
 import { botonPrimario, campo, Etiqueta } from "@/app/admin/ui";
 import { Resultados } from "@/app/resultados";
-import { confirmarLectura, solicitarReservacion, votar } from "../acciones";
-import { BotonEnvio } from "@/app/admin/componentes";
+import { cancelarApartado, confirmarLectura, solicitarCancelacion, solicitarReservacion, votar } from "../acciones";
+import { CalendarioReservas } from "@/components/CalendarioReservas";
+import { fechasReservadas } from "@/lib/reservas";
+import { BotonConfirmar, BotonEnvio } from "@/app/admin/componentes";
 import { Tarjeta } from "../tarjeta";
 import { ImagenAmpliable } from "@/components/ImagenAmpliable";
 import { urlImagenComunicado } from "@/lib/fotos";
 import { IncidenciasSeccion } from "../incidencias-seccion";
 
 const TONO: Record<string, string> = { solicitada: "ambar", aprobada: "verde", rechazada: "rojo", cancelada: "gris" };
+const NOMBRE: Record<string, string> = { solicitada: "apartado", aprobada: "reservado" };
 
 export default async function Comunidad({ searchParams }: { searchParams: Promise<{ reserva_ok?: string; reserva_error?: string; cuestionario_ok?: string }> }) {
   const { reserva_ok, reserva_error, cuestionario_ok } = await searchParams;
@@ -30,6 +33,7 @@ export default async function Comunidad({ searchParams }: { searchParams: Promis
     supabase.from("cuestionarios").select("id, titulo, cierra_en, estructura").eq("condominio_id", condominioId).eq("abierto", true).eq("visible", true).order("creado_en", { ascending: false }),
     supabase.from("cuestionario_respuestas").select("cuestionario_id").eq("user_id", user.id),
   ]);
+  const ocupadas = on("reservaciones") ? await fechasReservadas(supabase, condominioId, hoy) : [];
   const contestados = new Set(misRespuestas?.map((r) => r.cuestionario_id));
   const pendientes = (cuestionarios ?? []).filter((c) => !contestados.has(c.id) && (!c.cierra_en || c.cierra_en >= hoy));
   const ya = new Set(leidos?.map((l) => l.comunicado_id));
@@ -118,8 +122,9 @@ export default async function Comunidad({ searchParams }: { searchParams: Promis
 
       {on("reservaciones") && (<>
       <h2 id="reservaciones" className="scroll-mt-4 pt-2 text-2xl">Reservaciones</h2>
+      <CalendarioReservas reservas={ocupadas} hoy={hoy} />
       <Tarjeta titulo="Solicitar un área común">
-        {reserva_ok && <p role="status" className="mb-3 rounded-lg bg-green-soft p-3 text-sm font-semibold">Solicitud enviada. Tu administrador la revisará.</p>}
+        {reserva_ok && <p role="status" className="mb-3 rounded-lg bg-green-soft p-3 text-sm font-semibold">{reserva_ok === "apartado" ? "Tu apartado fue cancelado." : reserva_ok === "cancelacion" ? "Solicitud de cancelación enviada. Tu administrador la revisará." : "Tu fecha quedó apartada. Para que quede formalmente reservada, deposita la cuota correspondiente 5 días antes del evento."}</p>}
         {reserva_error && <p role="alert" className="mb-3 rounded-lg bg-red-soft p-3 text-sm font-semibold text-red">{reserva_error}</p>}
         {bloqueada && <p role="alert" className="mb-3 rounded-lg bg-red-soft p-3 text-sm font-semibold text-red">Las reservaciones están bloqueadas mientras tu unidad tenga cuotas vencidas. Regulariza tu adeudo para reservar.</p>}
         <form action={solicitarReservacion} className="space-y-3">
@@ -143,8 +148,8 @@ export default async function Comunidad({ searchParams }: { searchParams: Promis
             </label>
           </div>
           {(areas ?? []).length === 0 && <p className="text-xs font-semibold text-red">Tu administrador aún no configura los lugares que se pueden reservar.</p>}
-          <p className="text-xs text-mute">Tu administrador debe aprobar la solicitud.</p>
-          <BotonEnvio className={`${botonPrimario} w-full`} pendiente="Enviando…">Solicitar</BotonEnvio>
+          <p className="text-xs text-mute">La fecha queda apartada. Se reserva formalmente al depositar la cuota correspondiente 5 días antes del evento y confirmarlo tu administrador.</p>
+          <BotonEnvio className={`${botonPrimario} w-full`} pendiente="Enviando…">Apartar fecha</BotonEnvio>
           </fieldset>
         </form>
       </Tarjeta>
@@ -154,8 +159,35 @@ export default async function Comunidad({ searchParams }: { searchParams: Promis
             <span className="font-semibold">
               {r.area} · {fechaCorta(`${r.fecha}T12:00:00`)}
             </span>
-            <Etiqueta tono={TONO[r.estado]}>{r.estado}</Etiqueta>
+            <Etiqueta tono={TONO[r.estado]}>{NOMBRE[r.estado] ?? r.estado}</Etiqueta>
           </div>
+          {r.estado === "solicitada" && r.fecha >= hoy && (
+            <p className="mt-2 text-sm font-semibold">
+              Para reservar formalmente, deposita la cuota correspondiente a más tardar el {fechaCorta(new Date(Date.parse(`${r.fecha}T12:00:00Z`) - 5 * 86400000).toISOString())}.
+            </p>
+          )}
+          {(r.estado === "solicitada" || r.estado === "aprobada") &&
+            r.fecha >= hoy &&
+            (r.estado === "solicitada" ? (
+              <form action={cancelarApartado.bind(null, r.id)} className="mt-2">
+                <BotonConfirmar mensaje={`¿Cancelar tu apartado de ${r.area} del ${fechaCorta(`${r.fecha}T12:00:00`)}?`} className="min-h-11 w-full border-2 border-red font-extrabold text-red">
+                  Cancelar apartado
+                </BotonConfirmar>
+              </form>
+            ) : r.cancelacion_solicitada_en ? (
+              <p className="mt-2 text-sm font-semibold text-mute">Cancelación solicitada. Pendiente de tu administrador.</p>
+            ) : (
+              <details className="mt-2">
+                <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold underline">Solicitar cancelación</summary>
+                <form action={solicitarCancelacion.bind(null, r.id)} className="space-y-2">
+                  <label className="block text-sm font-semibold">
+                    Motivo (opcional)
+                    <input name="motivo" maxLength={300} className={campo} />
+                  </label>
+                  <BotonEnvio className="min-h-11 w-full border-2 border-navy font-extrabold" pendiente="Enviando…">Enviar solicitud de cancelación</BotonEnvio>
+                </form>
+              </details>
+            ))}
         </Tarjeta>
       ))}
       </>)}

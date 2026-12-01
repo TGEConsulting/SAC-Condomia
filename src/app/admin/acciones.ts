@@ -87,9 +87,66 @@ export async function resolverReservacion(id: string, estado: "aprobada" | "rech
     .from("reservaciones")
     .update({ estado })
     .eq("id", id)
-    .eq("condominio_id", condominioId);
-  revalidatePath("/admin/reservaciones");
-  revalidatePath("/admin");
+    .eq("condominio_id", condominioId)
+    .eq("estado", "solicitada");
+  await refrescarReservaciones();
+}
+
+/** Solo el administrador edita una reservación: área, fecha, horario y si es apartado o reservación. */
+export async function editarReservacion(id: string, formData: FormData) {
+  const { supabase, condominioId } = await contextoAdmin();
+  const volver = (tipo: "ok" | "error", mensaje: string): never => redirect(`/admin/reservaciones?${tipo}=${encodeURIComponent(mensaje)}`);
+  const area = String(formData.get("area") ?? "").trim();
+  const fecha = String(formData.get("fecha") ?? "");
+  const horario = String(formData.get("horario") ?? "").trim().slice(0, 40) || null;
+  const estado = String(formData.get("estado") ?? "");
+  if (estado !== "solicitada" && estado !== "aprobada") volver("error", "Elige si es apartado o reservación.");
+  if (!area || !/^\d{4}-\d{2}-\d{2}$/.test(fecha) || Number.isNaN(Date.parse(fecha))) volver("error", "Indica el área y una fecha válida.");
+  const { data: r } = await supabase.from("reservaciones").select("area, fecha, horario, estado, unidad").eq("id", id).eq("condominio_id", condominioId).in("estado", ["solicitada", "aprobada"]).maybeSingle();
+  if (!r) volver("error", "La reservación ya no se puede editar.");
+  const previo = r!;
+  if (area !== previo.area) {
+    const { data: valida } = await supabase.from("areas_reservables").select("id").eq("condominio_id", condominioId).eq("nombre", area).maybeSingle();
+    if (!valida) volver("error", "Esa área no está configurada.");
+  }
+  if (fecha !== previo.fecha && fecha < hoyISO()) volver("error", "La nueva fecha no puede ser anterior a hoy.");
+  const { data: ocupada } = await supabase.from("reservaciones").select("id").eq("condominio_id", condominioId).eq("area", area).eq("fecha", fecha).in("estado", ["solicitada", "aprobada"]).neq("id", id).limit(1);
+  if (ocupada?.length) volver("error", "Esa fecha ya está reservada para esta área.");
+  const cambioDatos = area !== previo.area || fecha !== previo.fecha || horario !== previo.horario;
+  if (!cambioDatos && estado === previo.estado) volver("ok", "No hubo cambios.");
+  const { error } = await supabase.from("reservaciones").update({ area, fecha, horario, estado, ...(fecha !== previo.fecha ? { recordatorio_enviado_en: null } : {}) }).eq("id", id).eq("condominio_id", condominioId);
+  if (error) volver("error", "No se pudo guardar el cambio. Intenta de nuevo.");
+  // Al pasar a reservación el aviso lo envía la base; los demás cambios se avisan aquí, solo a su unidad.
+  if (previo.unidad && !(estado === "aprobada" && previo.estado !== "aprobada")) {
+    await supabase.rpc("notificar", {
+      p_condominio: condominioId,
+      p_titulo: "Tu reservación fue modificada",
+      p_cuerpo: `${area} · ${fecha}${horario ? ` · ${horario}` : ""} · ${estado === "aprobada" ? "reservación" : "apartado"}`,
+      p_url: "/residente/comunidad",
+      p_unidad: previo.unidad,
+    });
+  }
+  await refrescarReservaciones();
+  volver("ok", "Reservación actualizada.");
+}
+
+/** Solo el administrador cancela una reservación (a solicitud del residente o por decisión propia). */
+export async function cancelarReservacion(id: string) {
+  const { supabase, condominioId } = await contextoAdmin();
+  await supabase.from("reservaciones").update({ estado: "cancelada" }).eq("id", id).eq("condominio_id", condominioId).in("estado", ["solicitada", "aprobada"]);
+  await refrescarReservaciones();
+}
+
+/** No se acepta la solicitud de cancelación: la reservación sigue vigente. */
+export async function mantenerReservacion(id: string) {
+  const { supabase, condominioId } = await contextoAdmin();
+  await supabase.from("reservaciones").update({ cancelacion_solicitada_en: null, cancelacion_motivo: null }).eq("id", id).eq("condominio_id", condominioId).in("estado", ["solicitada", "aprobada"]);
+  await refrescarReservaciones();
+}
+
+async function refrescarReservaciones() {
+  await despacharPush();
+  for (const ruta of ["/admin/reservaciones", "/admin", "/admin/servicios", "/residente/comunidad", "/residente/servicios", "/residente"]) revalidatePath(ruta);
 }
 
 export async function cambiarIncidencia(id: string, estado: string) {

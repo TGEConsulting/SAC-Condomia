@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { adminClient } from "@/lib/supabase/admin";
 import { enviarPendientes } from "@/lib/recordatorios";
 import { despacharPush } from "@/lib/push";
+import { avisarAdministradores } from "@/lib/aviso-admin";
 
 /**
  * Envío diario de recordatorios por correo. Las cuotas, los recargos y los recordatorios los
@@ -34,7 +35,14 @@ export async function GET(request: Request) {
   for (const r of reglas ?? []) {
     const c = r.condominios as unknown as { nombre: string; estatus: string };
     if (c.estatus !== "activo") continue;
-    await enviarPendientes(db, r.condominio_id, c.nombre);
+    const env = await enviarPendientes(db, r.condominio_id, c.nombre);
+    if (env.correos + env.whatsapp + env.fallidos > 0) {
+      await avisarAdministradores(db, r.condominio_id, c.nombre, "Recordatorios de cobranza enviados", [
+        `Correos enviados: ${env.correos}`,
+        ...(env.whatsapp ? [`WhatsApp enviados: ${env.whatsapp}`] : []),
+        ...(env.fallidos ? [`Fallidos: ${env.fallidos}`] : []),
+      ], "/admin/cobranza/automatizada");
+    }
     condominios++;
   }
   const push = await despacharPush();

@@ -131,6 +131,10 @@ export default async function Cobranza({
             Concepto (opcional)
             <input name="concepto" placeholder="Cuota ordinaria" className={campo} />
           </label>
+          <label className="block text-sm font-semibold sm:col-span-2">
+            Monto por unidad (opcional)
+            <input name="monto" type="number" min={0.01} step="0.01" placeholder="Vacío: la cuota mensual de cada unidad" className={campo} />
+          </label>
           <button className={`${botonPrimario} sm:col-span-2`}>Generar cuotas</button>
         </form>
 

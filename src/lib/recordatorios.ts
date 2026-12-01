@@ -4,7 +4,8 @@ import { enviarWhatsApp, normalizarCelular, whatsappConfigurado } from "@/lib/wh
 
 /** Envía por WhatsApp (plantilla aprobada) los recordatorios pendientes, a los celulares del directorio de la unidad. */
 async function enviarWhatsAppPendientes(supabase: SupabaseClient, condominioId: string) {
-  if (!whatsappConfigurado()) return;
+  const cuenta = { enviados: 0, fallidos: 0 };
+  if (!whatsappConfigurado()) return cuenta;
   const { data: pendientes } = await supabase
     .from("cobranza_recordatorios")
     .select("id, cuotas(unidad, concepto, monto, recargo, monto_pagado, vence, estado)")
@@ -41,13 +42,17 @@ async function enviarWhatsAppPendientes(supabase: SupabaseClient, condominioId: 
       await new Promise((ok) => setTimeout(ok, 300));
     }
     await marcar(enviados ? "enviado" : "fallido", enviados ? null : ultimo);
+    if (enviados) cuenta.enviados++;
+    else cuenta.fallidos++;
   }
+  return cuenta;
 }
 
 /** Envía por correo (y WhatsApp) los recordatorios pendientes de un condominio. Lo que no esté configurado no se envía. */
 export async function enviarPendientes(supabase: SupabaseClient, condominioId: string, nombreCondominio: string) {
-  await enviarWhatsAppPendientes(supabase, condominioId);
-  if (!correoConfigurado()) return;
+  const wa = await enviarWhatsAppPendientes(supabase, condominioId);
+  const resumen = { correos: 0, whatsapp: wa.enviados, fallidos: wa.fallidos };
+  if (!correoConfigurado()) return resumen;
   const { data: pendientes } = await supabase
     .from("cobranza_recordatorios")
     .select("id, tipo, cuotas(unidad, concepto, monto, recargo, monto_pagado, vence, estado)")
@@ -97,5 +102,8 @@ export async function enviarPendientes(supabase: SupabaseClient, condominioId: s
     });
     const res = await enviarCorreo(correos, asunto, html);
     await marcar(res.ok ? "enviado" : "fallido", res.ok ? null : (res.detalle ?? "Error al enviar"));
+    if (res.ok) resumen.correos++;
+    else resumen.fallidos++;
   }
+  return resumen;
 }

@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { hoyISO } from "@/lib/fechas";
 import { despacharPush } from "@/lib/push";
 import { adminClient } from "@/lib/supabase/admin";
+import { avisarAdministradores } from "@/lib/aviso-admin";
 
 /**
  * Recordatorio automático del calendario de servicios. Vercel Cron la invoca a diario (ver vercel.json)
@@ -54,6 +55,16 @@ export async function GET(request: Request) {
   for (let i = 0; i < filas.length; i += 500) {
     const { error: errIns } = await db.from("notificaciones").insert(filas.slice(i, i + 500));
     if (errIns) return Response.json({ error: "No se pudieron crear las notificaciones." }, { status: 500 });
+  }
+  // Resumen a la administración de cada condominio
+  const { data: nombres } = await db.from("condominios").select("id, nombre").in("id", condominios);
+  for (const cid of condominios) {
+    const delCondo = servicios.filter((s) => s.condominio_id === cid);
+    const enviadas = filas.filter((f) => f.condominio_id === cid).length;
+    await avisarAdministradores(db, cid, nombres?.find((n) => n.id === cid)?.nombre ?? "Condominio", "Recordatorio de servicios enviado", [
+      `Servicios de mañana: ${delCondo.map((s) => s.titulo).join(", ")}`,
+      `Notificaciones a residentes: ${enviadas}`,
+    ], "/admin/servicios");
   }
   const push = await despacharPush().catch(() => 0);
   return Response.json({ servicios: servicios.length, notificaciones: filas.length, push });

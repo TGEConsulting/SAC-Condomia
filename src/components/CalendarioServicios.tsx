@@ -2,8 +2,8 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowUpDown, Bug, CalendarDays, ChevronLeft, ChevronRight, ClipboardCheck, Droplets, Gavel, Hammer, PaintRoller, PartyPopper, Pencil, Plus, Search, ShieldCheck, Sparkles, Trash2, Trees, Users, Waves, Wrench, X, Zap } from "lucide-react";
-import { infoServicio, SERVICIOS, type EventoServicio, type RespuestaServicio } from "@/lib/servicios";
+import { ArrowUpDown, Bug, CalendarCheck, CalendarDays, ChevronLeft, ChevronRight, ClipboardCheck, Droplets, Gavel, Hammer, PaintRoller, PartyPopper, Pencil, Plus, Search, ShieldCheck, Sparkles, Trash2, Trees, Users, Waves, Wrench, X, Zap } from "lucide-react";
+import { infoServicio, RESERVACION, SERVICIOS, type EventoServicio, type RespuestaServicio } from "@/lib/servicios";
 
 const ICONOS: Record<string, React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>> = {
   limpieza: Sparkles,
@@ -23,6 +23,7 @@ const ICONOS: Record<string, React.ComponentType<{ size?: number; color?: string
   inspeccion: ClipboardCheck,
   evento: PartyPopper,
   otro: CalendarDays,
+  reservacion: CalendarCheck,
 };
 
 const DIAS = ["LUN", "MAR", "MIÉ", "JUE", "VIE", "SÁB", "DOM"];
@@ -129,9 +130,13 @@ export function CalendarioServicios({ titulo, eventos, hoy, guardar, eliminar }:
     });
   }
 
+  // La categoría de reservaciones solo se ofrece si hay alguna que mostrar.
+  const categorias = eventos.some((e) => e.servicio === RESERVACION.clave) ? [...SERVICIOS, RESERVACION] : SERVICIOS;
+
   const tarjetaEvento = (ev: EventoServicio) => {
     const info = infoServicio(ev.servicio);
     const cancelado = ev.estado === "cancelado";
+    const reserva = ev.servicio === RESERVACION.clave;
     return (
       <li key={ev.id} className="flex gap-3 rounded-lg border-2 border-navy bg-bg p-3">
         <IconoServicio servicio={ev.servicio} tam={36} opaco={cancelado} />
@@ -145,10 +150,10 @@ export function CalendarioServicios({ titulo, eventos, hoy, guardar, eliminar }:
           {ev.proveedor && <p className="text-xs text-mute">Proveedor: {ev.proveedor}</p>}
           {ev.descripcion && <p className="mt-1 whitespace-pre-line">{ev.descripcion}</p>}
           <span className="mt-1 inline-block rounded-md px-2 py-0.5 text-xs font-bold" style={{ background: ev.estado === "programado" ? "#e0f2fe" : ev.estado === "realizado" ? "#dcfce7" : "#fee2e2" }}>
-            {ev.estado === "programado" ? "Programado" : ev.estado === "realizado" ? "Realizado" : "Cancelado"}
+            {reserva ? "Reservado" : ev.estado === "programado" ? "Programado" : ev.estado === "realizado" ? "Realizado" : "Cancelado"}
           </span>
         </div>
-        {editable && (
+        {editable && !reserva && (
           <button type="button" onClick={() => setForma({ evento: ev, fecha: ev.fecha })} aria-label={`Editar ${ev.titulo}`} className="grid size-11 shrink-0 place-items-center rounded-lg border-2 border-navy bg-surface">
             <Pencil size={16} />
           </button>
@@ -181,7 +186,7 @@ export function CalendarioServicios({ titulo, eventos, hoy, guardar, eliminar }:
       <div className="flex items-center gap-2">
         <select value={filtro} onChange={(e) => setFiltro(e.target.value)} aria-label="Filtrar por servicio" className="min-h-11 min-w-0 flex-1 rounded-lg border-2 border-navy bg-bg px-2 text-sm sm:flex-none">
           <option value="todos">Todos</option>
-          {SERVICIOS.map((s) => (
+          {categorias.map((s) => (
             <option key={s.clave} value={s.clave}>
               {s.etiqueta}
             </option>
@@ -220,7 +225,7 @@ export function CalendarioServicios({ titulo, eventos, hoy, guardar, eliminar }:
         <div className="overflow-hidden rounded-lg border-2 border-navy bg-surface">
           <div className="grid grid-cols-7 border-b-2 border-navy bg-track text-center text-[11px] font-extrabold text-mute">
             {DIAS.map((d) => (
-              <div key={d} className="py-2">
+              <div key={d} className="py-1">
                 {d}
               </div>
             ))}
@@ -237,24 +242,24 @@ export function CalendarioServicios({ titulo, eventos, hoy, guardar, eliminar }:
                   onClick={() => setSel(c.iso)}
                   aria-label={`${fechaLarga(c.iso)}${lista.length ? `, ${lista.length} servicio${lista.length > 1 ? "s" : ""}` : ""}`}
                   aria-pressed={esSel}
-                  className={`min-h-11 border-b border-r border-line p-1 text-left align-top sm:min-h-24 ${esSel ? "bg-green-soft" : ""} ${c.delMes ? "" : "opacity-45"}`}
+                  className={`flex h-8 min-w-0 flex-col overflow-hidden border-b border-r border-line px-1 py-px text-left sm:h-[67px] sm:py-1 ${esSel ? "bg-green-soft" : ""} ${c.delMes ? "" : "opacity-45"}`}
                 >
-                  <span className={`inline-grid size-6 place-items-center rounded-full text-xs font-extrabold ${esHoy ? "bg-navy text-white" : ""}`}>{c.dia}</span>
+                  <span className={`grid size-4 shrink-0 place-items-center rounded-full text-[10px] font-extrabold sm:size-5 sm:text-xs ${esHoy ? "bg-navy text-white" : ""}`}>{c.dia}</span>
                   {/* Móvil: solo iconos; escritorio: icono + título */}
-                  <span className="mt-0.5 flex flex-wrap gap-0.5 sm:hidden">
-                    {lista.slice(0, 3).map((ev) => (
-                      <IconoServicio key={ev.id} servicio={ev.servicio} tam={18} opaco={ev.estado === "cancelado"} />
+                  <span className="flex gap-0.5 sm:hidden">
+                    {lista.slice(0, lista.length > 3 ? 2 : 3).map((ev) => (
+                      <IconoServicio key={ev.id} servicio={ev.servicio} tam={12} opaco={ev.estado === "cancelado"} />
                     ))}
-                    {lista.length > 3 && <span className="text-[10px] font-bold">+{lista.length - 3}</span>}
+                    {lista.length > 3 && <span className="text-[10px] font-bold leading-3">+{lista.length - 2}</span>}
                   </span>
                   <span className="mt-0.5 hidden space-y-0.5 sm:block">
-                    {lista.slice(0, 4).map((ev) => (
+                    {lista.slice(0, lista.length > 2 ? 1 : 2).map((ev) => (
                       <span key={ev.id} className="flex items-center gap-1 truncate text-[11px] font-semibold">
                         <IconoServicio servicio={ev.servicio} tam={16} opaco={ev.estado === "cancelado"} />
                         <span className={`truncate ${ev.estado === "cancelado" ? "line-through opacity-60" : ""}`}>{ev.titulo}</span>
                       </span>
                     ))}
-                    {lista.length > 4 && <span className="text-[11px] font-bold text-mute">+{lista.length - 4} más</span>}
+                    {lista.length > 2 && <span className="block text-[11px] font-bold leading-4 text-mute">+{lista.length - 1} más</span>}
                   </span>
                 </button>
               );
@@ -284,7 +289,7 @@ export function CalendarioServicios({ titulo, eventos, hoy, guardar, eliminar }:
       )}
 
       <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-mute" aria-label="Leyenda">
-        {SERVICIOS.map((s) => (
+        {categorias.map((s) => (
           <li key={s.clave} className="flex items-center gap-1">
             <IconoServicio servicio={s.clave} tam={16} /> {s.etiqueta}
           </li>
@@ -368,6 +373,17 @@ export function CalendarioServicios({ titulo, eventos, hoy, guardar, eliminar }:
                   <input name="veces" type="number" min={2} max={26} defaultValue={4} className={campo} />
                 </label>
               </div>
+            )}
+            {forma.evento?.serie_id && (
+              <label className="block text-sm font-semibold">
+                Aplicar los cambios a
+                <select name="alcance" defaultValue="solo" className={campo}>
+                  <option value="solo">Solo este evento</option>
+                  <option value="siguientes">Este y los siguientes</option>
+                  <option value="serie">Toda la serie</option>
+                </select>
+                <span className="mt-1 block text-xs font-normal text-mute">Si cambias la fecha, las demás se recorren los mismos días.</span>
+              </label>
             )}
             <label className="flex min-h-11 items-center gap-3 text-sm font-semibold">
               <input type="checkbox" name="avisar" defaultChecked={forma.evento?.avisar_residentes ?? true} className="size-5 accent-[#8cc56f]" />

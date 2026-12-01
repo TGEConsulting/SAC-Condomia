@@ -38,7 +38,10 @@ export interface EventoServicio {
   serie_id: string | null;
 }
 
-export const infoServicio = (clave: string) => SERVICIOS.find((s) => s.clave === clave) ?? SERVICIOS[SERVICIOS.length - 1];
+/** Área reservada: aparece en el calendario pero no se programa a mano, por eso no está en SERVICIOS. */
+export const RESERVACION = { clave: "reservacion", etiqueta: "Área reservada", color: "#b45309" } as const;
+
+export const infoServicio = (clave: string) => (clave === RESERVACION.clave ? RESERVACION : (SERVICIOS.find((s) => s.clave === clave) ?? SERVICIOS[SERVICIOS.length - 1]));
 
 export interface RespuestaServicio {
   ok: boolean;

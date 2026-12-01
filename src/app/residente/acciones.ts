@@ -6,11 +6,12 @@ import { redirect } from "next/navigation";
 import { contextoRol } from "@/lib/contexto";
 import { rutaValida } from "@/lib/fotos";
 import { crearPreferencia } from "@/lib/mercadopago";
-import { crearSesionStripe } from "@/lib/stripe";
+import { comisionStripe, crearSesionStripe } from "@/lib/stripe";
 import { crearOrdenPaypal } from "@/lib/paypal";
 import { cargarConfig, pagosEnLineaHabilitados } from "@/lib/pagos-config";
 import { adminClient } from "@/lib/supabase/admin";
 import { hoyISO } from "@/lib/fechas";
+import { despacharPush } from "@/lib/push";
 import { leerRespuestas, type Estructura, type Respuestas } from "@/lib/cuestionarios";
 
 const TIPOS_VISITA = ["unica", "recurrente", "proveedor"];
@@ -131,6 +132,26 @@ export async function solicitarReservacion(formData: FormData) {
   redirect("/residente/comunidad?reserva_ok=1#reservaciones");
 }
 
+/** El residente cancela directamente su apartado (aún sin aprobar). */
+export async function cancelarApartado(reservacionId: string) {
+  const { supabase } = await contextoRol(["residente"]);
+  const { error } = await supabase.rpc("cancelar_apartado", { p_id: reservacionId });
+  if (!error) await despacharPush();
+  for (const ruta of ["/residente/comunidad", "/residente/servicios", "/residente", "/admin/reservaciones", "/admin"]) revalidatePath(ruta);
+  if (error) redirect(`/residente/comunidad?reserva_error=${encodeURIComponent(error.code === "P0001" ? error.message : "No se pudo cancelar el apartado. Intenta de nuevo.")}#reservaciones`);
+  redirect("/residente/comunidad?reserva_ok=apartado#reservaciones");
+}
+
+/** Una reservación aprobada no la cancela el residente: envía la solicitud y el administrador decide. */
+export async function solicitarCancelacion(reservacionId: string, formData: FormData) {
+  const { supabase } = await contextoRol(["residente"]);
+  const { error } = await supabase.rpc("solicitar_cancelacion_reservacion", { p_id: reservacionId, p_motivo: texto(formData, "motivo") || null });
+  if (!error) await despacharPush();
+  revalidatePath("/residente/comunidad");
+  if (error) redirect(`/residente/comunidad?reserva_error=${encodeURIComponent(error.code === "P0001" ? error.message : "No se pudo enviar la solicitud. Intenta de nuevo.")}#reservaciones`);
+  redirect("/residente/comunidad?reserva_ok=cancelacion#reservaciones");
+}
+
 export async function votar(encuestaId: string, opcion: number) {
   const { supabase, user } = await contextoRol(["residente"]);
   await supabase
@@ -154,6 +175,9 @@ export async function iniciarPago(cuotaId: string, proveedor: "mercadopago" | "s
   if (!["mercadopago", "stripe", "paypal"].includes(proveedor)) redirect("/residente/perfil?pago=error");
   const acceso = await cargarConfig(condominioId, proveedor);
   if (!acceso) redirect("/residente/perfil?pago=no_disponible");
+  // Solo los propietarios pagan en línea
+  const { data: contacto } = await supabase.rpc("mi_contacto", { p_condominio: condominioId, p_unidad: unidad ?? "" });
+  if (((contacto ?? []) as { tipo: string }[])[0]?.tipo !== "propietario") redirect("/residente/perfil?pago=solo_propietarios");
 
   // Solo cuotas de la unidad del residente, en su condominio y aún sin pagar
   const { data: cuota } = await supabase
@@ -168,10 +192,12 @@ export async function iniciarPago(cuotaId: string, proveedor: "mercadopago" | "s
 
   const h = await headers();
   const origen = `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}`;
+  // En Stripe el residente paga también la comisión, de modo que al condominio le llegue la cuota completa
+  const comision = proveedor === "stripe" ? comisionStripe(saldo, acceso.cfg as Parameters<typeof comisionStripe>[1]) : 0;
   const db = adminClient();
   const { data: pago } = await db
     .from("pagos")
-    .insert({ condominio_id: condominioId, cuota_id: cuota.id, user_id: user.id, monto: saldo, proveedor })
+    .insert({ condominio_id: condominioId, cuota_id: cuota.id, user_id: user.id, monto: saldo, proveedor, comision })
     .select("id")
     .single();
   if (!pago) redirect("/residente/perfil?pago=error");
@@ -188,7 +214,7 @@ export async function iniciarPago(cuotaId: string, proveedor: "mercadopago" | "s
 
   if (proveedor === "stripe") {
     const sesion = await crearSesionStripe(
-      { pagoId: pago.id, titulo: `${cuota.concepto} · ${condominio.nombre} · Unidad ${unidad}`, monto: saldo, correo: user.email, origen },
+      { pagoId: pago.id, titulo: `${cuota.concepto} · ${condominio.nombre} · Unidad ${unidad}${comision > 0 ? " (incluye comisión de Stripe)" : ""}`, monto: Math.round((saldo + comision) * 100) / 100, correo: user.email, origen },
       acceso.cfg as Parameters<typeof crearSesionStripe>[1],
     );
     if (!sesion) {

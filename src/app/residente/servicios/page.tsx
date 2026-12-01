@@ -2,9 +2,11 @@ import { contextoRol } from "@/lib/contexto";
 import { hoyISO } from "@/lib/fechas";
 import { CalendarioServicios } from "@/components/CalendarioServicios";
 import type { EventoServicio } from "@/lib/servicios";
+import { eventosDeReservas, fechasReservadas } from "@/lib/reservas";
+import { moduloActivo } from "@/lib/modulos";
 
 export default async function Servicios() {
-  const { supabase, condominioId } = await contextoRol(["residente"]);
+  const { supabase, condominioId, condominio } = await contextoRol(["residente"]);
   const hoy = hoyISO();
   const dia = 86400000;
   const desde = new Date(Date.parse(`${hoy}T12:00:00Z`) - 62 * dia).toISOString().slice(0, 10);
@@ -16,9 +18,11 @@ export default async function Servicios() {
     .gte("fecha", desde)
     .lte("fecha", hasta)
     .order("fecha");
+  const reservas = moduloActivo(condominio.modulos, "reservaciones") ? eventosDeReservas(await fechasReservadas(supabase, condominioId, hoy)) : [];
+  const eventos = [...((data ?? []) as EventoServicio[]), ...reservas];
   return (
     <>
-      <CalendarioServicios titulo="Programa" eventos={(data ?? []) as EventoServicio[]} hoy={hoy} />
+      <CalendarioServicios titulo="Programa" eventos={eventos} hoy={hoy} />
     </>
   );
 }

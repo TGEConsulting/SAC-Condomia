@@ -34,10 +34,10 @@ const VIGENCIA = { beginTime: "2024-01-01T00:00:00", endTime: "2037-12-31T23:59:
 
 function config() {
   const { HIKVISION_TUNNEL_URL, HIKVISION_USER, HIKVISION_PASSWORD, CF_ACCESS_CLIENT_ID, CF_ACCESS_CLIENT_SECRET } = process.env;
-  if (!HIKVISION_TUNNEL_URL || !HIKVISION_USER || !HIKVISION_PASSWORD || !CF_ACCESS_CLIENT_ID || !CF_ACCESS_CLIENT_SECRET) {
+  if (!HIKVISION_TUNNEL_URL || !HIKVISION_USER || !HIKVISION_PASSWORD) {
     throw new HikvisionError("Falta configurar las variables de entorno de Hikvision / Cloudflare.");
   }
-  return { url: HIKVISION_TUNNEL_URL.replace(/\/+$/, ""), usuario: HIKVISION_USER, clave: HIKVISION_PASSWORD, cfId: CF_ACCESS_CLIENT_ID, cfSecret: CF_ACCESS_CLIENT_SECRET };
+  return { url: HIKVISION_TUNNEL_URL.replace(/\/+$/, ""), usuario: HIKVISION_USER, clave: HIKVISION_PASSWORD, cfId: CF_ACCESS_CLIENT_ID ?? "", cfSecret: CF_ACCESS_CLIENT_SECRET ?? "" };
 }
 
 /** Llamada ISAPI autenticada (Digest MD5 + credenciales de Cloudflare Access). */
@@ -50,8 +50,8 @@ async function isapi(metodo: "PUT" | "POST", ruta: string, cuerpo: unknown): Pro
       method: metodo,
       headers: {
         "Content-Type": "application/json",
-        "CF-Access-Client-Id": c.cfId,
-        "CF-Access-Client-Secret": c.cfSecret,
+        // Solo con túnel de Cloudflare Access; con conexión directa por IP no se envían.
+        ...(c.cfId && c.cfSecret ? { "CF-Access-Client-Id": c.cfId, "CF-Access-Client-Secret": c.cfSecret } : {}),
       },
       body: JSON.stringify(cuerpo),
       signal: AbortSignal.timeout(TIMEOUT_MS),

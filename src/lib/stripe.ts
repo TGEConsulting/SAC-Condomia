@@ -5,7 +5,20 @@ import type { ConfigStripe } from "@/lib/pagos-config";
 
 const API = "https://api.stripe.com/v1";
 
-/** Crea una sesión de Stripe Checkout con la cuenta del condominio (tarjeta y los métodos que tenga activos, como OXXO o SPEI). */
+/** Tarifa de Stripe México (tarjeta): 3.6 % + $3.00 MXN, más IVA de 16 % sobre la comisión. Se puede cambiar por condominio con comision_pct y comision_fija. */
+const PCT_DEFECTO = 3.6;
+const FIJA_DEFECTO = 3;
+const IVA = 0.16;
+
+/** Comisión que se suma al residente para que, descontada la de Stripe, al condominio le lleguen los `saldo` pesos completos. */
+export function comisionStripe(saldo: number, cfg?: Pick<ConfigStripe, "comision_pct" | "comision_fija">): number {
+  const pct = (cfg?.comision_pct ?? PCT_DEFECTO) / 100;
+  const fija = cfg?.comision_fija ?? FIJA_DEFECTO;
+  const total = (saldo + fija * (1 + IVA)) / (1 - pct * (1 + IVA));
+  return Math.ceil((total - saldo) * 100) / 100;
+}
+
+/** Crea una sesión de Stripe Checkout con la cuenta del condominio: tarjeta, OXXO y SPEI (transferencia bancaria). `monto` es lo que paga el residente (cuota + comisión). */
 export async function crearSesionStripe(
   o: { pagoId: string; titulo: string; monto: number; correo?: string | null; origen: string },
   cfg: ConfigStripe,
@@ -19,6 +32,14 @@ export async function crearSesionStripe(
   f.set("line_items[0][price_data][currency]", "mxn");
   f.set("line_items[0][price_data][unit_amount]", String(Math.round(o.monto * 100)));
   f.set("line_items[0][price_data][product_data][name]", o.titulo.slice(0, 250));
+  // Tarjeta, OXXO y SPEI. OXXO y SPEI deben estar habilitados en la cuenta de Stripe del condominio.
+  f.set("payment_method_types[0]", "card");
+  f.set("payment_method_types[1]", "oxxo");
+  f.set("payment_method_types[2]", "customer_balance");
+  f.set("payment_method_options[customer_balance][funding_type]", "bank_transfer");
+  f.set("payment_method_options[customer_balance][bank_transfer][type]", "mx_bank_transfer");
+  f.set("payment_method_options[oxxo][expires_after_days]", "3");
+  f.set("customer_creation", "always");
   f.set("success_url", `${o.origen}/residente/perfil?pago=ok`);
   f.set("cancel_url", `${o.origen}/residente/perfil?pago=error`);
   if (o.correo) f.set("customer_email", o.correo);
@@ -62,14 +83,16 @@ export async function conciliarSesionStripe(s: SesionStripe, condominioId: strin
   let estado = s.payment_status === "paid" ? "aprobado" : "pendiente";
   let detalle: string | null = null;
   const monto = (s.amount_total ?? 0) / 100;
-  if (estado === "aprobado" && (s.currency !== "mxn" || Math.abs(monto - Number(pago.monto)) > 0.009)) {
+  // Lo cobrado es la cuota más la comisión de Stripe; a la cuota se abona solo la parte de la cuota
+  const esperado = Number(pago.monto) + Number(pago.comision ?? 0);
+  if (estado === "aprobado" && (s.currency !== "mxn" || Math.abs(monto - esperado) > 0.009)) {
     estado = "revisar";
     detalle = `El monto o la moneda no coinciden (${monto} ${s.currency})`;
   }
   if (estado === "aprobado") {
     const { error } = await db.rpc("abono_en_linea", {
       p_cuota: pago.cuota_id,
-      p_monto: monto,
+      p_monto: Number(pago.monto),
       p_referencia: `ST-${s.payment_intent ?? s.id}`,
       p_fecha: ahora.slice(0, 10),
       p_proveedor: "Stripe",

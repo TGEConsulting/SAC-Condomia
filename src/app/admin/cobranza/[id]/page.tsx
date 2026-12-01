@@ -30,10 +30,11 @@ export default async function DetalleCuota({
   if (!cBase) notFound();
   const c = { ...cBase, vence: (cBase.vence_efectiva as string | null) ?? cBase.vence };
 
-  const [{ data: favor }, { data: abonos }, { data: cuentas }] = await Promise.all([
+  const [{ data: favor }, { data: abonos }, { data: cuentas }, { data: cuentasPago }] = await Promise.all([
     supabase.from("saldos_favor").select("monto, aplicado, ingreso_registrado").eq("condominio_id", condominioId).eq("unidad", c.unidad),
     supabase.from("abonos").select("*").eq("cuota_id", id).order("creado_en"),
     supabase.from("cuentas").select("id, nombre").eq("condominio_id", condominioId).eq("activa", true).order("nombre"),
+    supabase.from("cuentas").select("id, nombre").eq("condominio_id", condominioId).eq("activa", true).eq("recibe_pagos", true).order("nombre"),
   ]);
   const aFavor = (favor ?? []).reduce((t, x) => t + Number(x.monto) - Number(x.aplicado), 0);
   const aFavorSinIngreso = (favor ?? []).filter((x) => x.ingreso_registrado).reduce((t, x) => t + Number(x.monto) - Number(x.aplicado), 0);
@@ -133,11 +134,23 @@ export default async function DetalleCuota({
                 ))}
             </select>
           </label>
+          {aFavor > 0.009 && (
+            <label className="block text-sm font-semibold md:col-span-3">
+              La unidad tiene {mxn(aFavor)} de saldo a favor. ¿Tomar este pago del saldo a favor?
+              <select name="saldo_favor" required defaultValue="" className={campo}>
+                <option value="" disabled>
+                  Elige una opción…
+                </option>
+                <option value="si">Sí, tomarlo del saldo a favor (no entra dinero nuevo al banco)</option>
+                <option value="no">No, es un pago nuevo (depósito en el banco)</option>
+              </select>
+              <span className="mt-1 block text-xs font-normal text-mute">Si eliges «Sí», la cuenta, el método y la referencia no se usan.</span>
+            </label>
+          )}
           <label className="block text-sm font-semibold">
             Cuenta donde se depositó
-            <select name="cuenta" className={campo}>
-              <option value="">Sin asignar</option>
-              {(cuentas ?? []).map((x) => (
+            <select name="cuenta" required={aFavor <= 0.009} className={campo}>
+              {(cuentasPago ?? []).map((x) => (
                 <option key={x.id} value={x.id}>
                   {x.nombre}
                 </option>

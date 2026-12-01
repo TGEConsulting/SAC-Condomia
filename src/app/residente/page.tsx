@@ -145,7 +145,7 @@ export default async function Inicio() {
               <span className="text-sm text-mute">Vence {fechaCorta(`${c.vence}T12:00:00`)}</span>
               {vencida && <Etiqueta tono="rojo">Vencida</Etiqueta>}
             </div>
-            <BotonPagar cuotaId={c.id} />
+            <BotonPagar cuotaId={c.id} saldo={Number(c.monto) + Number(c.recargo) - Number(c.monto_pagado)} />
             <DatosDePago supabase={supabase} condominioId={condominioId} unidad={unidad} />
           </>
         ) : (

@@ -21,6 +21,7 @@ const AVISOS: Record<string, { tono: string; texto: string }> = {
   error: { tono: "bg-red-soft text-red", texto: "No se pudo completar el pago. Puedes intentarlo de nuevo." },
   invalida: { tono: "bg-red-soft text-red", texto: "Esa cuota ya no está disponible para pago." },
   no_disponible: { tono: "bg-amber-soft text-amber", texto: "El pago en línea aún no está disponible." },
+  solo_propietarios: { tono: "bg-amber-soft text-amber", texto: "El pago en línea solo está disponible para los propietarios." },
 };
 
 export default async function Perfil({
@@ -104,7 +105,7 @@ export default async function Perfil({
                     {c.estado === "pagada" ? "pagada" : Number(c.monto_pagado) > 0 ? "parcial" : "pendiente"}
                   </Etiqueta>
                 </div>
-                {c.estado !== "pagada" && <div className="basis-full"><BotonPagar cuotaId={c.id} /></div>}
+                {c.estado !== "pagada" && <div className="basis-full"><BotonPagar cuotaId={c.id} saldo={Number(c.monto) + Number(c.recargo) - Number(c.monto_pagado)} /></div>}
               </li>
             ))}
           </ul>

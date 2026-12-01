@@ -12,7 +12,7 @@ export type Proveedor = "mercadopago" | "stripe" | "paypal";
 export const PROVEEDORES: Proveedor[] = ["mercadopago", "stripe", "paypal"];
 
 export type ConfigMP = { access_token: string; webhook_secret?: string };
-export type ConfigStripe = { secret_key: string; webhook_secret: string };
+export type ConfigStripe = { secret_key: string; webhook_secret: string; comision_pct?: number; comision_fija?: number };
 export type ConfigPaypal = { client_id: string; secret: string };
 export type Credenciales = { mercadopago: ConfigMP; stripe: ConfigStripe; paypal: ConfigPaypal };
 

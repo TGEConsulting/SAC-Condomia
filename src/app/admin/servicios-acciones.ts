@@ -26,6 +26,9 @@ function fechasSerie(inicio: string, repetir: string, veces: number): string[] {
 
 const fechaLarga = (f: string) => new Date(`${f}T12:00:00Z`).toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 
+const diasEntre = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
+const sumarDias = (f: string, n: number) => new Date(Date.parse(f) + n * 86400000).toISOString().slice(0, 10);
+
 /** Aviso inmediato a los residentes (en la app y push). */
 async function avisar(titulo: string, e: { fecha: string; hora: string | null; lugar: string | null }, ctx: Awaited<ReturnType<typeof contextoAdmin>>) {
   const partes = [fechaLarga(e.fecha), e.hora, e.lugar].filter(Boolean);
@@ -33,7 +36,7 @@ async function avisar(titulo: string, e: { fecha: string; hora: string | null; l
   await despacharPush().catch(() => 0);
 }
 
-/** Crea (con repetición opcional) o modifica un servicio programado. */
+/** Crea (con repetición opcional) o modifica un servicio programado, solo o junto con su serie. */
 export async function guardarServicio(formData: FormData): Promise<RespuestaServicio> {
   const ctx = await contextoAdmin();
   const { supabase, user, condominioId } = ctx;
@@ -69,8 +72,40 @@ export async function guardarServicio(formData: FormData): Promise<RespuestaServ
 
   if (id) {
     if (!ES_UUID.test(id)) return falla("Servicio inválido.");
-    const { data: previo } = await supabase.from("servicios_programados").select("fecha, estado, hora_inicio").eq("id", id).eq("condominio_id", condominioId).maybeSingle();
+    const { data: previo } = await supabase.from("servicios_programados").select("fecha, estado, hora_inicio, serie_id").eq("id", id).eq("condominio_id", condominioId).maybeSingle();
     if (!previo) return falla("El servicio ya no existe.");
+    const alcance = texto(formData, "alcance");
+    const cambioHorario = previo.fecha !== fecha || (previo.hora_inicio ?? "").slice(0, 5) !== inicio;
+    if (previo.serie_id && (alcance === "siguientes" || alcance === "serie")) {
+      let consulta = supabase.from("servicios_programados").select("*").eq("serie_id", previo.serie_id).eq("condominio_id", condominioId);
+      if (alcance === "siguientes") consulta = consulta.gte("fecha", previo.fecha);
+      const { data: filas, error: errorSerie } = await consulta;
+      if (errorSerie || !filas?.length) return falla("No se pudo leer la serie. Intenta de nuevo.");
+      // Las demás fechas se recorren los mismos días que la editada.
+      const delta = diasEntre(previo.fecha, fecha);
+      const ahora = new Date().toISOString();
+      const nuevas = filas.map((f) => ({
+        ...f,
+        ...base,
+        fecha: sumarDias(f.fecha, delta),
+        // El estado solo se propaga a las que estaban igual que la editada (no se reescribe el historial).
+        estado: estado !== previo.estado && f.estado === previo.estado ? estado : f.estado,
+        actualizado_en: ahora,
+        aviso_previo_enviado_en: delta ? null : f.aviso_previo_enviado_en,
+      }));
+      // Un solo upsert: se guardan todas o ninguna.
+      const { error } = await supabase.from("servicios_programados").upsert(nuevas);
+      if (error) return falla("No se pudo guardar la serie. Intenta de nuevo.");
+      const proxima = nuevas.filter((f) => f.fecha >= hoy).sort((x, y) => x.fecha.localeCompare(y.fecha))[0];
+      if (avisarRes && proxima) {
+        const datos = { fecha: proxima.fecha, hora: inicio || null, lugar: base.lugar };
+        if (estado === "cancelado" && previo.estado !== "cancelado") await avisar(`Serie cancelada: ${titulo}`, datos, ctx);
+        else if (estado === "programado" && cambioHorario) await avisar(`Serie reprogramada: ${titulo}`, datos, ctx);
+      }
+      revalidatePath("/admin/servicios");
+      revalidatePath("/residente/servicios");
+      return { ok: true, mensaje: `Se actualizaron ${nuevas.length} servicios de la serie.` };
+    }
     const { error } = await supabase
       .from("servicios_programados")
       // Si cambia la fecha se vuelve a avisar el día previo.
@@ -79,7 +114,7 @@ export async function guardarServicio(formData: FormData): Promise<RespuestaServ
       .eq("condominio_id", condominioId);
     if (error) return falla("No se pudo guardar el cambio. Intenta de nuevo.");
     if (notificable && estado === "cancelado" && previo.estado !== "cancelado") await avisar(`Servicio cancelado: ${titulo}`, { fecha, hora: inicio || null, lugar: base.lugar }, ctx);
-    else if (notificable && estado === "programado" && (previo.fecha !== fecha || (previo.hora_inicio ?? "").slice(0, 5) !== inicio)) await avisar(`Servicio reprogramado: ${titulo}`, { fecha, hora: inicio || null, lugar: base.lugar }, ctx);
+    else if (notificable && estado === "programado" && cambioHorario) await avisar(`Servicio reprogramado: ${titulo}`, { fecha, hora: inicio || null, lugar: base.lugar }, ctx);
     revalidatePath("/admin/servicios");
     revalidatePath("/residente/servicios");
     return { ok: true, mensaje: "Servicio actualizado." };
