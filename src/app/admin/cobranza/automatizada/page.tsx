@@ -15,8 +15,9 @@ const CANALES = [
 export default async function Automatizada({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { ok, error } = await searchParams;
   const { supabase, condominioId } = await contextoAdmin();
-  const [{ data: reglas }, { data: bitacora }, { data: historial }] = await Promise.all([
+  const [{ data: reglas }, { data: comunicados }, { data: bitacora }, { data: historial }] = await Promise.all([
     supabase.from("cobranza_reglas").select("*").eq("condominio_id", condominioId).maybeSingle(),
+    supabase.from("comunicados").select("id, titulo, creado_en").eq("condominio_id", condominioId).order("creado_en", { ascending: false }).limit(30),
     supabase.from("automatizacion_log").select("id, fecha, accion, cantidad, detalle").eq("condominio_id", condominioId).order("creado_en", { ascending: false }).limit(15),
     supabase
       .from("cobranza_recordatorios")
@@ -25,7 +26,7 @@ export default async function Automatizada({ searchParams }: { searchParams: Pro
       .order("generado_en", { ascending: false })
       .limit(40),
   ]);
-  const r = reglas ?? { activa: true, dias_antes: 3, canales: ["correo"], recargo_tipo: "ninguno", recargo_valor: 0, dias_gracia: 0, auto_generar_cuotas: false, dia_generacion: 1, dia_vencimiento: 10, auto_recargos: false, auto_recordatorios: false };
+  const r = reglas ?? { activa: true, dias_antes: 3, canales: ["correo"], recargo_tipo: "ninguno", recargo_valor: 0, dias_gracia: 0, auto_generar_cuotas: false, dia_generacion: 1, dia_vencimiento: 10, auto_recargos: false, envio_comunicado: false, comunicado_mensual_id: null, envio_estado_cuenta: false, envio_estado_banco: false, envio_firma_aviso: false };
   const pendientes = historial?.filter((h) => h.estado === "pendiente_envio").length ?? 0;
 
   return (
@@ -115,9 +116,48 @@ export default async function Automatizada({ searchParams }: { searchParams: Pro
               <input type="checkbox" name="auto_recargos" defaultChecked={r.auto_recargos} className="size-5 accent-[#8cc56f]" />
               Aplicar los recargos por mora
             </label>
-            <label className="flex min-h-11 items-center gap-3 font-semibold">
-              <input type="checkbox" name="auto_recordatorios" defaultChecked={r.auto_recordatorios} className="size-5 accent-[#8cc56f]" />
-              Generar y enviar los recordatorios
+          </fieldset>
+          <fieldset className="space-y-2 border-t-2 border-navy pt-4">
+            <legend className="text-lg font-extrabold">Recordatorios automáticos</legend>
+            <p className="text-xs text-mute">Envíos mensuales a los vecinos, a las 9:00 (hora de México). Cada uno sale una sola vez al mes y la administración recibe un resumen de lo enviado.</p>
+            <label className="flex min-h-11 items-start gap-3 py-2">
+              <input type="checkbox" name="envio_comunicado" defaultChecked={r.envio_comunicado} className="mt-0.5 size-5 shrink-0 accent-[#8cc56f]" />
+              <span>
+                <span className="font-semibold">Día 1 · Comunicado a todos</span>
+                <span className="block text-xs text-mute">Por correo a las cuentas activas y a los correos del directorio, y como notificación en la aplicación.</span>
+              </span>
+            </label>
+            <label className="block pl-8 text-sm font-semibold">
+              Comunicado que se envía
+              <select name="comunicado_mensual_id" defaultValue={r.comunicado_mensual_id ?? ""} className={campo}>
+                <option value="">Elige un comunicado publicado</option>
+                {(comunicados ?? []).map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.titulo} · {fechaCorta(c.creado_en)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex min-h-11 items-start gap-3 py-2">
+              <input type="checkbox" name="envio_estado_cuenta" defaultChecked={r.envio_estado_cuenta} className="mt-0.5 size-5 shrink-0 accent-[#8cc56f]" />
+              <span>
+                <span className="font-semibold">Día 10 · Estado de cuenta de la unidad</span>
+                <span className="block text-xs text-mute">Solo a las unidades que deben 2 o más cuotas ordinarias o extraordinarias vencidas.</span>
+              </span>
+            </label>
+            <label className="flex min-h-11 items-start gap-3 py-2">
+              <input type="checkbox" name="envio_estado_banco" defaultChecked={r.envio_estado_banco} className="mt-0.5 size-5 shrink-0 accent-[#8cc56f]" />
+              <span>
+                <span className="font-semibold">Día 10 · Estado de cuenta del banco</span>
+                <span className="block text-xs text-mute">A quienes firmaron el aviso de privacidad y están al corriente con sus pagos.</span>
+              </span>
+            </label>
+            <label className="flex min-h-11 items-start gap-3 py-2">
+              <input type="checkbox" name="envio_firma_aviso" defaultChecked={r.envio_firma_aviso} className="mt-0.5 size-5 shrink-0 accent-[#8cc56f]" />
+              <span>
+                <span className="font-semibold">Día 15 · Recordatorio de firma del aviso de privacidad</span>
+                <span className="block text-xs text-mute">A los propietarios de las unidades que aún no lo firman.</span>
+              </span>
             </label>
           </fieldset>
           <button className={botonPrimario}>Guardar reglas</button>
@@ -134,7 +174,7 @@ export default async function Automatizada({ searchParams }: { searchParams: Pro
           <p className="text-sm text-mute">{pendientes} recordatorios pendientes de envío.</p>
           <div className="space-y-2 border-t-2 border-navy pt-4">
             <h3 className="text-lg">Automatización completa</h3>
-            <p className="text-sm">Corre ahora la tarea diaria (cuotas del mes, recargos y recordatorios) según lo que tengas activado.</p>
+            <p className="text-sm">Corre ahora la tarea diaria (cuotas del mes y recargos) según lo que tengas activado.</p>
             <form action={ejecutarAutomatizacion}>
               <button className={botonPrimario}>Ejecutar automatización ahora</button>
             </form>

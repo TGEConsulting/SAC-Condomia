@@ -230,6 +230,10 @@ export async function guardarReglas(formData: FormData) {
   const { supabase, condominioId } = await contextoAdmin();
   const dias = Math.min(30, Math.max(0, Number(formData.get("dias_antes")) | 0));
   const canales = ["correo", "whatsapp", "push"].filter((c) => formData.get(`canal_${c}`) === "on");
+  // El comunicado mensual debe ser uno del propio condominio
+  const pedido = String(formData.get("comunicado_mensual_id") ?? "");
+  const { data: com } = pedido ? await supabase.from("comunicados").select("id").eq("id", pedido).eq("condominio_id", condominioId).maybeSingle() : { data: null };
+  const comunicadoId = (com?.id as string | undefined) ?? null;
   await supabase.from("cobranza_reglas").upsert({
     condominio_id: condominioId,
     activa: formData.get("activa") === "on",
@@ -242,10 +246,17 @@ export async function guardarReglas(formData: FormData) {
     dia_generacion: Math.min(28, Math.max(1, Number(formData.get("dia_generacion")) | 0 || 1)),
     dia_vencimiento: Math.min(28, Math.max(1, Number(formData.get("dia_vencimiento")) | 0 || 10)),
     auto_recargos: formData.get("auto_recargos") === "on",
-    auto_recordatorios: formData.get("auto_recordatorios") === "on",
+    // Los recordatorios diarios por cuota se sustituyeron por los envíos mensuales de abajo.
+    auto_recordatorios: false,
+    envio_comunicado: formData.get("envio_comunicado") === "on",
+    comunicado_mensual_id: comunicadoId,
+    envio_estado_cuenta: formData.get("envio_estado_cuenta") === "on",
+    envio_estado_banco: formData.get("envio_estado_banco") === "on",
+    envio_firma_aviso: formData.get("envio_firma_aviso") === "on",
     actualizado_en: new Date().toISOString(),
   });
   revalidatePath("/admin/cobranza/automatizada");
+  revalidatePath("/admin");
 }
 
 /**

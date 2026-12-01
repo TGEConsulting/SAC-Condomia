@@ -30,7 +30,7 @@ export default async function Resumen() {
     supabase.from("unidades").select("cuota_mensual, activa").eq("condominio_id", condominioId),
     supabase.from("cuentas").select("id", { count: "exact", head: true }).eq("condominio_id", condominioId).eq("recibe_pagos", true).not("clabe", "is", null),
     supabase.from("contactos_unidad").select("id", { count: "exact", head: true }).eq("condominio_id", condominioId).not("invitado_en", "is", null),
-    supabase.from("cobranza_reglas").select("auto_generar_cuotas, auto_recargos, auto_recordatorios").eq("condominio_id", condominioId).maybeSingle(),
+    supabase.from("cobranza_reglas").select("auto_generar_cuotas, auto_recargos, envio_estado_cuenta").eq("condominio_id", condominioId).maybeSingle(),
     cargarEstadoFinanciero(supabase, condominioId, anio),
   ]);
 
@@ -76,7 +76,7 @@ export default async function Resumen() {
     { ok: activas.length > 0 && activas.every((u) => Number(u.cuota_mensual) > 0), texto: "Captura las unidades y su cuota mensual", href: "/admin/cobranza/unidades" },
     { ok: (cuentaPagos.count ?? 0) > 0, texto: "Captura la CLABE de la cuenta que recibe los pagos", href: "/admin/finanzas/cuentas" },
     { ok: (invitados.count ?? 0) > 0, texto: "Invita a los propietarios para que creen su cuenta", href: "/admin/directorio" },
-    { ok: !!reglas.data?.auto_generar_cuotas && !!reglas.data?.auto_recordatorios, texto: "Activa la automatización de cobranza", href: "/admin/cobranza/automatizada" },
+    { ok: !!reglas.data?.auto_generar_cuotas && !!reglas.data?.envio_estado_cuenta, texto: "Activa la automatización de cobranza", href: "/admin/cobranza/automatizada" },
   ];
   const hechos = pasos.filter((p) => p.ok).length;
 

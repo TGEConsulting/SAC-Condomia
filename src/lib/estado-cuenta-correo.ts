@@ -3,7 +3,7 @@ import { escapar, URL_SITIO } from "@/lib/envio";
 const mxn = (n: number) => new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(n);
 const fecha = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("es-MX", { day: "2-digit", month: "2-digit", year: "numeric" });
 
-export type FilaEstado = { concepto: string; vence: string; saldo: number; vencida: boolean };
+export type FilaEstado = { concepto: string; tipo?: string | null; vence: string; saldo: number; vencida: boolean };
 
 /** Correo con el estado de cuenta de una unidad: cuotas abiertas, total y datos para pagar. */
 export function plantillaEstadoCuenta(o: {

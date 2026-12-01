@@ -16,7 +16,7 @@ export type EstadoUnidad = {
  */
 export async function prepararEstados(supabase: SupabaseClient, condominioId: string, periodo: string, hoy: string) {
   const [{ data: cuotas }, { data: contactos }, { data: enviados }] = await Promise.all([
-    supabase.from("cuotas").select("unidad, concepto, vence, monto, recargo, monto_pagado, vence_efectiva").eq("condominio_id", condominioId).not("estado", "in", "(pagada,cancelada)").order("vence"),
+    supabase.from("cuotas").select("unidad, concepto, tipo, vence, monto, recargo, monto_pagado, vence_efectiva").eq("condominio_id", condominioId).not("estado", "in", "(pagada,cancelada)").order("vence"),
     supabase.from("contactos_unidad").select("unidad, nombre, correo").eq("condominio_id", condominioId).eq("tipo", "propietario").not("correo", "is", null),
     supabase.from("envios_estado_cuenta").select("unidad, correo").eq("condominio_id", condominioId).eq("periodo", periodo).eq("estado", "enviado"),
   ]);
@@ -27,7 +27,7 @@ export async function prepararEstados(supabase: SupabaseClient, condominioId: st
     if (saldo <= 0.009) continue;
     const u = porUnidad.get(c.unidad) ?? { unidad: c.unidad, total: 0, filas: [] as FilaEstado[], destinatarios: [] as { correo: string; nombre: string }[] };
     const vence = (c.vence_efectiva as string | null) ?? c.vence;
-    u.filas.push({ concepto: c.concepto, vence, saldo, vencida: vence < hoy });
+    u.filas.push({ concepto: c.concepto, tipo: c.tipo as string | null, vence, saldo, vencida: vence < hoy });
     u.total += saldo;
     porUnidad.set(c.unidad, u);
   }
