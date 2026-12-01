@@ -4,6 +4,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { MarcaSAC } from "./marca";
 import { AvisoApp } from "./aviso-app";
 import { NavRol, type ItemNav } from "./nav-rol";
+import { LogoCondominio } from "./navidad";
+import { logoNavideno } from "@/lib/temporada";
 
 /** Estructura móvil común (encabezado con campana, contenido y barra inferior), igual a la del residente y la del vigilante. */
 export async function ShellRol({ supabase, userId, rol, condominio, logoUrl, notificaciones, items, children }: { supabase: SupabaseClient; userId: string; rol: string; condominio: string; logoUrl?: string | null; notificaciones: string; items: ItemNav[]; children: React.ReactNode }) {
@@ -16,10 +18,7 @@ export async function ShellRol({ supabase, userId, rol, condominio, logoUrl, not
             <Bell size={22} />
             {!!count && <span className="absolute right-0 top-0 flex min-w-5 items-center justify-center rounded-full bg-orange px-1 text-xs font-extrabold text-[#132c4b]">{count > 9 ? "9+" : count}</span>}
           </Link>
-          {logoUrl && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={logoUrl} alt="" className="h-10 w-10 shrink-0 rounded bg-white object-contain p-0.5" />
-          )}
+          <LogoCondominio url={logoUrl} navidad={logoNavideno(condominio)} className="h-10 w-10 shrink-0 rounded bg-white object-contain p-0.5" claseArbol="h-11 w-11 shrink-0 rounded-xl ring-1 ring-white/40" />
           <MarcaSAC ancho={30} fondo />
           <div>
             <p className="text-xs font-semibold opacity-80">SAC Condomia · {rol}</p>

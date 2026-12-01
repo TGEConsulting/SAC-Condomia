@@ -2,6 +2,8 @@ import Link from "next/link";
 import { contextoRol } from "@/lib/contexto";
 import { cerrarSesion } from "../acciones";
 import { MarcaSAC } from "../marca";
+import { LogoCondominio } from "../navidad";
+import { logoNavideno } from "@/lib/temporada";
 
 export default async function ContadorLayout({ children }: { children: React.ReactNode }) {
   const { condominio } = await contextoRol(["contador"]);
@@ -9,10 +11,7 @@ export default async function ContadorLayout({ children }: { children: React.Rea
     <div className="suave mx-auto min-h-screen w-full max-w-[1360px] space-y-5 p-6">
       <header className="flex flex-wrap items-center justify-between gap-3 pr-14">
         <div className="flex items-center gap-3">
-          {condominio.logo_url && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={condominio.logo_url} alt="" className="max-h-12 max-w-[160px] object-contain" />
-          )}
+          <LogoCondominio url={condominio.logo_url} navidad={logoNavideno(condominio.nombre)} className="max-h-12 max-w-[160px] object-contain" claseArbol="h-12 w-12 shrink-0" />
           <MarcaSAC ancho={32} />
           <div>
             <p className="text-xs font-semibold text-orange-dark">SAC Condomia · Contador (solo lectura)</p>

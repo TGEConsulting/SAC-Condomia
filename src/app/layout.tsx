@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Archivo } from "next/font/google";
 import "./globals.css";
 import { TemaToggle } from "./tema";
+import { AdornosNavidad } from "./navidad";
 
 const archivo = Archivo({
   variable: "--font-archivo",
@@ -33,6 +34,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="suave min-h-full flex flex-col">
         <TemaToggle />
+        <AdornosNavidad />
         {children}
       </body>
     </html>

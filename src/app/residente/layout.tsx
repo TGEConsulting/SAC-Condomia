@@ -6,6 +6,8 @@ import { MarcaSAC } from "../marca";
 import { PopupInicioSesion } from "./popup-aviso";
 import { AvisoApp } from "../aviso-app";
 import { CLAVES_MODULOS, moduloActivo } from "@/lib/modulos";
+import { LogoCondominio } from "../navidad";
+import { logoNavideno } from "@/lib/temporada";
 
 export default async function ResidenteLayout({ children }: { children: React.ReactNode }) {
   const { supabase, user, condominio, condominioId, unidad } =await contextoRol(["residente"]);
@@ -18,10 +20,7 @@ export default async function ResidenteLayout({ children }: { children: React.Re
             <Bell size={22} />
             {!!count && <span className="absolute right-0 top-0 flex min-w-5 items-center justify-center rounded-full bg-orange px-1 text-xs font-extrabold text-[#132c4b]">{count > 9 ? "9+" : count}</span>}
           </Link>
-          {condominio.logo_url && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={condominio.logo_url} alt="" className="h-10 w-10 shrink-0 rounded bg-white object-contain p-0.5" />
-          )}
+          <LogoCondominio url={condominio.logo_url} navidad={logoNavideno(condominio.nombre)} className="h-10 w-10 shrink-0 rounded bg-white object-contain p-0.5" claseArbol="h-11 w-11 shrink-0 rounded-xl ring-1 ring-white/40" />
           <MarcaSAC ancho={30} fondo />
           <div>
             <p className="text-xs font-semibold opacity-80">SAC Condomia</p>

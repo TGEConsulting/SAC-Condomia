@@ -87,6 +87,26 @@ h1, h2, h3 {
 }
 
 /* Impresión del estado de cuenta: sin menús ni botones */
+/* Temporada navideña (ver src/lib/temporada.ts) */
+.nav-copo {
+  position: absolute;
+  top: -24px;
+  line-height: 1;
+  opacity: 0.7;
+  animation: nav-caer linear infinite;
+}
+@keyframes nav-caer {
+  to { transform: translate3d(var(--deriva, 20px), calc(100vh + 48px), 0) rotate(180deg); }
+}
+.nav-nieve { animation: nav-nieve linear infinite; }
+@keyframes nav-nieve {
+  to { transform: translateY(70px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-copo { display: none; }
+  .nav-nieve { animation: none; transform: translateY(18px); }
+}
+
 @media print {
   aside, nav, button, .fixed, [aria-label*="modo"] { display: none !important; }
   body { background: #fff; color: #000; }

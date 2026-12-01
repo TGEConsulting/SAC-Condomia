@@ -59,8 +59,9 @@ export const ITEMS = [
 
 import { MarcaSAC } from "../marca";
 import { moduloDeRuta } from "@/lib/modulos";
+import { LogoCondominio } from "../navidad";
 
-export function Menu({ condominio, logo, varios, apagados = [] }: { condominio: string; logo?: string | null; varios?: boolean; apagados?: string[] }) {
+export function Menu({ condominio, logo, navidad, varios, apagados = [] }: { condominio: string; logo?: string | null; navidad?: boolean; varios?: boolean; apagados?: string[] }) {
   const visibles = ITEMS.filter((i) => {
     const m = moduloDeRuta(i.href);
     return !m || !apagados.includes(m);
@@ -73,10 +74,7 @@ export function Menu({ condominio, logo, varios, apagados = [] }: { condominio: 
     <aside className="hidden border-b-2 border-navy bg-surface md:block md:w-60 md:shrink-0 md:border-b-0 md:border-r-2">
       <div className="flex items-center justify-between p-4 pr-16 md:block md:pr-4">
         <div>
-          {logo && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={logo} alt="" className="mb-2 max-h-14 max-w-[180px] object-contain" />
-          )}
+          <LogoCondominio url={logo} navidad={!!navidad} className="mb-2 max-h-14 max-w-[180px] object-contain" claseArbol="mb-2 h-14 w-14" />
           <p className="mb-0.5 flex items-center gap-1.5 text-xs font-semibold text-orange-dark"><MarcaSAC ancho={20} />SAC Condomia</p>
           <p className="font-extrabold">{condominio}</p>
         </div>

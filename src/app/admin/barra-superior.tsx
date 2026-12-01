@@ -5,10 +5,12 @@ import { usePathname } from "next/navigation";
 import { Bell, CalendarDays, ChevronDown, CreditCard, Settings } from "lucide-react";
 import { cerrarSesion } from "../acciones";
 import { ITEMS } from "./menu";
+import { LogoCondominio } from "../navidad";
 
 interface Props {
   condominio: string;
   logo?: string | null;
+  navidad?: boolean;
   nombre: string;
   sinLeer: number;
   esSuperadmin: boolean;
@@ -16,7 +18,7 @@ interface Props {
 }
 
 /** Barra superior fija del administrador en computadora: condominio, sección actual, accesos rápidos, avisos y cuenta. */
-export function BarraSuperior({ condominio, logo, nombre, sinLeer, esSuperadmin, apagados }: Props) {
+export function BarraSuperior({ condominio, logo, navidad, nombre, sinLeer, esSuperadmin, apagados }: Props) {
   const ruta = usePathname();
   // Sección actual: el elemento del menú cuya dirección coincide con la ruta (el más específico).
   const actual = ITEMS.filter((i) => (i.href === "/admin" ? ruta === i.href : ruta.startsWith(i.href))).sort((a, b) => b.href.length - a.href.length)[0];
@@ -35,10 +37,7 @@ export function BarraSuperior({ condominio, logo, nombre, sinLeer, esSuperadmin,
   return (
     <header className="fixed inset-x-0 top-0 z-40 flex h-[74px] items-center gap-2 border-b-2 border-orange bg-surface pl-3 pr-16 md:h-16 md:gap-3 md:pl-5 md:pr-20">
       <div className="flex min-w-0 items-center gap-3">
-        {logo && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={logo} alt="" className="max-h-9 max-w-[90px] object-contain" />
-        )}
+        <LogoCondominio url={logo} navidad={!!navidad} className="max-h-9 max-w-[90px] object-contain" claseArbol="h-10 w-10 shrink-0" />
         <p className="truncate font-extrabold">{condominio}</p>
       </div>
       <span aria-hidden className="hidden h-6 w-px bg-line md:block" />
