@@ -160,7 +160,7 @@ export default async function Perfil({
       </Tarjeta>
       )}
 
-      {propietario && (
+      {!!unidad && (
       <Tarjeta titulo="Avisar mi pago" id="avisar-pago">
         <p className="text-sm text-mute">¿Ya transferiste? Cuéntanos y adjunta tu comprobante; la administración lo confirmará y registrará tu pago.</p>
         {aviso_ok && <p role="status" className="mt-2 rounded-lg bg-green-soft p-3 text-sm font-semibold">{aviso_ok}</p>}
