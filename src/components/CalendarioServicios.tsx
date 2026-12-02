@@ -242,7 +242,7 @@ export function CalendarioServicios({ titulo, eventos, hoy, guardar, eliminar }:
                   onClick={() => setSel(c.iso)}
                   aria-label={`${fechaLarga(c.iso)}${lista.length ? `, ${lista.length} servicio${lista.length > 1 ? "s" : ""}` : ""}`}
                   aria-pressed={esSel}
-                  className={`flex h-12 min-w-0 flex-col overflow-hidden border-b border-r border-line px-1 py-px text-left sm:h-[134px] sm:py-1 ${esSel ? "bg-green-soft" : ""} ${c.delMes ? "" : "opacity-45"}`}
+                  className={`flex h-12 min-w-0 flex-col overflow-hidden border-b border-r border-line px-1 py-px text-left sm:h-[107px] sm:py-1 ${esSel ? "bg-green-soft" : ""} ${c.delMes ? "" : "opacity-45"}`}
                 >
                   <span className={`grid size-4 shrink-0 place-items-center rounded-full text-[10px] font-extrabold sm:size-5 sm:text-xs ${esHoy ? "bg-navy text-white" : ""}`}>{c.dia}</span>
                   {/* Móvil: solo iconos; escritorio: icono + título */}
@@ -253,13 +253,13 @@ export function CalendarioServicios({ titulo, eventos, hoy, guardar, eliminar }:
                     {lista.length > 3 && <span className="text-[10px] font-bold leading-3">+{lista.length - 2}</span>}
                   </span>
                   <span className="mt-0.5 hidden space-y-0.5 sm:block">
-                    {lista.slice(0, lista.length > 5 ? 4 : 5).map((ev) => (
+                    {lista.slice(0, lista.length > 4 ? 3 : 4).map((ev) => (
                       <span key={ev.id} className="flex items-center gap-1 truncate text-[11px] font-semibold">
                         <IconoServicio servicio={ev.servicio} tam={16} opaco={ev.estado === "cancelado"} />
                         <span className={`truncate ${ev.estado === "cancelado" ? "line-through opacity-60" : ""}`}>{ev.titulo}</span>
                       </span>
                     ))}
-                    {lista.length > 5 && <span className="block text-[11px] font-bold leading-4 text-mute">+{lista.length - 4} más</span>}
+                    {lista.length > 4 && <span className="block text-[11px] font-bold leading-4 text-mute">+{lista.length - 3} más</span>}
                   </span>
                 </button>
               );
