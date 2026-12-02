@@ -244,7 +244,7 @@ export function CalendarioServicios({ titulo, eventos, hoy, guardar, eliminar }:
                   aria-pressed={esSel}
                   className={`flex h-12 min-w-0 flex-col overflow-hidden border-b border-r border-line px-1 py-px text-left sm:h-[107px] sm:py-1 ${esSel ? "bg-green-soft" : ""} ${c.delMes ? "" : "opacity-45"}`}
                 >
-                  <span className={`grid size-4 shrink-0 place-items-center rounded-full text-[10px] font-extrabold sm:size-5 sm:text-xs ${esHoy ? "bg-navy text-white" : ""}`}>{c.dia}</span>
+                  <span className={`grid size-4 shrink-0 place-items-center rounded-full text-[10px] font-extrabold sm:size-5 sm:text-xs ${esHoy ? "bg-navy text-bg" : ""}`}>{c.dia}</span>
                   {/* Móvil: solo iconos; escritorio: icono + título */}
                   <span className="flex gap-0.5 sm:hidden">
                     {lista.slice(0, lista.length > 3 ? 2 : 3).map((ev) => (

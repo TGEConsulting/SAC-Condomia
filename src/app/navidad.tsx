@@ -28,8 +28,9 @@ export function AdornosNavidad() {
   const activo = useSyncExternalStore(sinCambios, esNavidad, () => false);
   if (!activo) return null;
   return (
-    <div aria-hidden className="pointer-events-none fixed inset-0 z-40 overflow-hidden">
-      <div className="absolute inset-x-0 top-0 h-4" style={{ backgroundImage: ESFERAS, backgroundRepeat: "repeat-x" }} />
+    <div aria-hidden className="pointer-events-none fixed inset-0 z-[45] overflow-hidden">
+      {/* Por encima de las barras superiores fijas (z-40) y por debajo de ventanas y del botón de tema (z-50). */}
+      <div className="absolute inset-x-0 top-0 h-5 bg-[length:120px_20px] md:h-6 md:bg-[length:144px_24px]" style={{ backgroundImage: ESFERAS, backgroundRepeat: "repeat-x" }} />
       {COPOS.map(([x, tam, dur, retraso, deriva], i) => (
         <span
           key={i}
