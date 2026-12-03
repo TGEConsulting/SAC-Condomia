@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChartColumn, ClipboardList, Hammer, History, House, Megaphone, User } from "lucide-react";
+import { ChartColumn, ClipboardList, Hammer, History, House, Megaphone, QrCode, User, Users } from "lucide-react";
 
-const ICONOS = { inicio: House, finanzas: ChartColumn, comunidad: Megaphone, bitacora: History, cuenta: User, ordenes: ClipboardList, historial: Hammer };
+const ICONOS = { inicio: House, finanzas: ChartColumn, comunidad: Megaphone, bitacora: History, cuenta: User, ordenes: ClipboardList, historial: Hammer, qr: QrCode, visitas: Users };
 export type IconoNav = keyof typeof ICONOS;
 export type ItemNav = { href: string; etiqueta: string; icono: IconoNav };
 
