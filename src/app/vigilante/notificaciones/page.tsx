@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { contextoRol } from "@/lib/contexto";
+import { cerrarSesion } from "@/app/acciones";
 import { Tarjeta } from "../../residente/tarjeta";
 import { marcarLeidas } from "../../residente/push-acciones";
 import { PushBoton } from "../../residente/push-boton";
@@ -16,6 +17,16 @@ export default async function Notificaciones() {
 
   return (
     <>
+      <Tarjeta titulo="Cuenta">
+        <div className="space-y-2">
+          <Link href="/seleccionar-condominio?cambiar=1" className="flex min-h-11 items-center justify-center border-2 border-navy bg-surface px-3 text-center text-sm font-extrabold">
+            Cambiar de rol o usar un código de invitación
+          </Link>
+          <form action={cerrarSesion}>
+            <button className="min-h-11 w-full border-2 border-navy bg-surface text-sm font-extrabold">Cerrar sesión</button>
+          </form>
+        </div>
+      </Tarjeta>
       <Tarjeta titulo="Avisos en tu teléfono">
         <PushBoton />
       </Tarjeta>

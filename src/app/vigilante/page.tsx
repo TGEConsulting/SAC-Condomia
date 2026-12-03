@@ -2,7 +2,6 @@ import Link from "next/link";
 import { QrCode, UserRound, Package, Flag, TriangleAlert, ShieldAlert, HardHat } from "lucide-react";
 import { contextoRol } from "@/lib/contexto";
 import { moduloActivo } from "@/lib/modulos";
-import { cerrarSesion } from "@/app/acciones";
 import { hoyISO } from "@/lib/fechas";
 import { emitirSOS } from "./acciones";
 import { PreguntaSalida } from "./pregunta-salida";
@@ -126,14 +125,6 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
           <button className="min-h-14 w-full border-2 border-navy bg-red-soft text-lg font-extrabold text-red">Enviar alerta SOS</button>
         </form>
       </details>
-
-      <Link href="/seleccionar-condominio?cambiar=1" className="flex min-h-11 items-center justify-center text-sm font-semibold underline">
-        Cambiar de rol o usar un código de invitación
-      </Link>
-
-      <form action={cerrarSesion}>
-        <button className="min-h-11 w-full text-sm font-semibold underline">Cerrar sesión</button>
-      </form>
     </>
   );
 }
