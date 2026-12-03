@@ -29,6 +29,13 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
     .eq("condominio_id", condominioId)
     .eq("estado", "pendiente")
     .eq("fecha", hoyISO());
+  const { count: visitasDentro } = await supabase
+    .from("visitas")
+    .select("id", { count: "exact", head: true })
+    .eq("condominio_id", condominioId)
+    .eq("estado", "ingreso")
+    .is("salida_en", null)
+    .not("ingreso_en", "is", null);
 
   return (
     <>
@@ -62,6 +69,16 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
         >
           Visitas esperadas
           <span className="bg-orange px-3 py-1 text-[#132c4b]">{visitasEsperadas ?? 0}</span>
+        </Link>
+      )}
+
+      {on("visitas") && (
+        <Link
+          href="/vigilante/salidas"
+          className="flex min-h-14 items-center justify-between border-2 border-navy bg-surface px-4 font-extrabold"
+        >
+          Visitas se retiran
+          <span className="bg-orange px-3 py-1 text-[#132c4b]">{visitasDentro ?? 0}</span>
         </Link>
       )}
 

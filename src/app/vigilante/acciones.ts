@@ -45,8 +45,8 @@ export async function registrarEntrada(id: string, formData?: FormData) {
 export async function registrarSalida(id: string) {
   const { supabase } = await contextoRol([...POR_VIGILANTE]);
   await supabase.rpc("registrar_salida_visita", { p_visita: id });
-  revalidatePath("/vigilante/visitas");
-  redirect("/vigilante/visitas?salida=1");
+  revalidatePath("/vigilante/salidas");
+  redirect("/vigilante/salidas?salida=1");
 }
 
 export async function visitaSinQr(formData: FormData) {
