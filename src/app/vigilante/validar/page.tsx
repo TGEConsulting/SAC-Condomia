@@ -27,6 +27,15 @@ export default async function Validar({ searchParams }: { searchParams: Promise<
       {ok && <p role="status" className="rounded-lg bg-green-soft p-3 font-semibold">Entrada registrada. El residente verá «Tu visita ya ingresó».</p>}
       {error && <p role="alert" className="rounded-lg bg-red-soft p-3 font-semibold text-red">No se pudo registrar: el pase ya no es válido.</p>}
 
+      {/* El resultado va arriba para que se vea de inmediato al leer el QR. */}
+      {codigo && !buscada && <p role="alert" className="rounded-lg bg-red-soft p-3 font-semibold text-red">Código no encontrado en este condominio.</p>}
+      {buscada && (
+        <div className="space-y-2">
+          <Etiqueta tono={motivo ? "rojo" : "verde"}>{motivo ? "No válido" : "Válido"}</Etiqueta>
+          <TarjetaVisita v={buscada as Visita} condominioId={condominioId} volver="/vigilante/validar" motivo={motivo} destacada />
+        </div>
+      )}
+
       <Escaner />
 
       <form action={buscarCodigo} className="space-y-3 rounded-xl border border-line bg-surface p-4">
@@ -38,13 +47,6 @@ export default async function Validar({ searchParams }: { searchParams: Promise<
         <p className="text-xs text-mute">Si la cámara no funciona, captura el código a mano.</p>
       </form>
 
-      {codigo && !buscada && <p role="alert" className="rounded-lg bg-red-soft p-3 font-semibold text-red">Código no encontrado en este condominio.</p>}
-      {buscada && (
-        <div className="space-y-2">
-          <Etiqueta tono={motivo ? "rojo" : "verde"}>{motivo ? "No válido" : "Válido"}</Etiqueta>
-          <TarjetaVisita v={buscada as Visita} condominioId={condominioId} volver="/vigilante/validar" motivo={motivo} destacada />
-        </div>
-      )}
     </>
   );
 }
