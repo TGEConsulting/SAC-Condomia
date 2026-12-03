@@ -86,7 +86,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
             key={href}
             href={href}
             aria-label={pendientes ? `${etiqueta}, ${textoBurbuja[href]}: ${pendientes}` : undefined}
-            className="relative flex min-h-32 flex-col items-center justify-center gap-2 border-2 border-navy bg-green p-3 text-center text-lg font-extrabold text-[#132c4b] shadow-[6px_6px_0_var(--navy)]"
+            className="relative flex min-h-32 flex-col items-center justify-center gap-2 border-2 border-navy bg-green p-3 text-center text-lg font-extrabold text-[#132c4b] shadow-[6px_6px_0_var(--navy)] touch-manipulation transition-[translate,box-shadow] duration-100 active:translate-x-1 active:translate-y-1 active:shadow-[2px_2px_0_var(--navy)] motion-reduce:transition-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue"
           >
             <Icono size={32} />
             {etiqueta}
@@ -103,26 +103,32 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
       {on("visitas") && (
         <Link
           href="/vigilante/salidas"
-          className="flex min-h-14 items-center justify-between border-2 border-navy bg-surface px-4 font-extrabold"
+          className="flex min-h-14 touch-manipulation items-center justify-between gap-3 border-2 border-navy bg-surface px-4 font-extrabold active:bg-track focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue"
         >
           Visitas dentro del condominio
-          <span className="bg-orange px-3 py-1 text-[#132c4b]">{visitasDentro ?? 0}</span>
+          <span className={`flex h-9 min-w-9 shrink-0 items-center justify-center rounded-full border-2 px-2 ${visitasDentro ? "border-navy bg-orange text-[#132c4b]" : "border-line bg-track text-mute"}`}>{visitasDentro ?? 0}</span>
         </Link>
       )}
 
-      <details className="border-2 border-navy bg-red-soft">
-        <summary className="flex min-h-16 cursor-pointer list-none items-center justify-center gap-3 text-xl font-extrabold text-red">
+      <details className="border-2 border-navy bg-[#c62f14]">
+        <summary className="flex min-h-16 cursor-pointer list-none touch-manipulation items-center justify-center gap-3 text-xl font-extrabold text-white active:bg-[#a1260f] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue">
           <ShieldAlert size={28} /> SOS
         </summary>
         <form action={emitirSOS} className="space-y-3 border-t-2 border-navy bg-surface p-4">
           <p className="text-sm font-semibold">Confirma el tipo de emergencia. Se avisará de inmediato a la administración y al comité.</p>
-          <select name="motivo" className="min-h-11 w-full rounded-lg border border-line bg-bg px-3" defaultValue="Otra emergencia">
+          <label className="block text-sm font-semibold">
+            Tipo de emergencia
+          <select name="motivo" className="mt-1 min-h-11 w-full rounded-lg border border-line bg-bg px-3 text-base font-normal" defaultValue="Otra emergencia">
             {["Médica", "Incendio", "Robo o intrusión", "Riña o agresión", "Otra emergencia"].map((m) => (
               <option key={m}>{m}</option>
             ))}
           </select>
-          <input name="detalle" maxLength={200} placeholder="Detalle (opcional)" className="min-h-11 w-full rounded-lg border border-line bg-bg px-3" />
-          <button className="min-h-14 w-full border-2 border-navy bg-red-soft text-lg font-extrabold text-red">Enviar alerta SOS</button>
+          </label>
+          <label className="block text-sm font-semibold">
+            Detalle (opcional)
+            <input name="detalle" maxLength={200} className="mt-1 min-h-11 w-full rounded-lg border border-line bg-bg px-3 text-base font-normal" />
+          </label>
+          <button className="min-h-14 w-full touch-manipulation border-2 border-navy bg-[#c62f14] text-lg font-extrabold text-white active:bg-[#a1260f] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue">Enviar alerta SOS</button>
         </form>
       </details>
     </>
