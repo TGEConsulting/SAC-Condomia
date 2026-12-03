@@ -38,15 +38,15 @@ export function BarraInferior({ apagados = [], varios = false }: { apagados?: st
       <nav
         aria-label="Módulos principales"
         style={{ gridTemplateColumns: `repeat(${principales.length + 1}, minmax(0, 1fr))` }}
-        className="fixed inset-x-0 bottom-0 z-40 grid overflow-hidden rounded-t-2xl border-t-2 border-navy bg-surface shadow-[0_-4px_16px_rgb(19_44_75/0.12)] md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 grid overflow-hidden rounded-t-2xl border-t-2 border-navy bg-surface shadow-[0_-4px_16px_rgb(19_44_75/0.12)] md:hidden pb-[env(safe-area-inset-bottom)]"
       >
         {principales.map(({ href, etiqueta, icono: Icono }) => (
-          <Link key={href} href={href} aria-current={activo(href) ? "page" : undefined} className={`flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-bold ${activo(href) ? "bg-green text-[#132c4b]" : ""}`}>
+          <Link key={href} href={href} aria-current={activo(href) ? "page" : undefined} className={`flex min-h-14 flex-col items-center justify-center gap-0.5 touch-manipulation text-xs font-bold ${activo(href) ? "bg-green text-[#132c4b]" : "active:bg-track"}`}>
             <Icono size={20} />
             {etiqueta}
           </Link>
         ))}
-        <button type="button" onClick={() => setMas(true)} aria-expanded={mas} className={`flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-bold ${!enPrincipales ? "bg-green text-[#132c4b]" : ""}`}>
+        <button type="button" onClick={() => setMas(true)} aria-expanded={mas} className={`flex min-h-14 flex-col items-center justify-center gap-0.5 touch-manipulation text-xs font-bold ${!enPrincipales ? "bg-green text-[#132c4b]" : "active:bg-track"}`}>
           <Ellipsis size={20} />
           Más
         </button>
@@ -63,7 +63,7 @@ export function BarraInferior({ apagados = [], varios = false }: { apagados?: st
             </div>
             <div className="grid grid-cols-3 gap-2">
               {todos.map(({ href, etiqueta, icono: Icono }) => (
-                <Link key={href} href={href} aria-current={activo(href) ? "page" : undefined} className={`flex min-h-20 flex-col items-center justify-center gap-1 rounded-lg border border-navy p-2 text-center text-xs font-bold ${activo(href) ? "bg-green text-[#132c4b]" : "bg-bg"}`}>
+                <Link key={href} href={href} aria-current={activo(href) ? "page" : undefined} className={`flex min-h-20 flex-col items-center justify-center gap-1 rounded-lg border border-navy p-2 text-center text-xs font-bold touch-manipulation ${activo(href) ? "bg-green text-[#132c4b]" : "bg-bg active:bg-track"}`}>
                   <Icono size={22} />
                   {etiqueta}
                 </Link>

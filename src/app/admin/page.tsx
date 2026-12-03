@@ -5,6 +5,7 @@ import { fechaCorta, fechaHora, haceDias, hoyISO, nombreMes, ultimosMeses } from
 import { cargarEstadoFinanciero, mxn } from "@/lib/finanzas";
 import { Etiqueta, Titulo } from "./ui";
 import { atenderSOS } from "./sos-acciones";
+import { moduloActivo, moduloDeRuta } from "@/lib/modulos";
 
 export default async function Resumen() {
   const { supabase, condominioId, condominio } = await contextoAdmin();
@@ -48,15 +49,15 @@ export default async function Resumen() {
   const saldoCuentas = estado.saldoFinal[Number(hoy.slice(5, 7)) - 1] ?? 0;
 
   const finanzas = [
-    { etiqueta: "Cobrado este mes", valor: mxn(cobradoMes), tono: "text-navy" },
-    { etiqueta: "Vencido por cobrar", valor: mxn(vencido), tono: vencido > 0 ? "text-red" : "text-navy" },
-    { etiqueta: "Morosidad", valor: `${morosidad}%`, tono: morosidad >= 15 ? "text-red" : "text-navy" },
-    { etiqueta: "Saldo en cuentas", valor: mxn(saldoCuentas), tono: "text-navy" },
+    { etiqueta: "Cobrado este mes", valor: mxn(cobradoMes), tono: "text-navy", href: "/admin/cobranza" },
+    { etiqueta: "Vencido por cobrar", valor: mxn(vencido), tono: vencido > 0 ? "text-red" : "text-navy", href: "/admin/cobranza" },
+    { etiqueta: "Morosidad", valor: `${morosidad}%`, tono: morosidad >= 15 ? "text-red" : "text-navy", href: "/admin/cobranza" },
+    { etiqueta: "Saldo en cuentas", valor: mxn(saldoCuentas), tono: "text-navy", href: "/admin/finanzas" },
   ];
   const indicadores = [
-    { etiqueta: "Visitas del día", valor: visitas.count ?? 0 },
-    { etiqueta: "Paquetería pendiente", valor: paquetes.count ?? 0 },
-    { etiqueta: "Incidencias abiertas", valor: incidencias.data?.length ?? 0 },
+    { etiqueta: "Visitas del día", valor: visitas.count ?? 0, href: "/admin/visitas" },
+    { etiqueta: "Paquetería pendiente", valor: paquetes.count ?? 0, href: "/admin/paqueteria" },
+    { etiqueta: "Incidencias abiertas", valor: incidencias.data?.length ?? 0, href: "/admin/incidencias" },
   ];
   const alertas = (incidencias.data ?? []).filter((i) => i.prioridad === "alta");
 
@@ -79,10 +80,34 @@ export default async function Resumen() {
     { ok: !!reglas.data?.auto_generar_cuotas && !!reglas.data?.envio_estado_cuenta, texto: "Activa la automatización de cobranza", href: "/admin/cobranza/automatizada" },
   ];
   const hechos = pasos.filter((p) => p.ok).length;
+  // Un indicador solo enlaza a su módulo si el condominio lo tiene activo.
+  const conModulo = (href: string) => {
+    const m = moduloDeRuta(href);
+    return !m || moduloActivo(condominio.modulos, m);
+  };
+  const mayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
   return (
     <>
       <Titulo>Resumen</Titulo>
+
+      {!!sos.data?.length && (
+        <section role="alert" className="mb-6 rounded-xl border-2 border-navy bg-[#c62f14] p-4 text-white">
+          <h2 className="mb-2 text-xl">{sos.data.length === 1 ? "Alerta SOS sin atender" : `${sos.data.length} alertas SOS sin atender`}</h2>
+          <ul className="space-y-2">
+            {sos.data.map((s) => (
+              <li key={s.id}>
+                <form action={atenderSOS.bind(null, s.id)} className="flex flex-wrap items-center justify-between gap-3">
+                  <span className="font-extrabold">
+                    {s.motivo ?? "Emergencia"} · {fechaHora(s.creado_en)}
+                  </span>
+                  <button className="min-h-11 rounded-lg border border-navy bg-surface px-3 font-extrabold text-navy">Marcar atendida</button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {hechos < pasos.length && (
         <section className="mb-6 border-2 border-navy bg-surface p-5">
@@ -126,42 +151,61 @@ export default async function Resumen() {
         </section>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {finanzas.map((i) => (
-          <div key={i.etiqueta} className="border-2 border-navy bg-surface p-4 shadow-[6px_6px_0_var(--navy)]">
-            <p className="text-sm font-semibold text-mute">{i.etiqueta}</p>
-            <p className={`text-3xl font-extrabold ${i.tono}`}>{i.valor}</p>
-          </div>
-        ))}
+      {/* En teléfono cada indicador financiero es un renglón (nombre a la izquierda, monto a la derecha); desde tableta, tarjetas. */}
+      <div className="grid gap-2 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
+        {finanzas.map((i) => {
+          const clase = "flex min-h-14 items-center justify-between gap-3 border-2 border-navy bg-surface px-4 py-2 shadow-[6px_6px_0_var(--navy)] sm:block sm:p-4";
+          const contenido = (
+            <>
+              <span className="block text-sm font-semibold text-mute">{i.etiqueta}</span>
+              <span className={`block text-xl font-extrabold tabular-nums sm:text-3xl ${i.tono}`}>{i.valor}</span>
+            </>
+          );
+          return conModulo(i.href) ? (
+            <Link key={i.etiqueta} href={i.href} className={`${clase} touch-manipulation hover:bg-track active:bg-track`}>
+              {contenido}
+            </Link>
+          ) : (
+            <div key={i.etiqueta} className={clase}>
+              {contenido}
+            </div>
+          );
+        })}
       </div>
-      <div className="mt-4 grid gap-4 sm:grid-cols-3">
-        {indicadores.map((i) => (
-          <div key={i.etiqueta} className="border-2 border-navy bg-surface p-4">
-            <p className="text-sm font-semibold text-mute">{i.etiqueta}</p>
-            <p className="text-3xl font-extrabold">{i.valor}</p>
-          </div>
-        ))}
+      <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-4">
+        {indicadores.map((i) => {
+          const clase = "block border-2 border-navy bg-surface p-3 sm:p-4";
+          const contenido = (
+            <>
+              <span className="block text-xs font-semibold text-mute sm:text-sm">{i.etiqueta}</span>
+              <span className="block text-2xl font-extrabold tabular-nums sm:text-3xl">{i.valor}</span>
+            </>
+          );
+          return conModulo(i.href) ? (
+            <Link key={i.etiqueta} href={i.href} className={`${clase} touch-manipulation hover:bg-track active:bg-track`}>
+              {contenido}
+            </Link>
+          ) : (
+            <div key={i.etiqueta} className={clase}>
+              {contenido}
+            </div>
+          );
+        })}
       </div>
 
       <div className="mt-8 grid gap-6 lg:grid-cols-2">
         <section className="border-2 border-navy bg-surface p-5">
-          <h2 className="mb-3 text-xl">Alertas de seguridad</h2>
-          {sos.data?.map((s) => (
-            <form key={s.id} action={atenderSOS.bind(null, s.id)} className="mb-2 flex items-center justify-between gap-3 rounded-lg bg-red-soft p-3 text-red">
-              <span className="font-extrabold">
-                SOS{s.motivo ? ` · ${s.motivo}` : ""} · {fechaHora(s.creado_en)}
-              </span>
-              <button className="min-h-11 rounded-lg border border-navy bg-surface px-3 font-extrabold text-ink">Marcar atendida</button>
-            </form>
-          ))}
-          {alertas.length === 0 && !sos.data?.length ? (
-            <p className="text-mute">Todo en orden: no hay alertas de prioridad alta.</p>
+          <h2 className="mb-3 text-xl">Incidencias de prioridad alta</h2>
+          {alertas.length === 0 ? (
+            <p className="text-mute">Todo en orden: no hay incidencias de prioridad alta.</p>
           ) : (
             <ul className="space-y-2">
               {alertas.map((a) => (
-                <li key={a.id} className="flex items-center justify-between gap-3 rounded-lg bg-red-soft p-3 text-red">
-                  <span className="font-semibold">{a.categoria}</span>
-                  <span className="text-sm">{a.ubicacion}</span>
+                <li key={a.id}>
+                  <Link href="/admin/incidencias" className="flex min-h-11 touch-manipulation items-center justify-between gap-3 rounded-lg bg-red-soft p-3 text-red hover:brightness-95 active:brightness-95">
+                    <span className="font-semibold">{a.categoria}</span>
+                    <span className="text-sm">{a.ubicacion}</span>
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -170,7 +214,7 @@ export default async function Resumen() {
 
         <section className="border-2 border-navy bg-surface p-5">
           <h2 className="mb-3 text-xl">Cuotas vencidas, últimos 6 meses</h2>
-          <div className="flex h-40 items-end gap-3" role="img" aria-label="Cuotas vencidas por mes">
+          <div className="flex h-40 items-end gap-3" role="img" aria-label={`Cuotas vencidas por mes: ${porMes.map(({ m, n }) => `${nombreMes(m)} ${n}`).join(", ")}`}>
             {porMes.map(({ m, n }) => (
               <div key={m} className="flex flex-1 flex-col items-center justify-end gap-1">
                 <span className="text-sm font-extrabold">{n}</span>
@@ -182,7 +226,14 @@ export default async function Resumen() {
         </section>
 
         <section className="border-2 border-navy bg-surface p-5">
-          <h2 className="mb-3 text-xl">Comunicados recientes</h2>
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <h2 className="text-xl">Comunicados recientes</h2>
+            {conModulo("/admin/comunicados") && (
+              <Link href="/admin/comunicados" className="flex min-h-11 items-center text-sm font-semibold underline">
+                Ver todos
+              </Link>
+            )}
+          </div>
           <ul className="space-y-2">
             {comunicados.data?.length ? (
               comunicados.data.map((c) => (
@@ -203,7 +254,14 @@ export default async function Resumen() {
         </section>
 
         <section className="border-2 border-navy bg-surface p-5">
-          <h2 className="mb-3 text-xl">Próximas reservaciones</h2>
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <h2 className="text-xl">Próximas reservaciones</h2>
+            {conModulo("/admin/reservaciones") && (
+              <Link href="/admin/reservaciones" className="flex min-h-11 items-center text-sm font-semibold underline">
+                Ver todas
+              </Link>
+            )}
+          </div>
           <ul className="space-y-2">
             {proximas.data?.length ? (
               proximas.data.map((r) => (
@@ -211,7 +269,7 @@ export default async function Resumen() {
                   <span className="font-semibold">
                     {r.area} · {fechaCorta(`${r.fecha}T12:00:00`)}
                   </span>
-                  <Etiqueta tono={r.estado === "aprobada" ? "verde" : r.estado === "solicitada" ? "ambar" : "gris"}>{r.estado}</Etiqueta>
+                  <Etiqueta tono={r.estado === "aprobada" ? "verde" : r.estado === "solicitada" ? "ambar" : "gris"}>{mayuscula(r.estado)}</Etiqueta>
                 </li>
               ))
             ) : (

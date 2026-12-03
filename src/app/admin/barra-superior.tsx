@@ -32,7 +32,7 @@ export function BarraSuperior({ condominio, logo, navidad, nombre, sinLeer, esSu
       .join("") || "A";
   const hayCobranza = !apagados.includes("cobranza");
   const hayPrograma = !apagados.includes("servicios");
-  const icono = "relative grid size-10 place-items-center rounded-full text-mute hover:bg-track";
+  const icono = "relative grid size-11 touch-manipulation place-items-center rounded-full text-mute hover:bg-track active:bg-track";
 
   return (
     <header className="fixed inset-x-0 top-0 z-40 flex h-[74px] items-center gap-2 border-b-2 border-orange bg-surface pl-3 pr-16 md:h-16 md:gap-3 md:pl-5 md:pr-20">
@@ -67,7 +67,7 @@ export function BarraSuperior({ condominio, logo, navidad, nombre, sinLeer, esSu
         </Link>
         <span aria-hidden className="hidden h-6 w-px bg-line md:block" />
         <details className="relative">
-          <summary className="flex cursor-pointer list-none items-center gap-2 rounded-full py-1 pl-1 pr-2 hover:bg-track [&::-webkit-details-marker]:hidden">
+          <summary className="flex min-h-11 cursor-pointer touch-manipulation list-none items-center gap-2 rounded-full py-1 pl-1 pr-2 hover:bg-track active:bg-track [&::-webkit-details-marker]:hidden">
             <span className="grid size-9 place-items-center rounded-full bg-navy text-sm font-extrabold text-bg">{iniciales}</span>
             <span className="hidden text-left leading-tight md:block">
               <span className="block max-w-40 truncate text-sm font-extrabold">{nombre || "Administrador"}</span>
@@ -77,15 +77,15 @@ export function BarraSuperior({ condominio, logo, navidad, nombre, sinLeer, esSu
           </summary>
           <div className="absolute right-0 top-12 w-56 space-y-1 rounded-xl border border-navy bg-surface p-2 shadow-lg">
             {esSuperadmin && (
-              <Link href="/maestro" className="flex min-h-10 items-center rounded-lg px-3 text-sm font-semibold hover:bg-track">
+              <Link href="/maestro" className="flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold hover:bg-track">
                 Panel maestro
               </Link>
             )}
-            <Link href="/seleccionar-condominio?cambiar=1" className="flex min-h-10 items-center rounded-lg px-3 text-sm font-semibold hover:bg-track">
+            <Link href="/seleccionar-condominio?cambiar=1" className="flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold hover:bg-track">
               Cambiar de rol o condominio
             </Link>
             <form action={cerrarSesion}>
-              <button className="flex min-h-10 w-full items-center rounded-lg px-3 text-left text-sm font-semibold hover:bg-track">Cerrar sesión</button>
+              <button className="flex min-h-11 w-full items-center rounded-lg px-3 text-left text-sm font-semibold hover:bg-track">Cerrar sesión</button>
             </form>
           </div>
         </details>

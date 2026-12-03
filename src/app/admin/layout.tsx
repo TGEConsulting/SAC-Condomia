@@ -18,10 +18,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     .single();
   const { count: sinLeer } = await supabase.from("notificaciones").select("id", { count: "exact", head: true }).eq("user_id", user.id).is("leida_en", null);
   return (
-    <div className="suave tablas-cajas flex min-h-screen flex-col md:flex-row pt-[74px] md:pt-16">
+    <div className="suave tablas-cajas flex min-h-dvh flex-col md:flex-row pt-[74px] md:pt-16">
       <BarraSuperior condominio={condominio.nombre} logo={condominio.logo_url} navidad={logoNavideno(condominio.nombre)} nombre={perfil?.nombre ?? ""} sinLeer={sinLeer ?? 0} esSuperadmin={!!perfil?.es_superadmin} apagados={apagados} />
       <Menu condominio={condominio.nombre} logo={condominio.logo_url} navidad={logoNavideno(condominio.nombre)} varios={(comoAdmin ?? 0) > 1} apagados={apagados} />
-      <div className="min-w-0 flex-1 p-6 pb-24 md:pb-6">
+      <div className="min-w-0 flex-1 p-6 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-6">
         <AvisoApp />
         {children}
       </div>
