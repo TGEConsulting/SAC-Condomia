@@ -121,7 +121,7 @@ export default async function Comunidad({ searchParams }: { searchParams: Promis
       ))}
 
       {on("reservaciones") && (<>
-      <h2 id="reservaciones" className="scroll-mt-4 pt-2 text-2xl">Reservaciones</h2>
+      <h2 id="reservaciones" className="scroll-mt-24 pt-2 text-2xl">Reservaciones</h2>
       <CalendarioReservas reservas={ocupadas} hoy={hoy} />
       <Tarjeta titulo="Solicitar un área común">
         {reserva_ok && <p role="status" className="mb-3 rounded-lg bg-green-soft p-3 text-sm font-semibold">{reserva_ok === "apartado" ? "Tu apartado fue cancelado." : reserva_ok === "cancelacion" ? "Solicitud de cancelación enviada. Tu administrador la revisará." : "Tu fecha quedó apartada. Para que quede formalmente reservada, deposita la cuota correspondiente 5 días antes del evento."}</p>}

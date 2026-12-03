@@ -26,7 +26,7 @@ export async function IncidenciasSeccion({ supabase, user, condominioId }: { sup
 
   return (
     <>
-      <h2 id="incidencias" className="scroll-mt-4 pt-2 text-2xl">
+      <h2 id="incidencias" className="scroll-mt-24 pt-2 text-2xl">
         Incidencias
       </h2>
       <Tarjeta titulo="Reportar una incidencia">

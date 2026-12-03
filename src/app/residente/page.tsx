@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { conVenceEfectivo } from "@/lib/cuotas";
-import { UserRound, Package, CalendarDays, TriangleAlert, HandCoins } from "lucide-react";
+import { UserRound, Package, CalendarDays, TriangleAlert, HandCoins, ChevronRight } from "lucide-react";
 import { contextoRol } from "@/lib/contexto";
 import { moduloActivo } from "@/lib/modulos";
 import { fechaCorta, haceDias, hoyISO } from "@/lib/fechas";
@@ -17,6 +17,12 @@ const BOTONES = [
   { href: "/residente/comunidad#reservaciones", etiqueta: "Reservaciones", icono: CalendarDays, modulo: "reservaciones" },
   { href: "/residente/comunidad#incidencias", etiqueta: "Incidencias", icono: TriangleAlert, modulo: "incidencias" },
 ];
+
+const FOCO = "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue";
+const PRESION = "touch-manipulation transition-[translate,box-shadow] duration-100 active:translate-x-1 active:translate-y-1 active:shadow-[2px_2px_0_var(--navy)] motion-reduce:transition-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue";
+/** Enlace de texto dentro de una tarjeta, con alto suficiente para tocarlo. */
+const ENLACE = "mt-1 inline-flex min-h-11 touch-manipulation items-center text-sm font-semibold underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue";
+const mayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
 const MXN = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
 
@@ -50,6 +56,126 @@ export default async function Inicio() {
   const i = incidencia.data?.[0];
   const vencida = c && c.vence < hoy;
 
+  // Lo que requiere atención va primero (pago vencido, paquete por confirmar); lo que no tiene nada se resume en una lista compacta.
+  const tarjetas: { orden: number; nodo: React.ReactNode }[] = [];
+  const sinNovedad: { href: string; titulo: string; texto: string }[] = [];
+
+  if (on("comunicados")) {
+    if (a)
+      tarjetas.push({
+        orden: 4,
+        nodo: (
+          <Tarjeta key="aviso" titulo="Aviso">
+            <p className="font-extrabold">{a.titulo}</p>
+            <p className="text-sm text-mute">{fechaCorta(a.creado_en)}</p>
+            <Link href="/residente/comunidad" className={ENLACE}>
+              Ver comunicados
+            </Link>
+          </Tarjeta>
+        ),
+      });
+    else sinNovedad.push({ href: "/residente/comunidad", titulo: "Avisos", texto: "Sin avisos nuevos" });
+  }
+
+  if (on("paqueteria")) {
+    if (p)
+      tarjetas.push({
+        orden: p.estado === "recibido" ? 1 : 5,
+        nodo: (
+          <Tarjeta key="paquete" titulo={p.estado === "recibido" ? "Tu paquete ya llegó" : "Paquetería"}>
+            <div className="space-y-2">
+              <p className="font-extrabold">{p.mensajeria ?? "Paquete"}</p>
+              {p.estado === "recibido" ? (
+                <form action={confirmarPaquete.bind(null, p.id)}>
+                  <button className={`min-h-11 w-full touch-manipulation border-2 border-navy bg-green font-extrabold text-[#132c4b] active:brightness-95 ${FOCO}`}>
+                    Confirmar recepción
+                  </button>
+                </form>
+              ) : (
+                <Etiqueta tono="ambar">Esperado</Etiqueta>
+              )}
+            </div>
+            <Link href="/residente/visitas#paquetes" className={ENLACE}>
+              Avisar otro paquete
+            </Link>
+          </Tarjeta>
+        ),
+      });
+    else sinNovedad.push({ href: "/residente/visitas#paquetes", titulo: "Paquetería", texto: "Ninguno esperado · Avisar" });
+  }
+
+  if (propietario && aFavor > 0.009)
+    tarjetas.push({
+      orden: 6,
+      nodo: (
+        <Tarjeta key="favor" titulo="Saldo a favor">
+          <p className="text-3xl font-extrabold">{MXN.format(aFavor)}</p>
+          <p className="text-sm text-mute">Ya está depositado en tu cuenta de la unidad; se aplicará a tus cuotas.</p>
+        </Tarjeta>
+      ),
+    });
+
+  if (propietario) {
+    if (c)
+      tarjetas.push({
+        orden: vencida ? 0 : 3,
+        nodo: (
+          <Tarjeta key="pago" titulo={vencida ? "Pago vencido" : "Próximo pago"}>
+            <p className={`text-3xl font-extrabold ${vencida ? "text-red" : ""}`}>{MXN.format(Number(c.monto) + Number(c.recargo) - Number(c.monto_pagado))}</p>
+            <p className="text-sm">{c.concepto}</p>
+            <div className="mt-1 flex items-center gap-2">
+              <span className="text-sm text-mute">{vencida ? "Venció" : "Vence"} {fechaCorta(`${c.vence}T12:00:00`)}</span>
+              {vencida && <Etiqueta tono="rojo">Vencida</Etiqueta>}
+            </div>
+            <BotonPagar cuotaId={c.id} saldo={Number(c.monto) + Number(c.recargo) - Number(c.monto_pagado)} />
+            <DatosDePago supabase={supabase} condominioId={condominioId} unidad={unidad} />
+          </Tarjeta>
+        ),
+      });
+    else sinNovedad.push({ href: "/residente/perfil", titulo: "Pagos", texto: "Estás al corriente" });
+  }
+
+  if (on("reservaciones")) {
+    if (r)
+      tarjetas.push({
+        orden: 7,
+        nodo: (
+          <Tarjeta key="reserva" titulo="Reservaciones">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-semibold">
+                {r.area} · {fechaCorta(`${r.fecha}T12:00:00`)}
+              </span>
+              <Etiqueta tono={r.estado === "aprobada" ? "verde" : "ambar"}>{mayuscula(r.estado)}</Etiqueta>
+            </div>
+            <Link href="/residente/comunidad#reservaciones" className={ENLACE}>
+              Ver o solicitar reservaciones
+            </Link>
+          </Tarjeta>
+        ),
+      });
+    else sinNovedad.push({ href: "/residente/comunidad#reservaciones", titulo: "Reservaciones", texto: "Ninguna próxima · Solicitar" });
+  }
+
+  if (on("incidencias")) {
+    if (i)
+      tarjetas.push({
+        orden: 8,
+        nodo: (
+          <Tarjeta key="incidencia" titulo="Incidencia activa">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-semibold">{i.categoria}</span>
+              <Etiqueta tono="azul">{mayuscula(i.estado.replace("_", " "))}</Etiqueta>
+            </div>
+            <Link href="/residente/comunidad#incidencias" className={ENLACE}>
+              Ver mis incidencias
+            </Link>
+          </Tarjeta>
+        ),
+      });
+    else sinNovedad.push({ href: "/residente/comunidad#incidencias", titulo: "Incidencias", texto: "Ninguna abierta · Reportar" });
+  }
+  tarjetas.sort((x, y) => x.orden - y.orden);
+
   return (
     <>
       <AvisoBloqueo b={bloqueo} />
@@ -68,7 +194,7 @@ export default async function Inicio() {
           <Link
             key={href}
             href={href}
-            className="flex min-h-28 flex-col items-center justify-center gap-2 border-2 border-navy bg-green p-3 text-center text-lg font-extrabold text-[#132c4b] shadow-[6px_6px_0_var(--navy)]"
+            className={`flex min-h-28 flex-col items-center justify-center gap-2 border-2 border-navy bg-green p-3 text-center text-lg font-extrabold text-[#132c4b] shadow-[6px_6px_0_var(--navy)] ${PRESION}`}
           >
             <Icono size={30} />
             {etiqueta}
@@ -77,7 +203,7 @@ export default async function Inicio() {
         {!!unidad && (
           <Link
             href="/residente/perfil#avisar-pago"
-            className="col-span-2 flex min-h-16 items-center justify-center gap-3 border-2 border-navy bg-orange p-3 text-center text-lg font-extrabold text-[#132c4b] shadow-[6px_6px_0_var(--navy)]"
+            className={`col-span-2 flex min-h-16 items-center justify-center gap-3 border-2 border-navy bg-orange p-3 text-center text-lg font-extrabold text-[#132c4b] shadow-[6px_6px_0_var(--navy)] ${PRESION}`}
           >
             <HandCoins size={28} />
             Avisar mi pago
@@ -85,104 +211,20 @@ export default async function Inicio() {
         )}
       </div>
 
-      {on("comunicados") && (
-      <Tarjeta titulo="Aviso">
-        {a ? (
-          <>
-            <p className="font-extrabold">{a.titulo}</p>
-            <p className="text-sm text-mute">{fechaCorta(a.creado_en)}</p>
-            <Link href="/residente/comunidad" className="mt-2 inline-block text-sm font-semibold underline">
-              Ver comunicados
+      {tarjetas.map((t) => t.nodo)}
+
+      {!!sinNovedad.length && (
+        <section aria-label="Sin novedades" className="divide-y divide-line border-2 border-navy bg-surface">
+          {sinNovedad.map((v) => (
+            <Link key={v.titulo} href={v.href} className={`flex min-h-12 touch-manipulation items-center justify-between gap-3 px-4 py-2 active:bg-track ${FOCO}`}>
+              <span className="font-extrabold">{v.titulo}</span>
+              <span className="flex items-center gap-1 text-right text-sm text-mute">
+                {v.texto}
+                <ChevronRight size={18} aria-hidden />
+              </span>
             </Link>
-          </>
-        ) : (
-          <p className="text-mute">Sin avisos nuevos.</p>
-        )}
-      </Tarjeta>
-      )}
-
-      {on("paqueteria") && (
-      <Tarjeta titulo="Paquetería">
-        {p ? (
-          <div className="space-y-2">
-            <p className="font-extrabold">{p.mensajeria ?? "Paquete"}</p>
-            {p.estado === "recibido" ? (
-              <>
-                <Etiqueta tono="azul">Ya llegó</Etiqueta>
-                <form action={confirmarPaquete.bind(null, p.id)}>
-                  <button className="mt-2 min-h-11 w-full border-2 border-navy bg-green font-extrabold text-[#132c4b]">
-                    Confirmar recepción
-                  </button>
-                </form>
-              </>
-            ) : (
-              <Etiqueta tono="ambar">Esperado</Etiqueta>
-            )}
-          </div>
-        ) : (
-          <p className="text-mute">No esperas paquetes.</p>
-        )}
-        <Link href="/residente/visitas" className="mt-2 inline-block text-sm font-semibold underline">
-          Avisar un paquete
-        </Link>
-      </Tarjeta>
-      )}
-
-      {propietario && aFavor > 0.009 && (
-      <Tarjeta titulo="Saldo a favor">
-        <p className="text-3xl font-extrabold">{MXN.format(aFavor)}</p>
-        <p className="text-sm text-mute">Ya está depositado en tu cuenta de la unidad; se aplicará a tus cuotas.</p>
-      </Tarjeta>
-      )}
-
-      {propietario && (
-      <Tarjeta titulo="Próximo pago">
-        {c ? (
-          <>
-            <p className="text-3xl font-extrabold">{MXN.format(Number(c.monto) + Number(c.recargo) - Number(c.monto_pagado))}</p>
-            <p className="text-sm">{c.concepto}</p>
-            <div className="mt-1 flex items-center gap-2">
-              <span className="text-sm text-mute">Vence {fechaCorta(`${c.vence}T12:00:00`)}</span>
-              {vencida && <Etiqueta tono="rojo">Vencida</Etiqueta>}
-            </div>
-            <BotonPagar cuotaId={c.id} saldo={Number(c.monto) + Number(c.recargo) - Number(c.monto_pagado)} />
-            <DatosDePago supabase={supabase} condominioId={condominioId} unidad={unidad} />
-          </>
-        ) : (
-          <p className="text-mute">Estás al corriente.</p>
-        )}
-      </Tarjeta>
-      )}
-
-      {on("reservaciones") && (
-      <Tarjeta titulo="Reservaciones">
-        {r ? (
-          <div className="flex items-center justify-between gap-2">
-            <span className="font-semibold">
-              {r.area} · {fechaCorta(`${r.fecha}T12:00:00`)}
-            </span>
-            <Etiqueta tono={r.estado === "aprobada" ? "verde" : "ambar"}>{r.estado}</Etiqueta>
-          </div>
-        ) : (
-          <p className="text-mute">Sin reservaciones próximas.</p>
-        )}
-        <Link href="/residente/comunidad" className="mt-2 inline-block text-sm font-semibold underline">
-          Solicitar una reservación
-        </Link>
-      </Tarjeta>
-      )}
-
-      {on("incidencias") && (
-      <Tarjeta titulo="Incidencia activa">
-        {i ? (
-          <div className="flex items-center justify-between gap-2">
-            <span className="font-semibold">{i.categoria}</span>
-            <Etiqueta tono="azul">{i.estado.replace("_", " ")}</Etiqueta>
-          </div>
-        ) : (
-          <p className="text-mute">No tienes incidencias abiertas.</p>
-        )}
-      </Tarjeta>
+          ))}
+        </section>
       )}
     </>
   );

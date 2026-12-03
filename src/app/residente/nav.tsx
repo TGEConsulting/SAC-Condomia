@@ -57,7 +57,7 @@ export function NavInferior({ apagados = [] }: { apagados?: string[] }) {
     <nav
       aria-label="Navegación principal"
       style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
-      className="fixed bottom-0 left-1/2 z-40 grid w-full max-w-[420px] -translate-x-1/2 border-t-2 border-navy bg-surface"
+      className="fixed bottom-0 left-1/2 z-40 grid w-full max-w-[420px] -translate-x-1/2 border-t-2 border-navy bg-surface pb-[env(safe-area-inset-bottom)]"
     >
       {items.map(({ href, etiqueta, icono: Icono }) => {
         const activo = href === "/residente" ? ruta === href : ruta.startsWith(href);
@@ -66,8 +66,8 @@ export function NavInferior({ apagados = [] }: { apagados?: string[] }) {
             key={href}
             href={href}
             aria-current={activo ? "page" : undefined}
-            className={`flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-semibold ${
-              activo ? "bg-green text-[#132c4b]" : ""
+            className={`flex min-h-14 flex-col items-center justify-center gap-0.5 touch-manipulation text-xs font-semibold focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-blue ${
+              activo ? "bg-green text-[#132c4b]" : "active:bg-track"
             }`}
           >
             <Icono size={20} />

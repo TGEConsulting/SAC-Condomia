@@ -92,7 +92,7 @@ export default async function Visitas({ searchParams }: { searchParams: Promise<
         </Tarjeta>
       ))}
 
-      <span id="paquetes" className="scroll-mt-4" />
+      <span id="paquetes" className="block scroll-mt-24" />
       {!estaBloqueada(bloqueo) && (
       <Tarjeta titulo="Avisar un paquete">
         <form action={avisarPaquete} className="space-y-3">
