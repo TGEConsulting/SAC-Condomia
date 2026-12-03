@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { cambiarEstatus, crearCondominio } from "./acciones";
+import { BotonConfirmar } from "@/app/admin/componentes";
 
 export default async function Condominios() {
   const supabase = await createClient();
@@ -57,9 +58,16 @@ export default async function Condominios() {
                       c.estatus === "activo" ? "suspendido" : "activo",
                     )}
                   >
-                    <button className="min-h-11 border-2 border-navy px-3 font-extrabold">
-                      {c.estatus === "activo" ? "Suspender" : "Reactivar"}
-                    </button>
+                    {c.estatus === "activo" ? (
+                      <BotonConfirmar
+                        mensaje={`¿Suspender ${c.nombre}? Nadie del condominio podrá entrar hasta que lo reactives.`}
+                        className="min-h-11 border-2 border-navy px-3 font-extrabold"
+                      >
+                        Suspender
+                      </BotonConfirmar>
+                    ) : (
+                      <button className="min-h-11 border-2 border-navy px-3 font-extrabold">Reactivar</button>
+                    )}
                   </form>
                 </td>
               </tr>

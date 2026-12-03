@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 const MAX = 1280;
@@ -24,6 +24,18 @@ async function subir(blob: Blob, condominioId: string, carpeta: string, ext: "jp
     .upload(ruta, blob, { contentType: ext === "jpg" ? "image/jpeg" : "image/png" });
   if (error) throw error;
   return ruta;
+}
+
+/**
+ * Impide enviar el formulario mientras `mensaje` tenga texto (foto subiendo, firma sin guardar):
+ * el navegador detiene el envío y muestra el aviso junto al campo.
+ */
+function BloqueoEnvio({ mensaje }: { mensaje: string }) {
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    ref.current?.setCustomValidity(mensaje);
+  }, [mensaje]);
+  return <input ref={ref} aria-hidden tabIndex={-1} className="sr-only" defaultValue="" />;
 }
 
 /** Foto desde cámara o galería, reducida en el dispositivo. Deja la ruta en un input oculto `name`. */
@@ -86,6 +98,7 @@ export function FotoInput({
         />
       </label>
       <input type="hidden" name={name} value={ruta} />
+      <BloqueoEnvio mensaje={estado === "subiendo" ? "Espera a que termine de subir la foto." : ""} />
       {estado === "subiendo" && <p role="status" className="text-sm text-mute">Subiendo…</p>}
       {estado === "error" && (
         <p role="alert" className="text-sm font-semibold text-red">
@@ -107,6 +120,7 @@ export function FirmaInput({ name, condominioId }: { name: string; condominioId:
   const dibujando = useRef(false);
   const [ruta, setRuta] = useState("");
   const [estado, setEstado] = useState<"" | "subiendo" | "listo" | "error">("");
+  const [trazada, setTrazada] = useState(false);
 
   function punto(e: React.PointerEvent<HTMLCanvasElement>) {
     const c = lienzo.current!;
@@ -123,6 +137,7 @@ export function FirmaInput({ name, condominioId }: { name: string; condominioId:
     ctx.moveTo(p.x, p.y);
     setRuta("");
     setEstado("");
+    setTrazada(true);
   }
 
   function trazo(e: React.PointerEvent<HTMLCanvasElement>) {
@@ -141,6 +156,7 @@ export function FirmaInput({ name, condominioId }: { name: string; condominioId:
     c.getContext("2d")!.clearRect(0, 0, c.width, c.height);
     setRuta("");
     setEstado("");
+    setTrazada(false);
   }
 
   async function guardar() {
@@ -177,6 +193,10 @@ export function FirmaInput({ name, condominioId }: { name: string; condominioId:
         </button>
       </div>
       <input type="hidden" name={name} value={ruta} />
+      <BloqueoEnvio
+        mensaje={estado === "subiendo" ? "Espera a que se guarde la firma." : trazada && estado !== "listo" ? "Toca «Guardar firma» antes de enviar, o «Borrar» si no vas a firmar." : ""}
+      />
+      {trazada && estado === "" && <p className="text-sm text-mute">Cuando termines, toca «Guardar firma».</p>}
       {estado === "subiendo" && <p role="status" className="text-sm text-mute">Guardando…</p>}
       {estado === "listo" && <p role="status" className="text-sm font-semibold">Firma guardada.</p>}
       {estado === "error" && <p role="alert" className="text-sm font-semibold text-red">No se pudo guardar la firma.</p>}

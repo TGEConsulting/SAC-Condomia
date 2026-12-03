@@ -2,7 +2,7 @@ import { contextoRol } from "@/lib/contexto";
 import { fechaCorta, haceDias, hoyISO } from "@/lib/fechas";
 import { botonPrimario, campo, Etiqueta } from "@/app/admin/ui";
 import { avisarPaquete, avisarVisita, cancelarVisita } from "../acciones";
-import { BotonEnvio } from "@/app/admin/componentes";
+import { BotonConfirmar, BotonEnvio } from "@/app/admin/componentes";
 import { Tarjeta } from "../tarjeta";
 import { PaseQR } from "./pase";
 import { CompartirPase } from "./compartir";
@@ -85,7 +85,7 @@ export default async function Visitas({ searchParams }: { searchParams: Promise<
               <PaseQR codigo={v.codigo} />
               <CompartirPase codigo={v.codigo} visitante={v.visitante} fecha={fechaCorta(`${v.fecha}T12:00:00`)} />
               <form action={cancelarVisita.bind(null, v.id)}>
-                <button className="min-h-11 w-full border-2 border-navy text-sm font-extrabold">Cancelar pase</button>
+                <BotonConfirmar mensaje={`¿Cancelar el pase de ${v.visitante}? El QR dejará de funcionar.`} className="min-h-11 w-full border-2 border-navy text-sm font-extrabold">Cancelar pase</BotonConfirmar>
               </form>
             </div>
           )}

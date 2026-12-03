@@ -16,7 +16,7 @@ export default async function Configuracion({ searchParams }: { searchParams: Pr
   const estado = new Map((configurados ?? []).map((c) => [c.proveedor as string, c]));
   const cifrado = cifradoConfigurado();
   const cobroEnLinea = pagosEnLineaHabilitados();
-  const campoSecreto = "mt-1 block w-full min-h-11 border-2 border-navy bg-white px-3";
+  const campoSecreto = "mt-1 block w-full min-h-11 border-2 border-navy bg-bg px-3";
 
   return (
     <>

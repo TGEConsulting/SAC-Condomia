@@ -4,6 +4,7 @@ import { fechaCorta, haceDias, hoyISO } from "@/lib/fechas";
 import { Etiqueta } from "@/app/admin/ui";
 import { Tarjeta } from "@/app/residente/tarjeta";
 import { resolverGasto } from "./acciones";
+import { BotonConfirmar } from "@/app/admin/componentes";
 
 const MXN = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
 
@@ -76,7 +77,7 @@ export default async function Comite() {
                     <button className="min-h-11 w-full border-2 border-navy bg-green font-extrabold text-[#132c4b]">Aprobar</button>
                   </form>
                   <form action={resolverGasto.bind(null, g.id, "rechazado")}>
-                    <button className="min-h-11 w-full border-2 border-navy font-extrabold">Rechazar</button>
+                    <BotonConfirmar mensaje="¿Rechazar este gasto? La administración recibirá el rechazo." className="min-h-11 w-full border-2 border-navy font-extrabold">Rechazar</BotonConfirmar>
                   </form>
                 </div>
               </li>

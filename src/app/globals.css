@@ -135,6 +135,8 @@ h1, h2, h3 {
 .suave a:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 .suave button:not(:disabled):hover { filter: brightness(0.97); }
 .suave details > summary { list-style-position: inside; }
+/* Los campos conservan un borde visible (≥ 3:1, WCAG 1.4.11); el gris de las tarjetas casi no se distingue. */
+.suave :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"], [type="submit"], [type="button"]), select, textarea) { border-color: var(--mute); }
 [data-theme="dark"] .suave [class*="shadow-["] { box-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 6px 16px rgb(0 0 0 / 0.35); }
 
 /* Detalles del tema suave para la página de inicio y las páginas legales */

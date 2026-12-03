@@ -5,6 +5,7 @@ import { moduloActivo } from "@/lib/modulos";
 import { hoyISO } from "@/lib/fechas";
 import { emitirSOS } from "./acciones";
 import { PreguntaSalida } from "./pregunta-salida";
+import { BotonEnvio } from "@/app/admin/componentes";
 
 const HORAS_PARA_PREGUNTAR = 3;
 
@@ -66,17 +67,40 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
 
   return (
     <>
-      {salida && <p role="status" className="bg-green-soft p-3 font-semibold">Salida registrada.</p>}
-      {!!muchoTiempo?.length && <PreguntaSalida visitas={muchoTiempo.map((v) => ({ id: v.id, visitante: v.visitante, unidad: v.unidad, entro: entro(v.ingreso_en as string) }))} />}
-      {sos && (
-        <p role="status" className="bg-red-soft p-3 font-semibold text-red">
+      {sos && (sos === "error" || sos === "reciente" ? (
+        <p role="alert" className="border-2 border-red bg-red-soft p-3 font-semibold text-red">
           {sos === "error"
             ? "No se pudo enviar el SOS. Intenta de nuevo o llama a la administración."
-            : sos === "reciente"
-              ? "Ya se envió una alerta SOS hace unos segundos; la administración ya fue avisada. Si es otra emergencia, espera 30 segundos o llama a la administración."
-              : "Alerta SOS enviada a la administración y al comité."}
+            : "Ya se envió una alerta SOS hace unos segundos; la administración ya fue avisada. Si es otra emergencia, espera 30 segundos o llama a la administración."}
         </p>
-      )}
+      ) : (
+        <p role="status" className="border-2 border-navy bg-green-soft p-3 font-extrabold">
+          ✓ Alerta SOS enviada a la administración y al comité.
+        </p>
+      ))}
+      <details className="border-2 border-navy bg-[#c62f14]">
+        <summary className="flex min-h-16 cursor-pointer list-none touch-manipulation items-center justify-center gap-3 text-xl font-extrabold text-white active:bg-[#a1260f] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue">
+          <ShieldAlert size={28} /> SOS
+        </summary>
+        <form action={emitirSOS} className="space-y-3 border-t-2 border-navy bg-surface p-4">
+          <p className="text-sm font-semibold">Confirma el tipo de emergencia. Se avisará de inmediato a la administración y al comité.</p>
+          <label className="block text-sm font-semibold">
+            Tipo de emergencia
+          <select name="motivo" className="mt-1 min-h-11 w-full rounded-lg border border-line bg-bg px-3 text-base font-normal" defaultValue="Otra emergencia">
+            {["Médica", "Incendio", "Robo o intrusión", "Riña o agresión", "Otra emergencia"].map((m) => (
+              <option key={m}>{m}</option>
+            ))}
+          </select>
+          </label>
+          <label className="block text-sm font-semibold">
+            Detalle (opcional)
+            <input name="detalle" maxLength={200} className="mt-1 min-h-11 w-full rounded-lg border border-line bg-bg px-3 text-base font-normal" />
+          </label>
+          <BotonEnvio pendiente="Enviando alerta…" className="min-h-14 w-full touch-manipulation border-2 border-navy bg-[#c62f14] text-lg font-extrabold text-white active:bg-[#a1260f] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue">Enviar alerta SOS</BotonEnvio>
+        </form>
+      </details>
+      {salida && <p role="status" className="bg-green-soft p-3 font-semibold">Salida registrada.</p>}
+      {!!muchoTiempo?.length && <PreguntaSalida visitas={muchoTiempo.map((v) => ({ id: v.id, visitante: v.visitante, unidad: v.unidad, entro: entro(v.ingreso_en as string) }))} />}
 
       <div className="grid grid-cols-2 gap-3">
         {BOTONES.filter((b) => on(b.modulo)).map(({ href, etiqueta, icono: Icono }) => {
@@ -110,27 +134,6 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
         </Link>
       )}
 
-      <details className="border-2 border-navy bg-[#c62f14]">
-        <summary className="flex min-h-16 cursor-pointer list-none touch-manipulation items-center justify-center gap-3 text-xl font-extrabold text-white active:bg-[#a1260f] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue">
-          <ShieldAlert size={28} /> SOS
-        </summary>
-        <form action={emitirSOS} className="space-y-3 border-t-2 border-navy bg-surface p-4">
-          <p className="text-sm font-semibold">Confirma el tipo de emergencia. Se avisará de inmediato a la administración y al comité.</p>
-          <label className="block text-sm font-semibold">
-            Tipo de emergencia
-          <select name="motivo" className="mt-1 min-h-11 w-full rounded-lg border border-line bg-bg px-3 text-base font-normal" defaultValue="Otra emergencia">
-            {["Médica", "Incendio", "Robo o intrusión", "Riña o agresión", "Otra emergencia"].map((m) => (
-              <option key={m}>{m}</option>
-            ))}
-          </select>
-          </label>
-          <label className="block text-sm font-semibold">
-            Detalle (opcional)
-            <input name="detalle" maxLength={200} className="mt-1 min-h-11 w-full rounded-lg border border-line bg-bg px-3 text-base font-normal" />
-          </label>
-          <button className="min-h-14 w-full touch-manipulation border-2 border-navy bg-[#c62f14] text-lg font-extrabold text-white active:bg-[#a1260f] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue">Enviar alerta SOS</button>
-        </form>
-      </details>
     </>
   );
 }

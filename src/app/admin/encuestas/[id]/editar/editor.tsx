@@ -218,7 +218,7 @@ export function Editor({ id, titulo: tituloInicial, estructura }: { id: string; 
                       <button type="button" className={boton} disabled={pi === s.preguntas.length - 1} onClick={() => setSec(si, { preguntas: mover(s.preguntas, pi, 1) })}>
                         ↓
                       </button>
-                      <button type="button" className={boton} onClick={() => setSec(si, { preguntas: s.preguntas.filter((_, k) => k !== pi) })}>
+                      <button type="button" className={boton} onClick={() => window.confirm("¿Quitar esta pregunta?") && setSec(si, { preguntas: s.preguntas.filter((_, k) => k !== pi) })}>
                         Quitar
                       </button>
                     </>
