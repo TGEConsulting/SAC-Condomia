@@ -82,7 +82,7 @@ export function BarraSuperior({ condominio, logo, navidad, nombre, sinLeer, esSu
               </Link>
             )}
             <Link href="/seleccionar-condominio?cambiar=1" className="flex min-h-10 items-center rounded-lg px-3 text-sm font-semibold hover:bg-track">
-              Cambiar condominio
+              Cambiar de rol o condominio
             </Link>
             <form action={cerrarSesion}>
               <button className="flex min-h-10 w-full items-center rounded-lg px-3 text-left text-sm font-semibold hover:bg-track">Cerrar sesión</button>
