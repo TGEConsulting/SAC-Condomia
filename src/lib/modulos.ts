@@ -7,7 +7,7 @@
 export const MODULOS: { clave: string; etiqueta: string; rutas: string[] }[] = [
   { clave: "visitas", etiqueta: "Visitas", rutas: ["/admin/visitas", "/residente/visitas", "/vigilante/visitas", "/vigilante/validar", "/vigilante/sin-qr"] },
   { clave: "paqueteria", etiqueta: "Paquetería", rutas: ["/admin/paqueteria", "/vigilante/paquetes", "/vigilante/paquetes-esperados"] },
-  { clave: "incidencias", etiqueta: "Incidencias", rutas: ["/admin/incidencias", "/residente/reportar"] },
+  { clave: "incidencias", etiqueta: "Incidencias", rutas: ["/admin/incidencias", "/residente/reportar", "/vigilante/incidencias"] },
   { clave: "rondas", etiqueta: "Rondas de vigilancia", rutas: ["/admin/rondas", "/vigilante/ronda"] },
   { clave: "comunicados", etiqueta: "Comunicados", rutas: ["/admin/comunicados"] },
   { clave: "encuestas", etiqueta: "Encuestas", rutas: ["/admin/encuestas", "/residente/cuestionario"] },

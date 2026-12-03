@@ -49,6 +49,27 @@ export async function registrarSalida(id: string, formData?: FormData) {
   redirect(String(formData?.get("volver") ?? "") === "/vigilante" ? "/vigilante?salida=1" : "/vigilante/salidas?salida=1");
 }
 
+/** La caseta reporta una incidencia; llega a la mesa de ayuda de la administración marcada como de vigilancia. */
+export async function reportarIncidenciaVigilante(formData: FormData) {
+  const { supabase, user, condominioId } = await contextoRol([...POR_VIGILANTE]);
+  const categoria = String(formData.get("categoria") ?? "").trim().slice(0, 80);
+  const prioridad = String(formData.get("prioridad") ?? "");
+  const descripcion = String(formData.get("descripcion") ?? "").trim().slice(0, 2000);
+  if (!categoria || !descripcion || !["baja", "media", "alta"].includes(prioridad)) redirect("/vigilante/incidencias?error=1");
+  const { error } = await supabase.from("incidencias").insert({
+    condominio_id: condominioId,
+    reportada_por: user.id,
+    origen: "vigilancia",
+    categoria,
+    prioridad,
+    ubicacion: String(formData.get("ubicacion") ?? "").trim().slice(0, 120) || null,
+    descripcion,
+    foto_url: rutaValida(String(formData.get("foto") ?? ""), condominioId),
+  });
+  revalidatePath("/admin/incidencias");
+  redirect(error ? "/vigilante/incidencias?error=1" : "/vigilante/incidencias?ok=1");
+}
+
 export async function visitaSinQr(formData: FormData) {
   const { supabase, user, condominioId } = await contextoRol([...POR_VIGILANTE]);
   const visitante = String(formData.get("visitante") ?? "").trim();

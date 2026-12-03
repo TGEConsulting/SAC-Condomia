@@ -6,6 +6,7 @@ import { PushBoton, type EstadoPush } from "@/app/residente/push-boton";
 type EventoInstalar = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
 const DESCARTE = "app:aviso-descartado";
 const SIETE_DIAS = 7 * 86400000;
+const ESPERA_MANUAL_MS = 4000;
 const LLAVE = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "";
 
 /**
@@ -14,7 +15,7 @@ const LLAVE = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "";
  * porque Safari no permite instalar desde un botón, y porque en iPhone los avisos solo funcionan con la app instalada.
  */
 export function AvisoApp() {
-  const [modo, setModo] = useState<"nada" | "android" | "ios" | "avisos">("nada");
+  const [modo, setModo] = useState<"nada" | "android" | "ios" | "avisos" | "manual">("nada");
   const evento = useRef<EventoInstalar | null>(null);
 
   useEffect(() => {
@@ -49,7 +50,12 @@ export function AvisoApp() {
     const instalada = () => setModo("nada");
     window.addEventListener("beforeinstallprompt", alInstalar);
     window.addEventListener("appinstalled", instalada);
+    // Algunos teléfonos (por ejemplo Chrome en Xiaomi/Redmi) nunca ofrecen el botón de instalar:
+    // si el navegador no lo ofrece en unos segundos, se explican los pasos para hacerlo a mano.
+    const movil = /Android/i.test(ua) || (navigator.maxTouchPoints > 1 && window.innerWidth < 820);
+    const espera = movil ? setTimeout(() => !evento.current && setModo((m) => (m === "nada" ? "manual" : m)), ESPERA_MANUAL_MS) : undefined;
     return () => {
+      clearTimeout(espera);
       window.removeEventListener("beforeinstallprompt", alInstalar);
       window.removeEventListener("appinstalled", instalada);
     };
@@ -112,6 +118,29 @@ export function AvisoApp() {
             <li>Abre Condomia desde su ícono y activa los avisos.</li>
           </ol>
           <p className="mt-2 text-xs text-mute">En iPhone los avisos solo funcionan con la app instalada.</p>
+          <button type="button" onClick={descartar} className="mt-3 min-h-11 w-full border-2 border-navy bg-surface font-extrabold">
+            Entendido
+          </button>
+        </>
+      )}
+      {modo === "manual" && (
+        <>
+          <p className="font-extrabold">Instala Condomia en tu teléfono</p>
+          <p className="mt-1">Tu navegador no mostró el botón de instalar. Hazlo a mano:</p>
+          <ol className="mt-1 list-decimal space-y-1 pl-5">
+            <li>
+              Abre esta página en <strong>Google Chrome</strong> (no en el navegador de la marca del teléfono).
+            </li>
+            <li>
+              Toca el menú <strong>⋮</strong> de arriba a la derecha.
+            </li>
+            <li>
+              Elige <strong>«Agregar a pantalla principal»</strong> o <strong>«Instalar aplicación»</strong> y confirma.
+            </li>
+          </ol>
+          <p className="mt-2 text-xs text-mute">
+            En Xiaomi o Redmi, si el ícono no aparece: Ajustes → Aplicaciones → Chrome → Otros permisos → activa «Accesos directos en pantalla de inicio» y repite los pasos.
+          </p>
           <button type="button" onClick={descartar} className="mt-3 min-h-11 w-full border-2 border-navy bg-surface font-extrabold">
             Entendido
           </button>

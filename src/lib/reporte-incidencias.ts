@@ -2,11 +2,12 @@ import JSZip from "jszip";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { MESES } from "@/lib/finanzas";
 
-export type OrigenIncidencia = "residente" | "administracion" | "comite";
+export type OrigenIncidencia = "residente" | "administracion" | "comite" | "vigilancia";
 export const REPORTES_INCIDENCIAS: { origen: OrigenIncidencia; titulo: string; archivo: string }[] = [
   { origen: "residente", titulo: "Incidencias de residentes", archivo: "Incidencias de residentes" },
   { origen: "administracion", titulo: "Incidencias de la administración", archivo: "Incidencias de administración" },
   { origen: "comite", titulo: "Incidencias del comité", archivo: "Incidencias del comité" },
+  { origen: "vigilancia", titulo: "Incidencias de vigilancia", archivo: "Incidencias de vigilancia" },
 ];
 
 type Fila = { numero: number | null; creado_en: string; categoria: string; ubicacion: string | null; unidad: string | null; descripcion: string | null; prioridad: string; estado: string; resuelta_en: string | null; proveedor_id: string | null; reportada_por: string };

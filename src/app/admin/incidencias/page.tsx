@@ -128,7 +128,7 @@ export default async function Incidencias({ searchParams }: { searchParams: Prom
         {visibles.map((i) => {
           const hilo = porIncidencia.get(i.id) ?? [];
           const cerrada = i.estado === "resuelta" || i.estado === "cerrada";
-          const reportante = i.origen === "administracion" ? "Administración" : (nombres.get(i.reportada_por) ?? "Residente");
+          const reportante = i.origen === "administracion" ? "Administración" : (nombres.get(i.reportada_por) ?? (i.origen === "vigilancia" ? "Vigilancia" : "Residente"));
           const unidadRep = i.unidad ?? (i.origen === "residente" ? unidadDe.get(i.reportada_por) : null);
           return (
             <article key={i.id} id={`inc-${i.id}`} className="border-2 border-navy bg-surface p-4">
@@ -146,6 +146,7 @@ export default async function Incidencias({ searchParams }: { searchParams: Prom
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   {i.origen === "administracion" && <Etiqueta tono="azul">Creada por administración</Etiqueta>}
+                  {i.origen === "vigilancia" && <Etiqueta tono="azul">Reportada por vigilancia</Etiqueta>}
                   <Etiqueta tono={PRIORIDAD[i.prioridad]}>{i.prioridad}</Etiqueta>
                   <Etiqueta tono={cerrada ? "verde" : "azul"}>{ETIQUETA[i.estado]}</Etiqueta>
                 </div>
