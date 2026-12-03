@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { contextoRol } from "@/lib/contexto";
 import { registrarPaqueteCaseta } from "../acciones";
 import { BotonEnvio } from "@/app/admin/componentes";
@@ -9,10 +10,15 @@ export default async function RegistrarPaquete({ searchParams }: { searchParams:
   // El vigilante no puede leer la tabla de unidades (tiene datos del propietario); la función solo devuelve los números
   const { data } = await supabase.rpc("numeros_de_unidad", { p_condominio: condominioId });
   const validas = ((data ?? []) as string[]).map(String);
+  const { count: esperados } = await supabase.from("paquetes").select("id", { count: "exact", head: true }).eq("condominio_id", condominioId).eq("estado", "esperado");
 
   return (
     <>
-      <h1 className="text-2xl">Registrar paquete</h1>
+      <h1 className="text-2xl">Paquetería</h1>
+      <Link href="/vigilante/paquetes-esperados" className="flex min-h-14 items-center justify-between border-2 border-navy bg-surface px-4 font-extrabold">
+        Paquetes esperados
+        <span className="bg-orange px-3 py-1 text-[#132c4b]">{esperados ?? 0}</span>
+      </Link>
       {ok && <p role="status" className="rounded-lg bg-green-soft p-3 text-sm font-semibold">{ok}</p>}
       {error && <p role="alert" className="rounded-lg bg-red-soft p-3 text-sm font-semibold text-red">{error}</p>}
 

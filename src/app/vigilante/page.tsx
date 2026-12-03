@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { QrCode, UserRound, Package, ClipboardList, ShieldAlert, HardHat } from "lucide-react";
+import { QrCode, UserRound, Package, ShieldAlert, HardHat } from "lucide-react";
 import { contextoRol } from "@/lib/contexto";
 import { moduloActivo } from "@/lib/modulos";
 import { cerrarSesion } from "@/app/acciones";
@@ -13,7 +13,7 @@ const BOTONES = [
   { href: "/vigilante/validar", etiqueta: "Validar QR", icono: QrCode, modulo: "visitas" },
   { href: "/vigilante/sin-qr", etiqueta: "Visita sin QR", icono: UserRound, modulo: "visitas" },
   { href: "/vigilante/proveedores", etiqueta: "Proveedores", icono: HardHat, modulo: "proveedores" },
-  { href: "/vigilante/paquetes", etiqueta: "Registrar paquete", icono: Package, modulo: "paqueteria" },
+  { href: "/vigilante/paquetes", etiqueta: "Paquetería", icono: Package, modulo: "paqueteria" },
 ];
 
 export default async function Inicio({ searchParams }: { searchParams: Promise<{ sos?: string; salida?: string }> }) {
@@ -59,6 +59,10 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
     return dia === hoy ? `hoy a las ${hora}` : `el ${d.toLocaleDateString("es-MX", { day: "numeric", month: "long", timeZone: "America/Mexico_City" })} a las ${hora}`;
   };
 
+  // Burbujas de los botones: visitas esperadas hoy y paquetes esperados.
+  const burbujas: Record<string, number> = { "/vigilante/validar": visitasEsperadas ?? 0, "/vigilante/paquetes": count ?? 0 };
+  const textoBurbuja: Record<string, string> = { "/vigilante/validar": "visitas esperadas", "/vigilante/paquetes": "paquetes esperados" };
+
   return (
     <>
       {salida && <p role="status" className="bg-green-soft p-3 font-semibold">Salida registrada.</p>}
@@ -74,27 +78,26 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
       )}
 
       <div className="grid grid-cols-2 gap-3">
-        {BOTONES.filter((b) => on(b.modulo)).map(({ href, etiqueta, icono: Icono }) => (
+        {BOTONES.filter((b) => on(b.modulo)).map(({ href, etiqueta, icono: Icono }) => {
+          const pendientes = burbujas[href] ?? 0;
+          return (
           <Link
             key={href}
             href={href}
-            className="flex min-h-32 flex-col items-center justify-center gap-2 border-2 border-navy bg-green p-3 text-center text-lg font-extrabold text-[#132c4b] shadow-[6px_6px_0_var(--navy)]"
+            aria-label={pendientes ? `${etiqueta}, ${textoBurbuja[href]}: ${pendientes}` : undefined}
+            className="relative flex min-h-32 flex-col items-center justify-center gap-2 border-2 border-navy bg-green p-3 text-center text-lg font-extrabold text-[#132c4b] shadow-[6px_6px_0_var(--navy)]"
           >
             <Icono size={32} />
             {etiqueta}
+            {pendientes > 0 && (
+              <span aria-hidden className="absolute -right-2 -top-2 flex h-9 min-w-9 items-center justify-center rounded-full border-2 border-navy bg-orange px-2 text-base font-extrabold text-[#132c4b]">
+                {pendientes > 99 ? "99+" : pendientes}
+              </span>
+            )}
           </Link>
-        ))}
+          );
+        })}
       </div>
-
-      {on("visitas") && (
-        <Link
-          href="/vigilante/visitas"
-          className="flex min-h-14 items-center justify-between border-2 border-navy bg-surface px-4 font-extrabold"
-        >
-          Visitas esperadas
-          <span className="bg-orange px-3 py-1 text-[#132c4b]">{visitasEsperadas ?? 0}</span>
-        </Link>
-      )}
 
       {on("visitas") && (
         <Link
@@ -105,23 +108,6 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
           <span className="bg-orange px-3 py-1 text-[#132c4b]">{visitasDentro ?? 0}</span>
         </Link>
       )}
-
-      {on("paqueteria") && (
-        <Link
-          href="/vigilante/paquetes-esperados"
-          className="flex min-h-14 items-center justify-between border-2 border-navy bg-surface px-4 font-extrabold"
-        >
-          Paquetes esperados
-          <span className="bg-orange px-3 py-1 text-[#132c4b]">{count ?? 0}</span>
-        </Link>
-      )}
-
-      <Link
-        href="/vigilante/bitacora"
-        className="flex min-h-14 items-center gap-3 border-2 border-navy bg-surface px-4 font-extrabold"
-      >
-        <ClipboardList size={20} /> Bitácora
-      </Link>
 
       <details className="border-2 border-navy bg-red-soft">
         <summary className="flex min-h-16 cursor-pointer list-none items-center justify-center gap-3 text-xl font-extrabold text-red">

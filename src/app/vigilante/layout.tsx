@@ -12,9 +12,10 @@ export default async function VigilanteLayout({ children }: { children: React.Re
   const conVisitas = moduloActivo(condominio.modulos, "visitas");
   const items: ItemNav[] = [
     { href: "/vigilante", etiqueta: "Inicio", icono: "inicio" },
-    ...(conVisitas ? ([{ href: "/vigilante/validar", etiqueta: "Validar QR", icono: "qr" }, { href: "/vigilante/visitas", etiqueta: "Visitas", icono: "visitas" }] satisfies ItemNav[]) : []),
+    ...(conVisitas ? ([{ href: "/vigilante/visitas", etiqueta: "Visitas", icono: "visitas" }] satisfies ItemNav[]) : []),
     ...(moduloActivo(condominio.modulos, "rondas") ? ([{ href: "/vigilante/ronda", etiqueta: "Ronda", icono: "ronda" }] satisfies ItemNav[]) : []),
     ...(moduloActivo(condominio.modulos, "incidencias") ? ([{ href: "/vigilante/incidencias", etiqueta: "Incidencias", icono: "incidencias" }] satisfies ItemNav[]) : []),
+    { href: "/vigilante/bitacora", etiqueta: "Bitácora", icono: "bitacora" },
   ];
   return (
     <div className="mx-auto min-h-screen w-full max-w-[420px] bg-bg pb-24">
