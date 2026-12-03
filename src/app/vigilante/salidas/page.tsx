@@ -1,4 +1,5 @@
 import { contextoRol } from "@/lib/contexto";
+import { hoyISO } from "@/lib/fechas";
 import { registrarSalida } from "../acciones";
 import { TIPO_VISITA } from "../tarjeta-visita";
 
@@ -15,7 +16,13 @@ export default async function VisitasSeRetiran({ searchParams }: { searchParams:
     .not("ingreso_en", "is", null)
     .order("ingreso_en", { ascending: false })
     .limit(100);
-  const hora = (iso: string) => new Date(iso).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit", timeZone: "America/Mexico_City" });
+  const hoy = hoyISO();
+  // Las visitas de ayer que siguen dentro se distinguen con «ayer» antes de la hora.
+  const hora = (iso: string) => {
+    const d = new Date(iso);
+    const dia = d.toLocaleDateString("en-CA", { timeZone: "America/Mexico_City" });
+    return `${dia === hoy ? "" : "ayer "}${d.toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "America/Mexico_City" })}`;
+  };
 
   return (
     <>
