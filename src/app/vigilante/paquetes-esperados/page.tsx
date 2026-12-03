@@ -73,7 +73,7 @@ export default async function PaquetesEsperados({ searchParams }: { searchParams
                   Unidad {p.unidad ?? "—"} · {p.mensajeria ?? "Paquete"}
                   {p.llegada_en && <span className="block text-xs text-mute">{fechaHora(p.llegada_en)}</span>}
                 </span>
-                <Etiqueta tono={TONO[p.estado]}>{p.estado.replace("_", " ")}</Etiqueta>
+                <Etiqueta tono={TONO[p.estado]}>{p.cierre_automatico ? "venció sin llegar" : p.estado.replace("_", " ")}</Etiqueta>
               </li>
             ))}
           </ul>

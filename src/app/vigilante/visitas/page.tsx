@@ -28,7 +28,7 @@ export default async function VisitasEsperadas({ searchParams }: { searchParams:
       )}
 
       <Link href="/vigilante/salidas" className="flex min-h-14 items-center justify-between border-2 border-navy bg-surface px-4 font-extrabold">
-        Visitas se retiran
+        Visitas dentro del condominio
         <span className="bg-orange px-3 py-1 text-[#132c4b]">{dentro ?? 0}</span>
       </Link>
     </>

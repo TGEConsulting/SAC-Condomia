@@ -28,10 +28,10 @@ export default async function VisitasSeRetiran({ searchParams }: { searchParams:
   return (
     <>
       <h1 className="flex items-center justify-between text-2xl">
-        Visitas se retiran
+        Visitas dentro del condominio
         <span className="rounded-full bg-orange px-3 py-1 text-lg text-[#132c4b]">{dentro?.length ?? 0}</span>
       </h1>
-      <p className="text-sm text-mute">Visitas que están dentro del condominio. Toca «Se retiró» cuando salgan.</p>
+      <p className="text-sm text-mute">Toca «Se retiró» cuando la visita salga.</p>
       {salida && <p role="status" className="rounded-lg bg-green-soft p-3 font-semibold">Salida registrada. La visita queda en la bitácora del administrador.</p>}
 
       {dentro?.length ? (

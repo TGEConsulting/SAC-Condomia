@@ -33,7 +33,7 @@ export default async function Paqueteria() {
             <td className={`${celda} font-mono`}>{p.guia ?? "—"}</td>
             <td className={celda}>{MODO[p.modo]}</td>
             <td className={celda}>
-              <Etiqueta tono={TONO[p.estado]}>{p.estado.replace("_", " ")}</Etiqueta>
+              <Etiqueta tono={TONO[p.estado]}>{p.cierre_automatico ? "venció sin llegar" : p.estado.replace("_", " ")}</Etiqueta>
             </td>
             <td className={celda}>{p.llegada_en ? fechaHora(p.llegada_en) : "—"}</td>
             <td className={celda}>{fotos.get(p.foto_url ?? "") ? <Miniatura url={fotos.get(p.foto_url ?? "")} alt="Foto del paquete" /> : "—"}</td>

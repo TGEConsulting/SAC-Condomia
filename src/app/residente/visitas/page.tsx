@@ -136,7 +136,7 @@ export default async function Visitas({ searchParams }: { searchParams: Promise<
               <p className="font-mono text-sm text-mute">{p.guia ?? "Sin guía"}</p>
             </div>
             <Etiqueta tono={TONO_PAQUETE[p.estado]}>
-              {p.estado.replace("_", " ")}
+              {p.cierre_automatico ? "venció sin llegar" : p.estado.replace("_", " ")}
             </Etiqueta>
           </div>
           <Miniatura url={fotos.get(p.foto_url ?? "")} alt="Foto de tu paquete a su llegada" />
