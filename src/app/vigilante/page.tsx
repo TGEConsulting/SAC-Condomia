@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { QrCode, UserRound, Package, ShieldAlert, HardHat } from "lucide-react";
+import { QrCode, UserRound, Package, Flag, TriangleAlert, ShieldAlert, HardHat } from "lucide-react";
 import { contextoRol } from "@/lib/contexto";
 import { moduloActivo } from "@/lib/modulos";
 import { cerrarSesion } from "@/app/acciones";
@@ -14,6 +14,8 @@ const BOTONES = [
   { href: "/vigilante/sin-qr", etiqueta: "Visita sin QR", icono: UserRound, modulo: "visitas" },
   { href: "/vigilante/proveedores", etiqueta: "Proveedores", icono: HardHat, modulo: "proveedores" },
   { href: "/vigilante/paquetes", etiqueta: "Paquetería", icono: Package, modulo: "paqueteria" },
+  { href: "/vigilante/ronda", etiqueta: "Ronda", icono: Flag, modulo: "rondas" },
+  { href: "/vigilante/incidencias", etiqueta: "Incidencias", icono: TriangleAlert, modulo: "incidencias" },
 ];
 
 export default async function Inicio({ searchParams }: { searchParams: Promise<{ sos?: string; salida?: string }> }) {
