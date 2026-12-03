@@ -9,6 +9,7 @@ import { CompartirPase } from "./compartir";
 import { Miniatura } from "@/app/miniatura";
 import { urlsFirmadas } from "@/lib/fotos";
 import { AvisoBloqueo, cargarBloqueo, estaBloqueada } from "../bloqueo";
+import { Actualizar } from "@/app/actualizar";
 
 const TONO: Record<string, string> = { pendiente: "ambar", ingreso: "verde", vencida: "gris", cancelada: "rojo" };
 
@@ -29,6 +30,8 @@ export default async function Visitas({ searchParams }: { searchParams: Promise<
 
   return (
     <>
+      {/* Mientras haya un pase pendiente, la pantalla se actualiza sola para retirar el QR cuando la visita ingresa. */}
+      {visitas?.some((v) => v.estado === "pendiente") && <Actualizar />}
       <AvisoBloqueo b={bloqueo} />
       {mensajeBloqueo && !estaBloqueada(bloqueo) && <p role="alert" className="rounded-lg bg-red-soft p-3 text-sm font-semibold text-red">{mensajeBloqueo}</p>}
       {!estaBloqueada(bloqueo) && (

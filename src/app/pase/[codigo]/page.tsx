@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { PaseQR } from "@/app/residente/visitas/pase";
+import { Actualizar } from "@/app/actualizar";
 
 export const metadata = { title: "Tu pase de visita · SAC Condomia", robots: { index: false, follow: false } };
 
@@ -31,6 +32,7 @@ export default async function Pase({ params }: { params: Promise<{ codigo: strin
             <p className="rounded-lg bg-amber-soft p-3 text-center text-sm font-semibold text-amber">Este pase ya fue utilizado.</p>
           ) : (
             <>
+              <Actualizar />
               <PaseQR codigo={limpio} />
               <p className="text-center text-xs text-mute">Muestra este código en la caseta de vigilancia. Es de un solo uso y válido solo para la fecha indicada.</p>
             </>
