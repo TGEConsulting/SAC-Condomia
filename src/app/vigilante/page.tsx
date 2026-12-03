@@ -5,6 +5,9 @@ import { moduloActivo } from "@/lib/modulos";
 import { cerrarSesion } from "@/app/acciones";
 import { hoyISO } from "@/lib/fechas";
 import { emitirSOS } from "./acciones";
+import { PreguntaSalida } from "./pregunta-salida";
+
+const HORAS_PARA_PREGUNTAR = 3;
 
 const BOTONES = [
   { href: "/vigilante/validar", etiqueta: "Validar QR", icono: QrCode, modulo: "visitas" },
@@ -14,8 +17,8 @@ const BOTONES = [
   { href: "/vigilante/ronda", etiqueta: "Iniciar ronda", icono: Flag, modulo: "rondas" },
 ];
 
-export default async function Inicio({ searchParams }: { searchParams: Promise<{ sos?: string }> }) {
-  const { sos } = await searchParams;
+export default async function Inicio({ searchParams }: { searchParams: Promise<{ sos?: string; salida?: string }> }) {
+  const { sos, salida } = await searchParams;
   const { supabase, condominioId, condominio } = await contextoRol(["vigilante"]);
   const on = (k: string) => moduloActivo(condominio.modulos, k);
   const { count } = await supabase
@@ -37,8 +40,30 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
     .is("salida_en", null)
     .not("ingreso_en", "is", null);
 
+  // Visitas que llevan varias horas dentro: se pregunta a la caseta si ya salieron.
+  const hoy = hoyISO();
+  const { data: muchoTiempo } = on("visitas")
+    ? await supabase
+        .from("visitas")
+        .select("id, visitante, unidad, ingreso_en")
+        .eq("condominio_id", condominioId)
+        .eq("estado", "ingreso")
+        .is("salida_en", null)
+        .lt("ingreso_en", new Date(Date.now() - HORAS_PARA_PREGUNTAR * 3600000).toISOString())
+        .order("ingreso_en")
+        .limit(20)
+    : { data: null };
+  const entro = (iso: string) => {
+    const d = new Date(iso);
+    const dia = d.toLocaleDateString("en-CA", { timeZone: "America/Mexico_City" });
+    const hora = d.toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "America/Mexico_City" });
+    return dia === hoy ? `hoy a las ${hora}` : `el ${d.toLocaleDateString("es-MX", { day: "numeric", month: "long", timeZone: "America/Mexico_City" })} a las ${hora}`;
+  };
+
   return (
     <>
+      {salida && <p role="status" className="bg-green-soft p-3 font-semibold">Salida registrada.</p>}
+      {!!muchoTiempo?.length && <PreguntaSalida visitas={muchoTiempo.map((v) => ({ id: v.id, visitante: v.visitante, unidad: v.unidad, entro: entro(v.ingreso_en as string) }))} />}
       {sos && (
         <p role="status" className="bg-red-soft p-3 font-semibold text-red">
           {sos === "error"

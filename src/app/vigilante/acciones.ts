@@ -42,11 +42,11 @@ export async function registrarEntrada(id: string, formData?: FormData) {
 }
 
 /** La visita se retira: deja de aparecer en el módulo del vigilante; queda en la bitácora del administrador. */
-export async function registrarSalida(id: string) {
+export async function registrarSalida(id: string, formData?: FormData) {
   const { supabase } = await contextoRol([...POR_VIGILANTE]);
   await supabase.rpc("registrar_salida_visita", { p_visita: id });
   revalidatePath("/vigilante/salidas");
-  redirect("/vigilante/salidas?salida=1");
+  redirect(String(formData?.get("volver") ?? "") === "/vigilante" ? "/vigilante?salida=1" : "/vigilante/salidas?salida=1");
 }
 
 export async function visitaSinQr(formData: FormData) {
