@@ -43,6 +43,9 @@ export default async function MaestroLayout({ children }: { children: React.Reac
               {t.etiqueta}
             </Link>
           ))}
+          <Link href="/seleccionar-condominio?cambiar=1" className="min-h-11 px-4 py-2.5 font-semibold underline">
+            Cambiar de rol o condominio
+          </Link>
           <form action={cerrarSesion}>
             <button className="min-h-11 px-4 py-2.5 font-semibold underline">Salir</button>
           </form>

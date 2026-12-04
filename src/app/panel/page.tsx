@@ -50,6 +50,13 @@ export default async function Panel() {
           Ir al panel maestro
         </Link>
       )}
+      {perfil?.es_superadmin && (
+        <div>
+          <Link href="/seleccionar-condominio?cambiar=1" className="inline-block min-h-11 border-2 border-navy bg-surface px-6 py-2.5 font-extrabold">
+            Cambiar de rol o condominio
+          </Link>
+        </div>
+      )}
       <form action={cerrarSesion}>
         <button className="min-h-11 border-2 border-navy bg-surface px-6 font-extrabold">
           Cerrar sesión
