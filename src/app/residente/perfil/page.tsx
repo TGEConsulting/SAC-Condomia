@@ -56,6 +56,9 @@ export default async function Perfil({
   const propietario = contacto?.tipo === "propietario";
   const veEstadosBanco = propietario && !!avisoPriv && (firmasPriv ?? []).some((f) => f.aviso_id === avisoPriv.id);
   const cuotas = conVenceEfectivo(cuotasBase);
+  // Saldo a favor de la unidad: excedentes y pagos anticipados que aún no se aplican a una cuota.
+  const { data: favorData } = propietario && unidad ? await supabase.from("saldos_favor").select("monto, aplicado").eq("condominio_id", condominioId).eq("unidad", unidad) : { data: null };
+  const aFavor = (favorData ?? []).reduce((t, x) => t + Number(x.monto) - Number(x.aplicado), 0);
   const abiertas = cuotas.filter((c) => c.estado !== "pagada");
   const hoyMx = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date());
 
@@ -77,6 +80,13 @@ export default async function Perfil({
 
       {propietario && (
       <Tarjeta titulo="Estado de cuenta">
+        {aFavor > 0.009 && (
+          <div className="mb-3 rounded-lg border-2 border-navy bg-green-soft p-3">
+            <p className="text-sm font-semibold">Saldo a favor</p>
+            <p className="text-2xl font-extrabold tabular-nums">{MXN.format(aFavor)}</p>
+            <p className="text-sm">Ya está en la cuenta de tu unidad; la administración lo aplicará a tus cuotas.</p>
+          </div>
+        )}
         {cuotas?.length ? (
           <ul className="space-y-2">
             {cuotas.map((c) => (
