@@ -1,0 +1,128 @@
+import { contextoRol } from "@/lib/contexto";
+import { fechaCorta, hoyISO } from "@/lib/fechas";
+import { urlsFirmadas } from "@/lib/fotos";
+import { mxn, MESES_LARGO } from "@/lib/finanzas";
+import { Miniatura } from "@/app/miniatura";
+import { celda, Etiqueta, Tabla } from "@/app/admin/ui";
+
+const TONO: Record<string, string> = { pendiente: "ambar", aprobado: "verde", rechazado: "rojo" };
+const ESTADO: Record<string, string> = { pendiente: "Pendiente", aprobado: "Aprobado", rechazado: "Rechazado" };
+
+/** Gastos con su comprobante, aprobación y pago, para revisión del contador (solo lectura). */
+export default async function GastosContador({
+  searchParams,
+}: {
+  searchParams: Promise<{ anio?: string; mes?: string; estado?: string }>;
+}) {
+  const { anio, mes, estado } = await searchParams;
+  const { supabase, condominioId } = await contextoRol(["contador"]);
+  const hoy = hoyISO();
+  const a = Number(anio) >= 2020 && Number(anio) <= 2100 ? Number(anio) : Number(hoy.slice(0, 4));
+  const m = Number(mes) >= 1 && Number(mes) <= 12 ? Number(mes) : 0;
+  const mm = String(m).padStart(2, "0");
+
+  let consulta = supabase
+    .from("gastos")
+    .select("id, concepto, monto, fecha, estado, proveedor, referencia, comprobante, resuelto_en, pagado_en, origen, cuenta_id, programado_id, categorias_gasto(nombre, tipo)")
+    .eq("condominio_id", condominioId)
+    .gte("fecha", m ? `${a}-${mm}-01` : `${a}-01-01`)
+    .lte("fecha", m ? `${a}-${mm}-31` : `${a}-12-31`)
+    .order("fecha", { ascending: false })
+    .limit(500);
+  if (estado && estado in ESTADO) consulta = consulta.eq("estado", estado);
+  const [{ data }, { data: cuentas }] = await Promise.all([consulta, supabase.from("cuentas").select("id, nombre").eq("condominio_id", condominioId)]);
+  const gastos = (data ?? []) as unknown as {
+    id: string; concepto: string; monto: number; fecha: string; estado: string; proveedor: string | null; referencia: string | null;
+    comprobante: string | null; resuelto_en: string | null; pagado_en: string | null; origen: string; cuenta_id: string | null; programado_id: string | null;
+    categorias_gasto: { nombre: string; tipo: string } | null;
+  }[];
+  const comprobantes = await urlsFirmadas(supabase, gastos.map((g) => g.comprobante));
+  const nombresCuenta = new Map((cuentas ?? []).map((c) => [c.id, c.nombre]));
+  const suma = (xs: typeof gastos) => xs.reduce((s, g) => s + Number(g.monto), 0);
+  const aprobados = gastos.filter((g) => g.estado === "aprobado");
+  const porPagar = aprobados.filter((g) => !g.pagado_en);
+  const sinComprobante = aprobados.filter((g) => !g.comprobante && g.origen !== "importacion");
+  const periodo = `${m ? MESES_LARGO[m - 1] : "todo el año"} ${a}`;
+
+  const tarjetas = [
+    { etiqueta: `Aprobados (${periodo})`, valor: mxn(suma(aprobados)), nota: `${aprobados.length} gastos` },
+    { etiqueta: "Aprobados sin pagar", valor: mxn(suma(porPagar)), nota: `${porPagar.length} gastos` },
+    { etiqueta: "Por aprobar", valor: mxn(suma(gastos.filter((g) => g.estado === "pendiente"))), nota: "En espera del Presidente" },
+    { etiqueta: "Aprobados sin comprobante", valor: String(sinComprobante.length), nota: sinComprobante.length ? mxn(suma(sinComprobante)) : "Todos tienen soporte" },
+  ];
+
+  return (
+    <>
+      <h1 className="text-3xl">Gastos</h1>
+      <p className="text-sm text-mute">Consulta de solo lectura. La administración captura cada gasto con su comprobante y el Presidente lo aprueba y lo paga.</p>
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {tarjetas.map((t) => (
+          <div key={t.etiqueta} className="border-2 border-navy bg-surface p-4">
+            <p className="text-sm font-semibold text-mute">{t.etiqueta}</p>
+            <p className="text-2xl font-extrabold tabular-nums">{t.valor}</p>
+            <p className="text-xs text-mute">{t.nota}</p>
+          </div>
+        ))}
+      </div>
+
+      <form action="/contador/gastos" className="flex flex-wrap items-center gap-2">
+        <label className="text-sm font-semibold">
+          Año
+          <input name="anio" type="number" min={2020} max={2100} defaultValue={a} className="ml-2 min-h-11 w-24 border-2 border-navy bg-bg px-2" />
+        </label>
+        <select name="mes" defaultValue={m || ""} aria-label="Mes" className="min-h-11 border-2 border-navy bg-bg px-2">
+          <option value="">Todo el año</option>
+          {MESES_LARGO.map((n, i) => (
+            <option key={n} value={i + 1}>
+              {n}
+            </option>
+          ))}
+        </select>
+        <select name="estado" defaultValue={estado ?? ""} aria-label="Estado" className="min-h-11 border-2 border-navy bg-bg px-2">
+          <option value="">Todos los estados</option>
+          <option value="pendiente">Pendientes</option>
+          <option value="aprobado">Aprobados</option>
+          <option value="rechazado">Rechazados</option>
+        </select>
+        <button className="min-h-11 border-2 border-navy bg-surface px-4 font-extrabold">Filtrar</button>
+      </form>
+
+      <Tabla columnas={["Fecha", "Concepto", "Categoría", "Monto", "Estado", "Pago", "Comprobante"]} vacio="No hay gastos con este filtro.">
+        {gastos.map((g) => (
+          <tr key={g.id}>
+            <td className={celda}>{fechaCorta(`${g.fecha}T12:00:00`)}</td>
+            <td className={celda}>
+              {g.concepto}
+              <span className="block text-xs text-mute">
+                {[g.proveedor, g.referencia, g.origen === "importacion" ? "importado" : null, g.programado_id ? "del programa mensual" : null].filter(Boolean).join(" · ")}
+              </span>
+            </td>
+            <td className={celda}>
+              {g.categorias_gasto?.nombre ?? "Sin categoría"}
+              {g.categorias_gasto && <span className="block text-xs text-mute">{g.categorias_gasto.tipo === "fijo" ? "Gasto fijo" : g.categorias_gasto.tipo === "variable" ? "Gasto variable" : "Otro egreso"}</span>}
+            </td>
+            <td className={`${celda} font-extrabold tabular-nums`}>{mxn(Number(g.monto))}</td>
+            <td className={celda}>
+              <Etiqueta tono={TONO[g.estado]}>{ESTADO[g.estado] ?? g.estado}</Etiqueta>
+              {g.resuelto_en && <span className="mt-1 block text-xs text-mute">el {fechaCorta(g.resuelto_en)}</span>}
+            </td>
+            <td className={celda}>
+              {g.estado !== "aprobado" ? (
+                "—"
+              ) : g.pagado_en ? (
+                <span className="text-xs">
+                  Pagado el {fechaCorta(`${g.pagado_en}T12:00:00`)}
+                  {g.cuenta_id && <span className="block text-mute">{nombresCuenta.get(g.cuenta_id)}</span>}
+                </span>
+              ) : (
+                <span className="text-xs font-semibold text-amber">Sin pagar</span>
+              )}
+            </td>
+            <td className={celda}>{g.comprobante ? <Miniatura url={comprobantes.get(g.comprobante)} alt={`Comprobante de ${g.concepto}`} /> : <span className="text-xs text-mute">Sin comprobante</span>}</td>
+          </tr>
+        ))}
+      </Tabla>
+    </>
+  );
+}

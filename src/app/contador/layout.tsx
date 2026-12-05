@@ -22,6 +22,12 @@ export default async function ContadorLayout({ children }: { children: React.Rea
           <Link href="/contador/finanzas" className="flex min-h-11 items-center rounded-lg border border-line bg-surface px-3 font-semibold">
             Finanzas
           </Link>
+          <Link href="/contador/gastos" className="flex min-h-11 items-center rounded-lg border border-line bg-surface px-3 font-semibold">
+            Gastos
+          </Link>
+          <Link href="/contador/programa" className="flex min-h-11 items-center rounded-lg border border-line bg-surface px-3 font-semibold">
+            Programa
+          </Link>
           <Link href="/contador/auditoria" className="flex min-h-11 items-center rounded-lg border border-line bg-surface px-3 font-semibold">
             Bitácora
           </Link>
