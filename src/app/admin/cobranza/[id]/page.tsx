@@ -6,6 +6,7 @@ import { mxn } from "@/lib/finanzas";
 import { aplicarSaldoFavor, cancelarCuota, confirmarSinAbonar, editarCuota, registrarPago } from "../../finanzas-acciones";
 import { BotonConfirmar, BotonEnvio } from "../../componentes";
 import { Aviso, botonPrimario, campo, celda, Etiqueta, Tabla, Titulo } from "../../ui";
+import { CamposPago } from "./campos-pago";
 
 const METODOS: Record<string, string> = {
   transferencia: "Transferencia",
@@ -113,11 +114,7 @@ export default async function DetalleCuota({
       {!cancelada && !saldada && (
         <form action={registrarPago.bind(null, id)} className="mb-6 grid gap-4 border-2 border-navy bg-surface p-5 md:grid-cols-3 md:items-end">
           <h2 className="text-xl md:col-span-3">Registrar un pago</h2>
-          <label className="block text-sm font-semibold">
-            Monto (máximo {mxn(saldo)}, más los centavos de la casa)
-            <input name="monto" type="number" min={0.01} max={Math.round((saldo + 0.99) * 100) / 100} step="0.01" defaultValue={saldo.toFixed(2)} required className={campo} />
-            <span className="mt-1 block text-xs font-normal text-mute">Si el depósito incluye los centavos del número de casa (menos de $1 de más), se suman al pago.</span>
-          </label>
+          <CamposPago monto={Number(c.monto)} pagado={Number(c.monto_pagado)} recargo={Number(c.recargo)} />
           <label className="block text-sm font-semibold">
             Fecha del pago
             <input name="fecha" type="date" defaultValue={hoy} max={hoy} required className={campo} />
@@ -165,21 +162,6 @@ export default async function DetalleCuota({
             Nota
             <input name="nota" className={campo} />
           </label>
-          {Number(c.recargo) > 0 && (
-            <label className="block text-sm font-semibold md:col-span-3">
-              Recargo de {mxn(Number(c.recargo))}
-              <select name="recargo" required defaultValue="" className={campo}>
-                <option value="" disabled>
-                  Elige qué hacer con el recargo…
-                </option>
-                <option value="cobrar">Cobrar el recargo</option>
-                <option value="condonar">Cancelar (condonar) el recargo</option>
-              </select>
-              <span className="mt-1 block text-xs font-normal text-mute">
-                Si lo cancelas, el recargo se quita de esta cuota, no se vuelve a aplicar y queda anotado en el pago. Si pagas el total, el monto se ajusta al saldo sin recargo.
-              </span>
-            </label>
-          )}
           <BotonEnvio className={`${botonPrimario} md:col-span-3 md:justify-self-start`} pendiente="Registrando…">
             Registrar pago
           </BotonEnvio>

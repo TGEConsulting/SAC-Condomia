@@ -213,25 +213,40 @@ export async function generarExtraordinaria(formData: FormData) {
 // ---------------- Cuotas: pagos, edición y cancelación ----------------
 
 export async function registrarPago(cuotaId: string, formData: FormData) {
-  const { supabase } = await contextoAdmin();
+  const { supabase, condominioId } = await contextoAdmin();
+  const dinero = (n: number) => n.toLocaleString("es-MX", { style: "currency", currency: "MXN" });
   const ruta = `/admin/cobranza/${cuotaId}`;
   const fecha = texto(formData, "fecha");
   if (!fechaOk(fecha)) aviso(ruta, "error", "Fecha inválida.");
   const delSaldo = texto(formData, "saldo_favor"); // "si" | "no" | "" (la unidad no tiene saldo a favor)
   if (delSaldo !== "si" && !texto(formData, "cuenta")) aviso(ruta, "error", "Elige la cuenta donde se depositó.");
-  const { data: cuota } = await supabase.from("cuotas").select("monto, recargo, monto_pagado").eq("id", cuotaId).maybeSingle();
-  const condonar = texto(formData, "recargo") === "condonar";
-  if (cuota && Number(cuota.recargo) > 0 && !condonar && texto(formData, "recargo") !== "cobrar") aviso(ruta, "error", "Elige si cobras o cancelas el recargo.");
+  const { data: cuota } = await supabase.from("cuotas").select("monto, recargo, monto_pagado, estado").eq("id", cuotaId).eq("condominio_id", condominioId).maybeSingle();
+  if (!cuota || cuota.estado === "cancelada") aviso(ruta, "error", "La cuota no existe o está cancelada.");
+  const q = cuota!;
   let monto = numero(formData, "monto");
-  if (cuota && condonar) {
-    // al pagar el total, el monto se ajusta al saldo que queda sin el recargo
-    const saldoAntes = Number(cuota.monto) + Number(cuota.recargo) - Number(cuota.monto_pagado);
-    const saldoSin = Number(cuota.monto) + Math.max(0, Number(cuota.monto_pagado) - Number(cuota.monto)) - Number(cuota.monto_pagado);
-    if (Math.abs(monto - saldoAntes) < 0.01) monto = Math.round(saldoSin * 100) / 100;
+  if (!(monto > 0)) aviso(ruta, "error", "Escribe el monto del pago.");
+  // El recargo se puede agregar, cambiar o quitar (0) al registrar el pago. Un recargo puesto a mano ya no se recalcula en automático.
+  let nota = texto(formData, "nota");
+  const actual = Number(q.recargo);
+  const minimo = Math.round(Math.max(0, Number(q.monto_pagado) - Number(q.monto)) * 100) / 100; // parte del recargo ya pagada
+  const escrito = texto(formData, "recargo_monto");
+  const nuevo = escrito === "" ? actual : Math.round(numero(formData, "recargo_monto") * 100) / 100;
+  if (!Number.isFinite(nuevo) || nuevo < 0) aviso(ruta, "error", "El recargo debe ser 0 o un monto positivo.");
+  if (nuevo < minimo - 0.009) aviso(ruta, "error", `El recargo no puede ser menor a ${dinero(minimo)}: esa parte ya está pagada.`);
+  if (Math.abs(nuevo - actual) > 0.009) {
+    const saldoAntes = Number(q.monto) + actual - Number(q.monto_pagado);
+    const saldoNuevo = Math.round((Number(q.monto) + nuevo - Number(q.monto_pagado)) * 100) / 100;
+    if (saldoNuevo <= 0.009) aviso(ruta, "error", "Sin ese recargo la cuota ya queda saldada. Quítalo sin registrar pago o deja un saldo por cobrar.");
+    // Si se pagaba el total, el monto se ajusta al saldo con el recargo nuevo.
+    if (Math.abs(monto - saldoAntes) < 0.01) monto = saldoNuevo;
+    if (monto > saldoNuevo + 0.999) aviso(ruta, "error", `Con ese recargo el saldo es de ${dinero(saldoNuevo)}; el pago no puede ser mayor.`);
+    const { data: cambiada, error: errRecargo } = await supabase.from("cuotas").update({ recargo: nuevo, recargo_condonado: true }).eq("id", cuotaId).eq("condominio_id", condominioId).select("id");
+    if (errRecargo || !cambiada?.length) aviso(ruta, "error", "No se pudo cambiar el recargo. No se registró el pago.");
+    const detalle = nuevo < actual ? (nuevo <= minimo + 0.009 ? `Recargo condonado: ${dinero(actual - nuevo)}` : `Recargo reducido de ${dinero(actual)} a ${dinero(nuevo)}`) : actual > 0 ? `Recargo aumentado de ${dinero(actual)} a ${dinero(nuevo)}` : `Recargo agregado: ${dinero(nuevo)}`;
+    nota = [nota, detalle].filter(Boolean).join(" · ");
   }
   if (delSaldo === "si") {
     // El pago sale del saldo a favor de la unidad: no entra dinero nuevo al banco
-    if (condonar) aviso(ruta, "error", "Para pagar con saldo a favor deja el recargo en «Cobrar»; cancélalo antes desde la cuota.");
     const { data: aplicado, error: errSaldo } = await supabase.rpc("aplicar_saldo_favor_monto", { p_cuota: cuotaId, p_monto: monto, p_fecha: fecha });
     revalidatePath("/admin/cobranza");
     revalidatePath(ruta);
@@ -239,14 +254,14 @@ export async function registrarPago(cuotaId: string, formData: FormData) {
     aviso(ruta, "ok", `Se tomaron ${Number(aplicado).toLocaleString("es-MX", { style: "currency", currency: "MXN" })} del saldo a favor de la unidad.`);
   }
   const { data, error } = await supabase.rpc("registrar_abono", {
-    p_condonar_recargo: condonar,
+    p_condonar_recargo: false,
     p_cuota: cuotaId,
     p_monto: monto,
     p_metodo: texto(formData, "metodo"),
     p_referencia: texto(formData, "referencia") || null,
     p_fecha: fecha,
     p_cuenta: texto(formData, "cuenta") || null,
-    p_nota: texto(formData, "nota") || null,
+    p_nota: nota || null,
   });
   revalidatePath("/admin/cobranza");
   revalidatePath(ruta);
