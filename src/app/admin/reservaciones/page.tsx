@@ -3,7 +3,7 @@ import { fechaCorta, hoyISO } from "@/lib/fechas";
 import { mxn } from "@/lib/finanzas";
 import Link from "next/link";
 import { cuentaDeshabilitada, cuentaPorDefecto } from "@/lib/cuentas";
-import { cancelarReservacion, editarReservacion, mantenerReservacion, registrarDevolucion, resolverEntrega, resolverReservacion } from "../acciones";
+import { cancelarReservacion, editarReservacion, mantenerReservacion, registrarDevolucion, resolverCancelacion, resolverEntrega, resolverReservacion } from "../acciones";
 import { BotonConfirmar, BotonEnvio } from "../componentes";
 import { CalendarioReservas } from "@/components/CalendarioReservas";
 import { fechasReservadas } from "@/lib/reservas";
@@ -113,11 +113,31 @@ export default async function Reservaciones({ searchParams }: { searchParams: Pr
                           {pagada ? "Ver cuota" : "Registrar cobro"}
                         </Link>
                       )}
-                      {!activa(r) && c.estado !== "cancelada" && Number(c.monto_pagado) > 0 && (
-                        <span className="block text-xs font-semibold text-red">La reservación se canceló y la cuota tiene pagos: revísala en cobranza.</span>
+                      {!activa(r) && !r.reembolso_estado && c.estado !== "cancelada" && Number(c.monto_pagado) > 0 && (
+                        <span className="block text-xs font-semibold text-red">La reservación se canceló y la cuota tiene {mxn(Number(c.monto_pagado))} pagados: decide cuánto se devuelve.</span>
                       )}
                     </div>
-                    {r.estado === "aprobada" && pagada && Number(r.reembolso) > 0 && r.fecha <= hoy && (
+                    {!activa(r) && !r.reembolso_estado && c.estado !== "cancelada" && Number(c.monto_pagado) > 0 && (
+                      <details open>
+                        <summary className="flex min-h-11 cursor-pointer items-center text-sm font-extrabold underline">Devolver el pago por cancelación</summary>
+                        <form action={resolverCancelacion.bind(null, r.id)} className="mt-1 space-y-2">
+                          <label className="block text-sm font-semibold">
+                            Monto a devolver ($)
+                            <input name="monto" type="number" inputMode="decimal" min={0} max={Number(c.monto_pagado)} step="0.01" required defaultValue={Number(c.monto_pagado)} className={campo} />
+                          </label>
+                          <label className="block text-sm font-semibold">
+                            Motivo (obligatorio si no devuelves todo)
+                            <input name="motivo" maxLength={300} placeholder="Ej. Penalización por cancelar con menos de 5 días" className={campo} />
+                          </label>
+                          <div className="flex flex-wrap gap-2">
+                            <BotonEnvio className="min-h-11 border-2 border-navy bg-green px-3 text-sm font-extrabold text-[#132c4b]" pendiente="Guardando…">Autorizar devolución</BotonEnvio>
+                            <button name="decision" value="retener" className="min-h-11 border-2 border-red px-3 text-sm font-extrabold text-red">No devolver</button>
+                          </div>
+                          <p className="text-xs text-mute">Lo autorizado queda como saldo a favor de la unidad; después registras aquí mismo la devolución del dinero.</p>
+                        </form>
+                      </details>
+                    )}
+                    {(r.reembolso_estado || (r.estado === "aprobada" && pagada && Number(r.reembolso) > 0 && r.fecha <= hoy)) && (
                       r.reembolso_estado === "retenido" ? (
                         <p className="text-sm font-semibold text-red">Reembolso retenido{r.reembolso_motivo ? `: ${r.reembolso_motivo}` : "."}</p>
                       ) : r.reembolso_estado === "autorizado" ? (

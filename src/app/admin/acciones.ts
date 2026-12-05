@@ -159,6 +159,21 @@ export async function resolverEntrega(id: string, formData: FormData) {
   volver("ok", monto > 0 ? "Reembolso autorizado: quedó como saldo a favor de la unidad." : "Reembolso retenido.");
 }
 
+/** Reservación cancelada con cuota ya pagada: el administrador decide cuánto devolver; queda como saldo a favor. */
+export async function resolverCancelacion(id: string, formData: FormData) {
+  const { supabase } = await contextoAdmin();
+  const volver = (tipo: "ok" | "error", mensaje: string): never => redirect(`/admin/reservaciones?${tipo}=${encodeURIComponent(mensaje)}`);
+  const retener = formData.get("decision") === "retener";
+  const monto = retener ? 0 : Number(String(formData.get("monto") ?? "").trim());
+  if (!Number.isFinite(monto) || monto < 0) volver("error", "Revisa el monto a devolver.");
+  const { error } = await supabase.rpc("resolver_cancelacion_reserva", { p_id: id, p_monto: monto, p_motivo: String(formData.get("motivo") ?? "").trim() || null });
+  if (!error) await despacharPush();
+  await refrescarReservaciones();
+  for (const ruta of ["/admin/cobranza", "/residente/perfil"]) revalidatePath(ruta);
+  if (error) volver("error", error.code === "P0001" ? error.message : "No se pudo guardar la devolución.");
+  volver("ok", monto > 0 ? "Devolución autorizada: quedó como saldo a favor de la unidad. Regístrala cuando entregues el dinero." : "Se registró que el pago no se devuelve.");
+}
+
 /** El administrador registra que ya devolvió el dinero: sale de la cuenta y se resta de los ingresos. */
 export async function registrarDevolucion(id: string, formData: FormData) {
   const { supabase } = await contextoAdmin();

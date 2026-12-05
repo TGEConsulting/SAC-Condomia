@@ -193,7 +193,7 @@ export default async function Comunidad({ searchParams }: { searchParams: Promis
               </div>
             );
           })()}
-          {r.estado === "aprobada" && Number(r.reembolso) > 0 && r.fecha <= hoy && (
+          {(r.reembolso_estado || (r.estado === "aprobada" && Number(r.reembolso) > 0 && r.fecha <= hoy)) && (
             r.reembolso_estado === "autorizado" ? (
               <p className="mt-2 rounded-lg bg-green-soft p-3 text-sm font-semibold">
                 {r.reembolso_devuelto_en
