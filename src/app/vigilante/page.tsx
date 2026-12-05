@@ -18,8 +18,8 @@ const BOTONES = [
   { href: "/vigilante/incidencias", etiqueta: "Incidencias", icono: TriangleAlert, modulo: "incidencias" },
 ];
 
-export default async function Inicio({ searchParams }: { searchParams: Promise<{ sos?: string; salida?: string }> }) {
-  const { sos, salida } = await searchParams;
+export default async function Inicio({ searchParams }: { searchParams: Promise<{ sos?: string; salida?: string; ronda?: string }> }) {
+  const { sos, salida, ronda } = await searchParams;
   const { supabase, condominioId, condominio } = await contextoRol(["vigilante"]);
   const on = (k: string) => moduloActivo(condominio.modulos, k);
   const { count } = await supabase
@@ -67,6 +67,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
 
   return (
     <>
+      <h1 className="sr-only">Inicio</h1>
       {sos && (sos === "error" || sos === "reciente" ? (
         <p role="alert" className="border-2 border-red bg-red-soft p-3 font-semibold text-red">
           {sos === "error"
@@ -99,7 +100,9 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
           <BotonEnvio pendiente="Enviando alerta…" className="min-h-14 w-full touch-manipulation border-2 border-navy bg-[#c62f14] text-lg font-extrabold text-white active:bg-[#a1260f] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue">Enviar alerta SOS</BotonEnvio>
         </form>
       </details>
-      {salida && <p role="status" className="bg-green-soft p-3 font-semibold">Salida registrada.</p>}
+      {salida === "error" && <p role="alert" className="rounded-lg bg-red-soft p-3 font-semibold text-red">No se pudo registrar la salida. Intenta de nuevo.</p>}
+      {salida && salida !== "error" && <p role="status" className="rounded-lg bg-green-soft p-3 font-semibold">Salida registrada.</p>}
+      {ronda && <p role="status" className="rounded-lg bg-green-soft p-3 font-semibold">Ronda cerrada. Quedó en la bitácora.</p>}
       {!!muchoTiempo?.length && <PreguntaSalida visitas={muchoTiempo.map((v) => ({ id: v.id, visitante: v.visitante, unidad: v.unidad, entro: entro(v.ingreso_en as string) }))} />}
 
       <div className="grid grid-cols-2 gap-3">

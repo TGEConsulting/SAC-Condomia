@@ -37,7 +37,7 @@ export async function CobranzaMesVista({
   return (
     <>
       {!soloLectura && (
-        <Link href="/admin/cobranza" className="text-sm underline">
+        <Link href="/admin/cobranza" className="inline-flex min-h-11 items-center text-sm underline">
           ← Cobranza
         </Link>
       )}
@@ -54,7 +54,7 @@ export async function CobranzaMesVista({
         {meses.map((m) => {
           const ym = m.periodo.slice(0, 7);
           return (
-            <tr key={m.periodo} className={ym === mes ? "bg-green-soft" : ""}>
+            <tr key={m.periodo} aria-current={ym === mes ? "true" : undefined} className={ym === mes ? "bg-green-soft max-md:bg-green-soft!" : ""}>
               <td className={`${celda} font-semibold`}>{m.etiqueta ?? nombre(ym)}</td>
               <td className={celda}>{MXN.format(m.facturado)}</td>
               <td className={celda}>{MXN.format(m.cobrado)}</td>
@@ -62,7 +62,7 @@ export async function CobranzaMesVista({
               <td className={celda}>{m.porcentaje.toFixed(1)} %</td>
               <td className={celda}>
                 <Link href={`${base}?mes=${ym}`} className="inline-flex min-h-11 items-center border-2 border-navy px-3 text-sm font-extrabold">
-                  Ver detalle
+                  {ym === mes ? "Viendo" : "Ver detalle"}
                 </Link>
               </td>
             </tr>
@@ -97,7 +97,7 @@ export async function CobranzaMesVista({
                     {soloLectura ? (
                       f.unidad
                     ) : (
-                      <Link href={`/admin/cobranza/unidad/${encodeURIComponent(f.unidad)}`} className="underline">
+                      <Link href={`/admin/cobranza/unidad/${encodeURIComponent(f.unidad)}`} className="inline-flex min-h-11 min-w-11 items-center underline">
                         {f.unidad}
                       </Link>
                     )}

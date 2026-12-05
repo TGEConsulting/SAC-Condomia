@@ -46,7 +46,7 @@ export default async function Conciliacion({ searchParams }: { searchParams: Pro
 
   return (
     <>
-      <Link href="/admin/finanzas" className="text-sm underline">
+      <Link href="/admin/finanzas" className="inline-flex min-h-11 items-center text-sm underline">
         ← Finanzas
       </Link>
       <Titulo>Conciliación bancaria</Titulo>

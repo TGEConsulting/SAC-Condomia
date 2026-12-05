@@ -1,4 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
+import { BotonConfirmar } from "@/app/admin/componentes";
+import { Aviso } from "@/app/admin/ui";
 import { revocarInscripcion } from "../acciones";
 
 const ESTADO: Record<string, string> = {
@@ -7,7 +9,8 @@ const ESTADO: Record<string, string> = {
   revocado: "bg-red-soft text-red",
 };
 
-export default async function Inscripciones() {
+export default async function Inscripciones({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
+  const { ok, error } = await searchParams;
   const supabase = await createClient();
   const { data } = await supabase
     .from("inscripciones")
@@ -19,6 +22,8 @@ export default async function Inscripciones() {
   const nombres = new Map(perfiles?.map((p) => [p.id, p.nombre]));
 
   return (
+    <>
+    <Aviso ok={ok} error={error} />
     <div className="overflow-x-auto border-2 border-navy bg-surface">
       <table className="w-full min-w-[720px] text-left text-sm">
         <thead className="border-b-2 border-navy bg-track">
@@ -43,14 +48,24 @@ export default async function Inscripciones() {
               <td className="p-3">
                 {i.estado !== "revocado" && (
                   <form action={revocarInscripcion.bind(null, i.id)}>
-                    <button className="min-h-11 border-2 border-navy px-3 font-extrabold">Revocar</button>
+                    <BotonConfirmar mensaje={`¿Revocar el acceso de ${nombres.get(i.user_id) ?? "este usuario"}?`} className="min-h-11 border-2 border-navy px-3 font-extrabold">
+                      Revocar
+                    </BotonConfirmar>
                   </form>
                 )}
               </td>
             </tr>
           ))}
+          {!data?.length && (
+            <tr>
+              <td colSpan={6} className="p-6 text-center text-mute">
+                Aún no hay inscripciones.
+              </td>
+            </tr>
+          )}
         </tbody>
       </table>
     </div>
+    </>
   );
 }

@@ -78,7 +78,7 @@ export default async function AvisoDelCondominio({ searchParams }: { searchParam
       <Tarjeta titulo={aviso.titulo}>
         <AvisoTexto contenido={aviso.contenido} />
         {aviso.archivo_url && (
-          <a href={aviso.archivo_url} target="_blank" rel="noreferrer" className="mt-4 inline-block text-sm font-semibold underline">
+          <a href={aviso.archivo_url} target="_blank" rel="noreferrer" className="mt-4 inline-flex min-h-11 items-center text-sm font-semibold underline">
             Descargar el aviso en PDF
           </a>
         )}

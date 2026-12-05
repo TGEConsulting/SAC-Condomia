@@ -4,7 +4,7 @@ import { contextoAdmin } from "@/lib/contexto";
 import { fechaCorta, hoyISO } from "@/lib/fechas";
 import { mxn } from "@/lib/finanzas";
 import { crearCuota } from "../acciones";
-import { BotonEnvio } from "../componentes";
+import { BotonConfirmar, BotonEnvio } from "../componentes";
 import { cobrarTags, generarCuotasMes, generarExtraordinaria, registrarPagoAnticipado } from "../finanzas-acciones";
 import { Aviso, botonPrimario, campo, celda, Etiqueta, Tabla, Titulo } from "../ui";
 
@@ -135,7 +135,7 @@ export default async function Cobranza({
             Monto por unidad (opcional)
             <input name="monto" type="number" min={0.01} step="0.01" placeholder="Vacío: la cuota mensual de cada unidad" className={campo} />
           </label>
-          <button className={`${botonPrimario} sm:col-span-2`}>Generar cuotas</button>
+          <BotonConfirmar className={`${botonPrimario} sm:col-span-2`} mensaje="¿Generar las cuotas del mes para todas las unidades?">Generar cuotas</BotonConfirmar>
         </form>
 
         <form action={generarExtraordinaria} className="grid gap-3 border-2 border-navy bg-surface p-5 sm:grid-cols-2 sm:items-end">
@@ -159,7 +159,7 @@ export default async function Cobranza({
             Vence
             <input name="vence" type="date" required className={campo} />
           </label>
-          <button className={botonPrimario}>Generar</button>
+          <BotonConfirmar className={botonPrimario} mensaje="¿Generar esta cuota extraordinaria para todas las unidades?">Generar</BotonConfirmar>
         </form>
 
         <form action={registrarPagoAnticipado} className="grid gap-3 border-2 border-navy bg-surface p-5 sm:grid-cols-2 sm:items-end">
@@ -200,7 +200,7 @@ export default async function Cobranza({
       </div>
 
       <details className="mb-6 border-2 border-navy bg-surface p-5">
-        <summary className="cursor-pointer text-lg font-extrabold">Cobro de tags (vehiculares o peatonales)</summary>
+        <summary className="cursor-pointer py-2 text-lg font-extrabold">Cobro de tags (vehiculares o peatonales)</summary>
         <form action={cobrarTags} className="mt-4 grid gap-4 md:grid-cols-4 md:items-end">
           <label className="block text-sm font-semibold">
             Tipo de tag
@@ -225,12 +225,12 @@ export default async function Cobranza({
             Unidades (una por línea; para otra cantidad escribe «unidad, cantidad», por ejemplo 12, 2)
             <textarea name="unidades" required rows={4} placeholder={"5\n12, 2\n40"} className={`${campo} py-2`} />
           </label>
-          <button className={`${botonPrimario} md:col-span-4 md:justify-self-start`}>Crear los cobros</button>
+          <BotonConfirmar className={`${botonPrimario} md:col-span-4 md:justify-self-start`} mensaje="¿Crear los cobros de tags para las unidades indicadas?">Crear los cobros</BotonConfirmar>
         </form>
       </details>
 
       <details className="mb-6 border-2 border-navy bg-surface p-5">
-        <summary className="cursor-pointer text-lg font-extrabold">Nueva cuota individual</summary>
+        <summary className="cursor-pointer py-2 text-lg font-extrabold">Nueva cuota individual</summary>
         <form action={crearCuota} className="mt-4 grid gap-4 md:grid-cols-[1fr_2fr_1.2fr_1fr_1fr_auto] md:items-end">
           <label className="block text-sm font-semibold">
             Unidad
@@ -256,7 +256,7 @@ export default async function Cobranza({
             Vence
             <input name="vence" type="date" required className={campo} />
           </label>
-          <button className={botonPrimario}>Crear</button>
+          <BotonEnvio className={botonPrimario} pendiente="Creando…">Crear</BotonEnvio>
         </form>
       </details>
 
@@ -299,7 +299,7 @@ export default async function Cobranza({
         {visibles.map((c) => (
           <tr key={c.id}>
             <td className={`${celda} font-extrabold`}>
-              <Link href={`/admin/cobranza/unidad/${encodeURIComponent(c.unidad)}`} className="underline">
+              <Link href={`/admin/cobranza/unidad/${encodeURIComponent(c.unidad)}`} className="inline-flex min-h-11 min-w-11 items-center underline">
                 {c.unidad}
               </Link>
             </td>

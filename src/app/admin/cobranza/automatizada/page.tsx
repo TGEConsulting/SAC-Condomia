@@ -4,6 +4,7 @@ import { correoConfigurado } from "@/lib/envio";
 import { fechaCorta, fechaHora } from "@/lib/fechas";
 import { ejecutarCobranza, guardarReglas } from "../../acciones";
 import { aplicarRecargos, ejecutarAutomatizacion } from "../../finanzas-acciones";
+import { BotonEnvio } from "../../componentes";
 import { Aviso, botonPrimario, campo, celda, Etiqueta, Tabla, Titulo } from "../../ui";
 
 const CANALES = [
@@ -31,7 +32,7 @@ export default async function Automatizada({ searchParams }: { searchParams: Pro
 
   return (
     <>
-      <Link href="/admin/cobranza" className="text-sm underline">
+      <Link href="/admin/cobranza" className="inline-flex min-h-11 items-center text-sm underline">
         ← Cobranza
       </Link>
       <Titulo>Recordatorios y recargos por mora</Titulo>
@@ -160,7 +161,7 @@ export default async function Automatizada({ searchParams }: { searchParams: Pro
               </span>
             </label>
           </fieldset>
-          <button className={botonPrimario}>Guardar reglas</button>
+          <BotonEnvio className={botonPrimario}>Guardar reglas</BotonEnvio>
         </form>
 
         <div className="space-y-4 border-2 border-navy bg-surface p-5">
@@ -169,14 +170,14 @@ export default async function Automatizada({ searchParams }: { searchParams: Pro
             Genera los recordatorios que corresponden hoy según las reglas. No duplica los que ya existen.
           </p>
           <form action={ejecutarCobranza}>
-            <button className={botonPrimario}>Ejecutar ahora</button>
+            <BotonEnvio className={botonPrimario}>Ejecutar ahora</BotonEnvio>
           </form>
           <p className="text-sm text-mute">{pendientes} recordatorios pendientes de envío.</p>
           <div className="space-y-2 border-t-2 border-navy pt-4">
             <h3 className="text-lg">Automatización completa</h3>
             <p className="text-sm">Corre ahora la tarea diaria (cuotas del mes y recargos) según lo que tengas activado.</p>
             <form action={ejecutarAutomatizacion}>
-              <button className={botonPrimario}>Ejecutar automatización ahora</button>
+              <BotonEnvio className={botonPrimario}>Ejecutar automatización ahora</BotonEnvio>
             </form>
             <ul className="space-y-1 text-sm">
               {(bitacora ?? []).length === 0 && <li className="text-mute">Aún no se ha ejecutado.</li>}
@@ -198,7 +199,7 @@ export default async function Automatizada({ searchParams }: { searchParams: Pro
               Calcula el recargo acumulado de todas las cuotas vencidas según la regla guardada. Los pagos posteriores se abonan primero al saldo con recargo.
             </p>
             <form action={aplicarRecargos}>
-              <button className={botonPrimario}>Aplicar recargos ahora</button>
+              <BotonEnvio className={botonPrimario}>Aplicar recargos ahora</BotonEnvio>
             </form>
           </div>
         </div>

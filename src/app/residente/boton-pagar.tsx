@@ -1,6 +1,7 @@
 import { contextoRol } from "@/lib/contexto";
 import { cargarConfig, pagosEnLineaHabilitados } from "@/lib/pagos-config";
 import { comisionStripe } from "@/lib/stripe";
+import { BotonEnvio } from "@/app/admin/componentes";
 import { iniciarPago } from "./acciones";
 
 const estilo = "mt-2 min-h-11 w-full border-2 border-navy bg-green font-extrabold text-[#132c4b] shadow-[4px_4px_0_var(--navy)] touch-manipulation transition-[translate,box-shadow] duration-100 active:translate-x-0.5 active:translate-y-0.5 active:shadow-[2px_2px_0_var(--navy)] motion-reduce:transition-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue";
@@ -27,7 +28,7 @@ export async function BotonPagar({ cuotaId, saldo }: { cuotaId: string; saldo?: 
     <div className="space-y-1">
       {activos.map((p) => (
         <form key={p} action={iniciarPago.bind(null, cuotaId, p as "mercadopago" | "stripe" | "paypal")}>
-          <button className={estilo}>{ETIQUETA[p]}</button>
+          <BotonEnvio className={estilo} pendiente="Abriendo pago…">{ETIQUETA[p]}</BotonEnvio>
           {p === "stripe" && comision > 0 && saldo ? (
             <p className="mt-1 text-xs text-mute">Pagas {mxn.format(saldo + comision)}: tu cuota de {mxn.format(saldo)} más {mxn.format(comision)} de comisión de Stripe.</p>
           ) : null}

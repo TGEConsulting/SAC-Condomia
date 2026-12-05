@@ -1,9 +1,14 @@
 import { contextoRol } from "@/lib/contexto";
 import { botonPrimario, campo } from "@/app/admin/ui";
+import { BotonEnvio } from "@/app/admin/componentes";
 import { FirmaInput, FotoInput } from "@/app/foto-input";
 import { alternarPunto, cerrarRonda, iniciarRonda } from "../acciones";
 
-export default async function Ronda() {
+export default async function Ronda({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  const { error } = await searchParams;
+  const fallo = error ? (
+    <p role="alert" className="rounded-lg bg-red-soft p-3 text-sm font-semibold text-red">No se pudo guardar el cambio en la ronda. Intenta de nuevo.</p>
+  ) : null;
   const { supabase, user, condominioId } = await contextoRol(["vigilante"]);
   const { data: ronda } = await supabase
     .from("rondas")
@@ -16,8 +21,9 @@ export default async function Ronda() {
     return (
       <>
         <h1 className="text-2xl">Ronda de vigilancia</h1>
+        {fallo}
         <form action={iniciarRonda}>
-          <button className={`${botonPrimario} min-h-16 w-full text-lg`}>Iniciar ronda</button>
+          <BotonEnvio className={`${botonPrimario} min-h-16 w-full text-lg`} pendiente="Iniciando…">Iniciar ronda</BotonEnvio>
         </form>
       </>
     );
@@ -29,11 +35,12 @@ export default async function Ronda() {
   return (
     <>
       <h1 className="text-2xl">Ronda en curso</h1>
+      {fallo}
       <div>
         <p className="mb-1 text-sm font-semibold">
           {hechos} de {puntos.length} puntos
         </p>
-        <div className="h-3 border-2 border-navy bg-track" role="progressbar" aria-valuenow={hechos} aria-valuemax={puntos.length}>
+        <div className="h-3 border-2 border-navy bg-track" role="progressbar" aria-label="Avance de la ronda" aria-valuemin={0} aria-valuenow={hechos} aria-valuemax={puntos.length}>
           <div className="h-full bg-green" style={{ width: `${(hechos / puntos.length) * 100}%` }} />
         </div>
       </div>
@@ -44,7 +51,7 @@ export default async function Ronda() {
             <form action={alternarPunto.bind(null, ronda.id, i)}>
               <button
                 aria-pressed={p.ok}
-                className={`flex min-h-14 w-full items-center justify-between border-2 border-navy px-4 text-left font-extrabold ${
+                className={`flex min-h-14 w-full touch-manipulation items-center justify-between border-2 border-navy px-4 text-left font-extrabold active:brightness-95 ${
                   p.ok ? "bg-green text-[#132c4b]" : "bg-surface"
                 }`}
               >
@@ -64,7 +71,7 @@ export default async function Ronda() {
         <FotoInput name="foto1" condominioId={condominioId} carpeta="rondas" etiqueta="Foto 1 (opcional)" />
         <FotoInput name="foto2" condominioId={condominioId} carpeta="rondas" etiqueta="Foto 2 (opcional)" />
         <FirmaInput name="firma" condominioId={condominioId} />
-        <button className={`${botonPrimario} w-full`}>Cerrar ronda</button>
+        <BotonEnvio className={`${botonPrimario} w-full`} pendiente="Cerrando ronda…">Cerrar ronda</BotonEnvio>
       </form>
     </>
   );

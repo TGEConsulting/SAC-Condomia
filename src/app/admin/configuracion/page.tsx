@@ -156,9 +156,9 @@ export default async function Configuracion({ searchParams }: { searchParams: Pr
                       </label>
                     </>
                   )}
-                  <button className={botonPrimario} disabled={!cifrado}>
+                  <BotonEnvio className={botonPrimario} disabled={!cifrado}>
                     {e ? "Reemplazar credenciales" : "Guardar credenciales"}
-                  </button>
+                  </BotonEnvio>
                 </form>
                 {e && (
                   <div className="flex flex-wrap gap-2">

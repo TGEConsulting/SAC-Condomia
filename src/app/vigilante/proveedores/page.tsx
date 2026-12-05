@@ -55,7 +55,10 @@ export default async function ProveedoresVigilante({ searchParams }: { searchPar
                       ))}
                     </select>
                   ) : (
-                    <input name="unidad" required defaultValue="Áreas comunes" aria-label="Unidad o área" className="min-h-11 w-full rounded-lg border border-line bg-bg px-3" />
+                    <label className="block text-sm font-semibold">
+                      Unidad o área
+                      <input name="unidad" required defaultValue="Áreas comunes" className="mt-1 min-h-11 w-full rounded-lg border border-line bg-bg px-3 font-normal" />
+                    </label>
                   )}
                   {!ahora && (
                     <label className="flex items-start gap-2 text-xs font-semibold">

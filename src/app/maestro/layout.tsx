@@ -2,16 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { cerrarSesion } from "../acciones";
-
-const TABS = [
-  { href: "/maestro", etiqueta: "Condominios" },
-  { href: "/maestro/soporte", etiqueta: "Soporte" },
-  { href: "/maestro/inscripciones", etiqueta: "Inscripciones" },
-  { href: "/maestro/demos", etiqueta: "Demostraciones" },
-  { href: "/maestro/planes", etiqueta: "Planes" },
-  { href: "/maestro/retencion", etiqueta: "Retención" },
-  { href: "/maestro/respaldos", etiqueta: "Respaldos" },
-];
+import { PestanasMaestro } from "./pestanas";
 
 export default async function MaestroLayout({ children }: { children: React.ReactNode }) {
   const supabase = await createClient();
@@ -33,16 +24,8 @@ export default async function MaestroLayout({ children }: { children: React.Reac
           <p className="text-sm font-semibold text-orange-dark">TGE Consulting</p>
           <h1 className="text-3xl">Panel maestro</h1>
         </div>
-        <nav className="flex flex-wrap gap-2">
-          {TABS.map((t) => (
-            <Link
-              key={t.href}
-              href={t.href}
-              className="min-h-11 border-2 border-navy bg-surface px-4 py-2.5 font-extrabold"
-            >
-              {t.etiqueta}
-            </Link>
-          ))}
+        <nav aria-label="Secciones del panel maestro" className="flex flex-wrap gap-2">
+          <PestanasMaestro />
           <Link href="/seleccionar-condominio?cambiar=1" className="min-h-11 px-4 py-2.5 font-semibold underline">
             Cambiar de rol o condominio
           </Link>

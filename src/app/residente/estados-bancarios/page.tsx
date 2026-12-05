@@ -8,7 +8,7 @@ export default async function EstadosBancarios() {
   const { data: contactoFila } = unidad ? await supabase.rpc("mi_contacto", { p_condominio: condominioId, p_unidad: unidad }) : { data: null };
   if (((contactoFila ?? []) as { tipo: string }[])[0]?.tipo !== "propietario") {
     return (
-      <Tarjeta titulo="Estados de cuenta del banco">
+      <Tarjeta titulo="Estados de cuenta del banco" principal>
         <p className="text-sm">Los estados de cuenta del banco son solo para los propietarios de la unidad.</p>
       </Tarjeta>
     );
@@ -20,7 +20,7 @@ export default async function EstadosBancarios() {
 
   if (!aviso || !firma) {
     return (
-      <Tarjeta titulo="Estados de cuenta del banco">
+      <Tarjeta titulo="Estados de cuenta del banco" principal>
         <p className="text-sm">
           Para recibir y consultar el estado de cuenta bancario de {condominio.nombre} necesitas firmar primero el aviso de privacidad.
         </p>
@@ -45,7 +45,7 @@ export default async function EstadosBancarios() {
   }
 
   return (
-    <Tarjeta titulo="Estados de cuenta del banco">
+    <Tarjeta titulo="Estados de cuenta del banco" principal>
       {estados.length === 0 ? (
         <p className="text-sm text-mute">
           {vencidas?.length
@@ -57,7 +57,7 @@ export default async function EstadosBancarios() {
           {estados.map((e) => (
             <li key={e.id} className="border-b border-line pb-3">
               {enlaces.get(e.id) ? (
-                <a href={enlaces.get(e.id)} target="_blank" rel="noreferrer" className="font-extrabold underline">
+                <a href={enlaces.get(e.id)} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center font-extrabold underline">
                   {e.titulo}
                 </a>
               ) : (

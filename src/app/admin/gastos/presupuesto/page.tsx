@@ -2,6 +2,7 @@ import Link from "next/link";
 import { contextoAdmin } from "@/lib/contexto";
 import { mxn } from "@/lib/finanzas";
 import { guardarPresupuesto } from "../../finanzas-acciones";
+import { BotonEnvio } from "../../componentes";
 import { Aviso, botonPrimario, campo, Titulo } from "../../ui";
 
 const GRUPOS: Record<string, string> = { fijo: "Gastos fijos", variable: "Gastos variables", otro: "Otros egresos" };
@@ -23,16 +24,16 @@ export default async function Presupuesto({
 
   return (
     <>
-      <Link href="/admin/gastos" className="text-sm underline">
+      <Link href="/admin/gastos" className="inline-flex min-h-11 items-center text-sm underline">
         ← Gastos
       </Link>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Titulo>Presupuesto {a}</Titulo>
         <div className="flex items-center gap-2">
-          <Link href={`/admin/gastos/presupuesto?anio=${a - 1}`} className="flex min-h-11 items-center border-2 border-navy bg-surface px-3 font-extrabold" aria-label="Año anterior">
+          <Link href={`/admin/gastos/presupuesto?anio=${a - 1}`} className="flex min-h-11 min-w-11 items-center justify-center border-2 border-navy bg-surface px-3 font-extrabold" aria-label="Año anterior">
             ‹
           </Link>
-          <Link href={`/admin/gastos/presupuesto?anio=${a + 1}`} className="flex min-h-11 items-center border-2 border-navy bg-surface px-3 font-extrabold" aria-label="Año siguiente">
+          <Link href={`/admin/gastos/presupuesto?anio=${a + 1}`} className="flex min-h-11 min-w-11 items-center justify-center border-2 border-navy bg-surface px-3 font-extrabold" aria-label="Año siguiente">
             ›
           </Link>
         </div>
@@ -53,11 +54,12 @@ export default async function Presupuesto({
                   <input name={`cat_${c.id}`} type="number" min={0} step="0.01" defaultValue={monto.get(c.id) ?? 0} className={campo} />
                 </label>
               ))}
+              {!(categorias ?? []).some((c) => c.tipo === tipo) && <p className="text-sm text-mute">Sin categorías activas.</p>}
             </section>
           ))}
         </div>
         <div className="flex flex-wrap items-center gap-4">
-          <button className={botonPrimario}>Guardar presupuesto</button>
+          <BotonEnvio className={botonPrimario}>Guardar presupuesto</BotonEnvio>
           <p className="text-sm font-semibold">Total mensual guardado: {mxn(totalMensual)} · anual: {mxn(totalMensual * 12)}</p>
         </div>
       </form>

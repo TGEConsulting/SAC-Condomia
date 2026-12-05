@@ -5,6 +5,7 @@ import { contextoRol } from "@/lib/contexto";
 import { moduloActivo } from "@/lib/modulos";
 import { fechaCorta, haceDias, hoyISO } from "@/lib/fechas";
 import { Etiqueta } from "@/app/admin/ui";
+import { BotonEnvio } from "@/app/admin/componentes";
 import { confirmarPaquete } from "./acciones";
 import { DatosDePago } from "./datos-pago";
 import { BotonPagar } from "./boton-pagar";
@@ -26,7 +27,8 @@ const mayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
 const MXN = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
 
-export default async function Inicio() {
+export default async function Inicio({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  const { error } = await searchParams;
   const { supabase, user, condominioId, unidad, condominio, comite } = await contextoRol(["residente"]);
   const on = (k: string) => moduloActivo(condominio.modulos, k);
   const hoy = hoyISO();
@@ -87,9 +89,9 @@ export default async function Inicio() {
               <p className="font-extrabold">{p.mensajeria ?? "Paquete"}</p>
               {p.estado === "recibido" ? (
                 <form action={confirmarPaquete.bind(null, p.id)}>
-                  <button className={`min-h-11 w-full touch-manipulation border-2 border-navy bg-green font-extrabold text-[#132c4b] active:brightness-95 ${FOCO}`}>
+                  <BotonEnvio className={`min-h-11 w-full touch-manipulation border-2 border-navy bg-green font-extrabold text-[#132c4b] active:brightness-95 ${FOCO}`} pendiente="Confirmando…">
                     Confirmar recepción
-                  </button>
+                  </BotonEnvio>
                 </form>
               ) : (
                 <Etiqueta tono="ambar">Esperado</Etiqueta>
@@ -178,6 +180,8 @@ export default async function Inicio() {
 
   return (
     <>
+      <h1 className="sr-only">Inicio</h1>
+      {error && <p role="alert" className="rounded-lg bg-red-soft p-3 text-sm font-semibold text-red">{error}</p>}
       <AvisoBloqueo b={bloqueo} />
       {avisoPorFirmar && (
         <Link href="/residente/aviso" className="block rounded-xl border-2 border-navy bg-green-soft p-4 text-sm">

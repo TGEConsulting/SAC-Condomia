@@ -1,13 +1,17 @@
 import { createClient } from "@/lib/supabase/server";
 import { fechaHora } from "@/lib/fechas";
-import { celda, Etiqueta, Tabla } from "@/app/admin/ui";
+import { BotonEnvio } from "@/app/admin/componentes";
+import { Aviso, celda, Etiqueta, Tabla } from "@/app/admin/ui";
 import { atenderDemo } from "../acciones";
 
-export default async function Demos() {
+export default async function Demos({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  const { error } = await searchParams;
   const supabase = await createClient();
   const { data } = await supabase.from("solicitudes_demo").select("*").order("creado_en", { ascending: false }).limit(100);
 
   return (
+    <>
+    <Aviso error={error} />
     <Tabla columnas={["Fecha", "Nombre", "Correo", "Condominio", "Unidades", "Estado"]} vacio="Aún no hay solicitudes de demostración.">
       {(data ?? []).map((d) => (
         <tr key={d.id}>
@@ -21,12 +25,13 @@ export default async function Demos() {
               <Etiqueta tono="verde">Atendida</Etiqueta>
             ) : (
               <form action={atenderDemo.bind(null, d.id)}>
-                <button className="min-h-11 border-2 border-navy px-3 text-sm font-extrabold">Marcar atendida</button>
+                <BotonEnvio className="min-h-11 border-2 border-navy px-3 text-sm font-extrabold">Marcar atendida</BotonEnvio>
               </form>
             )}
           </td>
         </tr>
       ))}
     </Tabla>
+    </>
   );
 }

@@ -16,7 +16,7 @@ export default async function Asambleas({ searchParams }: { searchParams: Promis
 
   if (!actual) {
     return (
-      <Tarjeta titulo="Asambleas">
+      <Tarjeta titulo="Asambleas" principal>
         {(lista ?? []).length === 0 ? (
           <p className="text-mute">Aún no hay asambleas convocadas.</p>
         ) : (
@@ -24,7 +24,7 @@ export default async function Asambleas({ searchParams }: { searchParams: Promis
             {(lista ?? []).map((a) => (
               <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
                 <div>
-                  <Link href={`/residente/asambleas?id=${a.id}`} className="font-extrabold underline">
+                  <Link href={`/residente/asambleas?id=${a.id}`} className="inline-flex min-h-11 items-center font-extrabold underline">
                     {a.titulo}
                   </Link>
                   <p className="text-sm text-mute">{fechaHora(a.fecha)}</p>
@@ -63,7 +63,7 @@ export default async function Asambleas({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <Link href="/residente/asambleas" className="text-sm underline">
+      <Link href="/residente/asambleas" className="inline-flex min-h-11 items-center text-sm underline">
         ← Asambleas
       </Link>
       {ok && <p role="status" className="rounded-lg bg-green-soft p-3 text-sm font-semibold">{ok}</p>}
@@ -93,7 +93,7 @@ export default async function Asambleas({ searchParams }: { searchParams: Promis
           )}
         </div>
         {acta && (
-          <a href={acta} target="_blank" rel="noreferrer" className="mt-3 inline-block text-sm font-semibold underline">
+          <a href={acta} target="_blank" rel="noreferrer" className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold underline">
             Ver el acta
           </a>
         )}

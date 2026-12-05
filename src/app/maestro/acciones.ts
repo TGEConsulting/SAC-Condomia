@@ -9,6 +9,11 @@ import { CLAVES_MODULOS, modulosDePlan, PLANES_CONDOMINIO } from "@/lib/modulos"
 const ROLES = ["administrador", "vigilante", "residente", "comite", "proveedor", "contador"];
 const PLANES = PLANES_CONDOMINIO;
 
+/** Regresa a la pantalla con el resultado en la dirección (?ok=… o ?error=…), que la página muestra con <Aviso>. */
+function volver(ruta: string, tipo: "ok" | "error", mensaje: string): never {
+  redirect(`${ruta}?${tipo}=${encodeURIComponent(mensaje)}`);
+}
+
 async function exigirSuperadmin() {
   const supabase = await createClient();
   const {
@@ -29,74 +34,90 @@ export async function crearCondominio(formData: FormData) {
   const nombre = String(formData.get("nombre") ?? "").trim();
   const plan = String(formData.get("plan") ?? "esencial");
   const unidades = Math.max(0, Number(formData.get("unidades") ?? 0) | 0);
-  if (!nombre || !PLANES.includes(plan)) return;
-  await supabase.from("condominios").insert({ nombre, plan, unidades, modulos: modulosDePlan(plan) });
+  if (!nombre || !PLANES.includes(plan)) volver("/maestro", "error", "Escribe el nombre y elige un plan válido.");
+  const { error } = await supabase.from("condominios").insert({ nombre, plan, unidades, modulos: modulosDePlan(plan) });
+  if (error) volver("/maestro", "error", "No se pudo crear el condominio. Intenta de nuevo.");
   revalidatePath("/maestro");
+  volver("/maestro", "ok", `Condominio «${nombre}» creado.`);
 }
 
 /** Cambia el plan y deja los módulos tal como los incluye ese plan (después se pueden ajustar uno por uno). */
 export async function cambiarPlan(id: string, formData: FormData) {
   const plan = String(formData.get("plan") ?? "");
-  if (!PLANES.includes(plan)) return;
+  const ruta = `/maestro/condominios/${id}`;
+  if (!PLANES.includes(plan)) volver(ruta, "error", "Elige un plan válido.");
   const supabase = await exigirSuperadmin();
-  await supabase.from("condominios").update({ plan, modulos: modulosDePlan(plan) }).eq("id", id);
+  const { error } = await supabase.from("condominios").update({ plan, modulos: modulosDePlan(plan) }).eq("id", id);
+  if (error) volver(ruta, "error", "No se pudo aplicar el plan. Intenta de nuevo.");
   revalidatePath("/maestro");
-  revalidatePath(`/maestro/condominios/${id}`);
+  revalidatePath(ruta);
+  volver(ruta, "ok", "Plan aplicado: los módulos quedaron como los incluye el plan.");
 }
 
 export async function cambiarEstatus(id: string, estatus: "activo" | "suspendido") {
   const supabase = await exigirSuperadmin();
-  await supabase.from("condominios").update({ estatus }).eq("id", id);
+  const { error } = await supabase.from("condominios").update({ estatus }).eq("id", id);
+  if (error) volver("/maestro", "error", "No se pudo cambiar el estatus del condominio.");
   revalidatePath("/maestro");
   revalidatePath(`/maestro/condominios/${id}`);
+  volver("/maestro", "ok", estatus === "activo" ? "Condominio reactivado." : "Condominio suspendido.");
 }
 
 export async function alternarModulo(id: string, modulo: string, activo: boolean) {
-  if (!CLAVES_MODULOS.includes(modulo)) return;
+  const ruta = `/maestro/condominios/${id}`;
+  if (!CLAVES_MODULOS.includes(modulo)) volver(ruta, "error", "Módulo desconocido.");
   const supabase = await exigirSuperadmin();
   const { data } = await supabase.from("condominios").select("modulos").eq("id", id).single();
-  if (!data) return;
-  await supabase
+  if (!data) volver(ruta, "error", "No se encontró el condominio.");
+  const { error } = await supabase
     .from("condominios")
     .update({ modulos: { ...(data.modulos as Record<string, boolean>), [modulo]: activo } })
     .eq("id", id);
-  revalidatePath(`/maestro/condominios/${id}`);
+  if (error) volver(ruta, "error", "No se pudo cambiar el módulo. Intenta de nuevo.");
+  revalidatePath(ruta);
 }
 
 export async function crearInvitacion(id: string, formData: FormData) {
   const supabase = await exigirSuperadmin();
   const rol = String(formData.get("rol") ?? "");
   const unidad = String(formData.get("unidad") ?? "").trim() || null;
-  if (!ROLES.includes(rol)) return;
-  await supabase.from("invitaciones").insert({ condominio_id: id, rol, unidad });
-  revalidatePath(`/maestro/condominios/${id}`);
+  const ruta = `/maestro/condominios/${id}`;
+  if (!ROLES.includes(rol)) volver(ruta, "error", "Elige un rol válido.");
+  const { error } = await supabase.from("invitaciones").insert({ condominio_id: id, rol, unidad });
+  if (error) volver(ruta, "error", "No se pudo generar el código. Intenta de nuevo.");
+  revalidatePath(ruta);
+  volver(ruta, "ok", "Código de invitación generado.");
 }
 
 export async function revocarInscripcion(inscripcionId: string) {
   const supabase = await exigirSuperadmin();
-  await supabase.from("inscripciones").update({ estado: "revocado" }).eq("id", inscripcionId);
+  const { error } = await supabase.from("inscripciones").update({ estado: "revocado" }).eq("id", inscripcionId);
+  if (error) volver("/maestro/inscripciones", "error", "No se pudo revocar el acceso. Intenta de nuevo.");
   revalidatePath("/maestro/inscripciones");
+  volver("/maestro/inscripciones", "ok", "Acceso revocado.");
 }
 
 export async function cambiarTicket(id: string, estado: "abierto" | "en_proceso" | "resuelto") {
   const supabase = await exigirSuperadmin();
-  await supabase.from("tickets").update({ estado }).eq("id", id);
+  const { error } = await supabase.from("tickets").update({ estado }).eq("id", id);
+  if (error) volver("/maestro/soporte", "error", "No se pudo cambiar el estado del ticket.");
   revalidatePath("/maestro/soporte");
 }
 
 export async function atenderDemo(id: string) {
   const supabase = await exigirSuperadmin();
-  await supabase.from("solicitudes_demo").update({ atendida: true }).eq("id", id);
+  const { error } = await supabase.from("solicitudes_demo").update({ atendida: true }).eq("id", id);
+  if (error) volver("/maestro/demos", "error", "No se pudo marcar la solicitud como atendida.");
   revalidatePath("/maestro/demos");
 }
 
 export async function guardarPlan(id: string | null, formData: FormData) {
   const supabase = await exigirSuperadmin();
   const nombre = String(formData.get("nombre") ?? "").trim();
-  if (nombre.length < 2) return;
+  if (nombre.length < 2) volver("/maestro/planes", "error", "El nombre del plan debe tener al menos 2 letras.");
   const crudo = String(formData.get("precio") ?? "").trim();
   const precio = crudo === "" ? null : Number(crudo);
-  if (precio !== null && !(precio >= 0)) return;
+  if (precio !== null && !(precio >= 0)) volver("/maestro/planes", "error", "El precio debe ser un número igual o mayor que cero.");
   const fila = {
     nombre,
     precio_mensual: precio,
@@ -109,10 +130,11 @@ export async function guardarPlan(id: string | null, formData: FormData) {
     activo: formData.get("activo") === "on",
     orden: Number(formData.get("orden")) | 0,
   };
-  if (id) await supabase.from("planes").update(fila).eq("id", id);
-  else await supabase.from("planes").insert(fila);
+  const { error } = id ? await supabase.from("planes").update(fila).eq("id", id) : await supabase.from("planes").insert(fila);
+  if (error) volver("/maestro/planes", "error", "No se pudo guardar el plan. Intenta de nuevo.");
   revalidatePath("/maestro/planes");
   revalidatePath("/");
+  volver("/maestro/planes", "ok", `Plan «${nombre}» guardado.`);
 }
 
 export async function guardarPolitica(clave: string, formData: FormData) {
@@ -120,7 +142,10 @@ export async function guardarPolitica(clave: string, formData: FormData) {
   const dias = Math.max(1, Math.min(3650, Number(formData.get("dias")) | 0));
   const activa = formData.get("activa") === "on";
   // Activar un borrado permanente exige confirmación explícita
-  if (activa && formData.get("confirmo") !== "on") return;
-  await supabase.from("politica_retencion").update({ dias, activa }).eq("clave", clave);
+  if (activa && formData.get("confirmo") !== "on")
+    volver("/maestro/retencion", "error", `No se guardó «${clave}»: para activar el borrado automático marca «Entiendo que el borrado es permanente».`);
+  const { error } = await supabase.from("politica_retencion").update({ dias, activa }).eq("clave", clave);
+  if (error) volver("/maestro/retencion", "error", "No se pudo guardar la política. Intenta de nuevo.");
   revalidatePath("/maestro/retencion");
+  volver("/maestro/retencion", "ok", `Política «${clave}» guardada: ${dias} días, ${activa ? "activa" : "desactivada"}.`);
 }

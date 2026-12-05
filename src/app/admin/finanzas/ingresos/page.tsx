@@ -3,6 +3,7 @@ import Link from "next/link";
 import { contextoAdmin } from "@/lib/contexto";
 import { fechaCorta } from "@/lib/fechas";
 import { mxn } from "@/lib/finanzas";
+import { BotonEnvio } from "../../componentes";
 import { Aviso, botonPrimario, campo, celda, Tabla, Titulo } from "../../ui";
 import { registrarIngreso } from "../../finanzas-acciones";
 
@@ -29,7 +30,7 @@ export default async function Ingresos({ searchParams }: { searchParams: Promise
 
   return (
     <>
-      <Link href="/admin/finanzas" className="text-sm underline">
+      <Link href="/admin/finanzas" className="inline-flex min-h-11 items-center text-sm underline">
         ← Finanzas
       </Link>
       <Titulo>Otros ingresos</Titulo>
@@ -74,7 +75,7 @@ export default async function Ingresos({ searchParams }: { searchParams: Promise
             ))}
           </select>
         </label>
-        <button className={`${botonPrimario} md:col-span-2 md:justify-self-start`}>Registrar</button>
+        <BotonEnvio className={`${botonPrimario} md:col-span-2 md:justify-self-start`}>Registrar</BotonEnvio>
       </form>
 
       <Tabla columnas={["Fecha", "Tipo", "Concepto", "Cuenta", "Monto"]} vacio="Aún no hay otros ingresos.">

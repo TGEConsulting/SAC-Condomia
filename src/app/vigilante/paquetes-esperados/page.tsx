@@ -1,6 +1,7 @@
 import { contextoRol } from "@/lib/contexto";
 import { fechaCorta, fechaHora } from "@/lib/fechas";
 import { Etiqueta } from "@/app/admin/ui";
+import { BotonConfirmar, BotonEnvio } from "@/app/admin/componentes";
 import { noContesto, registrarLlegada } from "../acciones";
 import { SelectorUnidades } from "../selector-unidades";
 
@@ -29,7 +30,7 @@ export default async function PaquetesEsperados({ searchParams }: { searchParams
         <span className="rounded-full bg-orange px-3 py-1 text-lg text-[#132c4b]">{esperados?.length ?? 0}</span>
       </h1>
       {ok && <p role="status" className="rounded-lg bg-green-soft p-3 text-sm font-semibold">{ok}</p>}
-      {error && <p role="alert" className="rounded-lg bg-red-soft p-3 text-sm font-semibold text-red">{error === "1" ? "No se pudo registrar: el paquete ya no está esperado." : error}</p>}
+      {error && <p role="alert" className="rounded-lg bg-red-soft p-3 text-sm font-semibold text-red">{error === "1" ? "No se pudo registrar: el paquete ya no está esperado. Recarga la pantalla." : error}</p>}
 
       {esperados?.length ? (
         esperados.map((p) => (
@@ -50,11 +51,11 @@ export default async function PaquetesEsperados({ searchParams }: { searchParams
                   <SelectorUnidades validas={validas} name="unidades" />
                 </div>
               </details>
-              <button className="min-h-11 w-full rounded-lg border border-navy bg-green font-extrabold text-[#132c4b]">Registrar llegada</button>
+              <BotonEnvio className="min-h-11 w-full rounded-lg border border-navy bg-green font-extrabold text-[#132c4b]" pendiente="Registrando…">Registrar llegada</BotonEnvio>
             </form>
             {p.modo === "llamar" && (
               <form action={noContesto.bind(null, p.id)}>
-                <button className="min-h-11 w-full rounded-lg border border-navy px-3 text-sm font-extrabold">No contestó</button>
+                <BotonConfirmar mensaje="¿Marcar el paquete como no recibido? No se puede deshacer." className="min-h-11 w-full rounded-lg border border-navy px-3 text-sm font-extrabold">No contestó</BotonConfirmar>
               </form>
             )}
           </section>

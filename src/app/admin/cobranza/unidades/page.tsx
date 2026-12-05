@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BuscadorTabla } from "../../componentes";
+import { BotonEnvio, BuscadorTabla } from "../../componentes";
 import { contextoAdmin } from "@/lib/contexto";
 import { mxn } from "@/lib/finanzas";
 import { Aviso, botonPrimario, campo, Titulo } from "../../ui";
@@ -57,7 +57,7 @@ export default async function Unidades({ searchParams }: { searchParams: Promise
             Una por línea: <code>número; cuota</code> (también con coma o tabulador). Si la unidad ya existe, se actualiza su cuota. Puedes pegar dos columnas desde Excel.
           </p>
           <textarea name="lista" rows={6} placeholder={"1; 1850\n2; 1850\n3; 2100"} className={`${campo} py-2 font-mono text-sm`} />
-          <button className={botonPrimario}>Importar</button>
+          <BotonEnvio className={botonPrimario}>Importar</BotonEnvio>
         </form>
 
         <div className="space-y-6">
@@ -75,7 +75,7 @@ export default async function Unidades({ searchParams }: { searchParams: Promise
               Coeficiente (%)
               <input name="coeficiente" type="number" min={0} step="0.00001" placeholder="opcional" className={campo} />
             </label>
-            <button className={`${botonPrimario} sm:col-span-3`}>Agregar</button>
+            <BotonEnvio className={`${botonPrimario} sm:col-span-3`}>Agregar</BotonEnvio>
           </form>
 
           <form action={aplicarCuotaATodas} className="grid gap-3 border-2 border-navy bg-surface p-5 sm:grid-cols-[1fr_auto] sm:items-end">
@@ -84,7 +84,7 @@ export default async function Unidades({ searchParams }: { searchParams: Promise
               Cuota mensual
               <input name="cuota_mensual" type="number" min={0} step="0.01" required className={campo} />
             </label>
-            <button className={botonPrimario}>Aplicar a las activas</button>
+            <BotonEnvio className={botonPrimario}>Aplicar a las activas</BotonEnvio>
           </form>
         </div>
       </div>

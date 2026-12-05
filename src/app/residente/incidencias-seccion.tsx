@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fechaCorta, haceDias } from "@/lib/fechas";
 import { botonPrimario, campo, Etiqueta } from "@/app/admin/ui";
+import { BotonEnvio } from "@/app/admin/componentes";
 import { FotoInput } from "@/app/foto-input";
 import { Miniatura } from "@/app/miniatura";
 import { urlsFirmadas } from "@/lib/fotos";
@@ -11,7 +12,7 @@ const FLUJO = ["nueva", "asignada", "en_proceso", "resuelta", "cerrada"];
 const ETIQUETA = ["Nueva", "Asignada", "En proceso", "Resuelta", "Cerrada"];
 
 /** Reportar una incidencia y dar seguimiento a las propias (se muestra en la pestaña Comunidad). */
-export async function IncidenciasSeccion({ supabase, user, condominioId }: { supabase: SupabaseClient; user: { id: string }; condominioId: string }) {
+export async function IncidenciasSeccion({ supabase, user, condominioId, ok, error }: { supabase: SupabaseClient; user: { id: string }; condominioId: string; ok?: string; error?: string }) {
   const { data } = await supabase
     .from("incidencias")
     .select("*")
@@ -26,9 +27,11 @@ export async function IncidenciasSeccion({ supabase, user, condominioId }: { sup
 
   return (
     <>
-      <h2 id="incidencias" className="scroll-mt-24 pt-2 text-2xl">
+      <h2 id="incidencias" className="scroll-mt-[calc(6rem+env(safe-area-inset-top))] pt-2 text-2xl">
         Incidencias
       </h2>
+      {ok && <p role="status" className="rounded-lg bg-green-soft p-3 text-sm font-semibold">{ok}</p>}
+      {error && <p role="alert" className="rounded-lg bg-red-soft p-3 text-sm font-semibold text-red">{error}</p>}
       <Tarjeta titulo="Reportar una incidencia">
         <form action={reportarIncidencia} className="space-y-3">
           <label className="block text-sm font-semibold">
@@ -56,10 +59,11 @@ export async function IncidenciasSeccion({ supabase, user, condominioId }: { sup
             </select>
           </label>
           <FotoInput name="foto" condominioId={condominioId} carpeta="incidencias" etiqueta="Foto (opcional)" />
-          <button className={`${botonPrimario} w-full`}>Enviar reporte</button>
+          <BotonEnvio className={`${botonPrimario} w-full`} pendiente="Enviando…">Enviar reporte</BotonEnvio>
         </form>
       </Tarjeta>
 
+      {!data?.length && <p className="text-sm text-mute">Aún no has reportado incidencias.</p>}
       {data?.map((i) => {
         const paso = FLUJO.indexOf(i.estado);
         return (
@@ -82,7 +86,7 @@ export async function IncidenciasSeccion({ supabase, user, condominioId }: { sup
             <Miniatura url={fotos.get(i.evidencia_foto ?? "")} alt="Evidencia del trabajo" />
             <ol className="mt-3 grid grid-cols-5 gap-1" aria-label="Seguimiento">
               {ETIQUETA.map((e, n) => (
-                <li key={e} className="text-center text-[10px] font-semibold">
+                <li key={e} className="text-center text-xs leading-tight font-semibold">
                   <div className={`mb-1 h-2 ${n <= paso ? "bg-green" : "bg-track"}`} />
                   {e}
                 </li>
@@ -99,7 +103,7 @@ export async function IncidenciasSeccion({ supabase, user, condominioId }: { sup
               ))}
               <form action={responderIncidencia.bind(null, i.id)} className="flex gap-2">
                 <input name="cuerpo" required maxLength={2000} aria-label="Escribe un mensaje" placeholder="Escribe un mensaje…" className={`${campo} mt-0 flex-1`} />
-                <button className="min-h-11 border-2 border-navy bg-surface px-3 text-sm font-extrabold">Enviar</button>
+                <BotonEnvio className="min-h-11 border-2 border-navy bg-surface px-3 text-sm font-extrabold" pendiente="…">Enviar</BotonEnvio>
               </form>
             </div>
           </Tarjeta>

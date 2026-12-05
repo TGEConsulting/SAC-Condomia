@@ -23,7 +23,7 @@ export default async function Estados({ searchParams }: { searchParams: Promise<
 
   return (
     <>
-      <Link href="/admin/cobranza" className="text-sm underline">
+      <Link href="/admin/cobranza" className="inline-flex min-h-11 items-center text-sm underline">
         ← Cobranza
       </Link>
       <Titulo>Estados de cuenta por correo</Titulo>

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { contextoAdmin } from "@/lib/contexto";
+import { BotonEnvio } from "../../componentes";
 import { Aviso, botonPrimario, campo, Titulo } from "../../ui";
 import { fechaCorta } from "@/lib/fechas";
 import { mxn } from "@/lib/finanzas";
@@ -17,7 +18,7 @@ export default async function Cuentas({ searchParams }: { searchParams: Promise<
 
   return (
     <>
-      <Link href="/admin/finanzas" className="text-sm underline">
+      <Link href="/admin/finanzas" className="inline-flex min-h-11 items-center text-sm underline">
         ← Finanzas
       </Link>
       <Titulo>Cuentas bancarias y caja</Titulo>
@@ -48,7 +49,7 @@ export default async function Cuentas({ searchParams }: { searchParams: Promise<
           Saldo al día
           <input name="fecha_saldo" type="date" defaultValue={hoy} required className={campo} />
         </label>
-        <button className={botonPrimario}>Crear</button>
+        <BotonEnvio className={botonPrimario}>Crear</BotonEnvio>
       </form>
 
       <div className="space-y-3">
@@ -118,7 +119,7 @@ export default async function Cuentas({ searchParams }: { searchParams: Promise<
           Fecha
           <input name="fecha" type="date" defaultValue={hoy} required className={campo} />
         </label>
-        <button className={botonPrimario}>Registrar</button>
+        <BotonEnvio className={botonPrimario}>Registrar</BotonEnvio>
       </form>
 
       {(traspasos ?? []).length > 0 && (

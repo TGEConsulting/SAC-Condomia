@@ -23,7 +23,7 @@ export default async function ActaResumen({ params }: { params: Promise<{ id: st
   return (
     <div className="mx-auto max-w-3xl">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 print:hidden">
-        <Link href={`/admin/asambleas/${id}`} className="text-sm underline">
+        <Link href={`/admin/asambleas/${id}`} className="inline-flex min-h-11 items-center text-sm underline">
           ← Asamblea
         </Link>
         <p className="text-sm text-mute">Para imprimir o guardar como PDF usa Imprimir del navegador (Ctrl + P).</p>

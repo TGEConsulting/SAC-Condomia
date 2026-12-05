@@ -1,6 +1,7 @@
 import { contextoRol } from "@/lib/contexto";
 import { hoyISO } from "@/lib/fechas";
 import { registrarSalida } from "../acciones";
+import { BotonConfirmar } from "@/app/admin/componentes";
 import { TIPO_VISITA } from "../tarjeta-visita";
 
 /** Visitas que están dentro del condominio: aquí la caseta registra su salida. */
@@ -32,7 +33,8 @@ export default async function VisitasSeRetiran({ searchParams }: { searchParams:
         <span className="rounded-full bg-orange px-3 py-1 text-lg text-[#132c4b]">{dentro?.length ?? 0}</span>
       </h1>
       <p className="text-sm text-mute">Toca «Se retiró» cuando la visita salga.</p>
-      {salida && <p role="status" className="rounded-lg bg-green-soft p-3 font-semibold">Salida registrada. La visita queda en la bitácora del administrador.</p>}
+      {salida === "error" && <p role="alert" className="rounded-lg bg-red-soft p-3 font-semibold text-red">No se pudo registrar la salida. Intenta de nuevo.</p>}
+      {salida && salida !== "error" && <p role="status" className="rounded-lg bg-green-soft p-3 font-semibold">Salida registrada. La visita queda en la bitácora del administrador.</p>}
 
       {dentro?.length ? (
         <ul className="space-y-2">
@@ -46,7 +48,7 @@ export default async function VisitasSeRetiran({ searchParams }: { searchParams:
                 {v.vehiculo && <span className="block text-sm text-mute">Vehículo: {v.vehiculo}</span>}
               </span>
               <form action={registrarSalida.bind(null, v.id)}>
-                <button className="min-h-11 shrink-0 rounded-lg border border-navy bg-green px-3 font-extrabold text-[#132c4b]">Se retiró</button>
+                <BotonConfirmar mensaje={`¿Registrar la salida de ${v.visitante}?`} className="min-h-11 shrink-0 rounded-lg border border-navy bg-green px-3 font-extrabold text-[#132c4b]">Se retiró</BotonConfirmar>
               </form>
             </li>
           ))}

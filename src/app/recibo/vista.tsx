@@ -34,7 +34,7 @@ export async function Recibo({
   return (
     <div className="mx-auto max-w-xl">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 print:hidden">
-        <a href={volver.href} className="text-sm underline">
+        <a href={volver.href} className="inline-flex min-h-11 items-center text-sm underline">
           ← {volver.texto}
         </a>
         <p className="text-sm text-mute">Para imprimir o guardar como PDF usa Imprimir del navegador (Ctrl + P).</p>

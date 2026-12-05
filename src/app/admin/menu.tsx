@@ -87,7 +87,7 @@ export function Menu({ condominio, logo, navidad, varios, apagados = [] }: { con
           <IconoMenu size={18} /> Menú
         </button>
       </div>
-      <nav className={`${abierto ? "block" : "hidden"} px-2 pb-4 md:block`}>
+      <nav aria-label="Menú de administración" className={`${abierto ? "block" : "hidden"} px-2 pb-4 md:block`}>
         {items.map(({ href, etiqueta, icono: Icono }) => {
           const activo = href === "/admin" ? ruta === href : ruta.startsWith(href);
           return (

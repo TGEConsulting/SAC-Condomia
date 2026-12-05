@@ -45,7 +45,7 @@ export function CalendarioReservas({ reservas, hoy }: { reservas: FechaReservada
       </div>
 
       <div className="overflow-hidden rounded-lg border-2 border-navy">
-        <div className="grid grid-cols-7 border-b-2 border-navy bg-track text-center text-[11px] font-extrabold text-mute">
+        <div className="grid grid-cols-7 border-b-2 border-navy bg-track text-center text-xs font-extrabold text-mute">
           {DIAS.map((d) => (
             <div key={d} className="py-1">{d}</div>
           ))}
@@ -72,7 +72,7 @@ export function CalendarioReservas({ reservas, hoy }: { reservas: FechaReservada
                 {numero}
                 <span className="hidden sm:block">
                   {lista.map((r, i) => (
-                    <span key={i} className="block truncate text-[11px] font-semibold">{r.area}</span>
+                    <span key={i} className="block truncate text-xs font-semibold">{r.area}</span>
                   ))}
                 </span>
               </button>

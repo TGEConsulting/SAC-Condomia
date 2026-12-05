@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { Eye, EyeOff } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 const campo = "mt-1 min-h-11 w-full border-2 border-navy bg-surface px-3";
@@ -16,6 +17,7 @@ export function FormularioRegistro({ codigoInicial }: { codigoInicial: string })
   const [error, setError] = useState("");
   const [confirmar, setConfirmar] = useState(false);
   const [cargando, setCargando] = useState(false);
+  const [ver, setVer] = useState(false);
 
   async function registrar(e: React.FormEvent) {
     e.preventDefault();
@@ -58,7 +60,7 @@ export function FormularioRegistro({ codigoInicial }: { codigoInicial: string })
 
   if (confirmar)
     return (
-      <main className="flex min-h-screen items-center justify-center p-6">
+      <main className="flex min-h-dvh items-center justify-center p-6">
         <div className="w-full max-w-sm space-y-4">
           <h1 className="text-3xl">Revisa tu correo</h1>
           <p role="status" className="border-2 border-navy bg-green-soft p-4 font-semibold">
@@ -72,7 +74,7 @@ export function FormularioRegistro({ codigoInicial }: { codigoInicial: string })
     );
 
   return (
-    <main className="flex min-h-screen items-center justify-center p-6">
+    <main className="flex min-h-dvh items-center justify-center p-6">
       <form onSubmit={registrar} className="w-full max-w-sm space-y-5">
         <h1 className="text-3xl">Crear cuenta</h1>
         <label className="block text-sm font-semibold">
@@ -93,18 +95,32 @@ export function FormularioRegistro({ codigoInicial }: { codigoInicial: string })
           Correo
           <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" className={campo} />
         </label>
-        <label className="block text-sm font-semibold">
-          Contraseña (8 caracteres o más, con letras y números)
-          <input
-            type="password"
-            required
-            minLength={8}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            autoComplete="new-password"
-            className={campo}
-          />
-        </label>
+        <div>
+          <label htmlFor="contrasena" className="text-sm font-semibold">
+            Contraseña (8 caracteres o más, con letras y números)
+          </label>
+          <div className="relative">
+            <input
+              id="contrasena"
+              type={ver ? "text" : "password"}
+              required
+              minLength={8}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              autoComplete="new-password"
+              className={`${campo} pr-12`}
+            />
+            <button
+              type="button"
+              onClick={() => setVer((v) => !v)}
+              aria-pressed={ver}
+              aria-label="Mostrar contraseña"
+              className="absolute bottom-0 right-0 grid min-h-11 min-w-11 touch-manipulation place-items-center text-mute"
+            >
+              {ver ? <EyeOff size={20} aria-hidden /> : <Eye size={20} aria-hidden />}
+            </button>
+          </div>
+        </div>
         {error && (
           <p role="alert" className="bg-red-soft p-3 text-sm font-semibold text-red">
             {error}
@@ -118,7 +134,7 @@ export function FormularioRegistro({ codigoInicial }: { codigoInicial: string })
         </button>
         <p className="text-sm">
           ¿Ya tienes cuenta?{" "}
-          <Link href="/login" className="font-semibold underline">
+          <Link href="/login" className="inline-flex min-h-11 items-center font-semibold underline">
             Inicia sesión
           </Link>
         </p>

@@ -36,7 +36,7 @@ export default async function Cuestionario({ params, searchParams }: { params: P
         <Tarjeta>
           {previa && <LimpiarBorradorCuestionario />}
           <p className="font-semibold">{previa ? "Ya respondiste esta encuesta. ¡Gracias por participar!" : "Esta encuesta ya está cerrada."}</p>
-          <Link href="/residente/comunidad" className="mt-3 inline-block underline">
+          <Link href="/residente/comunidad" className="mt-3 inline-flex min-h-11 items-center underline">
             Volver a Comunidad
           </Link>
         </Tarjeta>

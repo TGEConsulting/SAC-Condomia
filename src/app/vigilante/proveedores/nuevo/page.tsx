@@ -7,7 +7,7 @@ export default async function NuevoProveedor({ searchParams }: { searchParams: P
   const { error } = await searchParams;
   return (
     <>
-      <Link href="/vigilante/proveedores" className="text-sm underline">
+      <Link href="/vigilante/proveedores" className="inline-flex min-h-11 items-center text-sm underline">
         ← Proveedores
       </Link>
       <h1 className="text-2xl">Dar de alta un proveedor</h1>

@@ -9,9 +9,10 @@ export async function CuentaRol({ supabase, user, condominio, rol }: { supabase:
   const { data: perfil } = await supabase.from("perfiles").select("nombre").eq("id", user.id).single();
   return (
     <>
+      <h1 className="sr-only">Cuenta</h1>
       <Tarjeta titulo="Mi cuenta">
         <p className="font-extrabold">{perfil?.nombre}</p>
-        <p className="text-sm text-mute">{user.email}</p>
+        <p className="break-all text-sm text-mute">{user.email}</p>
         <p className="mt-1 text-sm">
           {condominio} · {rol}
         </p>

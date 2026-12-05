@@ -31,7 +31,7 @@ export default async function EstadoDeCuenta({ params }: { params: Promise<{ num
   return (
     <div className="estado-cuenta">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 print:hidden">
-        <Link href="/admin/cobranza" className="text-sm underline">
+        <Link href="/admin/cobranza" className="inline-flex min-h-11 items-center text-sm underline">
           ← Cobranza
         </Link>
         <p className="text-sm text-mute">Para imprimir o guardar como PDF usa Imprimir del navegador (Ctrl + P).</p>

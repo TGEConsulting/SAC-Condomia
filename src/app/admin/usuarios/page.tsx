@@ -3,7 +3,7 @@ import { contextoAdmin } from "@/lib/contexto";
 import { fechaCorta, hoyISO } from "@/lib/fechas";
 import { invitarUsuario } from "../acciones";
 import { alternarComite, alternarPresidente, reactivarAcceso, revocarAcceso, revocarInvitacion } from "../usuarios-acciones";
-import { BotonConfirmar } from "../componentes";
+import { BotonConfirmar, BotonEnvio } from "../componentes";
 import { Aviso, botonPrimario, botonSecundario, campo, celda, Etiqueta, Tabla, Titulo } from "../ui";
 
 const ROLES: Record<string, string> = {
@@ -63,7 +63,7 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
           <span className="text-sm font-semibold">Unidad (opcional)</span>
           <input name="unidad" className={campo} />
         </label>
-        <button className={botonPrimario}>Generar código</button>
+        <BotonEnvio className={botonPrimario} pendiente="Generando…">Generar código</BotonEnvio>
       </form>
 
       <h2 className="mb-3 text-xl">Inscripciones</h2>
@@ -81,28 +81,30 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
                 {i.estado}
               </Etiqueta>
             </td>
-            <td className={`${celda} space-y-2`}>
+            <td className={celda}>
+              <div className="flex flex-wrap justify-end gap-2">
               {i.estado === "activo" && i.rol === "residente" && (
                 <form action={alternarComite.bind(null, i.id, !i.comite)}>
-                  <button className={botonSecundario}>{i.comite ? "Quitar del comité" : "Hacer comité"}</button>
+                  <BotonConfirmar className={botonSecundario} mensaje={i.comite ? `¿Quitar del comité a ${nombres.get(i.user_id) ?? "este residente"}?` : `¿Hacer comité a ${nombres.get(i.user_id) ?? "este residente"}? Podrá ver el reporte financiero.`}>{i.comite ? "Quitar del comité" : "Hacer comité"}</BotonConfirmar>
                 </form>
               )}
               {superadmin && i.estado === "activo" && i.rol === "administrador" && (
                 <form action={alternarPresidente.bind(null, i.id, !i.presidente)}>
-                  <button className={botonSecundario}>{i.presidente ? "Quitar Presidente" : "Nombrar Presidente"}</button>
+                  <BotonConfirmar className={botonSecundario} mensaje={i.presidente ? `¿Quitar como Presidente a ${nombres.get(i.user_id) ?? "este administrador"}?` : `¿Nombrar Presidente a ${nombres.get(i.user_id) ?? "este administrador"}? Podrá aprobar y pagar gastos.`}>{i.presidente ? "Quitar Presidente" : "Nombrar Presidente"}</BotonConfirmar>
                 </form>
               )}
               {i.estado === "revocado" ? (
                 <form action={reactivarAcceso.bind(null, i.id)}>
-                  <button className={botonSecundario}>Reactivar</button>
+                  <BotonEnvio className={botonSecundario}>Reactivar</BotonEnvio>
                 </form>
               ) : (
                 <form action={revocarAcceso.bind(null, i.id)}>
-                  <BotonConfirmar className="min-h-11 rounded-lg border border-line px-3 text-sm font-semibold text-red" mensaje={`¿Revocar el acceso de ${nombres.get(i.user_id) ?? "este usuario"}? Dejará de poder entrar a este condominio.`}>
+                  <BotonConfirmar className={`${botonSecundario} text-red`} mensaje={`¿Revocar el acceso de ${nombres.get(i.user_id) ?? "este usuario"}? Dejará de poder entrar a este condominio.`}>
                     Revocar acceso
                   </BotonConfirmar>
                 </form>
               )}
+              </div>
             </td>
           </tr>
         ))}
@@ -128,7 +130,7 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
             <td className={celda}>
               {!i.usada_por && (
                 <form action={revocarInvitacion.bind(null, i.id)}>
-                  <BotonConfirmar className="min-h-11 rounded-lg border border-line px-3 text-sm font-semibold text-red" mensaje={`¿Cancelar la invitación ${i.codigo}? El código dejará de servir.`}>
+                  <BotonConfirmar className={`${botonSecundario} text-red`} mensaje={`¿Cancelar la invitación ${i.codigo}? El código dejará de servir.`}>
                     Cancelar
                   </BotonConfirmar>
                 </form>

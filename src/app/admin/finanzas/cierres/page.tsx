@@ -28,7 +28,7 @@ export default async function Cierres({ searchParams }: { searchParams: Promise<
 
   return (
     <>
-      <Link href="/admin/finanzas" className="text-sm underline">
+      <Link href="/admin/finanzas" className="inline-flex min-h-11 items-center text-sm underline">
         ← Finanzas
       </Link>
       <Titulo>Cierre de periodos</Titulo>

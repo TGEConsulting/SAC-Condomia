@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { cambiarEstatus, crearCondominio } from "./acciones";
-import { BotonConfirmar } from "@/app/admin/componentes";
+import { BotonConfirmar, BotonEnvio } from "@/app/admin/componentes";
+import { Aviso } from "@/app/admin/ui";
 
-export default async function Condominios() {
+export default async function Condominios({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
+  const { ok, error } = await searchParams;
   const supabase = await createClient();
   const [{ data: condos }, { data: ins }, { data: tickets }] = await Promise.all([
     supabase.from("condominios").select("*").order("creado_en"),
@@ -18,6 +20,7 @@ export default async function Condominios() {
 
   return (
     <div className="space-y-8">
+      <Aviso ok={ok} error={error} />
       <div className="overflow-x-auto border-2 border-navy bg-surface">
         <table className="w-full min-w-[720px] text-left text-sm">
           <thead className="border-b-2 border-navy bg-track">
@@ -66,12 +69,21 @@ export default async function Condominios() {
                         Suspender
                       </BotonConfirmar>
                     ) : (
-                      <button className="min-h-11 border-2 border-navy px-3 font-extrabold">Reactivar</button>
+                      <BotonEnvio className="min-h-11 border-2 border-navy px-3 font-extrabold" pendiente="Reactivando…">
+                        Reactivar
+                      </BotonEnvio>
                     )}
                   </form>
                 </td>
               </tr>
             ))}
+            {!condos?.length && (
+              <tr>
+                <td colSpan={7} className="p-6 text-center text-mute">
+                  Aún no hay condominios.
+                </td>
+              </tr>
+            )}
           </tbody>
         </table>
       </div>
@@ -105,9 +117,9 @@ export default async function Condominios() {
             className="mt-1 min-h-11 w-full border-2 border-navy bg-bg px-3"
           />
         </label>
-        <button className="min-h-11 border-2 border-navy bg-green px-6 font-extrabold text-[#132c4b] shadow-[4px_4px_0_var(--navy)]">
+        <BotonEnvio className="min-h-11 border-2 border-navy bg-green px-6 font-extrabold text-[#132c4b] shadow-[4px_4px_0_var(--navy)]" pendiente="Creando…">
           Crear
-        </button>
+        </BotonEnvio>
       </form>
     </div>
   );

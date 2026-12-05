@@ -54,7 +54,7 @@ function FilaMovil({ f, fuerte }: { f: Fila; fuerte?: boolean }) {
   if (!detalle) return <div className={`flex items-center justify-between gap-2 border-b border-line px-3 py-2 text-sm ${fuerte ? "bg-track" : ""}`}>{cabecera}</div>;
   return (
     <details className={`border-b border-line text-sm ${fuerte ? "bg-track" : ""}`}>
-      <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-3 py-2">{cabecera}</summary>
+      <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-3 py-2 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue">{cabecera}</summary>
       <dl className="grid grid-cols-2 gap-x-4 gap-y-1 px-3 pb-3 text-xs">
         {f.meses.map((v, i) => (
           <Fragment key={i}>
@@ -202,7 +202,7 @@ function Delta({ valor, tipo }: { valor: number | null; tipo: "puntos" | "dinero
   const baja = valor < 0;
   const texto = tipo === "puntos" ? `${Math.abs(valor)} pts` : mxn(Math.abs(valor));
   return (
-    <span className={`text-xs font-extrabold ${baja ? "" : "text-red"}`} style={baja ? { color: "#2f7d32" } : undefined}>
+    <span className={`text-xs font-extrabold ${baja ? "text-[#2f7d32] [[data-theme=dark]_&]:text-green" : "text-red"}`}>
       {baja ? "▼" : "▲"} {texto}
     </span>
   );
@@ -225,7 +225,7 @@ function GraficaMorosidad({ filas, inicioMes, escala }: { filas: FilaMor[]; inic
         <div className="absolute inset-0 flex items-end gap-1.5 px-1">
           {serie.map((m) => (
             <div key={m.periodo} className="flex h-full flex-1 flex-col justify-end" title={`${MES_CORTO(m.periodo)}: ${m.porcentaje} %`}>
-              <span className="mb-0.5 text-center text-[11px] font-extrabold leading-none">{m.porcentaje}</span>
+              <span className="mb-0.5 text-center text-xs font-extrabold leading-none">{m.porcentaje}</span>
               <div className="w-full rounded-t-md" style={{ height: `${Math.min(100, (m.porcentaje / tope) * 100)}%`, minHeight: 2, background: m.periodo > inicioMes ? "var(--mute)" : color(m.porcentaje), opacity: m.periodo > inicioMes ? 0.45 : 1 }} />
             </div>
           ))}
@@ -233,7 +233,7 @@ function GraficaMorosidad({ filas, inicioMes, escala }: { filas: FilaMor[]; inic
       </div>
       <div className="ml-10 mt-1 flex gap-1.5 px-1" style={{ minWidth: serie.length * 38 }}>
         {serie.map((m) => (
-          <span key={m.periodo} className="flex-1 text-center text-[11px] capitalize text-mute">
+          <span key={m.periodo} className="flex-1 text-center text-xs capitalize text-mute">
             {MES_CORTO(m.periodo)}
           </span>
         ))}
@@ -243,7 +243,7 @@ function GraficaMorosidad({ filas, inicioMes, escala }: { filas: FilaMor[]; inic
 }
 
 /** Una gráfica por año, todas con la misma escala. El 'Adm. anterior' no entra en las barras. */
-function GraficasPorAnio({ filas, inicioMes }: { filas: FilaMor[]; inicioMes: string }) {
+function GraficasPorAnio({ filas, inicioMes, nivel: Encabezado = "h4" }: { filas: FilaMor[]; inicioMes: string; nivel?: "h3" | "h4" }) {
   const serie = filas.filter((m) => !m.etiqueta);
   const escala = Math.max(10, Math.ceil(Math.max(0, ...serie.filter((m) => m.periodo <= inicioMes).map((m) => pct(m.facturado, m.cobrado))) / 5) * 5);
   const anios = [...new Set(serie.map((m) => m.periodo.slice(0, 4)))];
@@ -255,10 +255,10 @@ function GraficasPorAnio({ filas, inicioMes }: { filas: FilaMor[]; inicioMes: st
         const promedio = hechos.length ? Math.round((hechos.reduce((t, m) => t + pct(m.facturado, m.cobrado), 0) / hechos.length) * 10) / 10 : null;
         return (
           <div key={a}>
-            <h4 className="mb-1 text-base font-extrabold">
+            <Encabezado className="mb-1 text-base font-extrabold">
               {a}
               {promedio !== null && <span className="ml-2 text-sm font-semibold text-mute">promedio {promedio}%</span>}
-            </h4>
+            </Encabezado>
             <GraficaMorosidad filas={delAnio} inicioMes={inicioMes} escala={escala} />
           </div>
         );
@@ -279,7 +279,7 @@ function PromedioMorosidad({ filas, inicioMes }: { filas: FilaMor[]; inicioMes: 
   const total = resumirAnio(hechos);
   const anios = [...new Set(hechos.map((m) => m.periodo.slice(0, 4)))].map((a) => ({ anio: a, ...resumirAnio(hechos.filter((m) => m.periodo.startsWith(a))) }));
   return (
-    <div className="grid gap-3 sm:grid-cols-4">
+    <div className="grid gap-3 @2xl:grid-cols-4">
       <div className="border-2 border-navy bg-bg p-3">
         <p className="text-xs font-semibold text-mute">Promedio total ({total.meses} meses)</p>
         <p className="text-3xl font-extrabold">{total.simple}%</p>
@@ -320,7 +320,7 @@ export async function PanelFinanzas({
     <Link
       href={enlace(v)}
       aria-current={vista === v ? "page" : undefined}
-      className={`flex min-h-11 items-center border-2 border-navy px-4 font-extrabold ${vista === v ? "bg-green text-[#132c4b]" : "bg-surface"}`}
+      className={`flex min-h-11 touch-manipulation items-center border-2 border-navy px-4 font-extrabold active:brightness-95 ${vista === v ? "bg-green text-[#132c4b]" : "bg-surface"}`}
     >
       {texto}
     </Link>
@@ -367,7 +367,7 @@ export async function PanelFinanzas({
             Porcentaje de las cuotas del mes que sigue sin cobrarse (sin recargos). En verde menos de 10 %, en naranja de 10 a 15 % y en rojo 15 % o más. Los meses por venir (en gris) muestran lo que ya se pagó por adelantado.
           </p>
           <PromedioMorosidad filas={vivo} inicioMes={inicioMes} />
-          <GraficasPorAnio filas={vivo} inicioMes={inicioMes} />
+          <GraficasPorAnio filas={vivo} inicioMes={inicioMes} nivel="h3" />
           {ultimaFoto && resumenFoto && (
             <p className="text-sm">
               Pendiente total de esos meses ahora: <strong>{mxn(resumenVivo.pendiente)}</strong> · en la foto del {fechaLarga(ultimaFoto.fecha)}: {mxn(resumenFoto.pendiente)} ·{" "}
@@ -534,7 +534,7 @@ export async function PanelFinanzas({
               </p>
               {dif && (
                 <details className="text-sm">
-                  <summary className="cursor-pointer font-semibold">Diferencia por mes contra la foto del {anterior ? fechaLarga(anterior.fecha) : ""}</summary>
+                  <summary className="flex min-h-11 cursor-pointer items-center font-semibold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue">Diferencia por mes contra la foto del {anterior ? fechaLarga(anterior.fecha) : ""}</summary>
                   <div className="mt-2 overflow-x-auto">
                     <table className="w-full min-w-[420px] text-left">
                       <thead className="bg-track text-xs">
@@ -660,7 +660,7 @@ export async function PanelFinanzas({
           const tr = filas.reduce((s, d) => s + Number(d.recargo), 0);
           return (
             <details key={unidad} className="border-2 border-navy bg-surface">
-              <summary className="flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-2 px-3 py-2 font-extrabold">
+              <summary className="flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-2 px-3 py-2 font-extrabold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue">
                 <span>
                   {unidad} · {filas[0].propietario ?? "Sin propietario"}
                 </span>
@@ -794,7 +794,7 @@ export async function PanelFinanzas({
     const tg = ef.totalGastos.reduce((a, b) => a + b, 0);
     cuerpo = (
       <div className="space-y-4">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 @xl:grid-cols-2 @5xl:grid-cols-4">
           {[
             ["Ingresos del año", mxn(ti)],
             ["Gastos del año", mxn(tg)],
@@ -827,16 +827,16 @@ export async function PanelFinanzas({
           {pestana("presupuesto", "Presupuesto")}
         </nav>
         <div className="ml-auto flex flex-wrap items-center gap-2">
-          <Link href={enlace(vista, anio - 1)} className="flex min-h-11 items-center border-2 border-navy bg-surface px-3 font-extrabold" aria-label="Año anterior">
+          <Link href={enlace(vista, anio - 1)} className="flex min-h-11 min-w-11 touch-manipulation items-center justify-center border-2 border-navy bg-surface px-3 font-extrabold active:brightness-95" aria-label="Año anterior">
             ‹
           </Link>
           <span className="min-w-14 text-center text-lg font-extrabold">{anio}</span>
-          <Link href={enlace(vista, anio + 1)} className="flex min-h-11 items-center border-2 border-navy bg-surface px-3 font-extrabold" aria-label="Año siguiente">
+          <Link href={enlace(vista, anio + 1)} className="flex min-h-11 min-w-11 touch-manipulation items-center justify-center border-2 border-navy bg-surface px-3 font-extrabold active:brightness-95" aria-label="Año siguiente">
             ›
           </Link>
           <a
             href={`/finanzas/exportar?anio=${anio}`}
-            className="flex min-h-11 items-center border-2 border-navy bg-orange px-4 font-extrabold text-[#132c4b] shadow-[4px_4px_0_var(--navy)]"
+            className="flex min-h-11 touch-manipulation items-center border-2 border-navy bg-orange px-4 font-extrabold text-[#132c4b] shadow-[4px_4px_0_var(--navy)] active:brightness-95"
           >
             Descargar Excel
           </a>

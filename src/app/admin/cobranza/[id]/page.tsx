@@ -50,7 +50,7 @@ export default async function DetalleCuota({
 
   return (
     <>
-      <Link href="/admin/cobranza" className="text-sm underline">
+      <Link href="/admin/cobranza" className="inline-flex min-h-11 items-center text-sm underline">
         ← Cobranza
       </Link>
       <div className="mt-2 flex flex-wrap items-center gap-3">
@@ -240,7 +240,7 @@ export default async function DetalleCuota({
               Vencimiento
               <input name="vence" type="date" required defaultValue={c.vence} className={campo} />
             </label>
-            <button className={botonPrimario}>Guardar cambios</button>
+            <BotonEnvio className={botonPrimario}>Guardar cambios</BotonEnvio>
           </form>
 
           <form action={cancelarCuota.bind(null, id)} className="grid content-start gap-4 border-2 border-navy bg-surface p-5">

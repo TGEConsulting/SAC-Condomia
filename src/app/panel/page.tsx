@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { RUTA_POR_ROL, type Rol } from "@/lib/contexto";
 import { cerrarSesion } from "../acciones";
+import { BotonEnvio } from "../admin/componentes";
 
 export default async function Panel() {
   const supabase = await createClient();
@@ -58,9 +59,9 @@ export default async function Panel() {
         </div>
       )}
       <form action={cerrarSesion}>
-        <button className="min-h-11 border-2 border-navy bg-surface px-6 font-extrabold">
+        <BotonEnvio className="min-h-11 border-2 border-navy bg-surface px-6 font-extrabold" pendiente="Cerrando…">
           Cerrar sesión
-        </button>
+        </BotonEnvio>
       </form>
     </main>
   );

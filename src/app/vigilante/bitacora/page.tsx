@@ -29,7 +29,7 @@ export default async function Bitacora() {
       {eventos.length ? (
         <ul className="space-y-2">
           {eventos.slice(0, 40).map((e, i) => (
-            <li key={i} className="border-2 border-navy bg-surface p-3 text-sm">
+            <li key={i} className="break-words border-2 border-navy bg-surface p-3 text-sm">
               <p className="text-xs font-semibold text-mute">{fechaHora(e.cuando)}</p>
               {e.texto}
             </li>

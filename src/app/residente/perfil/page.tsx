@@ -64,8 +64,9 @@ export default async function Perfil({
 
   return (
     <>
+      <h1 className="sr-only">Cuenta</h1>
       {aviso && (
-        <p role="status" className={`p-3 text-sm font-semibold ${aviso.tono}`}>
+        <p role={pago === "error" || pago === "invalida" ? "alert" : "status"} className={`p-3 text-sm font-semibold ${aviso.tono}`}>
           {aviso.texto}
         </p>
       )}
@@ -98,7 +99,7 @@ export default async function Perfil({
                     {c.folio && (
                       <>
                         {" · "}
-                        <Link href={`/residente/recibo/${encodeURIComponent(c.folio)}`} className="underline">
+                        <Link href={`/residente/recibo/${encodeURIComponent(c.folio)}`} className="inline-flex min-h-11 items-center underline">
                           recibo {c.folio}
                         </Link>
                       </>
@@ -141,7 +142,7 @@ export default async function Perfil({
           {datos_error && <p role="alert" className="mb-3 rounded-lg bg-red-soft p-3 text-sm font-semibold text-red">{datos_error}</p>}
           {!contacto?.confirmado && (
             <>
-              <p className="text-sm text-mute">La administración necesita un teléfono o celular para avisos y emergencias, . Si eres propietario, la administración lo registra en el directorio.</p>
+              <p className="text-sm text-mute">La administración necesita un teléfono o celular para avisos y emergencias. Si eres propietario, la administración lo registra en el directorio.</p>
               <form action={completarMisDatos} className="mt-3 space-y-3 text-sm">
                 <input type="hidden" name="tipo" value="residente" />
                 <div className="grid grid-cols-2 gap-3">
@@ -203,7 +204,7 @@ export default async function Perfil({
           </label>
           <label className="block font-semibold">
             Comprobante de pago (obligatorio; foto o PDF, máx. 4 MB)
-            <input name="comprobante" type="file" required accept="image/png,image/jpeg,image/webp,application/pdf" className="mt-1 w-full" />
+            <input name="comprobante" type="file" required accept="image/png,image/jpeg,image/webp,application/pdf" className="mt-1 block min-h-11 w-full border-2 border-navy bg-surface p-2 text-sm" />
           </label>
           <label className="block font-semibold">
             Nota (opcional)

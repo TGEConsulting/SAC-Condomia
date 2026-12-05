@@ -35,7 +35,7 @@ export default async function Respaldos({ searchParams }: { searchParams: Promis
             <td className={celda}>{f.created_at ? fechaHora(f.created_at) : "—"}</td>
             <td className={celda}>{f.metadata?.size ? `${Math.round(Number(f.metadata.size) / 1024)} KB` : "—"}</td>
             <td className={celda}>
-              <a href={`/maestro/respaldos/descargar?archivo=${encodeURIComponent(f.name)}`} className="font-semibold underline">
+              <a href={`/maestro/respaldos/descargar?archivo=${encodeURIComponent(f.name)}`} className="inline-flex min-h-11 items-center font-semibold underline">
                 Descargar
               </a>
             </td>

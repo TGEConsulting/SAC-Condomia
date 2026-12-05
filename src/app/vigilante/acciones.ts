@@ -44,9 +44,10 @@ export async function registrarEntrada(id: string, formData?: FormData) {
 /** La visita se retira: deja de aparecer en el módulo del vigilante; queda en la bitácora del administrador. */
 export async function registrarSalida(id: string, formData?: FormData) {
   const { supabase } = await contextoRol([...POR_VIGILANTE]);
-  await supabase.rpc("registrar_salida_visita", { p_visita: id });
+  const { error } = await supabase.rpc("registrar_salida_visita", { p_visita: id });
   revalidatePath("/vigilante/salidas");
-  redirect(String(formData?.get("volver") ?? "") === "/vigilante" ? "/vigilante?salida=1" : "/vigilante/salidas?salida=1");
+  const volver = String(formData?.get("volver") ?? "") === "/vigilante" ? "/vigilante" : "/vigilante/salidas";
+  redirect(`${volver}?salida=${error ? "error" : "1"}`);
 }
 
 /** La caseta reporta una incidencia; llega a la mesa de ayuda de la administración marcada como de vigilancia. */
@@ -74,15 +75,15 @@ export async function visitaSinQr(formData: FormData) {
   const { supabase, user, condominioId } = await contextoRol([...POR_VIGILANTE]);
   const visitante = String(formData.get("visitante") ?? "").trim();
   const unidad = String(formData.get("unidad") ?? "").trim();
-  if (!visitante || !unidad) return;
   const error = (m: string) => redirect("/vigilante/sin-qr?error=" + encodeURIComponent(m));
+  if (!visitante || !unidad) error("Faltan el nombre del visitante o la unidad.");
   if (!/^[0-9]{1,3}$/.test(unidad)) error("La unidad debe ser solo el número de casa, sin letras ni comas (por ejemplo 53).");
   const { data: validas } = await supabase.rpc("numeros_de_unidad", { p_condominio: condominioId });
   if (!((validas ?? []) as string[]).map(String).includes(unidad)) error(`La unidad ${unidad} no existe en este condominio.`);
   // Sin QR no hay pase que respalde al visitante: la foto de su INE es obligatoria
   const ine = rutaValida(String(formData.get("foto_ine") ?? ""), condominioId);
   if (!ine) redirect("/vigilante/sin-qr?error=" + encodeURIComponent("Falta la foto de la INE del visitante. Tómala antes de registrar la entrada."));
-  await supabase.from("visitas").insert({
+  const { error: fallo } = await supabase.from("visitas").insert({
     condominio_id: condominioId,
     registrada_por: user.id,
     unidad,
@@ -95,6 +96,7 @@ export async function visitaSinQr(formData: FormData) {
     estado: "ingreso",
     ingreso_en: new Date().toISOString(),
   });
+  if (fallo) error("No se pudo registrar la entrada. Intenta de nuevo.");
   revalidatePath("/vigilante/bitacora");
   redirect("/vigilante/sin-qr?ok=1");
 }
@@ -137,15 +139,17 @@ export async function registrarPaqueteCaseta(formData: FormData) {
 /** Modo «llamar»: si el residente no contesta, el paquete no se recibe. */
 export async function noContesto(id: string) {
   const { supabase, condominioId } = await contextoRol([...POR_VIGILANTE]);
-  await supabase
+  const { data, error } = await supabase
     .from("paquetes")
     .update({ estado: "no_recibido", llegada_en: new Date().toISOString() })
     .eq("id", id)
     .eq("condominio_id", condominioId)
     .eq("estado", "esperado")
-    .eq("modo", "llamar");
+    .eq("modo", "llamar")
+    .select("id");
   revalidatePath("/vigilante/paquetes-esperados");
   revalidatePath("/vigilante");
+  redirect(`/vigilante/paquetes-esperados?${error || !data?.length ? "error=1" : `ok=${encodeURIComponent("Paquete marcado como no recibido.")}`}`);
 }
 
 export async function iniciarRonda() {
@@ -157,11 +161,12 @@ export async function iniciarRonda() {
     .is("cerrada_en", null)
     .limit(1);
   if (!abierta?.length) {
-    await supabase.from("rondas").insert({
+    const { error } = await supabase.from("rondas").insert({
       condominio_id: condominioId,
       vigilante_id: user.id,
       puntos: PUNTOS_RONDA.map((nombre) => ({ nombre, ok: false })),
     });
+    if (error) redirect("/vigilante/ronda?error=1");
   }
   revalidatePath("/vigilante/ronda");
 }
@@ -175,11 +180,12 @@ export async function alternarPunto(rondaId: string, indice: number) {
     .eq("vigilante_id", user.id)
     .is("cerrada_en", null)
     .single();
-  if (!data) return;
+  if (!data) redirect("/vigilante/ronda?error=1");
   const puntos = data.puntos as { nombre: string; ok: boolean }[];
-  if (!puntos[indice]) return;
+  if (!puntos[indice]) redirect("/vigilante/ronda?error=1");
   puntos[indice] = { ...puntos[indice], ok: !puntos[indice].ok };
-  await supabase.from("rondas").update({ puntos }).eq("id", rondaId).eq("vigilante_id", user.id);
+  const { error } = await supabase.from("rondas").update({ puntos }).eq("id", rondaId).eq("vigilante_id", user.id);
+  if (error) redirect("/vigilante/ronda?error=1");
   revalidatePath("/vigilante/ronda");
 }
 
@@ -188,7 +194,7 @@ export async function cerrarRonda(rondaId: string, formData: FormData) {
   const fotos = ["foto1", "foto2"]
     .map((k) => rutaValida(String(formData.get(k) ?? ""), condominioId))
     .filter((r): r is string => !!r);
-  await supabase
+  const { data: cerrada, error } = await supabase
     .from("rondas")
     .update({
       fotos,
@@ -198,10 +204,12 @@ export async function cerrarRonda(rondaId: string, formData: FormData) {
     })
     .eq("id", rondaId)
     .eq("vigilante_id", user.id)
-    .is("cerrada_en", null);
+    .is("cerrada_en", null)
+    .select("id");
+  if (error || !cerrada?.length) redirect("/vigilante/ronda?error=1");
   revalidatePath("/vigilante/ronda");
   revalidatePath("/vigilante/bitacora");
-  redirect("/vigilante");
+  redirect("/vigilante?ronda=1");
 }
 
 const MOTIVOS_SOS = ["Médica", "Incendio", "Robo o intrusión", "Riña o agresión", "Otra emergencia"];

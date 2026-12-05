@@ -1,6 +1,7 @@
 import { contextoRol } from "@/lib/contexto";
 import { fechaCorta, hoyISO } from "@/lib/fechas";
 import { botonPrimario, campo, Etiqueta } from "@/app/admin/ui";
+import { BotonEnvio } from "@/app/admin/componentes";
 import { buscarCodigo } from "../acciones";
 import { TarjetaVisita, type Visita } from "../tarjeta-visita";
 import { Escaner } from "./escaner";
@@ -43,7 +44,7 @@ export default async function Validar({ searchParams }: { searchParams: Promise<
           Código del pase
           <input name="codigo" defaultValue={codigo} autoCapitalize="characters" autoComplete="off" placeholder="48K7R2" className={`${campo} font-mono text-xl tracking-widest`} />
         </label>
-        <button className={`${botonPrimario} w-full`}>Buscar</button>
+        <BotonEnvio className={`${botonPrimario} w-full`} pendiente="Buscando…">Buscar</BotonEnvio>
         <p className="text-xs text-mute">Si la cámara no funciona, captura el código a mano.</p>
       </form>
 

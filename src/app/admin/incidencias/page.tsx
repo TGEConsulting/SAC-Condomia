@@ -59,7 +59,7 @@ export default async function Incidencias({ searchParams }: { searchParams: Prom
       <Titulo>Incidencias · Mesa de ayuda</Titulo>
       <Aviso ok={ok} error={error} />
 
-      <div className="mb-6 grid max-w-3xl gap-3 sm:grid-cols-4">
+      <div className="mb-6 grid max-w-4xl gap-3 sm:grid-cols-4">
         {[
           { n: abiertas.length, t: "abiertas" },
           { n: lista.filter((i) => i.estado === "nueva").length, t: "nuevas" },
@@ -73,8 +73,8 @@ export default async function Incidencias({ searchParams }: { searchParams: Prom
         ))}
       </div>
 
-      <details className="mb-6 max-w-3xl border-2 border-navy bg-surface p-4">
-        <summary className="cursor-pointer font-extrabold">+ Levantar una incidencia</summary>
+      <details className="mb-6 max-w-4xl border-2 border-navy bg-surface p-4">
+        <summary className="cursor-pointer py-2.5 font-extrabold">+ Levantar una incidencia</summary>
         <form action={crearIncidenciaAdmin} className="mt-3 grid gap-3 sm:grid-cols-2">
           <label className="block text-sm font-semibold">
             Categoría
@@ -131,13 +131,13 @@ export default async function Incidencias({ searchParams }: { searchParams: Prom
           const reportante = i.origen === "administracion" ? "Administración" : (nombres.get(i.reportada_por) ?? (i.origen === "vigilancia" ? "Vigilancia" : "Residente"));
           const unidadRep = i.unidad ?? (i.origen === "residente" ? unidadDe.get(i.reportada_por) : null);
           return (
-            <article key={i.id} id={`inc-${i.id}`} className="border-2 border-navy bg-surface p-4">
+            <article key={i.id} id={`inc-${i.id}`} className="scroll-mt-24 border-2 border-navy bg-surface p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <p className="text-xs font-semibold text-mute">
                     #{i.numero} · {fechaCorta(i.creado_en)} ({cerrada && i.resuelta_en ? `resuelta en ${dias(i.creado_en, Date.parse(i.resuelta_en))} días` : edad(dias(i.creado_en, ahora))})
                   </p>
-                  <p className="text-lg font-extrabold">{i.categoria}</p>
+                  <h2 className="text-lg font-extrabold">{i.categoria}</h2>
                   <p className="text-sm text-mute">
                     {reportante}
                     {unidadRep ? ` · Unidad ${unidadRep}` : ""}
@@ -162,7 +162,7 @@ export default async function Incidencias({ searchParams }: { searchParams: Prom
               <Miniatura url={fotos.get(i.evidencia_foto ?? "")} alt="Foto de evidencia del proveedor" />
 
               <div className="mt-3 flex flex-wrap items-end gap-3 border-t border-line pt-3">
-                <form action={cambiarEstadoIncidencia.bind(null, i.id)} className="flex items-end gap-1">
+                <form action={cambiarEstadoIncidencia.bind(null, i.id)} className="flex items-end gap-2">
                   <label className="block text-xs font-semibold">
                     Estado
                     <select name="estado" defaultValue={i.estado} className="mt-1 block min-h-11 border-2 border-navy bg-bg px-2 text-sm">
@@ -173,9 +173,9 @@ export default async function Incidencias({ searchParams }: { searchParams: Prom
                       ))}
                     </select>
                   </label>
-                  <button className={botonSecundario}>Guardar</button>
+                  <BotonEnvio className={botonSecundario}>Guardar</BotonEnvio>
                 </form>
-                <form action={cambiarPrioridadIncidencia.bind(null, i.id)} className="flex items-end gap-1">
+                <form action={cambiarPrioridadIncidencia.bind(null, i.id)} className="flex items-end gap-2">
                   <label className="block text-xs font-semibold">
                     Prioridad
                     <select name="prioridad" defaultValue={i.prioridad} className="mt-1 block min-h-11 border-2 border-navy bg-bg px-2 text-sm">
@@ -184,12 +184,12 @@ export default async function Incidencias({ searchParams }: { searchParams: Prom
                       <option value="alta">Alta</option>
                     </select>
                   </label>
-                  <button className={botonSecundario}>Guardar</button>
+                  <BotonEnvio className={botonSecundario}>Guardar</BotonEnvio>
                 </form>
                 <div className="text-sm">
                   {i.proveedor_id && <p className="font-semibold">Proveedor: {nombres.get(i.proveedor_id) ?? "Asignado"}</p>}
                   {(i.estado === "nueva" || i.estado === "asignada") && proveedores.length > 0 && (
-                    <form action={asignarProveedor.bind(null, i.id)} className="flex gap-1">
+                    <form action={asignarProveedor.bind(null, i.id)} className="flex gap-2">
                       <select name="proveedor" aria-label="Proveedor" className="min-h-11 border-2 border-navy bg-bg px-2 text-sm">
                         {proveedores.map((p) => (
                           <option key={p} value={p}>
@@ -197,7 +197,7 @@ export default async function Incidencias({ searchParams }: { searchParams: Prom
                           </option>
                         ))}
                       </select>
-                      <button className={botonSecundario}>Asignar</button>
+                      <BotonEnvio className={botonSecundario} pendiente="Asignando…">Asignar</BotonEnvio>
                     </form>
                   )}
                 </div>

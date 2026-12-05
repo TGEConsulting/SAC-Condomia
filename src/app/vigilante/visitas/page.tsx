@@ -27,9 +27,9 @@ export default async function VisitasEsperadas({ searchParams }: { searchParams:
         <p className="rounded-xl border border-line bg-surface p-4 text-mute">No hay visitas esperadas hoy.</p>
       )}
 
-      <Link href="/vigilante/salidas" className="flex min-h-14 items-center justify-between border-2 border-navy bg-surface px-4 font-extrabold">
+      <Link href="/vigilante/salidas" className="flex min-h-14 touch-manipulation items-center justify-between gap-3 border-2 border-navy bg-surface px-4 font-extrabold active:bg-track">
         Visitas dentro del condominio
-        <span className="bg-orange px-3 py-1 text-[#132c4b]">{dentro ?? 0}</span>
+        <span className={`flex h-9 min-w-9 shrink-0 items-center justify-center rounded-full border-2 px-2 ${dentro ? "border-navy bg-orange text-[#132c4b]" : "border-line bg-track text-mute"}`}>{dentro ?? 0}</span>
       </Link>
     </>
   );

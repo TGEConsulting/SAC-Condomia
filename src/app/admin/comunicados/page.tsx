@@ -5,7 +5,7 @@ import { FotoInput } from "@/app/foto-input";
 import { ImagenAmpliable } from "@/components/ImagenAmpliable";
 import { enviarComunicadoPorCorreo, publicarComunicado } from "../acciones";
 import { Aviso, botonPrimario, campo, Etiqueta, Titulo } from "../ui";
-import { BotonEnvio } from "../componentes";
+import { BotonConfirmar, BotonEnvio } from "../componentes";
 
 export default async function Comunicados({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { ok, error } = await searchParams;
@@ -58,7 +58,7 @@ export default async function Comunicados({ searchParams }: { searchParams: Prom
             data.map((c) => (
               <li key={c.id} className="border-2 border-navy bg-surface p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="font-extrabold">{c.titulo}</p>
+                  <h2 className="text-base font-extrabold">{c.titulo}</h2>
                   <span className="text-sm text-mute">{fechaCorta(c.creado_en)}</span>
                 </div>
                 {c.cuerpo && <p className="mt-1 whitespace-pre-line text-sm">{c.cuerpo}</p>}
@@ -66,7 +66,7 @@ export default async function Comunicados({ searchParams }: { searchParams: Prom
                 <div className="mt-2">
                   {c.correo_enviado_en && <Etiqueta tono="verde">Enviado por correo el {fechaCorta(c.correo_enviado_en)}</Etiqueta>}
                   <form action={enviarComunicadoPorCorreo.bind(null, c.id)} className={c.correo_enviado_en ? "mt-2" : ""}>
-                    <BotonEnvio className="text-sm font-semibold underline" pendiente="Enviando…">{c.correo_enviado_en ? "Reenviar por correo (espera 1 minuto entre envíos)" : "Enviar por correo a todos los usuarios"}</BotonEnvio>
+                    <BotonConfirmar className="min-h-11 text-left text-sm font-semibold underline" mensaje={`¿Enviar «${c.titulo}» por correo a todos los usuarios?`}>{c.correo_enviado_en ? "Reenviar por correo (espera 1 minuto entre envíos)" : "Enviar por correo a todos los usuarios"}</BotonConfirmar>
                   </form>
                 </div>
                 {c.confirmar_lectura && (() => {
@@ -75,7 +75,7 @@ export default async function Comunicados({ searchParams }: { searchParams: Prom
                   const faltan = ids.filter((u) => !quienes.has(u));
                   return (
                     <details className="mt-2">
-                      <summary className="cursor-pointer text-sm font-semibold">
+                      <summary className="cursor-pointer py-2.5 text-sm font-semibold">
                         <Etiqueta tono="azul">
                           Confirmaron {leyeron.length} de {ids.length} residentes
                         </Etiqueta>

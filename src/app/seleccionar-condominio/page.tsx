@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { elegirCondominio, cerrarSesion } from "../acciones";
+import { BotonEnvio } from "../admin/componentes";
 
 const ROLES: Record<string, string> = {
   administrador: "Administrador",
@@ -45,7 +46,7 @@ export default async function Seleccionar({
   if (lista.length === 1 && !cambiar) redirect(`/seleccionar-condominio/elegir?id=${lista[0].id}`);
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-xl flex-col justify-center gap-6 p-6">
+    <main className="mx-auto flex min-h-dvh w-full max-w-xl flex-col justify-center gap-6 p-6">
       <h1 className="text-3xl">Elige tu condominio</h1>
       {lista.length === 0 ? (
         <p className="bg-amber-soft p-4 font-semibold text-amber">
@@ -56,7 +57,7 @@ export default async function Seleccionar({
           {lista.map((i) => (
             <li key={i.id}>
               <form action={elegirCondominio.bind(null, i.id)}>
-                <button className="min-h-11 w-full border-2 border-navy bg-surface p-4 text-left shadow-[6px_6px_0_var(--navy)]">
+                <BotonEnvio pendiente="Entrando…" className="min-h-11 w-full touch-manipulation border-2 border-navy bg-surface p-4 text-left shadow-[6px_6px_0_var(--navy)]">
                   <span className="block font-extrabold">
                     {(i.condominios as unknown as { nombre: string }).nombre}
                   </span>
@@ -65,18 +66,18 @@ export default async function Seleccionar({
                     {i.comite || i.rol === "comite" ? " · Comité" : ""}
                     {i.unidad ? ` · Unidad ${i.unidad}` : ""}
                   </span>
-                </button>
+                </BotonEnvio>
               </form>
             </li>
           ))}
         </ul>
       )}
-      <div className="flex gap-6 text-sm font-semibold">
-        <Link href="/invitacion" className="underline">
+      <div className="flex flex-wrap gap-x-6 text-sm font-semibold">
+        <Link href="/invitacion" className="inline-flex min-h-11 items-center underline">
           Tengo un código de invitación
         </Link>
         <form action={cerrarSesion}>
-          <button className="underline">Cerrar sesión</button>
+          <BotonEnvio className="inline-flex min-h-11 items-center underline" pendiente="Cerrando…">Cerrar sesión</BotonEnvio>
         </form>
       </div>
     </main>

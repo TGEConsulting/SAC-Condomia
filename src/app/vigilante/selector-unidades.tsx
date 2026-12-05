@@ -39,23 +39,23 @@ export function SelectorUnidades({ validas, name = "unidades", inicial = [] }: {
           inputMode="numeric"
           placeholder="Número de unidad"
           aria-label="Número de unidad"
-          className="min-h-11 flex-1 rounded-lg border border-line bg-bg px-3"
+          className="min-h-11 min-w-0 flex-1 rounded-lg border border-line bg-bg px-3"
         />
         <datalist id={idLista}>
           {validas.map((u) => (
             <option key={u} value={u} />
           ))}
         </datalist>
-        <button type="button" onClick={agregar} className="min-h-11 rounded-lg border border-navy bg-green px-4 font-extrabold text-[#132c4b]">
+        <button type="button" onClick={agregar} className="min-h-11 shrink-0 rounded-lg border border-navy bg-green px-4 font-extrabold text-[#132c4b]">
           Agregar
         </button>
       </div>
       {aviso && <p role="alert" className="text-xs font-semibold text-red">{aviso}</p>}
       <ul className="flex flex-wrap gap-2" aria-label="Unidades elegidas">
         {elegidas.map((u) => (
-          <li key={u} className="flex items-center gap-1 rounded-full border border-line bg-surface py-1 pl-3 pr-1 text-sm font-extrabold">
+          <li key={u} className="flex items-center gap-1 rounded-full border border-line bg-surface pl-3 pr-0 text-sm font-extrabold">
             Unidad {u}
-            <button type="button" onClick={() => setElegidas((e) => e.filter((x) => x !== u))} aria-label={`Quitar la unidad ${u}`} className="flex size-8 items-center justify-center rounded-full text-lg leading-none hover:bg-track">
+            <button type="button" onClick={() => setElegidas((e) => e.filter((x) => x !== u))} aria-label={`Quitar la unidad ${u}`} className="flex size-11 items-center justify-center rounded-full text-lg leading-none hover:bg-track">
               ×
             </button>
             <input type="hidden" name={name} value={u} />

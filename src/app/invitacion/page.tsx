@@ -28,7 +28,7 @@ export default function Invitacion() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center p-6">
+    <main className="flex min-h-dvh items-center justify-center p-6">
       <form onSubmit={aceptar} className="w-full max-w-sm space-y-5">
         <h1 className="text-3xl">Aceptar invitación</h1>
         <p className="text-mute">
@@ -53,7 +53,7 @@ export default function Invitacion() {
         >
           {cargando ? "Validando…" : "Aceptar invitación"}
         </button>
-        <Link href="/seleccionar-condominio?cambiar=1" className="block text-sm text-mute underline">
+        <Link href="/seleccionar-condominio?cambiar=1" className="flex min-h-11 items-center text-sm text-mute underline">
           Volver
         </Link>
       </form>

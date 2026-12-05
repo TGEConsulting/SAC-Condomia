@@ -14,7 +14,7 @@ export default async function DocumentosResidente() {
     if (u?.signedUrl) enlaces.set(d.id, u.signedUrl);
   }
   return (
-    <Tarjeta titulo="Documentos del condominio">
+    <Tarjeta titulo="Documentos del condominio" principal>
       {docs.length === 0 ? (
         <p className="text-mute">Aún no hay documentos publicados.</p>
       ) : (
@@ -22,7 +22,7 @@ export default async function DocumentosResidente() {
           {docs.map((d) => (
             <li key={d.id} className="border-b border-line pb-3">
               {enlaces.get(d.id) ? (
-                <a href={enlaces.get(d.id)} target="_blank" rel="noreferrer" className="font-extrabold underline">
+                <a href={enlaces.get(d.id)} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center font-extrabold underline">
                   {d.titulo}
                 </a>
               ) : (

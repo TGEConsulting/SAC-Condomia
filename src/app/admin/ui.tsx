@@ -42,8 +42,8 @@ export function Tabla({
 export const celda = "p-3 border-b border-line align-top";
 export const campo = "mt-1 min-h-11 w-full border-2 border-navy bg-bg px-3";
 export const botonPrimario =
-  "min-h-11 border-2 border-navy bg-green px-6 font-extrabold text-[#132c4b] shadow-[4px_4px_0_var(--navy)]";
-export const botonSecundario = "min-h-11 border-2 border-navy bg-surface px-3 text-sm font-extrabold";
+  "min-h-11 border-2 border-navy bg-green px-6 font-extrabold text-[#132c4b] shadow-[4px_4px_0_var(--navy)] touch-manipulation active:translate-y-px active:brightness-95";
+export const botonSecundario = "min-h-11 border-2 border-navy bg-surface px-3 text-sm font-extrabold touch-manipulation active:translate-y-px active:brightness-95";
 
 export function Titulo({ children }: { children: React.ReactNode }) {
   return <h1 className="mb-6 text-3xl">{children}</h1>;

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { BotonEnvio } from "@/app/admin/componentes";
 import { firmarAviso } from "./aviso-firma-acciones";
 import { FirmaCanvas } from "./aviso/firma-canvas";
 import { ImagenAmpliable } from "@/components/ImagenAmpliable";
@@ -26,6 +27,7 @@ type Props = {
 export function PopupAviso({ clave, avisoId, titulo, nombre, unidad, correo, telefono, cuotasVencidas, fondoVencido, encuestas, comunicados, children }: Props) {
   const [abierto, setAbierto] = useState(false);
   const [ocultos, setOcultos] = useState<string[]>([]);
+  const caja = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     try {
@@ -38,6 +40,21 @@ export function PopupAviso({ clave, avisoId, titulo, nombre, unidad, correo, tel
       setOcultos((JSON.parse(localStorage.getItem(`${clave}-vistos`) ?? "[]") as string[]).filter((x) => !x.startsWith("enc:")));
     } catch {}
   }, [clave]);
+
+  // Al abrirse, el foco entra a la ventana y Escape la cierra (igual que «Firmar más tarde»).
+  useEffect(() => {
+    if (!abierto) return;
+    caja.current?.focus();
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      try {
+        sessionStorage.setItem(clave, "1");
+      } catch {}
+      setAbierto(false);
+    };
+    document.addEventListener("keydown", tecla);
+    return () => document.removeEventListener("keydown", tecla);
+  }, [abierto, clave]);
 
   const debe = cuotasVencidas > 0.009 || fondoVencido > 0.009;
   const claveAdeudo = `adeudo:${cuotasVencidas}:${fondoVencido}`;
@@ -65,7 +82,7 @@ export function PopupAviso({ clave, avisoId, titulo, nombre, unidad, correo, tel
 
   return (
     <div role="dialog" aria-modal="true" aria-label={titulo} className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-0 sm:items-center sm:p-4">
-      <div className="max-h-[92vh] w-full max-w-[420px] overflow-y-auto rounded-t-2xl border-2 border-navy bg-bg p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:rounded-2xl sm:pb-4">
+      <div ref={caja} tabIndex={-1} className="max-h-[92dvh] w-full max-w-[420px] overflow-y-auto outline-none rounded-t-2xl border-2 border-navy bg-bg p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:rounded-2xl sm:pb-4">
         {avisoId && (
           <>
             <h2 className="text-lg font-extrabold">Firma el aviso de privacidad</h2>
@@ -153,7 +170,7 @@ export function PopupAviso({ clave, avisoId, titulo, nombre, unidad, correo, tel
             <input type="checkbox" name="acepto" className="mt-0.5 size-5 shrink-0 accent-[#8cc56f]" />
             Declaro que leí y entendí este aviso, otorgo mi consentimiento y autorizo la entrega de mi estado de cuenta mensual exclusivamente a mi persona.
           </label>
-          <button className="min-h-11 w-full rounded-lg border border-navy bg-green font-extrabold text-[#132c4b]">Firmar aviso</button>
+          <BotonEnvio className="min-h-11 w-full rounded-lg border border-navy bg-green font-extrabold text-[#132c4b]" pendiente="Firmando…">Firmar aviso</BotonEnvio>
         </form>
         <button type="button" onClick={cerrar} className="mt-2 min-h-11 w-full text-sm font-semibold underline">
           Firmar más tarde

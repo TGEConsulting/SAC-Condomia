@@ -75,7 +75,7 @@ export async function avisarPaquete(formData: FormData) {
 
 export async function confirmarPaquete(id: string) {
   const { supabase, user, unidad } = await contextoRol(["residente"]);
-  await supabase
+  const { error } = await supabase
     .from("paquetes")
     .update({ estado: "entregado" })
     .eq("id", id)
@@ -83,14 +83,16 @@ export async function confirmarPaquete(id: string) {
     .eq("estado", "recibido");
   revalidatePath("/residente");
   revalidatePath("/residente/visitas");
+  if (error) redirect(`/residente?error=${encodeURIComponent("No se pudo confirmar la recepción. Intenta de nuevo.")}`);
 }
 
 export async function reportarIncidencia(formData: FormData) {
   const { supabase, user, condominioId } = await contextoRol(["residente"]);
   const categoria = texto(formData, "categoria");
   const prioridad = texto(formData, "prioridad");
-  if (!categoria || !PRIORIDADES.includes(prioridad)) return;
-  await supabase.from("incidencias").insert({
+  const volver = (clave: "inc_ok" | "inc_error", m: string): never => redirect(`/residente/comunidad?${clave}=${encodeURIComponent(m)}#incidencias`);
+  if (!categoria || !PRIORIDADES.includes(prioridad)) volver("inc_error", "Elige la categoría y la prioridad del reporte.");
+  const { error } = await supabase.from("incidencias").insert({
     condominio_id: condominioId,
     reportada_por: user.id,
     categoria,
@@ -101,6 +103,8 @@ export async function reportarIncidencia(formData: FormData) {
   });
   revalidatePath("/residente/comunidad");
   revalidatePath("/residente");
+  if (error) volver("inc_error", "No se pudo enviar el reporte. Intenta de nuevo.");
+  volver("inc_ok", "Reporte enviado. Aquí mismo verás su seguimiento.");
 }
 
 /** El residente responde en el seguimiento de su propia incidencia. */
@@ -108,8 +112,9 @@ export async function responderIncidencia(incidenciaId: string, formData: FormDa
   const { supabase, user, condominioId } = await contextoRol(["residente"]);
   const cuerpo = texto(formData, "cuerpo").slice(0, 2000);
   if (!cuerpo) return;
-  await supabase.from("incidencia_comentarios").insert({ incidencia_id: incidenciaId, condominio_id: condominioId, user_id: user.id, cuerpo, interno: false });
+  const { error } = await supabase.from("incidencia_comentarios").insert({ incidencia_id: incidenciaId, condominio_id: condominioId, user_id: user.id, cuerpo, interno: false });
   revalidatePath("/residente/comunidad");
+  if (error) redirect(`/residente/comunidad?inc_error=${encodeURIComponent("No se pudo enviar tu mensaje. Intenta de nuevo.")}#incidencias`);
 }
 
 export async function solicitarReservacion(formData: FormData) {
@@ -154,18 +159,20 @@ export async function solicitarCancelacion(reservacionId: string, formData: Form
 
 export async function votar(encuestaId: string, opcion: number) {
   const { supabase, user } = await contextoRol(["residente"]);
-  await supabase
+  const { error } = await supabase
     .from("encuesta_votos")
     .upsert({ encuesta_id: encuestaId, user_id: user.id, opcion }, { onConflict: "encuesta_id,user_id", ignoreDuplicates: true });
   revalidatePath("/residente/comunidad");
+  if (error) redirect(`/residente/comunidad?error=${encodeURIComponent("No se pudo registrar tu voto. Intenta de nuevo.")}`);
 }
 
 export async function confirmarLectura(comunicadoId: string) {
   const { supabase, user } = await contextoRol(["residente"]);
-  await supabase
+  const { error } = await supabase
     .from("comunicado_lecturas")
     .upsert({ comunicado_id: comunicadoId, user_id: user.id }, { onConflict: "comunicado_id,user_id", ignoreDuplicates: true });
   revalidatePath("/residente/comunidad");
+  if (error) redirect(`/residente/comunidad?error=${encodeURIComponent("No se pudo confirmar la lectura. Intenta de nuevo.")}`);
 }
 
 /** Crea el pago y manda al residente al proveedor elegido, usando las cuentas de SU condominio. El monto sale siempre de la base de datos. */

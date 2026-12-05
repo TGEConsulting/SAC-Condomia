@@ -74,7 +74,7 @@ export default async function IncidenciasVigilante({ searchParams }: { searchPar
                 {fechaHora(i.creado_en)}
                 {i.ubicacion ? ` · ${i.ubicacion}` : ""}
               </p>
-              {i.descripcion && <p>{i.descripcion}</p>}
+              {i.descripcion && <p className="break-words">{i.descripcion}</p>}
             </li>
           ))}
         </ul>

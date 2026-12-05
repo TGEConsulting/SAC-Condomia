@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { fechaHora } from "@/lib/fechas";
-import { botonPrimario, campo, Etiqueta } from "@/app/admin/ui";
+import { BotonEnvio } from "@/app/admin/componentes";
+import { Aviso, botonPrimario, campo, Etiqueta } from "@/app/admin/ui";
 import { guardarPolitica } from "../acciones";
 
 type Fila = {
@@ -13,7 +14,8 @@ type Fila = {
   ultima_cantidad: number | null;
 };
 
-export default async function Retencion() {
+export default async function Retencion({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
+  const { ok, error } = await searchParams;
   const supabase = await createClient();
   const { data } = await supabase.rpc("retencion_resumen");
   const filas = (data ?? []) as Fila[];
@@ -21,6 +23,7 @@ export default async function Retencion() {
 
   return (
     <div className="space-y-6">
+      <Aviso ok={ok} error={error} />
       <div className="space-y-2 border-2 border-navy bg-amber-soft p-4 text-sm font-semibold text-amber">
         <p>El borrado es <strong>permanente</strong> y no se puede deshacer. Todas las políticas están desactivadas hasta que TGE confirme los plazos con su asesor legal.</p>
         <p>
@@ -55,7 +58,7 @@ export default async function Retencion() {
               <input type="checkbox" name="confirmo" className="mt-0.5 size-4 accent-[#8cc56f]" />
               Entiendo que el borrado es permanente (necesario para activar)
             </label>
-            <button className={botonPrimario}>Guardar</button>
+            <BotonEnvio className={botonPrimario}>Guardar</BotonEnvio>
           </div>
         </form>
       ))}

@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
-import { botonPrimario, campo } from "@/app/admin/ui";
+import { BotonEnvio } from "@/app/admin/componentes";
+import { Aviso, botonPrimario, campo } from "@/app/admin/ui";
 import { guardarPlan } from "../acciones";
 
 type Plan = {
@@ -49,17 +50,19 @@ function FormularioPlan({ plan }: { plan?: Plan }) {
           <input type="checkbox" name="activo" defaultChecked={plan?.activo ?? true} className="size-5 accent-[#8cc56f]" />
           Visible en la landing
         </label>
-        <button className={`${botonPrimario} ml-auto`}>Guardar</button>
+        <BotonEnvio className={`${botonPrimario} ml-auto`}>Guardar</BotonEnvio>
       </div>
     </form>
   );
 }
 
-export default async function Planes() {
+export default async function Planes({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
+  const { ok, error } = await searchParams;
   const supabase = await createClient();
   const { data } = await supabase.from("planes").select("*").order("orden");
   return (
     <div className="space-y-6">
+      <Aviso ok={ok} error={error} />
       <p className="text-sm text-mute">Los cambios se reflejan de inmediato en la landing.</p>
       {(data as Plan[] | null)?.map((p) => <FormularioPlan key={p.id} plan={p} />)}
       <FormularioPlan />

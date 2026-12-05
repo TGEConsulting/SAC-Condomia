@@ -1,4 +1,5 @@
 import { FotoInput } from "@/app/foto-input";
+import { BotonEnvio } from "@/app/admin/componentes";
 import { registrarEntrada } from "./acciones";
 
 export const TIPO_VISITA: Record<string, string> = { unica: "Visita única", recurrente: "Recurrente", proveedor: "Proveedor" };
@@ -26,7 +27,7 @@ export function TarjetaVisita({ v, condominioId, volver, motivo, destacada }: { 
         <form action={registrarEntrada.bind(null, v.id)} className="space-y-2">
           <input type="hidden" name="volver" value={volver} />
           <FotoInput name="foto_placa" condominioId={condominioId} carpeta="placas" etiqueta="Foto de la placa (opcional)" />
-          <button className="min-h-11 w-full rounded-lg border border-navy bg-green font-extrabold text-[#132c4b]">Registrar entrada</button>
+          <BotonEnvio className="min-h-11 w-full rounded-lg border border-navy bg-green font-extrabold text-[#132c4b]" pendiente="Registrando…">Registrar entrada</BotonEnvio>
         </form>
       )}
     </section>

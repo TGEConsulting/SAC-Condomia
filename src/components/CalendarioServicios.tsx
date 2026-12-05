@@ -199,22 +199,22 @@ export function CalendarioServicios({ titulo, eventos, hoy, guardar, eliminar }:
         )}
       </div>
 
-      <div className="flex flex-nowrap items-center gap-1 sm:gap-2">
-        <div className="flex shrink-0 items-center gap-1">
-          <button type="button" onClick={() => irMes(-1)} aria-label="Mes anterior" className="grid size-9 place-items-center sm:size-11 rounded-full border-2 border-navy bg-surface">
+      <div className="flex flex-nowrap items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
+          <button type="button" onClick={() => irMes(-1)} aria-label="Mes anterior" className="grid size-11 place-items-center rounded-full border-2 border-navy bg-surface">
             <ChevronLeft size={18} />
           </button>
-          <button type="button" onClick={() => irMes(1)} aria-label="Mes siguiente" className="grid size-9 place-items-center sm:size-11 rounded-full border-2 border-navy bg-surface">
+          <button type="button" onClick={() => irMes(1)} aria-label="Mes siguiente" className="grid size-11 place-items-center rounded-full border-2 border-navy bg-surface">
             <ChevronRight size={18} />
           </button>
-          <button type="button" onClick={irHoy} className="min-h-9 rounded-full bg-track px-2 text-xs font-bold sm:min-h-11 sm:px-3 sm:text-sm">
+          <button type="button" onClick={irHoy} className="min-h-11 rounded-full bg-track px-2 text-xs font-bold sm:px-3 sm:text-sm">
             Hoy
           </button>
         </div>
         <span className="flex-1" />
-        <div className="flex shrink-0 gap-1 text-xs font-bold sm:text-sm">
+        <div className="flex shrink-0 gap-2 text-xs font-bold sm:text-sm">
           {(["mes", "agenda"] as const).map((v) => (
-            <button key={v} type="button" onClick={() => setVista(v)} aria-pressed={vista === v} className={`min-h-9 rounded-full border-2 border-navy px-2 sm:min-h-11 sm:px-3 ${vista === v ? "bg-green text-[#132c4b]" : "bg-surface"}`}>
+            <button key={v} type="button" onClick={() => setVista(v)} aria-pressed={vista === v} className={`min-h-11 rounded-full border-2 border-navy px-2 sm:px-3 ${vista === v ? "bg-green text-[#132c4b]" : "bg-surface"}`}>
               {v === "mes" ? "Mes" : "Agenda"}
             </button>
           ))}
@@ -223,7 +223,7 @@ export function CalendarioServicios({ titulo, eventos, hoy, guardar, eliminar }:
 
       {vista === "mes" ? (
         <div className="overflow-hidden rounded-lg border-2 border-navy bg-surface">
-          <div className="grid grid-cols-7 border-b-2 border-navy bg-track text-center text-[11px] font-extrabold text-mute">
+          <div className="grid grid-cols-7 border-b-2 border-navy bg-track text-center text-xs font-extrabold text-mute">
             {DIAS.map((d) => (
               <div key={d} className="py-1">
                 {d}
@@ -244,22 +244,22 @@ export function CalendarioServicios({ titulo, eventos, hoy, guardar, eliminar }:
                   aria-pressed={esSel}
                   className={`flex h-12 min-w-0 flex-col overflow-hidden border-b border-r border-line px-1 py-px text-left sm:h-[107px] sm:py-1 ${esSel ? "bg-green-soft" : ""} ${c.delMes ? "" : "opacity-45"}`}
                 >
-                  <span className={`grid size-4 shrink-0 place-items-center rounded-full text-[10px] font-extrabold sm:size-5 sm:text-xs ${esHoy ? "bg-navy text-bg" : ""}`}>{c.dia}</span>
+                  <span className={`grid size-5 shrink-0 place-items-center rounded-full text-xs font-extrabold ${esHoy ? "bg-navy text-bg" : ""}`}>{c.dia}</span>
                   {/* Móvil: solo iconos; escritorio: icono + título */}
                   <span className="flex gap-0.5 sm:hidden">
                     {lista.slice(0, lista.length > 3 ? 2 : 3).map((ev) => (
                       <IconoServicio key={ev.id} servicio={ev.servicio} tam={12} opaco={ev.estado === "cancelado"} />
                     ))}
-                    {lista.length > 3 && <span className="text-[10px] font-bold leading-3">+{lista.length - 2}</span>}
+                    {lista.length > 3 && <span className="text-xs font-bold leading-3">+{lista.length - 2}</span>}
                   </span>
                   <span className="mt-0.5 hidden space-y-0.5 sm:block">
                     {lista.slice(0, lista.length > 4 ? 3 : 4).map((ev) => (
-                      <span key={ev.id} className="flex items-center gap-1 truncate text-[11px] font-semibold">
+                      <span key={ev.id} className="flex items-center gap-1 truncate text-xs font-semibold">
                         <IconoServicio servicio={ev.servicio} tam={16} opaco={ev.estado === "cancelado"} />
                         <span className={`truncate ${ev.estado === "cancelado" ? "line-through opacity-60" : ""}`}>{ev.titulo}</span>
                       </span>
                     ))}
-                    {lista.length > 4 && <span className="block text-[11px] font-bold leading-4 text-mute">+{lista.length - 3} más</span>}
+                    {lista.length > 4 && <span className="block text-xs font-bold leading-4 text-mute">+{lista.length - 3} más</span>}
                   </span>
                 </button>
               );

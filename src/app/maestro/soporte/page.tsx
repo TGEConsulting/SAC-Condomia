@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { Aviso } from "@/app/admin/ui";
 import { cambiarTicket } from "../acciones";
 
 const ESTADOS = [
@@ -7,7 +8,8 @@ const ESTADOS = [
   { v: "resuelto", etiqueta: "Resuelto" },
 ] as const;
 
-export default async function Soporte() {
+export default async function Soporte({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  const { error } = await searchParams;
   const supabase = await createClient();
   const { data } = await supabase
     .from("tickets")
@@ -18,6 +20,8 @@ export default async function Soporte() {
     return <p className="border-2 border-navy bg-surface p-6">No hay tickets de soporte.</p>;
 
   return (
+    <>
+    <Aviso error={error} />
     <ul className="space-y-3">
       {data.map((t) => (
         <li key={t.id} className="border-2 border-navy bg-surface p-4">
@@ -48,5 +52,6 @@ export default async function Soporte() {
         </li>
       ))}
     </ul>
+    </>
   );
 }

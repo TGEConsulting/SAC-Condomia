@@ -53,13 +53,18 @@ export function PushBoton({ soloActivar = false, alCambiar }: { soloActivar?: bo
   }
 
   async function desactivar() {
-    const reg = await navigator.serviceWorker.ready;
-    const sub = await reg.pushManager.getSubscription();
-    if (sub) {
-      await quitarSuscripcion(sub.endpoint);
-      await sub.unsubscribe();
+    setMsg("");
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.getSubscription();
+      if (sub) {
+        await quitarSuscripcion(sub.endpoint);
+        await sub.unsubscribe();
+      }
+      setEstado("inactivo");
+    } catch {
+      setMsg("No se pudo desactivar. Inténtalo de nuevo.");
     }
-    setEstado("inactivo");
   }
 
   if (estado === "cargando" || estado === "no_disponible") return null;
@@ -80,7 +85,7 @@ export function PushBoton({ soloActivar = false, alCambiar }: { soloActivar?: bo
           </button>
         </>
       )}
-      {msg && <p className="text-red">{msg}</p>}
+      {msg && <p role="alert" className="text-red">{msg}</p>}
     </div>
   );
 }

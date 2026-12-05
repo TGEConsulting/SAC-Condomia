@@ -2,6 +2,8 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { BotonConfirmar, BotonEnvio } from "@/app/admin/componentes";
+import { Aviso } from "@/app/admin/ui";
 import { alternarModulo, cambiarPlan, crearInvitacion } from "../../acciones";
 
 import { MODULOS, moduloActivo } from "@/lib/modulos";
@@ -17,8 +19,9 @@ const ROLES: Record<string, string> = {
 
 const marcaDeTiempo = () => Date.now();
 
-export default async function Detalle({ params }: { params: Promise<{ id: string }> }) {
+export default async function Detalle({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { id } = await params;
+  const { ok, error } = await searchParams;
   const supabase = await createClient();
   const [{ data: c }, { data: ins }, { data: invs }] = await Promise.all([
     supabase.from("condominios").select("*").eq("id", id).single(),
@@ -41,8 +44,9 @@ export default async function Detalle({ params }: { params: Promise<{ id: string
 
   return (
     <div className="space-y-8">
+      <Aviso ok={ok} error={error} />
       <div>
-        <Link href="/maestro" className="text-sm underline">
+        <Link href="/maestro" className="inline-flex min-h-11 items-center text-sm underline">
           ← Condominios
         </Link>
         <h2 className="mt-2 text-3xl">{c.nombre}</h2>
@@ -65,14 +69,16 @@ export default async function Detalle({ params }: { params: Promise<{ id: string
                 <option value="empresarial">Empresarial (a la medida)</option>
               </select>
             </label>
-            <button className="min-h-11 border-2 border-navy bg-surface px-3 font-extrabold">Aplicar los módulos del plan</button>
+            <BotonConfirmar mensaje="¿Aplicar el plan? Se reemplazan los módulos encendidos o apagados a mano." className="min-h-11 border-2 border-navy bg-surface px-3 font-extrabold">
+              Aplicar los módulos del plan
+            </BotonConfirmar>
           </form>
           <p className="mb-3 text-xs text-mute">Al aplicar un plan, los módulos se ajustan a lo que incluye. Después puedes encender o apagar cada uno.</p>
           <ul className="space-y-2">
             {MODULOS.map(({ clave: k, etiqueta }) => (
               <li key={k}>
                 <form action={alternarModulo.bind(null, id, k, !moduloActivo(modulos, k))}>
-                  <button className="flex min-h-11 w-full items-center justify-between border-2 border-navy px-3 text-left font-semibold">
+                  <button className="flex min-h-11 w-full touch-manipulation items-center justify-between border-2 border-navy px-3 text-left font-semibold active:brightness-95">
                     {etiqueta}
                     <span className={`px-2 py-0.5 text-sm font-extrabold ${moduloActivo(modulos, k) ? "bg-green text-[#132c4b]" : "bg-track"}`}>
                       {moduloActivo(modulos, k) ? "Activo" : "Inactivo"}
@@ -117,9 +123,9 @@ export default async function Detalle({ params }: { params: Promise<{ id: string
             <span className="text-sm font-semibold">Unidad (opcional)</span>
             <input name="unidad" className="mt-1 min-h-11 w-full border-2 border-navy bg-bg px-3" />
           </label>
-          <button className="min-h-11 border-2 border-navy bg-green px-6 font-extrabold text-[#132c4b] shadow-[4px_4px_0_var(--navy)]">
+          <BotonEnvio className="min-h-11 border-2 border-navy bg-green px-6 font-extrabold text-[#132c4b] shadow-[4px_4px_0_var(--navy)]" pendiente="Generando…">
             Generar código
-          </button>
+          </BotonEnvio>
         </form>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[520px] text-left text-sm">
@@ -149,6 +155,13 @@ export default async function Detalle({ params }: { params: Promise<{ id: string
                   </tr>
                 );
               })}
+              {!invs?.length && (
+                <tr>
+                  <td colSpan={5} className="p-6 text-center text-mute">
+                    Aún no hay invitaciones.
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>

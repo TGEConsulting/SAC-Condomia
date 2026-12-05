@@ -30,6 +30,7 @@ export default async function Visitas({ searchParams }: { searchParams: Promise<
 
   return (
     <>
+      <h1 className="sr-only">Visitas y paquetes</h1>
       {/* Mientras haya un pase pendiente, la pantalla se actualiza sola para retirar el QR cuando la visita ingresa. */}
       {visitas?.some((v) => v.estado === "pendiente") && <Actualizar />}
       <AvisoBloqueo b={bloqueo} />
@@ -68,6 +69,7 @@ export default async function Visitas({ searchParams }: { searchParams: Promise<
       </Tarjeta>
       )}
 
+      {!visitas?.length && <p className="text-sm text-mute">Aún no has avisado visitas.</p>}
       {visitas?.map((v) => (
         <Tarjeta key={v.id}>
           <div className="flex items-start justify-between gap-2">
@@ -92,7 +94,7 @@ export default async function Visitas({ searchParams }: { searchParams: Promise<
         </Tarjeta>
       ))}
 
-      <span id="paquetes" className="block scroll-mt-24" />
+      <span id="paquetes" className="block scroll-mt-[calc(6rem+env(safe-area-inset-top))]" />
       {!estaBloqueada(bloqueo) && (
       <Tarjeta titulo="Avisar un paquete">
         <form action={avisarPaquete} className="space-y-3">
@@ -128,6 +130,7 @@ export default async function Visitas({ searchParams }: { searchParams: Promise<
       </Tarjeta>
       )}
 
+      {!paquetes?.length && <p className="text-sm text-mute">Aún no tienes paquetes registrados.</p>}
       {paquetes?.map((p) => (
         <Tarjeta key={p.id}>
           <div className="flex items-center justify-between gap-2">

@@ -3,6 +3,7 @@ import { conVenceEfectivo } from "@/lib/cuotas";
 import { contextoAdmin } from "@/lib/contexto";
 import { fechaCorta, fechaHora, haceDias, hoyISO, nombreMes, ultimosMeses } from "@/lib/fechas";
 import { cargarEstadoFinanciero, mxn } from "@/lib/finanzas";
+import { BotonEnvio } from "./componentes";
 import { Etiqueta, Titulo } from "./ui";
 import { atenderSOS } from "./sos-acciones";
 import { moduloActivo, moduloDeRuta } from "@/lib/modulos";
@@ -101,7 +102,7 @@ export default async function Resumen() {
                   <span className="font-extrabold">
                     {s.motivo ?? "Emergencia"} · {fechaHora(s.creado_en)}
                   </span>
-                  <button className="min-h-11 rounded-lg border border-navy bg-surface px-3 font-extrabold text-navy">Marcar atendida</button>
+                  <BotonEnvio className="min-h-11 rounded-lg border border-navy bg-surface px-3 font-extrabold text-navy">Marcar atendida</BotonEnvio>
                 </form>
               </li>
             ))}
@@ -117,7 +118,7 @@ export default async function Resumen() {
               {hechos} de {pasos.length} listos
             </span>
           </div>
-          <div className="mb-4 h-2 overflow-hidden rounded-full bg-track" role="progressbar" aria-valuenow={hechos} aria-valuemin={0} aria-valuemax={pasos.length}>
+          <div className="mb-4 h-2 overflow-hidden rounded-full bg-track" role="progressbar" aria-label="Pasos de configuración completados" aria-valuenow={hechos} aria-valuemin={0} aria-valuemax={pasos.length}>
             <div className="h-full rounded-full bg-green" style={{ width: `${(hechos / pasos.length) * 100}%` }} />
           </div>
           <ul className="space-y-1">
@@ -128,6 +129,7 @@ export default async function Resumen() {
                     {p.ok ? "✓" : ""}
                   </span>
                   <span className={p.ok ? "text-mute line-through" : "font-semibold"}>{p.texto}</span>
+                  {p.ok && <span className="sr-only">(listo)</span>}
                 </Link>
               </li>
             ))}

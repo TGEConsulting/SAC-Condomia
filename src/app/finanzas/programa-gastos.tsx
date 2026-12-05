@@ -5,7 +5,7 @@ import { hoyISO } from "@/lib/fechas";
 import { mxn, MESES_LARGO } from "@/lib/finanzas";
 import { FotoInput } from "@/app/foto-input";
 import { programarGasto, quitarProgramado, registrarProgramado } from "@/app/admin/finanzas-acciones";
-import { BotonConfirmar } from "@/app/admin/componentes";
+import { BotonConfirmar, BotonEnvio } from "@/app/admin/componentes";
 import { Aviso, botonPrimario, campo, Etiqueta, Titulo } from "@/app/admin/ui";
 
 const GRUPOS: Record<string, string> = { fijo: "Gastos fijos", variable: "Gastos variables", otro: "Otros egresos" };
@@ -13,10 +13,10 @@ const DIAS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
 
 type Situacion = "por_registrar" | "pendiente" | "aprobado" | "pagado";
 const SITUACION: Record<Situacion, { texto: string; tono: string; caja: string; punto: string }> = {
-  por_registrar: { texto: "Por registrar", tono: "ambar", caja: "bg-amber-soft", punto: "bg-amber" },
+  por_registrar: { texto: "Por registrar", tono: "ambar", caja: "bg-amber-soft", punto: "bg-orange" },
   pendiente: { texto: "En espera del Presidente", tono: "azul", caja: "bg-blue-soft", punto: "bg-blue" },
   aprobado: { texto: "Aprobado, por pagar", tono: "verde", caja: "bg-green-soft", punto: "bg-green" },
-  pagado: { texto: "Pagado", tono: "gris", caja: "bg-track", punto: "bg-mute" },
+  pagado: { texto: "Pagado", tono: "gris", caja: "bg-track", punto: "bg-track" },
 };
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -134,7 +134,9 @@ export async function ProgramaGastosVista({
                     {/* En teléfono, un punto por gasto; el detalle está en la lista de abajo. */}
                     <div className="flex flex-wrap gap-1 md:hidden">
                       {delDia.map((x) => (
-                        <span key={x.id} className={`size-3 rounded-full border border-navy ${SITUACION[x.situacion].punto}`} />
+                        <span key={x.id} className={`size-3 rounded-full border border-navy ${SITUACION[x.situacion].punto}`}>
+                          <span className="sr-only">{SITUACION[x.situacion].texto}. </span>
+                        </span>
                       ))}
                       {!!delDia.length && (
                         <span className="sr-only">
@@ -201,7 +203,7 @@ export async function ProgramaGastosVista({
                       Referencia (recibo, factura)
                       <input name="referencia" maxLength={80} className={campo} />
                     </label>
-                    <button className={botonPrimario}>Solicitar aprobación</button>
+                    <BotonEnvio className={botonPrimario} pendiente="Enviando…">Solicitar aprobación</BotonEnvio>
                     <div className="md:col-span-3">
                       <FotoInput name="comprobante" condominioId={condominioId} carpeta="gastos" etiqueta="Foto del recibo o comprobante" />
                     </div>
@@ -271,7 +273,7 @@ export async function ProgramaGastosVista({
           Proveedor
           <input name="proveedor" maxLength={120} className={campo} />
         </label>
-        <button className={`${botonPrimario} md:col-span-2 md:justify-self-start`}>Agregar al programa</button>
+        <BotonEnvio className={`${botonPrimario} md:col-span-2 md:justify-self-start`}>Agregar al programa</BotonEnvio>
       </form>
       )}
     </>

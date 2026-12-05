@@ -1,6 +1,7 @@
 import { contextoAdmin } from "@/lib/contexto";
 import { fechaCorta } from "@/lib/fechas";
 import { crearTicket } from "../acciones";
+import { BotonEnvio } from "../componentes";
 import { botonPrimario, campo, Etiqueta, Titulo } from "../ui";
 
 const TONO: Record<string, string> = { abierto: "ambar", en_proceso: "azul", resuelto: "verde" };
@@ -27,7 +28,7 @@ export default async function Soporte() {
             <span className="text-sm font-semibold">Descripción</span>
             <textarea name="descripcion" rows={4} className={`${campo} py-2`} />
           </label>
-          <button className={botonPrimario}>Enviar</button>
+          <BotonEnvio className={botonPrimario}>Enviar</BotonEnvio>
         </form>
         <ul className="space-y-3">
           {data?.length ? (

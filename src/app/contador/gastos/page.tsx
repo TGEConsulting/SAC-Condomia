@@ -3,7 +3,7 @@ import { fechaCorta, hoyISO } from "@/lib/fechas";
 import { urlsFirmadas } from "@/lib/fotos";
 import { mxn, MESES_LARGO } from "@/lib/finanzas";
 import { Miniatura } from "@/app/miniatura";
-import { celda, Etiqueta, Tabla } from "@/app/admin/ui";
+import { celda, Etiqueta, Tabla, Titulo } from "@/app/admin/ui";
 
 const TONO: Record<string, string> = { pendiente: "ambar", aprobado: "verde", rechazado: "rojo" };
 const ESTADO: Record<string, string> = { pendiente: "Pendiente", aprobado: "Aprobado", rechazado: "Rechazado" };
@@ -58,12 +58,13 @@ export default async function GastosContador({
 
   return (
     <>
-      <h1 className="text-3xl">Gastos</h1>
+      <Titulo>Gastos</Titulo>
+      <div className="space-y-5">
       <p className="text-sm text-mute">Consulta de solo lectura. La administración captura cada gasto con su comprobante y el Presidente lo aprueba y lo paga.</p>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {tarjetas.map((t) => (
-          <div key={t.etiqueta} className="border-2 border-navy bg-surface p-4">
+          <div key={t.etiqueta} className="border-2 border-navy bg-surface p-4 shadow-[6px_6px_0_var(--navy)]">
             <p className="text-sm font-semibold text-mute">{t.etiqueta}</p>
             <p className="text-2xl font-extrabold tabular-nums">{t.valor}</p>
             <p className="text-xs text-mute">{t.nota}</p>
@@ -98,18 +99,23 @@ export default async function GastosContador({
           <tr key={g.id}>
             <td className={celda}>{fechaCorta(`${g.fecha}T12:00:00`)}</td>
             <td className={celda}>
+              <div>
               {g.concepto}
               <span className="block text-xs text-mute">
                 {[g.proveedor, g.referencia, g.origen === "importacion" ? "importado" : null, g.programado_id ? "del programa mensual" : null].filter(Boolean).join(" · ")}
               </span>
               {g.solicitado_por && nombres.get(g.solicitado_por) && <span className="block text-xs text-mute">Capturó: {nombres.get(g.solicitado_por)}</span>}
+              </div>
             </td>
             <td className={celda}>
+              <div>
               {g.categorias_gasto?.nombre ?? "Sin categoría"}
               {g.categorias_gasto && <span className="block text-xs text-mute">{g.categorias_gasto.tipo === "fijo" ? "Gasto fijo" : g.categorias_gasto.tipo === "variable" ? "Gasto variable" : "Otro egreso"}</span>}
+              </div>
             </td>
             <td className={`${celda} font-extrabold tabular-nums`}>{mxn(Number(g.monto))}</td>
             <td className={celda}>
+              <div>
               <Etiqueta tono={TONO[g.estado]}>{ESTADO[g.estado] ?? g.estado}</Etiqueta>
               {g.resuelto_en && <span className="mt-1 block text-xs text-mute">el {fechaCorta(g.resuelto_en)}</span>}
               {g.estado !== "pendiente" && g.resuelto_por && nombres.get(g.resuelto_por) && (
@@ -117,6 +123,7 @@ export default async function GastosContador({
                   {g.estado === "aprobado" ? "Aprobó" : "Rechazó"}: {nombres.get(g.resuelto_por)}
                 </span>
               )}
+              </div>
             </td>
             <td className={celda}>
               {g.estado !== "aprobado" ? (
@@ -134,6 +141,7 @@ export default async function GastosContador({
           </tr>
         ))}
       </Tabla>
+      </div>
     </>
   );
 }

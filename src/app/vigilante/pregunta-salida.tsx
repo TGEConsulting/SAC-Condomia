@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { BotonEnvio } from "@/app/admin/componentes";
 import { registrarSalida } from "./acciones";
 
 export type VisitaDentro = { id: string; visitante: string; unidad: string | null; entro: string };
@@ -49,7 +50,7 @@ export function PreguntaSalida({ visitas }: { visitas: VisitaDentro[] }) {
           <div className="grid grid-cols-2 gap-2">
             <form action={registrarSalida.bind(null, v.id)}>
               <input type="hidden" name="volver" value="/vigilante" />
-              <button className="min-h-11 w-full border-2 border-navy bg-green font-extrabold text-[#132c4b]">Sí, ya salió</button>
+              <BotonEnvio className="min-h-11 w-full border-2 border-navy bg-green font-extrabold text-[#132c4b]" pendiente="Registrando…">Sí, ya salió</BotonEnvio>
             </form>
             <button type="button" onClick={() => posponer(v.id)} className="min-h-11 w-full border-2 border-navy bg-surface font-extrabold">
               Sigue dentro

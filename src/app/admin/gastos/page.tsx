@@ -7,7 +7,7 @@ import { mxn, MESES_LARGO } from "@/lib/finanzas";
 import { FotoInput } from "@/app/foto-input";
 import { Miniatura } from "@/app/miniatura";
 import { aprobarGasto, crearGasto, importarGastos, marcarGastoPagado, rechazarGasto } from "../finanzas-acciones";
-import { BotonConfirmar } from "../componentes";
+import { BotonConfirmar, BotonEnvio } from "../componentes";
 import { Aviso, botonPrimario, campo, celda, Etiqueta, Tabla, Titulo } from "../ui";
 
 const TONO: Record<string, string> = { pendiente: "ambar", aprobado: "verde", rechazado: "rojo" };
@@ -211,7 +211,7 @@ export default async function Gastos({
           <div className="md:col-span-2">
             <FotoInput name="comprobante" condominioId={condominioId} carpeta="gastos" etiqueta="Foto del comprobante o factura" />
           </div>
-          <button className={`${botonPrimario} md:col-span-2 md:justify-self-start`}>Solicitar aprobación al Presidente</button>
+          <BotonEnvio className={`${botonPrimario} md:col-span-2 md:justify-self-start`} pendiente="Enviando…">Solicitar aprobación al Presidente</BotonEnvio>
         </form>
 
         {presidente && (
@@ -221,12 +221,12 @@ export default async function Gastos({
             Archivo .xlsx o .csv con las columnas <strong>Fecha, Concepto, Categoría</strong> (GASTOS FIJOS o GASTOS VARIABLES), <strong>Sub-categoría</strong> y <strong>Monto</strong> en la primera fila, como en tu base de gastos.
             Entran como aprobados y pagados, marcados como «importado». Si repites la importación no se duplican.
           </p>
-          <input type="file" name="archivo" accept=".xlsx,.csv" required className="block min-h-11 w-full border-2 border-navy bg-bg p-2 text-sm" />
+          <input type="file" name="archivo" accept=".xlsx,.csv" required aria-label="Archivo de gastos (.xlsx o .csv)" className="block min-h-11 w-full border-2 border-navy bg-bg p-2 text-sm" />
           <label className="flex min-h-11 items-center gap-3 text-sm font-semibold">
             <input type="checkbox" name="solo_validar" defaultChecked className="size-5 accent-[#8cc56f]" />
             Solo validar (no guardar nada)
           </label>
-          <button className={botonPrimario}>Revisar o importar</button>
+          <BotonEnvio className={botonPrimario} pendiente="Procesando archivo…">Revisar o importar</BotonEnvio>
         </form>
         )}
       </div>
@@ -281,7 +281,7 @@ export default async function Gastos({
               ) : !presidente ? (
                 <span className="text-xs text-mute">Aprobado; lo paga el Presidente</span>
               ) : (
-                <form action={marcarGastoPagado.bind(null, g.id)} className="flex flex-wrap gap-1">
+                <form action={marcarGastoPagado.bind(null, g.id)} className="flex flex-wrap gap-2">
                   <input name="fecha" type="date" defaultValue={hoy} max={hoy} required aria-label="Fecha de pago" className="min-h-11 border-2 border-navy bg-bg px-1 text-xs" />
                   <select name="cuenta" defaultValue={g.cuenta_id ?? ""} aria-label="Cuenta" className="min-h-11 border-2 border-navy bg-bg px-1 text-xs">
                     <option value="">Sin cuenta</option>
@@ -291,7 +291,7 @@ export default async function Gastos({
                       </option>
                     ))}
                   </select>
-                  <button className="min-h-11 border-2 border-navy px-2 text-xs font-extrabold">Marcar pagado</button>
+                  <BotonConfirmar mensaje={`¿Marcar «${g.concepto}» como pagado?`} className="min-h-11 border-2 border-navy px-2 text-xs font-extrabold">Marcar pagado</BotonConfirmar>
                 </form>
               )}
             </td>

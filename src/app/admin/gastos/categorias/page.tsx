@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { contextoAdmin } from "@/lib/contexto";
 import { alternarCategoria, crearCategoria } from "../../finanzas-acciones";
-import { Aviso, botonPrimario, campo, Etiqueta, Titulo } from "../../ui";
+import { BotonEnvio } from "../../componentes";
+import { Aviso, botonPrimario, campo, Titulo } from "../../ui";
 
 const GRUPOS: Record<string, string> = { fijo: "Gastos fijos", variable: "Gastos variables", otro: "Otros egresos" };
 
@@ -13,7 +14,7 @@ export default async function Categorias({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <Link href="/admin/gastos" className="text-sm underline">
+      <Link href="/admin/gastos" className="inline-flex min-h-11 items-center text-sm underline">
         ← Gastos
       </Link>
       <Titulo>Categorías de gasto</Titulo>
@@ -36,7 +37,7 @@ export default async function Categorias({ searchParams }: { searchParams: Promi
             <option value="otro">Otros egresos</option>
           </select>
         </label>
-        <button className={botonPrimario}>Crear</button>
+        <BotonEnvio className={botonPrimario} pendiente="Creando…">Crear</BotonEnvio>
       </form>
 
       <div className="grid gap-6 md:grid-cols-3">
@@ -50,10 +51,11 @@ export default async function Categorias({ searchParams }: { searchParams: Promi
                   <li key={c.id} className="flex items-center justify-between gap-2 text-sm">
                     <span className={c.activa ? "" : "text-mute line-through"}>{c.nombre}</span>
                     <form action={alternarCategoria.bind(null, c.id, !c.activa)}>
-                      <button className="min-h-11 border-2 border-navy px-2 text-xs font-extrabold">{c.activa ? "Desactivar" : <Etiqueta tono="gris">Activar</Etiqueta>}</button>
+                      <button className="min-h-11 border-2 border-navy px-2 text-xs font-extrabold">{c.activa ? "Desactivar" : "Activar"}</button>
                     </form>
                   </li>
                 ))}
+              {!categorias.some((c) => c.tipo === tipo) && <li className="text-sm text-mute">Sin categorías.</li>}
             </ul>
           </section>
         ))}

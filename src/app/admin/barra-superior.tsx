@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { Bell, CalendarDays, ChevronDown, CreditCard, Settings } from "lucide-react";
 import { cerrarSesion } from "../acciones";
@@ -21,6 +22,23 @@ interface Props {
 /** Barra superior fija del administrador en computadora: condominio, sección actual, accesos rápidos, avisos y cuenta. */
 export function BarraSuperior({ condominio, logo, navidad, nombre, sinLeer, esSuperadmin, presidente, apagados }: Props) {
   const ruta = usePathname();
+  // El menú de la cuenta se cierra al tocar fuera de él o con la tecla Escape.
+  const cuenta = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const fuera = (e: PointerEvent) => {
+      const d = cuenta.current;
+      if (d?.open && !d.contains(e.target as Node)) d.open = false;
+    };
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && cuenta.current?.open) cuenta.current.open = false;
+    };
+    document.addEventListener("pointerdown", fuera);
+    document.addEventListener("keydown", tecla);
+    return () => {
+      document.removeEventListener("pointerdown", fuera);
+      document.removeEventListener("keydown", tecla);
+    };
+  }, []);
   // Sección actual: el elemento del menú cuya dirección coincide con la ruta (el más específico).
   const actual = ITEMS.filter((i) => (i.href === "/admin" ? ruta === i.href : ruta.startsWith(i.href))).sort((a, b) => b.href.length - a.href.length)[0];
   const Icono = actual?.icono;
@@ -67,7 +85,7 @@ export function BarraSuperior({ condominio, logo, navidad, nombre, sinLeer, esSu
           {sinLeer > 0 && <span className="absolute right-1 top-1 size-2.5 rounded-full bg-red" />}
         </Link>
         <span aria-hidden className="hidden h-6 w-px bg-line md:block" />
-        <details className="relative">
+        <details ref={cuenta} className="relative">
           <summary className="flex min-h-11 cursor-pointer touch-manipulation list-none items-center gap-2 rounded-full py-1 pl-1 pr-2 hover:bg-track active:bg-track [&::-webkit-details-marker]:hidden">
             <span className="grid size-9 place-items-center rounded-full bg-navy text-sm font-extrabold text-bg">{iniciales}</span>
             <span className="hidden text-left leading-tight md:block">

@@ -15,9 +15,9 @@ export default async function RegistrarPaquete({ searchParams }: { searchParams:
   return (
     <>
       <h1 className="text-2xl">Paquetería</h1>
-      <Link href="/vigilante/paquetes-esperados" className="flex min-h-14 items-center justify-between border-2 border-navy bg-surface px-4 font-extrabold">
+      <Link href="/vigilante/paquetes-esperados" className="flex min-h-14 touch-manipulation items-center justify-between gap-3 border-2 border-navy bg-surface px-4 font-extrabold active:bg-track">
         Paquetes esperados
-        <span className="bg-orange px-3 py-1 text-[#132c4b]">{esperados ?? 0}</span>
+        <span className={`flex h-9 min-w-9 shrink-0 items-center justify-center rounded-full border-2 px-2 ${esperados ? "border-navy bg-orange text-[#132c4b]" : "border-line bg-track text-mute"}`}>{esperados ?? 0}</span>
       </Link>
       {ok && <p role="status" className="rounded-lg bg-green-soft p-3 text-sm font-semibold">{ok}</p>}
       {error && <p role="alert" className="rounded-lg bg-red-soft p-3 text-sm font-semibold text-red">{error}</p>}

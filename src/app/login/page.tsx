@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
+import { Eye, EyeOff } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 export default function Login() {
@@ -13,6 +14,8 @@ export default function Login() {
   const [error, setError] = useState("");
   const [aviso, setAviso] = useState("");
   const [cargando, setCargando] = useState(false);
+  const [enviando, setEnviando] = useState(false);
+  const [ver, setVer] = useState(false);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- lee la URL del navegador tras montar
@@ -44,15 +47,18 @@ export default function Login() {
       setError("Escribe tu correo para enviarte el enlace.");
       return;
     }
+    if (enviando) return;
+    setEnviando(true);
     const { error } = await createClient().auth.resetPasswordForEmail(email, {
       redirectTo: `${location.origin}/recuperar`,
     });
+    setEnviando(false);
     if (error) setError("No se pudo enviar el enlace. Intenta de nuevo.");
     else setAviso("Te enviamos un enlace para restablecer tu contraseña.");
   }
 
   return (
-    <main className="grid min-h-screen md:grid-cols-2">
+    <main className="grid min-h-dvh md:grid-cols-2">
       <section className="flex flex-col justify-between bg-[#132c4b] p-10 text-white">
         <div className="flex items-center gap-3">
           <span className="flex size-16 items-center justify-center rounded-2xl bg-white p-1.5">
@@ -85,17 +91,31 @@ export default function Login() {
             />
           </label>
 
-          <label className="block">
-            <span className="text-sm font-semibold">Contraseña</span>
-            <input
-              type="password"
-              required
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="mt-1 min-h-11 w-full border-2 border-navy bg-surface px-3"
-            />
-          </label>
+          <div>
+            <label htmlFor="contrasena" className="text-sm font-semibold">
+              Contraseña
+            </label>
+            <div className="relative mt-1">
+              <input
+                id="contrasena"
+                type={ver ? "text" : "password"}
+                required
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="min-h-11 w-full border-2 border-navy bg-surface pl-3 pr-12"
+              />
+              <button
+                type="button"
+                onClick={() => setVer((v) => !v)}
+                aria-pressed={ver}
+                aria-label="Mostrar contraseña"
+                className="absolute inset-y-0 right-0 grid min-h-11 min-w-11 touch-manipulation place-items-center text-mute"
+              >
+                {ver ? <EyeOff size={20} aria-hidden /> : <Eye size={20} aria-hidden />}
+              </button>
+            </div>
+          </div>
 
           {error && (
             <p role="alert" className="bg-red-soft p-3 text-sm font-semibold text-red">
@@ -115,17 +135,17 @@ export default function Login() {
             {cargando ? "Entrando…" : "Entrar"}
           </button>
 
-          <div className="flex justify-between text-sm">
-            <button type="button" onClick={recuperar} className="font-semibold underline">
-              ¿Olvidaste tu contraseña?
+          <div className="flex justify-between gap-4 text-sm">
+            <button type="button" onClick={recuperar} disabled={enviando} className="inline-flex min-h-11 items-center text-left font-semibold underline disabled:opacity-60">
+              {enviando ? "Enviando enlace…" : "¿Olvidaste tu contraseña?"}
             </button>
-            <Link href="/" className="text-mute underline">
+            <Link href="/" className="inline-flex min-h-11 items-center text-mute underline">
               Volver
             </Link>
           </div>
           <p className="text-sm">
             ¿Tienes un código de invitación?{" "}
-            <Link href="/registro" className="font-semibold underline">
+            <Link href="/registro" className="inline-flex min-h-11 items-center font-semibold underline">
               Crea tu cuenta
             </Link>
           </p>

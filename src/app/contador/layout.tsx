@@ -1,14 +1,16 @@
 import { contextoRol } from "@/lib/contexto";
 import { logoNavideno } from "@/lib/temporada";
+import { TablasCajas } from "../admin/tablas-cajas";
 import { BarraContador } from "./barra";
 
 export default async function ContadorLayout({ children }: { children: React.ReactNode }) {
   const { supabase, user, condominio } = await contextoRol(["contador"]);
   const { data: perfil } = await supabase.from("perfiles").select("es_superadmin, nombre").eq("id", user.id).single();
   return (
-    <div className="suave min-h-dvh pt-[calc(4rem+env(safe-area-inset-top))]">
+    <div className="suave tablas-cajas min-h-dvh pt-[calc(4rem+env(safe-area-inset-top))]">
       <BarraContador condominio={condominio.nombre} logo={condominio.logo_url} navidad={logoNavideno(condominio.nombre)} nombre={perfil?.nombre ?? ""} esSuperadmin={!!perfil?.es_superadmin} />
-      <div className="mx-auto w-full max-w-[1360px] space-y-5 p-6 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-6">{children}</div>
+      <TablasCajas />
+      <div className="mx-auto w-full max-w-[1360px] p-6 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-6">{children}</div>
     </div>
   );
 }

@@ -40,7 +40,7 @@ export default async function Avisos({ searchParams }: { searchParams: Promise<{
 
   return (
     <>
-      <Link href="/admin/cobranza" className="text-sm underline">
+      <Link href="/admin/cobranza" className="inline-flex min-h-11 items-center text-sm underline">
         ← Cobranza
       </Link>
       <Titulo>Avisos de pago de los residentes</Titulo>

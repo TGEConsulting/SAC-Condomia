@@ -76,7 +76,7 @@ export function BuscadorTabla({ tabla, placeholder = "Buscar…" }: { tabla: str
         aria-label="Buscar en la tabla"
         className="min-h-11 w-full max-w-sm rounded-lg border border-line bg-surface px-3"
       />
-      {visibles !== null && <span className="text-sm text-mute">{visibles} resultados</span>}
+      <span role="status" className="text-sm text-mute">{visibles !== null ? `${visibles} resultados` : ""}</span>
     </div>
   );
 }

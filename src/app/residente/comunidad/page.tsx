@@ -17,8 +17,8 @@ import { IncidenciasSeccion } from "../incidencias-seccion";
 const TONO: Record<string, string> = { solicitada: "ambar", aprobada: "verde", rechazada: "rojo", cancelada: "gris" };
 const NOMBRE: Record<string, string> = { solicitada: "apartado", aprobada: "reservado" };
 
-export default async function Comunidad({ searchParams }: { searchParams: Promise<{ reserva_ok?: string; reserva_error?: string; cuestionario_ok?: string }> }) {
-  const { reserva_ok, reserva_error, cuestionario_ok } = await searchParams;
+export default async function Comunidad({ searchParams }: { searchParams: Promise<{ reserva_ok?: string; reserva_error?: string; cuestionario_ok?: string; inc_ok?: string; inc_error?: string; error?: string }> }) {
+  const { reserva_ok, reserva_error, cuestionario_ok, inc_ok, inc_error, error } = await searchParams;
   const { supabase, user, condominioId, unidad, condominio } = await contextoRol(["residente"]);
   const on = (k: string) => moduloActivo(condominio.modulos, k);
   const { data: bloqueada } = unidad ? await supabase.rpc("reservas_bloqueadas", { p_condominio: condominioId, p_unidad: unidad }) : { data: false };
@@ -41,6 +41,8 @@ export default async function Comunidad({ searchParams }: { searchParams: Promis
 
   return (
     <>
+      <h1 className="sr-only">Comunidad</h1>
+      {error && <p role="alert" className="rounded-lg bg-red-soft p-3 text-sm font-semibold text-red">{error}</p>}
       {cuestionario_ok && (
         <p role="status" className="rounded-lg bg-green-soft p-3 text-sm font-semibold">
           <LimpiarBorradorCuestionario />
@@ -51,12 +53,12 @@ export default async function Comunidad({ searchParams }: { searchParams: Promis
         <Tarjeta titulo="Asambleas y documentos">
           <div className="flex flex-wrap gap-4 text-sm font-semibold">
             {on("asambleas") && (
-              <Link href="/residente/asambleas" className="underline">
+              <Link href="/residente/asambleas" className="inline-flex min-h-11 items-center underline">
                 Asambleas y votaciones
               </Link>
             )}
             {on("documentos") && (
-              <Link href="/residente/documentos" className="underline">
+              <Link href="/residente/documentos" className="inline-flex min-h-11 items-center underline">
                 Reglamento y documentos
               </Link>
             )}
@@ -73,7 +75,7 @@ export default async function Comunidad({ searchParams }: { searchParams: Promis
           </Link>
         </Tarjeta>
       ))}
-      {on("comunicados") && <h1 className="text-2xl">Comunicados</h1>}
+      {on("comunicados") && <h2 className="text-2xl">Comunicados</h2>}
       {!on("comunicados") ? null : coms?.length ? (
         coms.map((c) => (
           <Tarjeta key={c.id}>
@@ -88,9 +90,9 @@ export default async function Comunidad({ searchParams }: { searchParams: Promis
                 </div>
               ) : (
                 <form action={confirmarLectura.bind(null, c.id)}>
-                  <button className="mt-3 min-h-11 w-full border-2 border-navy bg-green font-extrabold text-[#132c4b]">
+                  <BotonEnvio className="mt-3 min-h-11 w-full border-2 border-navy bg-green font-extrabold text-[#132c4b]" pendiente="Confirmando…">
                     Confirmar lectura
-                  </button>
+                  </BotonEnvio>
                 </form>
               ))}
           </Tarjeta>
@@ -101,7 +103,7 @@ export default async function Comunidad({ searchParams }: { searchParams: Promis
         </Tarjeta>
       )}
 
-      {on("encuestas") && !!encuestas?.length && <h2 className="pt-2 text-2xl">Encuestas</h2>}
+      {on("encuestas") && !!encuestas?.length && <h2 id="encuestas" className="scroll-mt-[calc(6rem+env(safe-area-inset-top))] pt-2 text-2xl">Encuestas</h2>}
       {(on("encuestas") ? encuestas : [])?.map((e) => (
         <Tarjeta key={e.id} titulo={e.pregunta}>
           {votadas.has(e.id) || !e.abierta ? (
@@ -111,7 +113,7 @@ export default async function Comunidad({ searchParams }: { searchParams: Promis
               {(e.opciones as string[]).map((o, i) => (
                 <li key={o}>
                   <form action={votar.bind(null, e.id, i)}>
-                    <button className="min-h-11 w-full border-2 border-navy bg-surface px-3 text-left font-semibold">{o}</button>
+                    <BotonConfirmar mensaje={`¿Votar por «${o}»? No podrás cambiar tu voto.`} className="min-h-11 w-full border-2 border-navy bg-surface px-3 text-left font-semibold">{o}</BotonConfirmar>
                   </form>
                 </li>
               ))}
@@ -121,7 +123,7 @@ export default async function Comunidad({ searchParams }: { searchParams: Promis
       ))}
 
       {on("reservaciones") && (<>
-      <h2 id="reservaciones" className="scroll-mt-24 pt-2 text-2xl">Reservaciones</h2>
+      <h2 id="reservaciones" className="scroll-mt-[calc(6rem+env(safe-area-inset-top))] pt-2 text-2xl">Reservaciones</h2>
       <CalendarioReservas reservas={ocupadas} hoy={hoy} />
       <Tarjeta titulo="Solicitar un área común">
         {reserva_ok && <p role="status" className="mb-3 rounded-lg bg-green-soft p-3 text-sm font-semibold">{reserva_ok === "apartado" ? "Tu apartado fue cancelado." : reserva_ok === "cancelacion" ? "Solicitud de cancelación enviada. Tu administrador la revisará." : "Tu fecha quedó apartada. Para que quede formalmente reservada, deposita la cuota correspondiente 5 días antes del evento."}</p>}
@@ -153,6 +155,7 @@ export default async function Comunidad({ searchParams }: { searchParams: Promis
           </fieldset>
         </form>
       </Tarjeta>
+      {!reservas?.length && <p className="text-sm text-mute">Aún no tienes reservaciones.</p>}
       {reservas?.map((r) => (
         <Tarjeta key={r.id}>
           <div className="flex items-center justify-between gap-2">
@@ -192,7 +195,7 @@ export default async function Comunidad({ searchParams }: { searchParams: Promis
       ))}
       </>)}
 
-      {on("incidencias") && <IncidenciasSeccion supabase={supabase} user={user} condominioId={condominioId} />}
+      {on("incidencias") && <IncidenciasSeccion supabase={supabase} user={user} condominioId={condominioId} ok={inc_ok} error={inc_error} />}
     </>
   );
 }
