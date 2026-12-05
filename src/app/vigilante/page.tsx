@@ -32,7 +32,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
     .select("id", { count: "exact", head: true })
     .eq("condominio_id", condominioId)
     .eq("estado", "pendiente")
-    .eq("fecha", hoyISO());
+    .or(`fecha.eq.${hoyISO()},and(fecha.lte.${hoyISO()},fecha_hasta.gte.${hoyISO()})`);
   const { count: visitasDentro } = await supabase
     .from("visitas")
     .select("id", { count: "exact", head: true })

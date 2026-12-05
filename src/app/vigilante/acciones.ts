@@ -27,6 +27,14 @@ export async function buscarCodigo(formData: FormData) {
 export async function registrarEntrada(id: string, formData?: FormData) {
   const { supabase, condominioId } = await contextoRol([...POR_VIGILANTE]);
   const placa = rutaValida(String(formData?.get("foto_placa") ?? ""), condominioId);
+  const volver = String(formData?.get("volver") ?? "") === "/vigilante/visitas" ? "/vigilante/visitas" : "/vigilante/validar";
+  // Un pase recurrente sirve todos los días de su rango: cada entrada queda como un registro propio y el pase sigue vigente.
+  const { data: pase } = await supabase.from("visitas").select("fecha_hasta").eq("id", id).eq("condominio_id", condominioId).maybeSingle();
+  if (pase?.fecha_hasta) {
+    const { error } = await supabase.rpc("registrar_entrada_recurrente", { p_pase: id, p_foto_placa: placa });
+    revalidatePath("/vigilante/bitacora");
+    redirect(error ? `${volver}?error=${encodeURIComponent(error.code === "P0001" ? error.message : "No se pudo registrar la entrada.")}` : `${volver}?ok=1`);
+  }
   // Un pase solo sirve una vez y únicamente el día para el que fue emitido.
   const { data } = await supabase
     .from("visitas")
@@ -37,7 +45,6 @@ export async function registrarEntrada(id: string, formData?: FormData) {
     .eq("fecha", hoyISO())
     .select("id");
   revalidatePath("/vigilante/bitacora");
-  const volver = String(formData?.get("volver") ?? "") === "/vigilante/visitas" ? "/vigilante/visitas" : "/vigilante/validar";
   redirect(data?.length ? `${volver}?ok=1` : `${volver}?error=1`);
 }
 

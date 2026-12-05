@@ -4,7 +4,7 @@ import { registrarEntrada } from "./acciones";
 
 export const TIPO_VISITA: Record<string, string> = { unica: "Visita única", recurrente: "Recurrente", proveedor: "Proveedor" };
 
-export type Visita = { id: string; visitante: string; unidad: string | null; tipo: string; horario: string | null; vehiculo: string | null; fecha: string; estado: string; codigo: string };
+export type Visita = { id: string; visitante: string; unidad: string | null; tipo: string; horario: string | null; vehiculo: string | null; fecha: string; estado: string; codigo: string; fecha_hasta?: string | null };
 
 /** Tarjeta de una visita con su botón de entrada y la foto opcional de la placa. `volver` es la pantalla a la que regresa tras registrar. */
 export function TarjetaVisita({ v, condominioId, volver, motivo, destacada }: { v: Visita; condominioId: string; volver: "/vigilante/visitas" | "/vigilante/validar"; motivo?: string | null; destacada?: boolean }) {
@@ -19,6 +19,7 @@ export function TarjetaVisita({ v, condominioId, volver, motivo, destacada }: { 
         </div>
         <span className="font-mono text-xs text-mute">{v.codigo}</span>
       </div>
+      {v.fecha_hasta && <p className="text-sm">Pase recurrente: del {v.fecha.split("-").reverse().join("/")} al {v.fecha_hasta.split("-").reverse().join("/")}</p>}
       {v.horario && <p className="text-sm">Horario: {v.horario}</p>}
       {v.vehiculo && <p className="text-sm">Vehículo: {v.vehiculo}</p>}
       {motivo ? (

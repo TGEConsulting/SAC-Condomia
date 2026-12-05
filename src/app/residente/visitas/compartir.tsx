@@ -6,7 +6,7 @@ import { useState } from "react";
 export function CompartirPase({ codigo, visitante, fecha }: { codigo: string; visitante: string; fecha: string }) {
   const [copiado, setCopiado] = useState(false);
   const enlace = () => `${location.origin}/pase/${codigo}`;
-  const texto = () => `Hola ${visitante}, este es tu pase de visita para el ${fecha}. Abre el enlace y muestra el código QR en la caseta:`;
+  const texto = () => `Hola ${visitante}, este es tu pase de visita ${fecha.startsWith("del ") ? fecha : `para el ${fecha}`}. Abre el enlace y muestra el código QR en la caseta:`;
 
   async function compartir() {
     const url = enlace();

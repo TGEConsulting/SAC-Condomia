@@ -10,7 +10,7 @@ export default async function Pase({ params }: { params: Promise<{ codigo: strin
   const limpio = codigo.replace(/[^A-Za-z0-9]/g, "").slice(0, 12).toUpperCase();
   const supabase = await createClient();
   const { data } = await supabase.rpc("pase_publico", { p_codigo: limpio });
-  const pase = (data as { condominio: string; visitante: string; fecha: string; horario: string | null; tipo: string; estado: string }[] | null)?.[0];
+  const pase = (data as { condominio: string; visitante: string; fecha: string; horario: string | null; tipo: string; estado: string; fecha_hasta: string | null }[] | null)?.[0];
 
   return (
     <main className="suave mx-auto flex min-h-screen w-full max-w-sm flex-col justify-center gap-4 p-6">
@@ -24,7 +24,9 @@ export default async function Pase({ params }: { params: Promise<{ codigo: strin
           <section className="space-y-1 rounded-xl border border-line bg-surface p-4 text-center">
             <p className="text-xl font-extrabold">{pase.visitante}</p>
             <p className="text-sm text-mute">
-              {new Date(`${pase.fecha}T12:00:00`).toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long" })}
+              {pase.fecha_hasta
+                ? `Del ${new Date(`${pase.fecha}T12:00:00`).toLocaleDateString("es-MX", { day: "numeric", month: "long" })} al ${new Date(`${pase.fecha_hasta}T12:00:00`).toLocaleDateString("es-MX", { day: "numeric", month: "long" })}`
+                : new Date(`${pase.fecha}T12:00:00`).toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long" })}
               {pase.horario ? ` · ${pase.horario}` : ""}
             </p>
           </section>
@@ -34,7 +36,7 @@ export default async function Pase({ params }: { params: Promise<{ codigo: strin
             <>
               <Actualizar />
               <PaseQR codigo={limpio} />
-              <p className="text-center text-xs text-mute">Muestra este código en la caseta de vigilancia. Es de un solo uso y válido solo para la fecha indicada.</p>
+              <p className="text-center text-xs text-mute">{pase.fecha_hasta ? "Muestra este código en la caseta de vigilancia. Sirve todos los días del rango, dentro del horario indicado." : "Muestra este código en la caseta de vigilancia. Es de un solo uso y válido solo para la fecha indicada."}</p>
             </>
           )}
         </>

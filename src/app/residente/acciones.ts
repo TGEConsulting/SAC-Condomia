@@ -25,7 +25,21 @@ export async function avisarVisita(formData: FormData) {
   const visitante = texto(formData, "visitante");
   const fecha = texto(formData, "fecha");
   const tipo = texto(formData, "tipo");
-  if (!visitante || !fecha || !TIPOS_VISITA.includes(tipo)) return;
+  const fallo = (m: string): never => redirect(`/residente/visitas?bloqueo=${encodeURIComponent(m)}`);
+  if (!visitante || !/^\d{4}-\d{2}-\d{2}$/.test(fecha) || !TIPOS_VISITA.includes(tipo)) fallo("Escribe el nombre del visitante y la fecha.");
+  // Una visita recurrente lleva rango de fechas y horario: el pase sirve todos esos días dentro del horario.
+  let rango: { fecha_hasta: string; hora_desde: string; hora_hasta: string } | null = null;
+  if (tipo === "recurrente") {
+    const hasta = texto(formData, "fecha_hasta");
+    const hd = texto(formData, "hora_desde").slice(0, 5);
+    const hh = texto(formData, "hora_hasta").slice(0, 5);
+    const esHora = (h: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(h);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(hasta) || !esHora(hd) || !esHora(hh)) fallo("Para una visita recurrente indica el rango de fechas y el horario.");
+    if (hasta < fecha) fallo("La fecha final debe ser igual o posterior a la inicial.");
+    if ((Date.parse(`${hasta}T12:00:00Z`) - Date.parse(`${fecha}T12:00:00Z`)) / 86400000 > 92) fallo("El rango de una visita recurrente no puede pasar de 3 meses.");
+    if (hh <= hd) fallo("La hora de salida debe ser posterior a la de entrada.");
+    rango = { fecha_hasta: hasta, hora_desde: hd, hora_hasta: hh };
+  }
   const { error } = await supabase.from("visitas").insert({
     condominio_id: condominioId,
     residente_id: user.id,
@@ -33,10 +47,12 @@ export async function avisarVisita(formData: FormData) {
     visitante,
     tipo,
     fecha,
-    horario: texto(formData, "horario") || null,
+    horario: rango ? `${rango.hora_desde}–${rango.hora_hasta}` : texto(formData, "horario") || null,
     vehiculo: texto(formData, "vehiculo") || null,
+    ...(rango ?? {}),
   });
-  if (error?.code === "P0001") redirect(`/residente/visitas?bloqueo=${encodeURIComponent(error.message)}`);
+  if (error?.code === "P0001") fallo(error.message);
+  if (error) fallo("No se pudo generar el pase. Intenta de nuevo.");
   revalidatePath("/residente/visitas");
   revalidatePath("/residente");
 }

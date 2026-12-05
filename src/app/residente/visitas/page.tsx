@@ -1,7 +1,8 @@
 import { contextoRol } from "@/lib/contexto";
 import { fechaCorta, haceDias, hoyISO } from "@/lib/fechas";
 import { botonPrimario, campo, Etiqueta } from "@/app/admin/ui";
-import { avisarPaquete, avisarVisita, cancelarVisita } from "../acciones";
+import { avisarPaquete, cancelarVisita } from "../acciones";
+import { FormularioVisita } from "./formulario-visita";
 import { BotonConfirmar, BotonEnvio } from "@/app/admin/componentes";
 import { Tarjeta } from "../tarjeta";
 import { PaseQR } from "./pase";
@@ -13,6 +14,11 @@ import { Actualizar } from "@/app/actualizar";
 
 const TONO: Record<string, string> = { pendiente: "ambar", ingreso: "verde", vencida: "gris", cancelada: "rojo" };
 
+type Periodo = { fecha: string; fecha_hasta: string | null; estado: string };
+const periodo = (v: Periodo) => (v.fecha_hasta ? `del ${fechaCorta(`${v.fecha}T12:00:00`)} al ${fechaCorta(`${v.fecha_hasta}T12:00:00`)}` : fechaCorta(`${v.fecha}T12:00:00`));
+/** Un pase recurrente deja de servir al pasar su último día. */
+const vencido = (v: Periodo, hoy: string) => v.estado === "pendiente" && !!v.fecha_hasta && v.fecha_hasta < hoy;
+
 const TONO_PAQUETE: Record<string, string> = { esperado: "ambar", recibido: "azul", entregado: "verde", no_recibido: "rojo" };
 
 export default async function Visitas({ searchParams }: { searchParams: Promise<{ bloqueo?: string }> }) {
@@ -22,7 +28,7 @@ export default async function Visitas({ searchParams }: { searchParams: Promise<
   const hoy = hoyISO();
   const [{ data: visitas }, { data: paquetes }] = await Promise.all([
     // A los 7 días dejan de verse las visitas pasadas y los paquetes ya entregados (se conservan para la administración según la retención).
-    supabase.from("visitas").select("*").eq("residente_id", user.id).or(`creado_en.gte.${haceDias(7)},fecha.gte.${hoy}`).order("fecha", { ascending: false }).limit(20),
+    supabase.from("visitas").select("*").eq("residente_id", user.id).or(`creado_en.gte.${haceDias(7)},fecha.gte.${hoy},fecha_hasta.gte.${hoy}`).order("fecha", { ascending: false }).limit(20),
     supabase.from("paquetes").select("*").or(`residente_id.eq.${user.id},unidad.eq.${unidad ?? "-"}`).or(`creado_en.gte.${haceDias(7)},estado.in.(esperado,recibido)`).order("creado_en", { ascending: false }).limit(10),
   ]);
 
@@ -37,35 +43,7 @@ export default async function Visitas({ searchParams }: { searchParams: Promise<
       {mensajeBloqueo && !estaBloqueada(bloqueo) && <p role="alert" className="rounded-lg bg-red-soft p-3 text-sm font-semibold text-red">{mensajeBloqueo}</p>}
       {!estaBloqueada(bloqueo) && (
       <Tarjeta titulo="Avisar una visita">
-        <form action={avisarVisita} className="space-y-3">
-          <label className="block text-sm font-semibold">
-            Nombre del visitante
-            <input name="visitante" required className={campo} />
-          </label>
-          <div className="grid grid-cols-2 gap-3">
-            <label className="block text-sm font-semibold">
-              Fecha
-              <input name="fecha" type="date" min={hoy} defaultValue={hoy} required className={campo} />
-            </label>
-            <label className="block text-sm font-semibold">
-              Horario
-              <input name="horario" placeholder="18:00–22:00" className={campo} />
-            </label>
-          </div>
-          <label className="block text-sm font-semibold">
-            Vehículo (opcional)
-            <input name="vehiculo" placeholder="Placas y modelo" className={campo} />
-          </label>
-          <label className="block text-sm font-semibold">
-            Tipo
-            <select name="tipo" className={campo}>
-              <option value="unica">Visita única</option>
-              <option value="recurrente">Recurrente</option>
-              <option value="proveedor">Proveedor</option>
-            </select>
-          </label>
-          <BotonEnvio className={`${botonPrimario} w-full`} pendiente="Generando…">Generar pase</BotonEnvio>
-        </form>
+        <FormularioVisita hoy={hoy} />
       </Tarjeta>
       )}
 
@@ -76,16 +54,16 @@ export default async function Visitas({ searchParams }: { searchParams: Promise<
             <div>
               <p className="font-extrabold">{v.visitante}</p>
               <p className="text-sm text-mute">
-                {fechaCorta(`${v.fecha}T12:00:00`)}
+                {periodo(v)}
                 {v.horario ? ` · ${v.horario}` : ""}
               </p>
             </div>
-            <Etiqueta tono={TONO[v.estado]}>{v.estado === "ingreso" ? (v.salida_en ? "Se retiró" : "Ya ingresó") : v.estado}</Etiqueta>
+            <Etiqueta tono={vencido(v, hoy) ? "gris" : TONO[v.estado]}>{v.estado === "ingreso" ? (v.salida_en ? "Se retiró" : "Ya ingresó") : vencido(v, hoy) ? "vencido" : v.fecha_hasta ? "recurrente" : v.estado}</Etiqueta>
           </div>
-          {v.estado === "pendiente" && (
+          {v.estado === "pendiente" && !vencido(v, hoy) && (
             <div className="mt-3 space-y-3">
-              <PaseQR codigo={v.codigo} />
-              <CompartirPase codigo={v.codigo} visitante={v.visitante} fecha={fechaCorta(`${v.fecha}T12:00:00`)} />
+              <PaseQR codigo={v.codigo} recurrente={!!v.fecha_hasta} />
+              <CompartirPase codigo={v.codigo} visitante={v.visitante} fecha={periodo(v)} />
               <form action={cancelarVisita.bind(null, v.id)}>
                 <BotonConfirmar mensaje={`¿Cancelar el pase de ${v.visitante}? El QR dejará de funcionar.`} className="min-h-11 w-full border-2 border-navy text-sm font-extrabold">Cancelar pase</BotonConfirmar>
               </form>

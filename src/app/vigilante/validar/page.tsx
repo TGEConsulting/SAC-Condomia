@@ -15,7 +15,7 @@ export default async function Validar({ searchParams }: { searchParams: Promise<
   const hoy = hoyISO();
 
   const { data: buscada } = codigo
-    ? await supabase.from("visitas").select("id, visitante, unidad, tipo, horario, vehiculo, fecha, estado, codigo").eq("condominio_id", condominioId).eq("codigo", codigo).maybeSingle()
+    ? await supabase.from("visitas").select("id, visitante, unidad, tipo, horario, vehiculo, fecha, estado, codigo, fecha_hasta, hora_desde, hora_hasta").eq("condominio_id", condominioId).eq("codigo", codigo).maybeSingle()
     : { data: null };
 
   // Si no es un pase de visita, puede ser el QR que la administración asignó a un proveedor.
@@ -31,14 +31,19 @@ export default async function Validar({ searchParams }: { searchParams: Promise<
   if (buscada) {
     if (buscada.estado === "ingreso") motivo = "Este pase ya fue utilizado.";
     else if (buscada.estado === "cancelada") motivo = "El residente canceló este pase.";
-    else if (buscada.fecha !== hoy) motivo = `Pase emitido para el ${fechaCorta(`${buscada.fecha}T12:00:00`)}, no es válido hoy.`;
+    else if (buscada.fecha_hasta) {
+      // Pase recurrente: sirve cualquier día del rango, dentro del horario.
+      const hora = new Intl.DateTimeFormat("en-GB", { timeZone: "America/Mexico_City", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date());
+      if (hoy < buscada.fecha || hoy > buscada.fecha_hasta) motivo = `Pase válido del ${fechaCorta(`${buscada.fecha}T12:00:00`)} al ${fechaCorta(`${buscada.fecha_hasta}T12:00:00`)}; hoy no es válido.`;
+      else if ((buscada.hora_desde && hora < buscada.hora_desde.slice(0, 5)) || (buscada.hora_hasta && hora > buscada.hora_hasta.slice(0, 5))) motivo = `Fuera del horario autorizado (${buscada.horario ?? ""}).`;
+    } else if (buscada.fecha !== hoy) motivo = `Pase emitido para el ${fechaCorta(`${buscada.fecha}T12:00:00`)}, no es válido hoy.`;
   }
 
   return (
     <>
       <h1 className="text-2xl">Validar QR</h1>
       {ok && <p role="status" className="rounded-lg bg-green-soft p-3 font-semibold">Entrada registrada. El residente verá «Tu visita ya ingresó».</p>}
-      {error && <p role="alert" className="rounded-lg bg-red-soft p-3 font-semibold text-red">No se pudo registrar: el pase ya no es válido.</p>}
+      {error && <p role="alert" className="rounded-lg bg-red-soft p-3 font-semibold text-red">{error === "1" ? "No se pudo registrar: el pase ya no es válido." : error}</p>}
 
       {/* El resultado va arriba para que se vea de inmediato al leer el QR. */}
       {pok && <p role="status" className="rounded-lg bg-green-soft p-3 font-semibold">{pok}</p>}
