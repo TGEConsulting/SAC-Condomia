@@ -96,12 +96,19 @@ export default async function Reservaciones({ searchParams }: { searchParams: Pr
             <td className={celda}>
               {(() => {
                 const c = r.cuota_id ? cuotaDe.get(r.cuota_id) : null;
-                if (!c) return "—";
-                const saldo = Number(c.monto) + Number(c.recargo) - Number(c.monto_pagado);
-                const pagada = c.estado === "pagada";
+                // Reservaciones anteriores a la cuota automática: sin cuota en el sistema, pero pueden tener reembolso asignado.
+                if (!c && !(Number(r.reembolso) > 0)) return "—";
+                const saldo = c ? Number(c.monto) + Number(c.recargo) - Number(c.monto_pagado) : 0;
+                const pagada = c ? c.estado === "pagada" : true;
                 const porDevolver = r.saldo_favor_id ? (saldoDe.get(r.saldo_favor_id) ?? 0) : 0;
                 return (
                   <div className="min-w-56 space-y-2">
+                    {!c ? (
+                      <div>
+                        <Etiqueta tono="gris">Cuota pagada antes del sistema</Etiqueta>
+                        <span className="mt-1 block text-xs text-mute">Reembolsable {mxn(Number(r.reembolso))}</span>
+                      </div>
+                    ) : (
                     <div>
                       <Etiqueta tono={pagada ? "verde" : c.estado === "cancelada" ? "gris" : "ambar"}>{pagada ? "Cuota pagada" : c.estado === "cancelada" ? "Cuota cancelada" : "Cuota por cobrar"}</Etiqueta>
                       <span className="mt-1 block text-xs text-mute">
@@ -117,7 +124,8 @@ export default async function Reservaciones({ searchParams }: { searchParams: Pr
                         <span className="block text-xs font-semibold text-red">La reservación se canceló y la cuota tiene {mxn(Number(c.monto_pagado))} pagados: decide cuánto se devuelve.</span>
                       )}
                     </div>
-                    {!activa(r) && !r.reembolso_estado && c.estado !== "cancelada" && Number(c.monto_pagado) > 0 && (
+                    )}
+                    {c && !activa(r) && !r.reembolso_estado && c.estado !== "cancelada" && Number(c.monto_pagado) > 0 && (
                       <details open>
                         <summary className="flex min-h-11 cursor-pointer items-center text-sm font-extrabold underline">Devolver el pago por cancelación</summary>
                         <form action={resolverCancelacion.bind(null, r.id)} className="mt-1 space-y-2">
