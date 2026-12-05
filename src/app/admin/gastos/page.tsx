@@ -66,6 +66,9 @@ export default async function Gastos({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <Titulo>Gastos</Titulo>
         <div className="flex flex-wrap gap-2">
+          <Link href="/admin/gastos/programa" className="flex min-h-11 items-center border-2 border-navy bg-green px-4 font-extrabold text-[#132c4b]">
+            Programa
+          </Link>
           <Link href="/admin/gastos/categorias" className="flex min-h-11 items-center border-2 border-navy bg-surface px-4 font-extrabold">
             Categorías
           </Link>

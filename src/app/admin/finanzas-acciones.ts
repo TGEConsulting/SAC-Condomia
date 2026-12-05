@@ -577,3 +577,78 @@ export async function importarGastos(formData: FormData) {
     `Se importaron ${aInsertar.length} gastos${filas.length - aInsertar.length ? ` (${filas.length - aInsertar.length} ya existían)` : ""}${nuevas.size ? `; se crearon ${nuevas.size} categorías nuevas` : ""}${problemas.length ? `; se omitieron filas incompletas (${problemas.join(", ")})` : ""}.`,
   );
 }
+
+// ---------------- Programa de gastos mensuales ----------------
+
+const RUTA_PROGRAMA = "/admin/gastos/programa";
+const mesOk = (s: string) => /^\d{4}-(0[1-9]|1[0-2])$/.test(s);
+
+/** Agrega al programa un gasto que se repite cada mes (luz, agua, nómina…). */
+export async function programarGasto(formData: FormData) {
+  const { supabase, condominioId } = await contextoAdmin();
+  const mes = texto(formData, "mes");
+  const ruta = mesOk(mes) ? `${RUTA_PROGRAMA}?mes=${mes}` : RUTA_PROGRAMA;
+  const concepto = texto(formData, "concepto");
+  const monto = numero(formData, "monto");
+  const dia = Math.trunc(numero(formData, "dia"));
+  if (concepto.length < 3 || concepto.length > 160 || !(monto > 0) || !(dia >= 1 && dia <= 31)) aviso(ruta, "error", "Revisa el concepto, el monto y el día del mes (1 a 31).");
+  const { error } = await supabase.from("gastos_programados").insert({
+    condominio_id: condominioId,
+    concepto,
+    monto,
+    dia,
+    categoria_id: texto(formData, "categoria") || null,
+    cuenta_id: texto(formData, "cuenta") || null,
+    proveedor: texto(formData, "proveedor") || null,
+  });
+  revalidatePath(RUTA_PROGRAMA);
+  if (error) aviso(ruta, "error", "No se pudo programar el gasto.");
+  aviso(ruta, "ok", "Gasto programado: aparecerá cada mes en el calendario.");
+}
+
+/** Quita un gasto del programa. Los gastos ya registrados se conservan. */
+export async function quitarProgramado(id: string, mes: string) {
+  const { supabase, condominioId } = await contextoAdmin();
+  const ruta = mesOk(mes) ? `${RUTA_PROGRAMA}?mes=${mes}` : RUTA_PROGRAMA;
+  const { error } = await supabase.from("gastos_programados").update({ activo: false }).eq("id", id).eq("condominio_id", condominioId);
+  revalidatePath(RUTA_PROGRAMA);
+  if (error) aviso(ruta, "error", "No se pudo quitar del programa.");
+  aviso(ruta, "ok", "Quitado del programa. Los gastos ya registrados se conservan.");
+}
+
+/** Registra el gasto programado de un mes: queda pendiente y se solicita la aprobación al Presidente. */
+export async function registrarProgramado(id: string, mes: string, formData: FormData) {
+  const { supabase, user, condominioId } = await contextoAdmin();
+  if (!mesOk(mes)) aviso(RUTA_PROGRAMA, "error", "Mes inválido.");
+  const ruta = `${RUTA_PROGRAMA}?mes=${mes}`;
+  const { data: p } = await supabase
+    .from("gastos_programados")
+    .select("concepto, dia, categoria_id, cuenta_id, proveedor")
+    .eq("id", id)
+    .eq("condominio_id", condominioId)
+    .eq("activo", true)
+    .maybeSingle();
+  if (!p) aviso(ruta, "error", "Ese gasto ya no está en el programa.");
+  const monto = numero(formData, "monto");
+  if (!(monto > 0)) aviso(ruta, "error", "Escribe el monto de este mes.");
+  const [a, m] = mes.split("-").map(Number);
+  const ultimo = new Date(Date.UTC(a, m, 0)).getUTCDate();
+  const fecha = `${mes}-${String(Math.min(p!.dia, ultimo)).padStart(2, "0")}`;
+  const { error } = await supabase.from("gastos").insert({
+    condominio_id: condominioId,
+    solicitado_por: user.id,
+    concepto: p!.concepto,
+    monto,
+    fecha,
+    categoria_id: p!.categoria_id,
+    cuenta_id: p!.cuenta_id,
+    proveedor: p!.proveedor,
+    referencia: texto(formData, "referencia") || null,
+    comprobante: rutaValida(texto(formData, "comprobante"), condominioId),
+    programado_id: id,
+  });
+  revalidatePath(RUTA_PROGRAMA);
+  revalidatePath("/admin/gastos");
+  if (error) aviso(ruta, "error", error.code === "23505" ? "Este gasto ya se registró en este mes." : mensajeDe(error));
+  aviso(ruta, "ok", "Gasto registrado y enviado al Presidente para su aprobación.");
+}
