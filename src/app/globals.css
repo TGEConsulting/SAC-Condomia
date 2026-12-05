@@ -219,3 +219,34 @@ nav[aria-label="Navegación principal"] { border-top-left-radius: 1rem; border-t
   .tablas-cajas form[action^="/admin"] > button { grid-column: 1 / -1; justify-content: center; }
   .tablas-cajas form[action^="/admin"] > :is(input, select, label):nth-last-child(2):nth-child(odd):not(:has(~ button)) { grid-column: 1 / -1; }
 }
+
+/*
+ * Cambio de pestaña en la aplicación móvil (deslizando o tocando la barra): la pantalla que sale y la que
+ * entra se mueven juntas, como páginas contiguas. El encabezado, la barra inferior y el botón de tema no se mueven.
+ */
+::view-transition { pointer-events: none; }
+::view-transition-group(cabecera),
+::view-transition-group(barra-inferior),
+::view-transition-group(boton-tema) { animation: none; z-index: 100; }
+::view-transition-group(boton-tema) { z-index: 110; }
+::view-transition-old(cabecera),
+::view-transition-old(barra-inferior),
+::view-transition-old(boton-tema) { display: none; }
+::view-transition-new(cabecera),
+::view-transition-new(barra-inferior),
+::view-transition-new(boton-tema) { animation: none; }
+
+::view-transition-old(.pestana-siguiente) { animation: 320ms cubic-bezier(0.32, 0.72, 0, 1) both pestana-sale-izquierda; }
+::view-transition-new(.pestana-siguiente) { animation: 320ms cubic-bezier(0.32, 0.72, 0, 1) both pestana-entra-derecha; }
+::view-transition-old(.pestana-anterior) { animation: 320ms cubic-bezier(0.32, 0.72, 0, 1) both pestana-sale-derecha; }
+::view-transition-new(.pestana-anterior) { animation: 320ms cubic-bezier(0.32, 0.72, 0, 1) both pestana-entra-izquierda; }
+@keyframes pestana-sale-izquierda { to { translate: -100vw 0; } }
+@keyframes pestana-entra-derecha { from { translate: 100vw 0; } }
+@keyframes pestana-sale-derecha { to { translate: 100vw 0; } }
+@keyframes pestana-entra-izquierda { from { translate: -100vw 0; } }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(.pestana-siguiente),
+  ::view-transition-new(.pestana-siguiente),
+  ::view-transition-old(.pestana-anterior),
+  ::view-transition-new(.pestana-anterior) { animation: none; }
+}

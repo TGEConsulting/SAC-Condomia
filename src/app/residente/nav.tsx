@@ -44,7 +44,8 @@ export function NavInferior({ apagados = [] }: { apagados?: string[] }) {
       const dy = e.changedTouches[0].clientY - y0;
       if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.8) return;
       const destino = lista[indiceActivo + (dx < 0 ? 1 : -1)];
-      if (destino) router.push(destino);
+      // El tipo de transición indica hacia dónde se desliza la pantalla (ver globals.css).
+      if (destino) router.push(destino, { transitionTypes: [dx < 0 ? "pestana-siguiente" : "pestana-anterior"] });
     };
     document.addEventListener("touchstart", inicio, { passive: true });
     document.addEventListener("touchend", fin, { passive: true });
@@ -56,15 +57,16 @@ export function NavInferior({ apagados = [] }: { apagados?: string[] }) {
   return (
     <nav
       aria-label="Navegación principal"
-      style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
+      style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))`, viewTransitionName: "barra-inferior" }}
       className="fixed bottom-0 left-1/2 z-40 grid w-full max-w-[420px] -translate-x-1/2 border-t-2 border-navy bg-surface pb-[env(safe-area-inset-bottom)]"
     >
-      {items.map(({ href, etiqueta, icono: Icono }) => {
+      {items.map(({ href, etiqueta, icono: Icono }, i) => {
         const activo = href === "/residente" ? ruta === href : ruta.startsWith(href);
         return (
           <Link
             key={href}
             href={href}
+            transitionTypes={indiceActivo < 0 || i === indiceActivo ? undefined : [i > indiceActivo ? "pestana-siguiente" : "pestana-anterior"]}
             aria-current={activo ? "page" : undefined}
             className={`flex min-h-14 flex-col items-center justify-center gap-0.5 touch-manipulation text-xs font-semibold focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-blue ${
               activo ? "bg-green text-[#132c4b]" : "active:bg-track"
