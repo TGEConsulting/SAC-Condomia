@@ -8,7 +8,7 @@ import { TablasCajas } from "./tablas-cajas";
 import { logoNavideno } from "@/lib/temporada";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  const { supabase, user, condominio } = await contextoAdmin();
+  const { supabase, user, condominio, presidente } = await contextoAdmin();
   const apagados = CLAVES_MODULOS.filter((k) => !moduloActivo(condominio.modulos, k));
   const { count: comoAdmin } = await supabase.from("inscripciones").select("id", { count: "exact", head: true }).eq("user_id", user.id).eq("rol", "administrador").eq("estado", "activo");
   const { data: perfil } = await supabase
@@ -19,7 +19,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const { count: sinLeer } = await supabase.from("notificaciones").select("id", { count: "exact", head: true }).eq("user_id", user.id).is("leida_en", null);
   return (
     <div className="suave tablas-cajas flex min-h-dvh flex-col md:flex-row pt-[calc(74px+env(safe-area-inset-top))] md:pt-[calc(4rem+env(safe-area-inset-top))]">
-      <BarraSuperior condominio={condominio.nombre} logo={condominio.logo_url} navidad={logoNavideno(condominio.nombre)} nombre={perfil?.nombre ?? ""} sinLeer={sinLeer ?? 0} esSuperadmin={!!perfil?.es_superadmin} apagados={apagados} />
+      <BarraSuperior condominio={condominio.nombre} logo={condominio.logo_url} navidad={logoNavideno(condominio.nombre)} nombre={perfil?.nombre ?? ""} sinLeer={sinLeer ?? 0} esSuperadmin={!!perfil?.es_superadmin} presidente={presidente} apagados={apagados} />
       <Menu condominio={condominio.nombre} logo={condominio.logo_url} navidad={logoNavideno(condominio.nombre)} varios={(comoAdmin ?? 0) > 1} apagados={apagados} />
       <div className="min-w-0 flex-1 p-6 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-6">
         <AvisoApp />

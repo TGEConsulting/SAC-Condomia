@@ -48,7 +48,7 @@ export const ROLES = [
   { clave: "Administradores", texto: "Un solo panel para visitas, cobranza, incidencias y comunicados de cada condominio.", tarjeta: "Morosidad del mes" },
   { clave: "Residentes", texto: "Avisa visitas con QR, sigue tus paquetes, reporta incidencias y revisa tu estado de cuenta.", tarjeta: "Tu visita ya ingresó" },
   { clave: "Vigilancia", texto: "Valida pases, registra paquetes, haz rondas y emite alertas desde el celular.", tarjeta: "Paquetes esperados" },
-  { clave: "Comité", texto: "Aprueba gastos, consulta indicadores financieros y lanza encuestas.", tarjeta: "Gastos por aprobar" },
+  { clave: "Comité", texto: "Consulta el reporte financiero del condominio y levanta incidencias desde su aplicación de residente.", tarjeta: "Reporte financiero" },
 ];
 
 export const PASOS = [

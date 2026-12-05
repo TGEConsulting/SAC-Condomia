@@ -14,11 +14,12 @@ interface Props {
   nombre: string;
   sinLeer: number;
   esSuperadmin: boolean;
+  presidente?: boolean;
   apagados: string[];
 }
 
 /** Barra superior fija del administrador en computadora: condominio, sección actual, accesos rápidos, avisos y cuenta. */
-export function BarraSuperior({ condominio, logo, navidad, nombre, sinLeer, esSuperadmin, apagados }: Props) {
+export function BarraSuperior({ condominio, logo, navidad, nombre, sinLeer, esSuperadmin, presidente, apagados }: Props) {
   const ruta = usePathname();
   // Sección actual: el elemento del menú cuya dirección coincide con la ruta (el más específico).
   const actual = ITEMS.filter((i) => (i.href === "/admin" ? ruta === i.href : ruta.startsWith(i.href))).sort((a, b) => b.href.length - a.href.length)[0];
@@ -70,8 +71,8 @@ export function BarraSuperior({ condominio, logo, navidad, nombre, sinLeer, esSu
           <summary className="flex min-h-11 cursor-pointer touch-manipulation list-none items-center gap-2 rounded-full py-1 pl-1 pr-2 hover:bg-track active:bg-track [&::-webkit-details-marker]:hidden">
             <span className="grid size-9 place-items-center rounded-full bg-navy text-sm font-extrabold text-bg">{iniciales}</span>
             <span className="hidden text-left leading-tight md:block">
-              <span className="block max-w-40 truncate text-sm font-extrabold">{nombre || "Administrador"}</span>
-              <span className="block text-xs text-mute">Administrador</span>
+              <span className="block max-w-40 truncate text-sm font-extrabold">{nombre || (presidente ? "Presidente" : "Administrador")}</span>
+              <span className="block text-xs text-mute">{presidente ? "Presidente" : "Administrador"}</span>
             </span>
             <ChevronDown size={14} className="hidden md:block" />
           </summary>

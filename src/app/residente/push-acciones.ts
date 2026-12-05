@@ -28,5 +28,4 @@ export async function marcarLeidas() {
   revalidatePath("/residente", "layout");
   revalidatePath("/admin", "layout");
   revalidatePath("/vigilante", "layout");
-  revalidatePath("/comite", "layout");
 }

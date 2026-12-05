@@ -204,7 +204,7 @@ export default async function Mantenimiento({ searchParams }: { searchParams: Pr
                         </label>
                         <label className="flex min-h-11 items-center gap-2 text-sm font-semibold sm:col-span-3">
                           <input type="checkbox" name="gasto" className="size-5 accent-[#8cc56f]" />
-                          Registrar el gasto (queda pendiente de aprobación del comité)
+                          Registrar el gasto (queda pendiente de aprobación del Presidente)
                         </label>
                         <BotonEnvio className={botonPrimario} pendiente="Cerrando…">
                           Cerrar orden

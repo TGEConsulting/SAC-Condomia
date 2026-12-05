@@ -2,7 +2,7 @@ import { headers } from "next/headers";
 import { contextoAdmin } from "@/lib/contexto";
 import { fechaCorta, hoyISO } from "@/lib/fechas";
 import { invitarUsuario } from "../acciones";
-import { reactivarAcceso, revocarAcceso, revocarInvitacion } from "../usuarios-acciones";
+import { alternarComite, alternarPresidente, reactivarAcceso, revocarAcceso, revocarInvitacion } from "../usuarios-acciones";
 import { BotonConfirmar } from "../componentes";
 import { Aviso, botonPrimario, botonSecundario, campo, celda, Etiqueta, Tabla, Titulo } from "../ui";
 
@@ -10,16 +10,16 @@ const ROLES: Record<string, string> = {
   administrador: "Administrador",
   vigilante: "Vigilante",
   residente: "Residente",
-  comite: "Comité",
+  comite: "Residente del comité",
   contador: "Contador (solo lectura)",
   proveedor: "Proveedor",
 };
 
 export default async function Usuarios({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { ok, error } = await searchParams;
-  const { supabase, condominioId } = await contextoAdmin();
+  const { supabase, user, condominioId } = await contextoAdmin();
   const [{ data: ins }, { data: invs }] = await Promise.all([
-    supabase.from("inscripciones").select("id, user_id, rol, unidad, estado").eq("condominio_id", condominioId).order("creado_en"),
+    supabase.from("inscripciones").select("id, user_id, rol, unidad, estado, presidente, comite").eq("condominio_id", condominioId).order("creado_en"),
     supabase
       .from("invitaciones")
       .select("id, codigo, rol, unidad, expira_en, usada_por")
@@ -29,6 +29,8 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
   ]);
   const ids = [...new Set(ins?.map((i) => i.user_id))];
   const { data: perfiles } = await supabase.from("perfiles").select("id, nombre").in("id", ids);
+  const { data: yo } = await supabase.from("perfiles").select("es_superadmin").eq("id", user.id).single();
+  const superadmin = !!yo?.es_superadmin;
   const nombres = new Map(perfiles?.map((p) => [p.id, p.nombre]));
   const hoy = hoyISO();
   const h = await headers();
@@ -44,6 +46,9 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
         className="mb-6 grid gap-4 border-2 border-navy bg-surface p-5 md:grid-cols-[1fr_1fr_auto] md:items-end"
       >
         <h2 className="text-xl md:col-span-3">Invitar usuario</h2>
+        <p className="text-sm text-mute md:col-span-3">
+          El comité entra como residente y además ve el reporte financiero (solo lectura). El Presidente es un administrador que también aprueba y paga los gastos; lo nombra el superadministrador.
+        </p>
         <label className="block">
           <span className="text-sm font-semibold">Rol</span>
           <select name="rol" defaultValue="residente" className={campo}>
@@ -66,14 +71,27 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
         {(ins ?? []).map((i) => (
           <tr key={i.id}>
             <td className={`${celda} font-semibold`}>{nombres.get(i.user_id) ?? "—"}</td>
-            <td className={celda}>{ROLES[i.rol]}</td>
+            <td className={celda}>
+              {i.presidente ? "Presidente" : i.rol === "comite" ? "Residente" : ROLES[i.rol]}
+              {(i.comite || i.rol === "comite") && <span className="block text-xs font-semibold text-mute">Comité</span>}
+            </td>
             <td className={celda}>{i.unidad ?? "—"}</td>
             <td className={celda}>
               <Etiqueta tono={i.estado === "activo" ? "verde" : i.estado === "invitado" ? "ambar" : "rojo"}>
                 {i.estado}
               </Etiqueta>
             </td>
-            <td className={celda}>
+            <td className={`${celda} space-y-2`}>
+              {i.estado === "activo" && i.rol === "residente" && (
+                <form action={alternarComite.bind(null, i.id, !i.comite)}>
+                  <button className={botonSecundario}>{i.comite ? "Quitar del comité" : "Hacer comité"}</button>
+                </form>
+              )}
+              {superadmin && i.estado === "activo" && i.rol === "administrador" && (
+                <form action={alternarPresidente.bind(null, i.id, !i.presidente)}>
+                  <button className={botonSecundario}>{i.presidente ? "Quitar Presidente" : "Nombrar Presidente"}</button>
+                </form>
+              )}
               {i.estado === "revocado" ? (
                 <form action={reactivarAcceso.bind(null, i.id)}>
                   <button className={botonSecundario}>Reactivar</button>

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { contextoAdmin } from "@/lib/contexto";
+import { contextoAdmin, contextoPresidente } from "@/lib/contexto";
 import { rutaValida } from "@/lib/fotos";
 import { leerGastos, sinAcentos } from "@/lib/importar";
 
@@ -417,11 +417,49 @@ export async function crearGasto(formData: FormData) {
   });
   revalidatePath("/admin/gastos");
   if (error) aviso("/admin/gastos", "error", "No se pudo registrar el gasto.");
-  aviso("/admin/gastos", "ok", "Gasto enviado al comité para su aprobación.");
+  aviso("/admin/gastos", "ok", "Gasto enviado al Presidente para su aprobación.");
+}
+
+/** El Presidente aprueba el gasto y lo asigna a una categoría (gasto fijo o variable). */
+export async function aprobarGasto(id: string, formData: FormData) {
+  const { supabase, user, condominioId } = await contextoPresidente();
+  const categoria = texto(formData, "categoria");
+  if (!categoria) aviso("/admin/gastos", "error", "Elige la categoría (gasto fijo o variable) antes de aprobar.");
+  const { data: cat } = await supabase.from("categorias_gasto").select("id").eq("id", categoria).eq("condominio_id", condominioId).maybeSingle();
+  if (!cat) aviso("/admin/gastos", "error", "La categoría no es de este condominio.");
+  const { data, error } = await supabase
+    .from("gastos")
+    .update({ estado: "aprobado", categoria_id: categoria, resuelto_por: user.id, resuelto_en: new Date().toISOString() })
+    .eq("id", id)
+    .eq("condominio_id", condominioId)
+    .eq("estado", "pendiente")
+    .select("id");
+  revalidatePath("/admin/gastos");
+  revalidatePath("/admin");
+  if (error) aviso("/admin/gastos", "error", mensajeDe(error));
+  if (!data?.length) aviso("/admin/gastos", "error", "El gasto ya estaba resuelto.");
+  aviso("/admin/gastos", "ok", "Gasto aprobado. Márcalo como pagado cuando salga el dinero.");
+}
+
+/** El Presidente rechaza el gasto; queda en el historial como rechazado. */
+export async function rechazarGasto(id: string) {
+  const { supabase, user, condominioId } = await contextoPresidente();
+  const { data, error } = await supabase
+    .from("gastos")
+    .update({ estado: "rechazado", resuelto_por: user.id, resuelto_en: new Date().toISOString() })
+    .eq("id", id)
+    .eq("condominio_id", condominioId)
+    .eq("estado", "pendiente")
+    .select("id");
+  revalidatePath("/admin/gastos");
+  revalidatePath("/admin");
+  if (error) aviso("/admin/gastos", "error", mensajeDe(error));
+  if (!data?.length) aviso("/admin/gastos", "error", "El gasto ya estaba resuelto.");
+  aviso("/admin/gastos", "ok", "Gasto rechazado.");
 }
 
 export async function marcarGastoPagado(id: string, formData: FormData) {
-  const { supabase } = await contextoAdmin();
+  const { supabase } = await contextoPresidente();
   const fecha = texto(formData, "fecha");
   if (!fechaOk(fecha)) aviso("/admin/gastos", "error", "Fecha inválida.");
   const { error } = await supabase.rpc("gasto_marcar_pagado", { p_gasto: id, p_fecha: fecha, p_cuenta: texto(formData, "cuenta") || null });

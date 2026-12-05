@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { conVenceEfectivo } from "@/lib/cuotas";
-import { UserRound, Package, CalendarDays, TriangleAlert, HandCoins, ChevronRight } from "lucide-react";
+import { UserRound, Package, CalendarDays, TriangleAlert, HandCoins, ChevronRight, ChartColumn } from "lucide-react";
 import { contextoRol } from "@/lib/contexto";
 import { moduloActivo } from "@/lib/modulos";
 import { fechaCorta, haceDias, hoyISO } from "@/lib/fechas";
@@ -27,7 +27,7 @@ const mayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 const MXN = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
 
 export default async function Inicio() {
-  const { supabase, user, condominioId, unidad, condominio } = await contextoRol(["residente"]);
+  const { supabase, user, condominioId, unidad, condominio, comite } = await contextoRol(["residente"]);
   const on = (k: string) => moduloActivo(condominio.modulos, k);
   const hoy = hoyISO();
 
@@ -210,6 +210,17 @@ export default async function Inicio() {
           </Link>
         )}
       </div>
+
+      {comite && (
+        <Link href="/residente/comite" className={`flex min-h-16 items-center gap-3 border-2 border-navy bg-surface p-3 shadow-[6px_6px_0_var(--navy)] ${PRESION}`}>
+          <ChartColumn size={28} aria-hidden className="shrink-0" />
+          <span className="flex-1">
+            <span className="block font-extrabold">Comité</span>
+            <span className="block text-sm text-mute">Reporte financiero e incidencias del comité</span>
+          </span>
+          <ChevronRight size={20} aria-hidden />
+        </Link>
+      )}
 
       {tarjetas.map((t) => t.nodo)}
 

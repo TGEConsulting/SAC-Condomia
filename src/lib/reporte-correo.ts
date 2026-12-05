@@ -33,7 +33,7 @@ export function plantillaReporteMensual(condominio: string, r: ResumenMensual) {
       ${fila("Flujo del mes", mxn(flujo), true)}
     </table>
     <p style="margin:16px 0 4px"><strong>Cuotas vencidas por cobrar:</strong> ${mxn(Number(r.vencido))} en ${r.unidades_morosas} unidades.</p>
-    ${r.gastos_pendientes > 0 ? `<p style="margin:4px 0;color:#7a4b00">Hay ${r.gastos_pendientes} gastos pendientes de aprobación del comité.</p>` : ""}
+    ${r.gastos_pendientes > 0 ? `<p style="margin:4px 0;color:#7a4b00">Hay ${r.gastos_pendientes} gastos pendientes de aprobación del Presidente.</p>` : ""}
     ${r.categorias.length ? `<p style="margin:16px 0 4px"><strong>Gastos por categoría</strong></p><table style="width:100%;border-collapse:collapse;font-size:14px">${r.categorias.map((c) => fila(escapar(c.nombre), mxn(Number(c.monto)))).join("")}</table>` : ""}
     ${r.deudores.length ? `<p style="margin:16px 0 4px"><strong>Mayores adeudos vencidos</strong></p><table style="width:100%;border-collapse:collapse;font-size:14px">${r.deudores.map((x) => fila(`Unidad ${escapar(x.unidad)}${x.propietario ? ` · ${escapar(x.propietario)}` : ""}`, mxn(Number(x.saldo)))).join("")}</table>` : ""}
     <p style="margin-top:16px"><a href="${URL_SITIO}/login" style="color:#132c4b;font-weight:bold">Entrar a SAC Condomia</a> para ver el detalle y descargar el Excel.</p>

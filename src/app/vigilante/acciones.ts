@@ -230,7 +230,7 @@ export async function emitirSOS(formData: FormData) {
 async function avisarSOSPorCorreo(condominioId: string, texto: string) {
   if (!correoConfigurado()) return;
   const db = adminClient();
-  const { data: insc } = await db.from("inscripciones").select("user_id").eq("condominio_id", condominioId).in("rol", ["administrador", "comite"]).eq("estado", "activo");
+  const { data: insc } = await db.from("inscripciones").select("user_id").eq("condominio_id", condominioId).or("rol.in.(administrador,comite),comite.eq.true").eq("estado", "activo");
   const ids = [...new Set((insc ?? []).map((i) => i.user_id))];
   if (!ids.length) return;
   const { data: perfiles } = await db.from("perfiles").select("correo").in("id", ids);

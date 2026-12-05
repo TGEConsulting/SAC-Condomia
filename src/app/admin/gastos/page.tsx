@@ -6,7 +6,8 @@ import { urlsFirmadas } from "@/lib/fotos";
 import { mxn, MESES_LARGO } from "@/lib/finanzas";
 import { FotoInput } from "@/app/foto-input";
 import { Miniatura } from "@/app/miniatura";
-import { crearGasto, importarGastos, marcarGastoPagado } from "../finanzas-acciones";
+import { aprobarGasto, crearGasto, importarGastos, marcarGastoPagado, rechazarGasto } from "../finanzas-acciones";
+import { BotonConfirmar } from "../componentes";
 import { Aviso, botonPrimario, campo, celda, Etiqueta, Tabla, Titulo } from "../ui";
 
 const TONO: Record<string, string> = { pendiente: "ambar", aprobado: "verde", rechazado: "rojo" };
@@ -17,7 +18,7 @@ export default async function Gastos({
   searchParams: Promise<{ ok?: string; error?: string; anio?: string; mes?: string; estado?: string }>;
 }) {
   const { ok, error, anio, mes, estado } = await searchParams;
-  const { supabase, condominioId } = await contextoAdmin();
+  const { supabase, condominioId, presidente } = await contextoAdmin();
   const hoy = hoyISO();
   const a = Number(anio) >= 2020 && Number(anio) <= 2100 ? Number(anio) : Number(hoy.slice(0, 4));
   const m = Number(mes) >= 1 && Number(mes) <= 12 ? Number(mes) : 0;
@@ -31,8 +32,16 @@ export default async function Gastos({
     .order("fecha", { ascending: false })
     .limit(500);
   if (estado && ["pendiente", "aprobado", "rechazado"].includes(estado)) consulta = consulta.eq("estado", estado);
-  const [{ data }, { data: categorias }, { data: cuentas }] = await Promise.all([
+  const [{ data }, { data: porAprobarData }, { data: categorias }, { data: cuentas }] = await Promise.all([
     consulta,
+    // Lo que espera al Presidente se muestra siempre, sin importar el filtro de la tabla.
+    supabase
+      .from("gastos")
+      .select("id, concepto, monto, fecha, proveedor, referencia, comprobante, categoria_id, cuenta_id")
+      .eq("condominio_id", condominioId)
+      .eq("estado", "pendiente")
+      .order("fecha")
+      .limit(100),
     supabase.from("categorias_gasto").select("id, nombre, tipo").eq("condominio_id", condominioId).eq("activa", true).order("orden"),
     supabase.from("cuentas").select("id, nombre").eq("condominio_id", condominioId).eq("activa", true).order("nombre"),
   ]);
@@ -41,7 +50,11 @@ export default async function Gastos({
     comprobante: string | null; pagado_en: string | null; origen: string; cuenta_id: string | null;
     categorias_gasto: { nombre: string; tipo: string } | null;
   }[];
-  const comprobantes = await urlsFirmadas(supabase, gastos.map((g) => g.comprobante));
+  const porAprobar = (porAprobarData ?? []) as {
+    id: string; concepto: string; monto: number; fecha: string; proveedor: string | null; referencia: string | null;
+    comprobante: string | null; categoria_id: string | null; cuenta_id: string | null;
+  }[];
+  const comprobantes = await urlsFirmadas(supabase, [...gastos.map((g) => g.comprobante), ...porAprobar.map((g) => g.comprobante)]);
   const aprobados = gastos.filter((g) => g.estado === "aprobado").reduce((s, g) => s + Number(g.monto), 0);
   const pendientes = gastos.filter((g) => g.estado === "pendiente").reduce((s, g) => s + Number(g.monto), 0);
   const nombresCuenta = new Map((cuentas ?? []).map((c) => [c.id, c.nombre]));
@@ -69,7 +82,7 @@ export default async function Gastos({
           <p className="text-2xl font-extrabold">{mxn(aprobados)}</p>
         </div>
         <div className="border-2 border-navy bg-surface p-4 shadow-[6px_6px_0_var(--navy)]">
-          <p className="text-sm font-semibold text-mute">Por aprobar por el comité</p>
+          <p className="text-sm font-semibold text-mute">Por aprobar por el Presidente</p>
           <p className="text-2xl font-extrabold">{mxn(pendientes)}</p>
         </div>
         <div className="border-2 border-navy bg-surface p-4 shadow-[6px_6px_0_var(--navy)]">
@@ -78,10 +91,73 @@ export default async function Gastos({
         </div>
       </div>
 
+      {presidente && (
+        <section aria-labelledby="por-aprobar" className="mb-6 border-2 border-navy bg-surface p-5">
+          <h2 id="por-aprobar" className="text-xl">
+            Gastos por aprobar{porAprobar.length ? ` (${porAprobar.length})` : ""}
+          </h2>
+          {porAprobar.length === 0 ? (
+            <p className="mt-2 text-mute">No hay gastos esperando tu aprobación.</p>
+          ) : (
+            <ul className="mt-3 divide-y divide-line">
+              {porAprobar.map((g) => (
+                <li key={g.id} className="grid gap-3 py-4 first:pt-0 last:pb-0 lg:grid-cols-[1fr_auto] lg:items-start">
+                  <div className="flex gap-3">
+                    {g.comprobante && comprobantes.get(g.comprobante) ? (
+                      <Miniatura url={comprobantes.get(g.comprobante)} alt={`Comprobante de ${g.concepto}`} />
+                    ) : null}
+                    <div>
+                      <p className="font-extrabold">{g.concepto}</p>
+                      <p className="text-sm text-mute">
+                        {[fechaCorta(`${g.fecha}T12:00:00`), g.proveedor, g.referencia, g.cuenta_id ? nombresCuenta.get(g.cuenta_id) : null].filter(Boolean).join(" · ")}
+                      </p>
+                      <p className="text-xl font-extrabold tabular-nums">{mxn(Number(g.monto))}</p>
+                      {!g.comprobante && <p className="text-sm font-semibold text-amber">Sin comprobante adjunto.</p>}
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-end gap-2">
+                    <form action={aprobarGasto.bind(null, g.id)} className="flex flex-wrap items-end gap-2">
+                      <label className="block text-sm font-semibold">
+                        Asignar a
+                        <select name="categoria" required defaultValue={g.categoria_id ?? ""} className="mt-1 block min-h-11 w-56 max-w-full border-2 border-navy bg-bg px-2">
+                          <option value="" disabled>
+                            Elige la categoría
+                          </option>
+                          {Object.entries(grupos).map(([tipo, titulo]) => (
+                            <optgroup key={tipo} label={titulo}>
+                              {(categorias ?? []).filter((c) => c.tipo === tipo).map((c) => (
+                                <option key={c.id} value={c.id}>
+                                  {c.nombre}
+                                </option>
+                              ))}
+                            </optgroup>
+                          ))}
+                        </select>
+                      </label>
+                      <BotonConfirmar
+                        mensaje={`¿Aprobar «${g.concepto}» por ${mxn(Number(g.monto))}? Contará en los reportes y no se puede deshacer.`}
+                        className="min-h-11 touch-manipulation border-2 border-navy bg-green px-4 font-extrabold text-[#132c4b] active:brightness-95"
+                      >
+                        Aprobar
+                      </BotonConfirmar>
+                    </form>
+                    <form action={rechazarGasto.bind(null, g.id)}>
+                      <BotonConfirmar mensaje={`¿Rechazar «${g.concepto}»? La administración lo verá como rechazado.`} className="min-h-11 touch-manipulation border-2 border-navy px-4 font-extrabold active:bg-track">
+                        Rechazar
+                      </BotonConfirmar>
+                    </form>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
       <div className="mb-6 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         <form action={crearGasto} className="grid gap-4 border-2 border-navy bg-surface p-5 md:grid-cols-2">
           <h2 className="text-xl md:col-span-2">Registrar un gasto</h2>
-          <p className="text-sm text-mute md:col-span-2">Queda pendiente hasta que el comité lo apruebe; solo los aprobados cuentan en los reportes.</p>
+          <p className="text-sm text-mute md:col-span-2">Adjunta el comprobante. Queda pendiente hasta que el Presidente lo apruebe y lo pague; solo los aprobados cuentan en los reportes.</p>
           <label className="block text-sm font-semibold md:col-span-2">
             Concepto
             <input name="concepto" required minLength={3} placeholder="CH. 1745 Poda de jardín" className={campo} />
@@ -130,9 +206,9 @@ export default async function Gastos({
             </select>
           </label>
           <div className="md:col-span-2">
-            <FotoInput name="comprobante" condominioId={condominioId} carpeta="gastos" etiqueta="Foto del comprobante o factura (opcional)" />
+            <FotoInput name="comprobante" condominioId={condominioId} carpeta="gastos" etiqueta="Foto del comprobante o factura" />
           </div>
-          <button className={`${botonPrimario} md:col-span-2 md:justify-self-start`}>Enviar al comité</button>
+          <button className={`${botonPrimario} md:col-span-2 md:justify-self-start`}>Solicitar aprobación al Presidente</button>
         </form>
 
         <form action={importarGastos} className="space-y-3 border-2 border-navy bg-surface p-5">
@@ -188,13 +264,17 @@ export default async function Gastos({
               <Etiqueta tono={TONO[g.estado]}>{g.estado}</Etiqueta>
             </td>
             <td className={celda}>
-              {g.estado !== "aprobado" ? (
+              {g.estado === "pendiente" ? (
+                <span className="text-xs text-mute">En espera del Presidente</span>
+              ) : g.estado !== "aprobado" ? (
                 "—"
               ) : g.pagado_en ? (
                 <span className="text-xs">
                   Pagado el {fechaCorta(`${g.pagado_en}T12:00:00`)}
                   {g.cuenta_id && <span className="block text-mute">{nombresCuenta.get(g.cuenta_id)}</span>}
                 </span>
+              ) : !presidente ? (
+                <span className="text-xs text-mute">Aprobado; lo paga el Presidente</span>
               ) : (
                 <form action={marcarGastoPagado.bind(null, g.id)} className="flex flex-wrap gap-1">
                   <input name="fecha" type="date" defaultValue={hoy} max={hoy} required aria-label="Fecha de pago" className="min-h-11 border-2 border-navy bg-bg px-1 text-xs" />

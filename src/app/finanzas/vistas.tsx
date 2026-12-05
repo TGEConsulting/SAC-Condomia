@@ -810,7 +810,7 @@ export async function PanelFinanzas({
         <TablaEstado ef={ef} />
         <p className="text-xs text-mute">
           Los ingresos son los pagos recibidos (abonos) y los otros ingresos registrados; los gastos son los aprobados por el
-          comité. El saldo parte de los saldos iniciales de Finanzas → Cuentas.
+          Presidente. El saldo parte de los saldos iniciales de Finanzas → Cuentas.
         </p>
       </div>
     );

@@ -40,3 +40,21 @@ export async function revocarInvitacion(id: string) {
   revalidatePath(RUTA);
   volver("ok", "Invitación cancelada: el código ya no sirve.");
 }
+
+/** Marca o desmarca a un residente como miembro del comité: ve el reporte financiero (solo lectura) en su aplicación. */
+export async function alternarComite(id: string, comite: boolean) {
+  const { supabase, condominioId } = await contextoAdmin();
+  const { error } = await supabase.from("inscripciones").update({ comite }).eq("id", id).eq("condominio_id", condominioId).eq("rol", "residente");
+  if (error) volver("error", "No se pudo cambiar el comité.");
+  revalidatePath(RUTA);
+  volver("ok", comite ? "Ahora es miembro del comité: verá el reporte financiero en su aplicación." : "Ya no es miembro del comité.");
+}
+
+/** Nombra o quita al Presidente (administrador que además aprueba y paga gastos). La base solo se lo permite al superadministrador. */
+export async function alternarPresidente(id: string, presidente: boolean) {
+  const { supabase, condominioId } = await contextoAdmin();
+  const { error } = await supabase.from("inscripciones").update({ presidente }).eq("id", id).eq("condominio_id", condominioId).eq("rol", "administrador");
+  if (error) volver("error", "Solo el superadministrador puede nombrar o quitar al Presidente.");
+  revalidatePath(RUTA);
+  volver("ok", presidente ? "Nombrado Presidente: ya puede aprobar y pagar gastos." : "Ya no es Presidente; sigue como administrador.");
+}

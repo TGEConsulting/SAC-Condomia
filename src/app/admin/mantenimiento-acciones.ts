@@ -42,7 +42,7 @@ export async function cambiarEstadoOrden(id: string, estado: "abierta" | "en_pro
   aviso("ordenes", "ok", estado === "en_proceso" ? "Orden en proceso." : estado === "cancelada" ? "Orden cancelada." : "Orden reabierta.");
 }
 
-/** Cierra la orden con el costo real y la calificación del proveedor; opcionalmente deja el gasto listo para aprobación del comité. */
+/** Cierra la orden con el costo real y la calificación del proveedor; opcionalmente deja el gasto listo para aprobación del Presidente. */
 export async function cerrarOrden(id: string, formData: FormData) {
   const { supabase, user, condominioId } = await contextoAdmin();
   const { data: o } = await supabase.from("ordenes_trabajo").select("id, titulo, proveedor, gasto_id").eq("id", id).eq("condominio_id", condominioId).maybeSingle();
@@ -65,7 +65,7 @@ export async function cerrarOrden(id: string, formData: FormData) {
     .eq("id", id)
     .eq("condominio_id", condominioId);
   revalidatePath(base);
-  aviso("ordenes", "ok", gastoId && formData.get("gasto") === "on" ? "Orden cerrada. El gasto quedó pendiente de aprobación del comité." : "Orden cerrada.");
+  aviso("ordenes", "ok", gastoId && formData.get("gasto") === "on" ? "Orden cerrada. El gasto quedó pendiente de aprobación del Presidente." : "Orden cerrada.");
 }
 
 export async function crearActivo(formData: FormData) {

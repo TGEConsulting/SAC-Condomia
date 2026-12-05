@@ -7,7 +7,7 @@ const ROLES: Record<string, string> = {
   administrador: "Administrador",
   vigilante: "Vigilante",
   residente: "Residente",
-  comite: "Comité",
+  comite: "Residente del comité",
   contador: "Contador (solo lectura)",
   proveedor: "Proveedor",
 };
@@ -32,7 +32,7 @@ export default async function Seleccionar({
 
   const { data: ins } = await supabase
     .from("inscripciones")
-    .select("id, rol, unidad, condominio_id, condominios(nombre, estatus)")
+    .select("id, rol, unidad, presidente, comite, condominio_id, condominios(nombre, estatus)")
     .eq("user_id", user.id)
     .eq("estado", "activo");
 
@@ -61,7 +61,8 @@ export default async function Seleccionar({
                     {(i.condominios as unknown as { nombre: string }).nombre}
                   </span>
                   <span className="text-sm text-mute">
-                    {ROLES[i.rol]}
+                    {i.presidente ? "Presidente" : i.rol === "comite" ? "Residente" : ROLES[i.rol]}
+                    {i.comite || i.rol === "comite" ? " · Comité" : ""}
                     {i.unidad ? ` · Unidad ${i.unidad}` : ""}
                   </span>
                 </button>

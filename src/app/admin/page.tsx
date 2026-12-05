@@ -66,7 +66,7 @@ export default async function Resumen() {
     { n: avisosPend.count ?? 0, texto: "avisos de pago por confirmar", href: "/admin/cobranza/avisos", tono: "azul" },
     { n: morosas.length, texto: "cuotas vencidas sin pagar", href: "/admin/cobranza", tono: "ambar" },
     { n: reservas.count ?? 0, texto: "reservaciones por aprobar", href: "/admin/reservaciones", tono: "ambar" },
-    { n: gastosPend.count ?? 0, texto: "gastos pendientes de aprobación del comité", href: "/admin/gastos", tono: "azul" },
+    { n: gastosPend.count ?? 0, texto: "gastos pendientes de aprobación del Presidente", href: "/admin/gastos", tono: "azul" },
     { n: alertas.length, texto: "incidencias de prioridad alta", href: "/admin/incidencias", tono: "rojo" },
   ].filter((x) => x.n > 0);
 
