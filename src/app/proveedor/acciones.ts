@@ -16,27 +16,30 @@ export async function aceptarOrden(id: string) {
     .eq("condominio_id", condominioId)
     .eq("estado", "asignada")
     .select("id");
-  revalidatePath("/proveedor");
-  redirect(error || !data?.length ? "/proveedor?error=aceptar" : "/proveedor?ok=aceptada");
+  revalidatePath("/proveedor", "layout");
+  redirect(error || !data?.length ? "/proveedor/ordenes?error=aceptar" : "/proveedor/ordenes?ok=aceptada");
 }
 
-/** Completar con nota de evidencia: en proceso → resuelta. */
+/** Completar con evidencia (descripción, fotos o ambas): en proceso → resuelta. */
 export async function completarOrden(id: string, formData: FormData) {
   const { supabase, user, condominioId } = await contextoRol(["proveedor"]);
-  const evidencia = String(formData.get("evidencia") ?? "").trim();
-  if (!evidencia) redirect("/proveedor?error=evidencia");
+  const evidencia = String(formData.get("evidencia") ?? "").trim().slice(0, 2000);
+  const fotos = ["foto", "foto2", "foto3"].map((k) => rutaValida(String(formData.get(k) ?? ""), condominioId)).filter((r): r is string => !!r);
+  // Para reportar el trabajo hace falta al menos una descripción o una foto.
+  if (!evidencia && !fotos.length) redirect("/proveedor/ordenes?error=evidencia");
   const { data, error } = await supabase
     .from("incidencias")
     .update({
       estado: "resuelta",
-      evidencia,
-      evidencia_foto: rutaValida(String(formData.get("foto") ?? ""), condominioId),
+      evidencia: evidencia || null,
+      evidencia_foto: fotos[0] ?? null,
+      evidencia_fotos: fotos,
     })
     .eq("id", id)
     .eq("proveedor_id", user.id)
     .eq("condominio_id", condominioId)
     .eq("estado", "en_proceso")
     .select("id");
-  revalidatePath("/proveedor");
-  redirect(error || !data?.length ? "/proveedor?error=completar" : "/proveedor?ok=completada");
+  revalidatePath("/proveedor", "layout");
+  redirect(error || !data?.length ? "/proveedor/ordenes?error=completar" : "/proveedor/ordenes?ok=completada");
 }

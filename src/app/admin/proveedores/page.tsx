@@ -1,7 +1,8 @@
 import { contextoAdmin } from "@/lib/contexto";
 import { permitidoAhora, resumenHorario } from "@/lib/proveedores";
 import { CamposProveedor } from "../../proveedores-campos";
-import { actualizarProveedor, cambiarEstadoProveedor, crearProveedor, eliminarProveedor } from "../proveedores-acciones";
+import { actualizarProveedor, asignarQrProveedor, cambiarEstadoProveedor, crearProveedor, eliminarProveedor, quitarQrProveedor } from "../proveedores-acciones";
+import { QR } from "../qr";
 import { BotonConfirmar, BotonEnvio, BuscadorTabla } from "../componentes";
 import { Aviso, botonPrimario, Etiqueta, Titulo } from "../ui";
 
@@ -13,6 +14,11 @@ export default async function Proveedores({ searchParams }: { searchParams: Prom
   const { data } = await supabase.from("proveedores_autorizados").select("*").eq("condominio_id", condominioId).order("nombre");
   const lista = [...(data ?? [])].sort((a, b) => (a.estado === "pendiente" ? -1 : 0) - (b.estado === "pendiente" ? -1 : 0));
   const pendientes = lista.filter((p) => p.estado === "pendiente").length;
+  // Usuarios de la app con rol de proveedor: a ellos se les puede asignar el QR para que lo vean en su Inicio.
+  const { data: cuentas } = await supabase.from("inscripciones").select("user_id").eq("condominio_id", condominioId).eq("rol", "proveedor").eq("estado", "activo");
+  const idsCuentas = [...new Set((cuentas ?? []).map((c) => c.user_id))];
+  const { data: perfiles } = idsCuentas.length ? await supabase.from("perfiles").select("id, nombre").in("id", idsCuentas) : { data: [] as { id: string; nombre: string | null }[] };
+  const usuarios = idsCuentas.map((id) => ({ id, nombre: perfiles?.find((x) => x.id === id)?.nombre || "Proveedor sin nombre" }));
 
   return (
     <>
@@ -84,6 +90,57 @@ export default async function Proveedores({ searchParams }: { searchParams: Prom
                   </BotonConfirmar>
                 </form>
               </div>
+              {p.estado === "autorizado" && (
+                <details className="mt-2" open={!!p.codigo_qr}>
+                  <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold underline">QR de acceso{p.codigo_qr ? "" : " (sin asignar)"}</summary>
+                  <div className="flex flex-wrap items-start gap-4 pt-2">
+                    {p.codigo_qr && (
+                      <div className="flex flex-col items-center gap-1 rounded-lg border border-line bg-white p-3 text-[#132c4b]">
+                        <QR valor={p.codigo_qr} tamano={132} />
+                        <p className="font-mono text-sm font-extrabold tracking-widest">{p.codigo_qr}</p>
+                      </div>
+                    )}
+                    <div className="min-w-0 flex-1 space-y-2">
+                      <p className="text-sm text-mute">
+                        {p.codigo_qr
+                          ? p.user_id
+                            ? `Asignado a ${usuarios.find((u) => u.id === p.user_id)?.nombre ?? "un usuario"}: lo ve en su Inicio. La caseta lo lee para registrar entrada y salida.`
+                            : "Sin usuario de la app: imprime o comparte este QR con el proveedor. La caseta lo lee para registrar entrada y salida."
+                          : "Con el QR la caseta registra la entrada y la salida del proveedor con solo leerlo."}
+                      </p>
+                      <form action={asignarQrProveedor.bind(null, p.id)} className="flex flex-wrap items-end gap-2">
+                        <label className="block text-sm font-semibold">
+                          Usuario de la app
+                          <select name="user_id" defaultValue={p.user_id ?? ""} className="mt-1 block min-h-11 w-full min-w-48 rounded-lg border border-line bg-bg px-3 font-normal">
+                            <option value="">Sin usuario (QR impreso)</option>
+                            {usuarios.map((u) => (
+                              <option key={u.id} value={u.id}>
+                                {u.nombre}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        {p.codigo_qr ? (
+                          <BotonConfirmar className="min-h-11 rounded-lg border border-navy bg-green px-4 font-extrabold text-[#132c4b]" mensaje="¿Generar un QR nuevo? El anterior dejará de servir.">
+                            Guardar y renovar QR
+                          </BotonConfirmar>
+                        ) : (
+                          <BotonEnvio className="min-h-11 rounded-lg border border-navy bg-green px-4 font-extrabold text-[#132c4b]" pendiente="Asignando…">
+                            Asignar QR
+                          </BotonEnvio>
+                        )}
+                      </form>
+                      {p.codigo_qr && (
+                        <form action={quitarQrProveedor.bind(null, p.id)}>
+                          <BotonConfirmar className="min-h-11 rounded-lg border border-line px-3 font-semibold text-red" mensaje={`¿Quitar el QR de ${p.nombre}? Ya no podrá usarlo en la caseta.`}>
+                            Quitar QR
+                          </BotonConfirmar>
+                        </form>
+                      )}
+                    </div>
+                  </div>
+                </details>
+              )}
               <details className="mt-2">
                 <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold underline">Editar</summary>
                 <form action={actualizarProveedor.bind(null, p.id)} className="space-y-3 pt-2">

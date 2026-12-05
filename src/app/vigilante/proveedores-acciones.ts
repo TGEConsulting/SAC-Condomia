@@ -7,7 +7,7 @@ import { rutaValida } from "@/lib/fotos";
 import { leerProveedor } from "@/lib/proveedores";
 
 const RUTA = "/vigilante/proveedores";
-const aviso = (ruta: string, tipo: "ok" | "error", mensaje: string): never => redirect(`${ruta}?${tipo}=${encodeURIComponent(mensaje)}`);
+const aviso = (ruta: string, tipo: "ok" | "error" | "pok" | "perror", mensaje: string): never => redirect(`${ruta}?${tipo}=${encodeURIComponent(mensaje)}`);
 const mensajeDe = (e: { code?: string; message: string } | null) => (e && e.code === "P0001" ? e.message : "No se pudo completar la operación.");
 
 /** El vigilante da de alta a un proveedor nuevo; queda «por aprobar» hasta que el administrador lo autorice. */
@@ -29,6 +29,8 @@ export async function entradaProveedor(id: string, formData: FormData) {
   const excepcion = formData.get("excepcion") === "on";
   const { data, error } = await supabase.rpc("registrar_entrada_proveedor", { p_proveedor: id, p_unidad: unidad, p_excepcion: excepcion, p_foto_placa: placa });
   revalidatePath("/vigilante/bitacora");
-  if (error) aviso(RUTA, "error", mensajeDe(error));
-  aviso(RUTA, "ok", `Entrada registrada en la bitácora (${data}).`);
+  // Desde «Validar QR» se regresa a esa misma pantalla.
+  const desdeQr = String(formData.get("volver") ?? "") === "/vigilante/validar";
+  if (error) aviso(desdeQr ? "/vigilante/validar" : RUTA, desdeQr ? "perror" : "error", mensajeDe(error));
+  aviso(desdeQr ? "/vigilante/validar" : RUTA, desdeQr ? "pok" : "ok", `Entrada registrada en la bitácora (${data}).`);
 }

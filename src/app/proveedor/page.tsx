@@ -1,75 +1,84 @@
+import Link from "next/link";
 import { contextoRol } from "@/lib/contexto";
-import { fechaCorta } from "@/lib/fechas";
-import { campo, Etiqueta } from "@/app/admin/ui";
-import { FotoInput } from "@/app/foto-input";
-import { BotonEnvio } from "@/app/admin/componentes";
-import { aceptarOrden, completarOrden } from "./acciones";
+import { permitidoAhora, resumenHorario } from "@/lib/proveedores";
+import { Etiqueta } from "@/app/admin/ui";
+import { QR } from "@/app/admin/qr";
+import { Tarjeta } from "@/app/residente/tarjeta";
 
-const PRIORIDAD: Record<string, string> = { baja: "gris", media: "ambar", alta: "rojo" };
-const HECHO: Record<string, string> = { aceptada: "Orden aceptada. Ya está en proceso.", completada: "Orden completada. La administración verá tu evidencia." };
-const FALLO: Record<string, string> = {
-  aceptar: "No se pudo aceptar la orden. Recarga la pantalla e intenta de nuevo.",
-  completar: "No se pudo completar la orden. Intenta de nuevo.",
-  evidencia: "Describe el trabajo realizado antes de completar la orden.",
-};
+type Pase = { codigo: string; nombre: string; empresa: string | null; servicio: string | null; dias: number[]; hora_desde: string; hora_hasta: string; unidades: string[]; estado: string; dentro_desde: string | null };
 
-export default async function Proveedor({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
-  const { ok, error } = await searchParams;
+const HORA = new Intl.DateTimeFormat("es-MX", { timeZone: "America/Mexico_City", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+
+export default async function InicioProveedor() {
   const { supabase, user, condominioId } = await contextoRol(["proveedor"]);
-  // Solo las órdenes asignadas a este proveedor (lo exige también la base de datos).
-  const { data } = await supabase
-    .from("incidencias")
-    .select("*")
-    .eq("proveedor_id", user.id)
-    .order("creado_en", { ascending: false });
-
-  const activas = data?.filter((o) => o.estado === "asignada" || o.estado === "en_proceso") ?? [];
+  const [{ data: pases }, { count: asignadas }, { count: enProceso }] = await Promise.all([
+    supabase.rpc("mi_pase_proveedor", { p_condominio: condominioId }),
+    supabase.from("incidencias").select("id", { count: "exact", head: true }).eq("proveedor_id", user.id).eq("condominio_id", condominioId).eq("estado", "asignada"),
+    supabase.from("incidencias").select("id", { count: "exact", head: true }).eq("proveedor_id", user.id).eq("condominio_id", condominioId).eq("estado", "en_proceso"),
+  ]);
+  const pase = ((pases as Pase[] | null) ?? [])[0];
+  const suspendido = pase?.estado === "suspendido";
+  const pendiente = pase?.estado === "pendiente";
 
   return (
     <>
-        <h1 className="text-2xl">Órdenes asignadas</h1>
-        {ok && HECHO[ok] && <p role="status" className="rounded-lg bg-green-soft p-3 text-sm font-semibold">{HECHO[ok]}</p>}
-        {error && <p role="alert" className="rounded-lg bg-red-soft p-3 text-sm font-semibold text-red">{FALLO[error] ?? "No se pudo guardar. Intenta de nuevo."}</p>}
-        {activas.length ? (
-          activas.map((o) => (
-            <section key={o.id} className="space-y-3 border-2 border-navy bg-surface p-4 shadow-[6px_6px_0_var(--navy)]">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <p className="font-extrabold">{o.categoria}</p>
-                  <p className="text-sm text-mute">
-                    {o.ubicacion ?? "Sin ubicación"} · {fechaCorta(o.creado_en)}
-                  </p>
-                </div>
-                <Etiqueta tono={PRIORIDAD[o.prioridad]}>Prioridad {o.prioridad}</Etiqueta>
-              </div>
-              {o.descripcion && <p className="break-words text-sm">{o.descripcion}</p>}
+      <h1 className="sr-only">Inicio</h1>
 
-              {o.estado === "asignada" ? (
-                <form action={aceptarOrden.bind(null, o.id)}>
-                  <BotonEnvio className="min-h-12 w-full border-2 border-navy bg-green font-extrabold text-[#132c4b]" pendiente="Aceptando…">
-                    Aceptar y comenzar
-                  </BotonEnvio>
-                </form>
+      <Tarjeta titulo="Tu pase de acceso">
+        {pase ? (
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center gap-2">
+              {suspendido ? (
+                <Etiqueta tono="rojo">Acceso suspendido</Etiqueta>
+              ) : pendiente ? (
+                <Etiqueta tono="ambar">Por aprobar</Etiqueta>
+              ) : pase.dentro_desde ? (
+                <Etiqueta tono="azul">Dentro del condominio</Etiqueta>
               ) : (
-                <form action={completarOrden.bind(null, o.id)} className="space-y-2">
-                  <Etiqueta tono="azul">En proceso</Etiqueta>
-                  <label className="block text-sm font-semibold">
-                    Evidencia del trabajo
-                    <textarea name="evidencia" required rows={3} placeholder="Describe lo realizado" className={`${campo} py-2`} />
-                  </label>
-                  <FotoInput name="foto" condominioId={condominioId} carpeta="evidencias" etiqueta="Foto de evidencia" />
-                  <BotonEnvio className="min-h-12 w-full border-2 border-navy bg-green font-extrabold text-[#132c4b]" pendiente="Guardando…">
-                    Subir evidencia y completar
-                  </BotonEnvio>
-                </form>
+                <Etiqueta tono={permitidoAhora(pase) ? "verde" : "gris"}>{permitidoAhora(pase) ? "Puedes entrar ahora" : "Fuera de horario"}</Etiqueta>
               )}
-            </section>
-          ))
+            </div>
+            {suspendido ? (
+              <p role="alert" className="rounded-lg bg-red-soft p-3 text-sm font-semibold text-red">La administración suspendió tu acceso. Comunícate con ella.</p>
+            ) : (
+              <div className="flex flex-col items-center gap-2 rounded-xl border border-navy bg-white p-4 text-[#132c4b]">
+                <QR valor={pase.codigo} tamano={200} />
+                <p className="font-mono text-xl font-extrabold tracking-widest">{pase.codigo}</p>
+                <p className="text-center text-sm font-semibold">
+                  {pase.dentro_desde ? "Muestra este QR en la caseta para registrar tu salida." : "Muestra este QR en la caseta para registrar tu entrada."}
+                </p>
+              </div>
+            )}
+            <p className="text-sm">
+              <strong>{pase.nombre}</strong>
+              {pase.empresa ? ` · ${pase.empresa}` : ""}
+              {pase.servicio ? ` · ${pase.servicio}` : ""}
+            </p>
+            <p className="text-sm text-mute">
+              {resumenHorario(pase)} · {pase.unidades.length ? `unidades ${pase.unidades.join(", ")}` : "áreas comunes o todas"}
+            </p>
+            {pase.dentro_desde && <p className="text-sm text-mute">Entrada registrada: {HORA.format(new Date(pase.dentro_desde))}.</p>}
+          </div>
         ) : (
-          <p className="border-2 border-navy bg-surface p-4 text-mute">No tienes órdenes pendientes.</p>
+          <p className="text-mute">La administración aún no te asigna un QR de acceso. Pídeselo para registrar tu entrada y salida en la caseta.</p>
         )}
+      </Tarjeta>
 
-
+      <Tarjeta titulo="Tus órdenes">
+        <div className="grid grid-cols-2 gap-3">
+          <div className="rounded-xl border border-line bg-bg p-3">
+            <p className="text-3xl font-extrabold">{asignadas ?? 0}</p>
+            <p className="text-sm text-mute">Por aceptar</p>
+          </div>
+          <div className="rounded-xl border border-line bg-bg p-3">
+            <p className="text-3xl font-extrabold">{enProceso ?? 0}</p>
+            <p className="text-sm text-mute">En proceso</p>
+          </div>
+        </div>
+        <Link href="/proveedor/ordenes" className="mt-3 flex min-h-12 w-full items-center justify-center rounded-lg border border-navy bg-green font-extrabold text-[#132c4b] touch-manipulation active:brightness-95">
+          Ver órdenes y subir evidencia
+        </Link>
+      </Tarjeta>
     </>
   );
 }

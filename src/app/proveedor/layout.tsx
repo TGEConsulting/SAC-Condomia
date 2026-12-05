@@ -3,7 +3,8 @@ import { ShellRol } from "../shell-rol";
 import type { ItemNav } from "../nav-rol";
 
 const ITEMS: ItemNav[] = [
-  { href: "/proveedor", etiqueta: "Órdenes", icono: "ordenes" },
+  { href: "/proveedor", etiqueta: "Inicio", icono: "inicio" },
+  { href: "/proveedor/ordenes", etiqueta: "Órdenes", icono: "ordenes" },
   { href: "/proveedor/historial", etiqueta: "Historial", icono: "historial" },
   { href: "/proveedor/cuenta", etiqueta: "Cuenta", icono: "cuenta" },
 ];

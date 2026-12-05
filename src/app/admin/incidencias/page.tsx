@@ -50,7 +50,7 @@ export default async function Incidencias({ searchParams }: { searchParams: Prom
   const nombres = new Map((perfiles ?? []).map((p) => [p.id, p.nombre]));
   const unidadDe = new Map((unidadesRep ?? []).map((u) => [u.user_id, u.unidad as string]));
   const proveedores = [...new Set(provs?.map((p) => p.user_id))];
-  const fotos = await urlsFirmadas(supabase, visibles.flatMap((i) => [i.foto_url, i.evidencia_foto]));
+  const fotos = await urlsFirmadas(supabase, visibles.flatMap((i) => [i.foto_url, i.evidencia_foto, ...(i.evidencia_fotos ?? [])]));
   const porIncidencia = new Map<string, NonNullable<typeof comentarios>>();
   for (const c of comentarios ?? []) porIncidencia.set(c.incidencia_id, [...(porIncidencia.get(c.incidencia_id) ?? []), c]);
 
@@ -159,7 +159,7 @@ export default async function Incidencias({ searchParams }: { searchParams: Prom
                   <strong>Evidencia del proveedor:</strong> {i.evidencia}
                 </p>
               )}
-              <Miniatura url={fotos.get(i.evidencia_foto ?? "")} alt="Foto de evidencia del proveedor" />
+              {(i.evidencia_fotos?.length ? i.evidencia_fotos : i.evidencia_foto ? [i.evidencia_foto] : []).map((r: string, n: number) => <Miniatura key={r} url={fotos.get(r)} alt={`Foto de evidencia del proveedor ${n + 1}`} />)}
 
               <div className="mt-3 flex flex-wrap items-end gap-3 border-t border-line pt-3">
                 <form action={cambiarEstadoIncidencia.bind(null, i.id)} className="flex items-end gap-2">

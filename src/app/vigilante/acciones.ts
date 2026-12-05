@@ -46,7 +46,9 @@ export async function registrarSalida(id: string, formData?: FormData) {
   const { supabase } = await contextoRol([...POR_VIGILANTE]);
   const { error } = await supabase.rpc("registrar_salida_visita", { p_visita: id });
   revalidatePath("/vigilante/salidas");
-  const volver = String(formData?.get("volver") ?? "") === "/vigilante" ? "/vigilante" : "/vigilante/salidas";
+  const pedido = String(formData?.get("volver") ?? "");
+  if (pedido === "/vigilante/validar") redirect(`/vigilante/validar?${error ? `perror=${encodeURIComponent("No se pudo registrar la salida. Intenta de nuevo.")}` : `pok=${encodeURIComponent("Salida registrada en la bitácora.")}`}`);
+  const volver = pedido === "/vigilante" ? "/vigilante" : "/vigilante/salidas";
   redirect(`${volver}?salida=${error ? "error" : "1"}`);
 }
 

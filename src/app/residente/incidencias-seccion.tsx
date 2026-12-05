@@ -21,7 +21,7 @@ export async function IncidenciasSeccion({ supabase, user, condominioId, ok, err
     .or(`creado_en.gte.${haceDias(7)},estado.not.in.(resuelta,cerrada)`)
     .order("creado_en", { ascending: false })
     .limit(20);
-  const fotos = await urlsFirmadas(supabase, (data ?? []).flatMap((i) => [i.foto_url, i.evidencia_foto]));
+  const fotos = await urlsFirmadas(supabase, (data ?? []).flatMap((i) => [i.foto_url, i.evidencia_foto, ...(i.evidencia_fotos ?? [])]));
   const idsInc = (data ?? []).map((i) => i.id);
   const { data: comentarios } = idsInc.length ? await supabase.from("incidencia_comentarios").select("id, incidencia_id, user_id, cuerpo, creado_en").in("incidencia_id", idsInc).order("creado_en") : { data: [] as { id: string; incidencia_id: string; user_id: string; cuerpo: string; creado_en: string }[] };
 
@@ -83,7 +83,7 @@ export async function IncidenciasSeccion({ supabase, user, condominioId, ok, err
             </div>
             <Miniatura url={fotos.get(i.foto_url ?? "")} alt="Tu foto del reporte" />
             {i.evidencia && <p className="mt-2 text-sm"><strong>Trabajo realizado:</strong> {i.evidencia}</p>}
-            <Miniatura url={fotos.get(i.evidencia_foto ?? "")} alt="Evidencia del trabajo" />
+            {(i.evidencia_fotos?.length ? i.evidencia_fotos : i.evidencia_foto ? [i.evidencia_foto] : []).map((r: string, n: number) => <Miniatura key={r} url={fotos.get(r)} alt={`Evidencia del trabajo ${n + 1}`} />)}
             <ol className="mt-3 grid grid-cols-5 gap-1" aria-label="Seguimiento">
               {ETIQUETA.map((e, n) => (
                 <li key={e} className="text-center text-xs leading-tight font-semibold">

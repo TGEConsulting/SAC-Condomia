@@ -35,7 +35,7 @@ async function enviarRespuestaPorCorreo(comentarioId: string, incidenciaId: stri
       await db.from("incidencia_avisos").update({ correo_estado: "fallido" }).eq("id", a.id);
       continue;
     }
-    const { asunto, html } = plantillaRespuestaIncidencia({ condominio: condo?.nombre ?? "", nombre: p.nombre ?? "", numero: inc?.numero ?? null, categoria: inc?.categoria ?? "", respuesta, destino: a.destinatario === inc?.proveedor_id ? "/proveedor" : "/residente/comunidad#incidencias" });
+    const { asunto, html } = plantillaRespuestaIncidencia({ condominio: condo?.nombre ?? "", nombre: p.nombre ?? "", numero: inc?.numero ?? null, categoria: inc?.categoria ?? "", respuesta, destino: a.destinatario === inc?.proveedor_id ? "/proveedor/ordenes" : "/residente/comunidad#incidencias" });
     const r = await enviarCorreo([p.correo], asunto, html);
     await db.from("incidencia_avisos").update({ correo_estado: r.ok ? "enviado" : "fallido", correo_enviado_en: r.ok ? new Date().toISOString() : null }).eq("id", a.id);
     if (r.ok) resultado = "enviado";
