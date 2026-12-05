@@ -67,3 +67,15 @@ delete from public.inscripciones c
   where c.rol = 'comite' and exists (select 1 from public.inscripciones r
     where r.rol = 'residente' and r.user_id = c.user_id and r.condominio_id = c.condominio_id);
 update public.inscripciones set rol = 'residente', comite = true where rol = 'comite';
+
+-- La importación desde Excel (gastos que entran ya aprobados) es solo del Presidente.
+drop policy if exists gastos_ins on public.gastos;
+create policy gastos_ins on public.gastos for insert
+  with check ((solicitado_por = (select auth.uid())) and (
+    (estado = 'pendiente' and (select private.tiene_rol(condominio_id, array['administrador'::public.rol_tge])))
+    or (origen = 'importacion' and (select private.es_presidente(condominio_id)))));
+
+-- La bitácora de cambios ya no la lee el comité: solo administración, contador y superadministrador.
+drop policy if exists auditoria_sel on public.auditoria;
+create policy auditoria_sel on public.auditoria for select
+  using ((select private.tiene_rol(condominio_id, array['administrador'::public.rol_tge, 'contador'::public.rol_tge])) or (select private.es_superadmin()));

@@ -33,7 +33,7 @@ const VERBO: Record<string, string> = { crear: "Creó", editar: "Modificó", eli
 
 const valor = (v: unknown) => (v === null || v === undefined || v === "" ? "—" : typeof v === "boolean" ? (v ? "sí" : "no") : Array.isArray(v) ? v.join(", ") : String(v));
 
-/** Bitácora de cambios hechos por personas. La ven el administrador, el comité y el contador. */
+/** Bitácora de cambios hechos por personas. La ven el administrador (y el Presidente) y el contador. */
 export async function VistaAuditoria({ supabase, condominioId, entidad, base }: { supabase: SupabaseClient; condominioId: string; entidad?: string; base: string }) {
   let q = supabase.from("auditoria").select("id, user_id, entidad, accion, resumen, detalle, creado_en").eq("condominio_id", condominioId).order("creado_en", { ascending: false }).limit(300);
   if (entidad && entidad in ENTIDADES) q = q.eq("entidad", entidad);

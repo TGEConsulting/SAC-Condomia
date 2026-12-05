@@ -154,7 +154,7 @@ export default async function Gastos({
         </section>
       )}
 
-      <div className="mb-6 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+      <div className={`mb-6 grid gap-6 ${presidente ? "lg:grid-cols-[1.4fr_1fr]" : ""}`}>
         <form action={crearGasto} className="grid gap-4 border-2 border-navy bg-surface p-5 md:grid-cols-2">
           <h2 className="text-xl md:col-span-2">Registrar un gasto</h2>
           <p className="text-sm text-mute md:col-span-2">Adjunta el comprobante. Queda pendiente hasta que el Presidente lo apruebe y lo pague; solo los aprobados cuentan en los reportes.</p>
@@ -211,6 +211,7 @@ export default async function Gastos({
           <button className={`${botonPrimario} md:col-span-2 md:justify-self-start`}>Solicitar aprobación al Presidente</button>
         </form>
 
+        {presidente && (
         <form action={importarGastos} className="space-y-3 border-2 border-navy bg-surface p-5">
           <h2 className="text-xl">Importar gastos desde Excel</h2>
           <p className="text-sm text-mute">
@@ -224,6 +225,7 @@ export default async function Gastos({
           </label>
           <button className={botonPrimario}>Revisar o importar</button>
         </form>
+        )}
       </div>
 
       <form action="/admin/gastos" className="mb-4 flex flex-wrap items-center gap-2">

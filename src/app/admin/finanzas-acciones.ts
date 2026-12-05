@@ -504,10 +504,11 @@ export async function guardarPresupuesto(anio: number, formData: FormData) {
 
 /**
  * Importa gastos históricos con las columnas: Fecha, Concepto, Categoría (GASTOS FIJOS / VARIABLES),
- * Sub-categoría y Monto. Con «solo validar» no guarda nada. Los gastos entran como aprobados y pagados.
+ * Sub-categoría y Monto. Con «solo validar» no guarda nada. Los gastos entran como aprobados y pagados,
+ * por eso solo la hace el Presidente.
  */
 export async function importarGastos(formData: FormData) {
-  const { supabase, user, condominioId } = await contextoAdmin();
+  const { supabase, user, condominioId } = await contextoPresidente();
   const archivo = formData.get("archivo");
   const soloValidar = formData.get("solo_validar") === "on";
   if (!(archivo instanceof File) || archivo.size === 0) aviso("/admin/gastos", "error", "Elige un archivo .xlsx o .csv.");
