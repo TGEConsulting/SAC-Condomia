@@ -14,3 +14,8 @@ const CON_ARBOL = /bosque de ahuehuetes/i;
 export function logoNavideno(nombreCondominio: string): boolean {
   return esNavidad() && CON_ARBOL.test(nombreCondominio);
 }
+
+/** Diciembre de cualquier año (hora de México): fondo navideño detrás de las pantallas de celular vistas en computadora. */
+export function esDiciembre(): boolean {
+  return hoyISO().slice(5, 7) === "12";
+}
