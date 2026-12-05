@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Archivo } from "next/font/google";
 import "./globals.css";
 import { TemaToggle } from "./tema";
@@ -16,6 +16,13 @@ export const metadata: Metadata = {
   appleWebApp: { title: "Condomia" },
   description:
     "Plataforma para administradoras y condominios: visitas, paquetería, incidencias, cobranza y más.",
+};
+
+// Pantalla completa en teléfonos con notch: sin esto, env(safe-area-inset-*) vale 0 en toda la app.
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

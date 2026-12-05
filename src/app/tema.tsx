@@ -17,7 +17,7 @@ export function TemaToggle() {
       type="button"
       onClick={alternar}
       aria-label="Cambiar entre modo claro y oscuro"
-      className="fixed right-4 top-4 z-50 flex size-11 items-center justify-center border-2 border-navy bg-surface"
+      className="fixed right-[calc(1rem+env(safe-area-inset-right))] top-[calc(1rem+env(safe-area-inset-top))] z-50 flex size-11 items-center justify-center border-2 border-navy bg-surface"
     >
       <Moon size={20} className="[[data-theme=dark]_&]:hidden" />
       <Sun size={20} className="hidden [[data-theme=dark]_&]:block" />

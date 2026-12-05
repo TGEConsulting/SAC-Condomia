@@ -65,7 +65,7 @@ export function PopupAviso({ clave, avisoId, titulo, nombre, unidad, correo, tel
 
   return (
     <div role="dialog" aria-modal="true" aria-label={titulo} className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-0 sm:items-center sm:p-4">
-      <div className="max-h-[92vh] w-full max-w-[420px] overflow-y-auto rounded-t-2xl border-2 border-navy bg-bg p-4 sm:rounded-2xl">
+      <div className="max-h-[92vh] w-full max-w-[420px] overflow-y-auto rounded-t-2xl border-2 border-navy bg-bg p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:rounded-2xl sm:pb-4">
         {avisoId && (
           <>
             <h2 className="text-lg font-extrabold">Firma el aviso de privacidad</h2>

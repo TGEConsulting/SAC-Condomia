@@ -54,7 +54,7 @@ export function BarraInferior({ apagados = [], varios = false }: { apagados?: st
 
       {mas && (
         <div role="dialog" aria-modal="true" aria-label="Todos los módulos" className="fixed inset-0 z-50 flex items-end bg-black/60 md:hidden" onClick={() => setMas(false)}>
-          <div className="max-h-[80vh] w-full overflow-y-auto rounded-t-2xl border-2 border-navy bg-surface p-4 pb-6" onClick={(e) => e.stopPropagation()}>
+          <div className="max-h-[80vh] w-full overflow-y-auto rounded-t-2xl border-2 border-navy bg-surface p-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))]" onClick={(e) => e.stopPropagation()}>
             <div className="mb-3 flex items-center justify-between">
               <h2 className="text-lg font-extrabold">Todos los módulos</h2>
               <button type="button" onClick={() => setMas(false)} aria-label="Cerrar" className="grid size-11 place-items-center">

@@ -35,7 +35,7 @@ export function BarraSuperior({ condominio, logo, navidad, nombre, sinLeer, esSu
   const icono = "relative grid size-11 touch-manipulation place-items-center rounded-full text-mute hover:bg-track active:bg-track";
 
   return (
-    <header className="fixed inset-x-0 top-0 z-40 flex h-[74px] items-center gap-2 border-b-2 border-orange bg-surface pl-3 pr-16 md:h-16 md:gap-3 md:pl-5 md:pr-20">
+    <header className="fixed inset-x-0 top-0 z-40 flex h-[calc(74px+env(safe-area-inset-top))] items-center gap-2 border-b-2 border-orange bg-surface pt-[env(safe-area-inset-top)] pl-[calc(0.75rem+env(safe-area-inset-left))] pr-16 md:h-[calc(4rem+env(safe-area-inset-top))] md:gap-3 md:pl-5 md:pr-20">
       <div className="flex min-w-0 items-center gap-3">
         <LogoCondominio url={logo} navidad={!!navidad} className="max-h-9 max-w-[90px] object-contain" claseArbol="h-10 w-10 shrink-0" />
         <p className="truncate font-extrabold">{condominio}</p>

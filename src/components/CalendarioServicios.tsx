@@ -298,7 +298,7 @@ export function CalendarioServicios({ titulo, eventos, hoy, guardar, eliminar }:
 
       {forma && editable && (
         <div role="dialog" aria-modal="true" aria-label={forma.evento ? "Editar servicio" : "Programar servicio"} className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 sm:items-center sm:p-4">
-          <form key={forma.evento?.id ?? "nuevo"} onSubmit={enviar} className="max-h-[92vh] w-full max-w-lg space-y-3 overflow-y-auto rounded-t-2xl border-2 border-navy bg-surface p-4 sm:rounded-2xl">
+          <form key={forma.evento?.id ?? "nuevo"} onSubmit={enviar} className="max-h-[92vh] w-full max-w-lg space-y-3 overflow-y-auto rounded-t-2xl border-2 border-navy bg-surface p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:rounded-2xl sm:pb-4">
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-extrabold">{forma.evento ? "Editar servicio" : "Programar servicio"}</h3>
               <button type="button" onClick={() => setForma(null)} aria-label="Cerrar" className="grid size-11 place-items-center">
