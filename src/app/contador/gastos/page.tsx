@@ -23,17 +23,22 @@ export default async function GastosContador({
 
   let consulta = supabase
     .from("gastos")
-    .select("id, concepto, monto, fecha, estado, proveedor, referencia, comprobante, resuelto_en, pagado_en, origen, cuenta_id, programado_id, categorias_gasto(nombre, tipo)")
+    .select("id, concepto, monto, fecha, estado, proveedor, referencia, comprobante, solicitado_por, resuelto_por, resuelto_en, pagado_en, origen, cuenta_id, programado_id, categorias_gasto(nombre, tipo)")
     .eq("condominio_id", condominioId)
     .gte("fecha", m ? `${a}-${mm}-01` : `${a}-01-01`)
     .lte("fecha", m ? `${a}-${mm}-31` : `${a}-12-31`)
     .order("fecha", { ascending: false })
     .limit(500);
   if (estado && estado in ESTADO) consulta = consulta.eq("estado", estado);
-  const [{ data }, { data: cuentas }] = await Promise.all([consulta, supabase.from("cuentas").select("id, nombre").eq("condominio_id", condominioId)]);
+  const [{ data }, { data: cuentas }, { data: personas }] = await Promise.all([
+    consulta,
+    supabase.from("cuentas").select("id, nombre").eq("condominio_id", condominioId),
+    supabase.rpc("gastos_personas", { p_condominio: condominioId }),
+  ]);
+  const nombres = new Map(((personas ?? []) as { id: string; nombre: string | null }[]).map((x) => [x.id, x.nombre]));
   const gastos = (data ?? []) as unknown as {
     id: string; concepto: string; monto: number; fecha: string; estado: string; proveedor: string | null; referencia: string | null;
-    comprobante: string | null; resuelto_en: string | null; pagado_en: string | null; origen: string; cuenta_id: string | null; programado_id: string | null;
+    comprobante: string | null; solicitado_por: string | null; resuelto_por: string | null; resuelto_en: string | null; pagado_en: string | null; origen: string; cuenta_id: string | null; programado_id: string | null;
     categorias_gasto: { nombre: string; tipo: string } | null;
   }[];
   const comprobantes = await urlsFirmadas(supabase, gastos.map((g) => g.comprobante));
@@ -97,6 +102,7 @@ export default async function GastosContador({
               <span className="block text-xs text-mute">
                 {[g.proveedor, g.referencia, g.origen === "importacion" ? "importado" : null, g.programado_id ? "del programa mensual" : null].filter(Boolean).join(" · ")}
               </span>
+              {g.solicitado_por && nombres.get(g.solicitado_por) && <span className="block text-xs text-mute">Capturó: {nombres.get(g.solicitado_por)}</span>}
             </td>
             <td className={celda}>
               {g.categorias_gasto?.nombre ?? "Sin categoría"}
@@ -106,6 +112,11 @@ export default async function GastosContador({
             <td className={celda}>
               <Etiqueta tono={TONO[g.estado]}>{ESTADO[g.estado] ?? g.estado}</Etiqueta>
               {g.resuelto_en && <span className="mt-1 block text-xs text-mute">el {fechaCorta(g.resuelto_en)}</span>}
+              {g.estado !== "pendiente" && g.resuelto_por && nombres.get(g.resuelto_por) && (
+                <span className="block text-xs text-mute">
+                  {g.estado === "aprobado" ? "Aprobó" : "Rechazó"}: {nombres.get(g.resuelto_por)}
+                </span>
+              )}
             </td>
             <td className={celda}>
               {g.estado !== "aprobado" ? (
