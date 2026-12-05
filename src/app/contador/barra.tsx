@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { CalendarDays, ChartColumn, ChevronDown, CreditCard, Wallet } from "lucide-react";
 import { cerrarSesion } from "../acciones";
 import { LogoCondominio } from "../navidad";
+import { tipoPestana, useDeslizarPestanas } from "../deslizar";
 
 const ITEMS = [
   { href: "/contador/finanzas", etiqueta: "Finanzas", icono: ChartColumn },
@@ -24,6 +25,9 @@ interface Props {
 /** Barra superior fija del contador, con el mismo diseño que la del administrador: condominio, secciones y cuenta. */
 export function BarraContador({ condominio, logo, navidad, nombre, esSuperadmin }: Props) {
   const ruta = usePathname();
+  const indiceActivo = ITEMS.findIndex((i) => ruta.startsWith(i.href));
+  // En teléfono, deslizar con el dedo pasa de una sección a otra.
+  useDeslizarPestanas(ITEMS.map((i) => i.href), indiceActivo, true);
   const iniciales =
     nombre
       .split(/\s+/)
@@ -34,7 +38,7 @@ export function BarraContador({ condominio, logo, navidad, nombre, esSuperadmin 
 
   return (
     <>
-      <header className="fixed inset-x-0 top-0 z-40 flex h-[calc(4rem+env(safe-area-inset-top))] items-center gap-2 border-b-2 border-orange bg-surface pt-[env(safe-area-inset-top)] pl-[calc(0.75rem+env(safe-area-inset-left))] pr-16 md:gap-3 md:pl-5 md:pr-20">
+      <header style={{ viewTransitionName: "cabecera" }} className="fixed inset-x-0 top-0 z-40 flex h-[calc(4rem+env(safe-area-inset-top))] items-center gap-2 border-b-2 border-orange bg-surface pt-[env(safe-area-inset-top)] pl-[calc(0.75rem+env(safe-area-inset-left))] pr-16 md:gap-3 md:pl-5 md:pr-20">
         <div className="flex min-w-0 items-center gap-3">
           <LogoCondominio url={logo} navidad={!!navidad} className="max-h-9 max-w-[90px] object-contain" claseArbol="h-10 w-10 shrink-0" />
           <p className="truncate font-extrabold">{condominio}</p>
@@ -84,13 +88,14 @@ export function BarraContador({ condominio, logo, navidad, nombre, esSuperadmin 
       </header>
 
       {/* En teléfono las secciones van en una barra inferior, como en los demás roles. */}
-      <nav aria-label="Secciones del contador" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t-2 border-navy bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
-        {ITEMS.map(({ href, etiqueta, icono: Icono }) => {
+      <nav aria-label="Secciones del contador" style={{ viewTransitionName: "barra-inferior" }} className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t-2 border-navy bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
+        {ITEMS.map(({ href, etiqueta, icono: Icono }, i) => {
           const activo = ruta.startsWith(href);
           return (
             <Link
               key={href}
               href={href}
+              transitionTypes={tipoPestana(i, indiceActivo)}
               aria-current={activo ? "page" : undefined}
               className={`flex min-h-14 touch-manipulation flex-col items-center justify-center gap-0.5 text-xs font-semibold focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-blue ${activo ? "bg-green text-[#132c4b]" : "active:bg-track"}`}
             >

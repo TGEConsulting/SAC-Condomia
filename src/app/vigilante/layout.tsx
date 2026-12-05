@@ -19,7 +19,7 @@ export default async function VigilanteLayout({ children }: { children: React.Re
   ];
   return (
     <div className="mx-auto min-h-dvh w-full max-w-[420px] bg-bg pb-[calc(6rem+env(safe-area-inset-bottom))]">
-      <header className="sticky top-0 z-30 flex items-center justify-between rounded-b-2xl border-b-2 border-navy bg-navy px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] pr-16 text-surface">
+      <header style={{ viewTransitionName: "cabecera" }} className="sticky top-0 z-30 flex items-center justify-between rounded-b-2xl border-b-2 border-navy bg-navy px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] pr-16 text-surface">
         <div className="flex items-center gap-3">
           <MarcaSAC ancho={30} fondo />
           <div>

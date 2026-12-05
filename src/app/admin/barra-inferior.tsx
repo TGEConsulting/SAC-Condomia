@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { CalendarDays, CreditCard, Ellipsis, Layers, LayoutDashboard, TriangleAlert, X } from "lucide-react";
 import { moduloDeRuta } from "@/lib/modulos";
 import { ITEMS } from "./menu";
+import { tipoPestana, useDeslizarPestanas } from "../deslizar";
 
 const PRINCIPALES = [
   { href: "/admin", etiqueta: "Resumen", icono: LayoutDashboard },
@@ -26,6 +27,9 @@ export function BarraInferior({ apagados = [], varios = false }: { apagados?: st
   const todos = [...(varios ? [{ href: "/admin/consolidado", etiqueta: "Mis condominios", icono: Layers }] : []), ...ITEMS.filter((i) => habilitado(i.href))];
   const activo = (href: string) => (href === "/admin" ? ruta === href : ruta.startsWith(href));
   const enPrincipales = principales.some((i) => activo(i.href));
+  const indiceActivo = principales.findIndex((i) => activo(i.href));
+  // En teléfono, deslizar con el dedo pasa entre los módulos principales de la barra.
+  useDeslizarPestanas(principales.map((i) => i.href), indiceActivo, true);
 
   // Al navegar se cierra la hoja «Más».
   useEffect(() => {
@@ -37,11 +41,11 @@ export function BarraInferior({ apagados = [], varios = false }: { apagados?: st
     <>
       <nav
         aria-label="Módulos principales"
-        style={{ gridTemplateColumns: `repeat(${principales.length + 1}, minmax(0, 1fr))` }}
+        style={{ gridTemplateColumns: `repeat(${principales.length + 1}, minmax(0, 1fr))`, viewTransitionName: "barra-inferior" }}
         className="fixed inset-x-0 bottom-0 z-40 grid overflow-hidden rounded-t-2xl border-t-2 border-navy bg-surface shadow-[0_-4px_16px_rgb(19_44_75/0.12)] md:hidden pb-[env(safe-area-inset-bottom)]"
       >
-        {principales.map(({ href, etiqueta, icono: Icono }) => (
-          <Link key={href} href={href} aria-current={activo(href) ? "page" : undefined} className={`flex min-h-14 flex-col items-center justify-center gap-0.5 touch-manipulation text-xs font-bold ${activo(href) ? "bg-green text-[#132c4b]" : "active:bg-track"}`}>
+        {principales.map(({ href, etiqueta, icono: Icono }, i) => (
+          <Link key={href} href={href} transitionTypes={tipoPestana(i, indiceActivo)} aria-current={activo(href) ? "page" : undefined} className={`flex min-h-14 flex-col items-center justify-center gap-0.5 touch-manipulation text-xs font-bold ${activo(href) ? "bg-green text-[#132c4b]" : "active:bg-track"}`}>
             <Icono size={20} />
             {etiqueta}
           </Link>
