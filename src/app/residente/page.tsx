@@ -216,7 +216,7 @@ export default async function Inicio() {
           <ChartColumn size={28} aria-hidden className="shrink-0" />
           <span className="flex-1">
             <span className="block font-extrabold">Comité</span>
-            <span className="block text-sm text-mute">Reporte financiero e incidencias del comité</span>
+            <span className="block text-sm text-mute">Reporte financiero del condominio</span>
           </span>
           <ChevronRight size={20} aria-hidden />
         </Link>
