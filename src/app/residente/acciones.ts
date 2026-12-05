@@ -173,6 +173,16 @@ export async function solicitarCancelacion(reservacionId: string, formData: Form
   redirect("/residente/comunidad?reserva_ok=cancelacion#reservaciones");
 }
 
+/** El residente avisa que ya entregó el área; el administrador revisa y autoriza el reembolso. */
+export async function reportarEntrega(reservacionId: string, formData: FormData) {
+  const { supabase } = await contextoRol(["residente"]);
+  const { error } = await supabase.rpc("reportar_entrega_area", { p_id: reservacionId, p_nota: texto(formData, "nota") || null });
+  if (!error) await despacharPush();
+  for (const ruta of ["/residente/comunidad", "/admin/reservaciones"]) revalidatePath(ruta);
+  if (error) redirect(`/residente/comunidad?reserva_error=${encodeURIComponent(error.code === "P0001" ? error.message : "No se pudo reportar la entrega. Intenta de nuevo.")}#reservaciones`);
+  redirect("/residente/comunidad?reserva_ok=entrega#reservaciones");
+}
+
 export async function votar(encuestaId: string, opcion: number) {
   const { supabase, user } = await contextoRol(["residente"]);
   const { error } = await supabase

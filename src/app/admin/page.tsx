@@ -46,7 +46,8 @@ export default async function Resumen() {
   const morosidad = facturado ? Math.round((vencido / facturado) * 100) : 0;
   const porMes = meses.map((m) => ({ m, n: morosas.filter((c) => c.vence.startsWith(m)).length }));
   const max = Math.max(1, ...porMes.map((x) => x.n));
-  const cobradoMes = (abonosMes.data ?? []).reduce((s, a) => s + Number(a.monto), 0);
+  const { data: devueltoMes } = await supabase.from("devoluciones").select("monto").eq("condominio_id", condominioId).gte("fecha", inicioMes);
+  const cobradoMes = (abonosMes.data ?? []).reduce((s, a) => s + Number(a.monto), 0) - (devueltoMes ?? []).reduce((s, d) => s + Number(d.monto), 0);
   const saldoCuentas = estado.saldoFinal[Number(hoy.slice(5, 7)) - 1] ?? 0;
 
   const finanzas = [

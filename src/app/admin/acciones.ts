@@ -144,6 +144,40 @@ export async function mantenerReservacion(id: string) {
   await refrescarReservaciones();
 }
 
+/** Revisión de la entrega del área: autoriza el reembolso (queda como saldo a favor de la unidad) o lo retiene. */
+export async function resolverEntrega(id: string, formData: FormData) {
+  const { supabase } = await contextoAdmin();
+  const volver = (tipo: "ok" | "error", mensaje: string): never => redirect(`/admin/reservaciones?${tipo}=${encodeURIComponent(mensaje)}`);
+  const retener = formData.get("decision") === "retener";
+  const monto = retener ? 0 : Number(String(formData.get("monto") ?? "").trim());
+  if (!Number.isFinite(monto) || monto < 0) volver("error", "Revisa el monto del reembolso.");
+  const { error } = await supabase.rpc("resolver_entrega_area", { p_id: id, p_monto: monto, p_motivo: String(formData.get("motivo") ?? "").trim() || null });
+  if (!error) await despacharPush();
+  await refrescarReservaciones();
+  for (const ruta of ["/admin/cobranza", "/residente/perfil"]) revalidatePath(ruta);
+  if (error) volver("error", error.code === "P0001" ? error.message : "No se pudo guardar la revisión de la entrega.");
+  volver("ok", monto > 0 ? "Reembolso autorizado: quedó como saldo a favor de la unidad." : "Reembolso retenido.");
+}
+
+/** El administrador registra que ya devolvió el dinero: sale de la cuenta y se resta de los ingresos. */
+export async function registrarDevolucion(id: string, formData: FormData) {
+  const { supabase } = await contextoAdmin();
+  const volver = (tipo: "ok" | "error", mensaje: string): never => redirect(`/admin/reservaciones?${tipo}=${encodeURIComponent(mensaje)}`);
+  const fecha = String(formData.get("fecha") ?? "").trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha) || fecha > hoyISO()) volver("error", "Revisa la fecha de la devolución.");
+  const { error } = await supabase.rpc("registrar_devolucion_reserva", {
+    p_id: id,
+    p_fecha: fecha,
+    p_cuenta: String(formData.get("cuenta") ?? "").trim() || null,
+    p_referencia: String(formData.get("referencia") ?? "").trim() || null,
+  });
+  if (!error) await despacharPush();
+  await refrescarReservaciones();
+  for (const ruta of ["/admin/cobranza", "/admin/finanzas", "/residente/perfil"]) revalidatePath(ruta);
+  if (error) volver("error", error.code === "P0001" ? error.message : "No se pudo registrar la devolución.");
+  volver("ok", "Devolución registrada.");
+}
+
 async function refrescarReservaciones() {
   await despacharPush();
   for (const ruta of ["/admin/reservaciones", "/admin", "/admin/servicios", "/residente/comunidad", "/residente/servicios", "/residente"]) revalidatePath(ruta);

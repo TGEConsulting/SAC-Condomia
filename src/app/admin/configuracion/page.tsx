@@ -4,7 +4,7 @@ import { cifradoConfigurado, pagosEnLineaHabilitados } from "@/lib/pagos-config"
 import { URL_SITIO } from "@/lib/envio";
 import { cambiarActivo, guardarProveedor, quitarProveedor } from "../pagos-acciones";
 import { quitarLogo, subirLogo } from "../logo-acciones";
-import { agregarArea, quitarArea } from "../areas-acciones";
+import { actualizarArea, agregarArea, quitarArea } from "../areas-acciones";
 import { BotonConfirmar, BotonEnvio } from "../componentes";
 import { Aviso, botonPrimario, campo, Titulo } from "../ui";
 
@@ -12,7 +12,7 @@ export default async function Configuracion({ searchParams }: { searchParams: Pr
   const { ok, error } = await searchParams;
   const { supabase, condominio, condominioId } = await contextoAdmin();
   const { data: configurados } = await adminClient().from("pagos_config").select("proveedor, modo, activo").eq("condominio_id", condominioId);
-  const { data: areas } = await supabase.from("areas_reservables").select("id, nombre").eq("condominio_id", condominioId).order("nombre");
+  const { data: areas } = await supabase.from("areas_reservables").select("id, nombre, cuota, reembolso").eq("condominio_id", condominioId).order("nombre");
   const estado = new Map((configurados ?? []).map((c) => [c.proveedor as string, c]));
   const cifrado = cifradoConfigurado();
   const cobroEnLinea = pagosEnLineaHabilitados();
@@ -50,15 +50,29 @@ export default async function Configuracion({ searchParams }: { searchParams: Pr
       <section className="mt-8 max-w-xl space-y-4 border-2 border-navy bg-surface p-5">
         <h2 className="text-xl">Lugares para reservar</h2>
         <p className="text-sm text-mute">Son las opciones que los residentes ven al solicitar una reservación (salón, alberca, asador…). Quitar un lugar no borra las reservaciones que ya se hicieron.</p>
+        <p className="text-sm text-mute">Al apartar un lugar se genera sola una cuota extraordinaria para la unidad; cuando se registra su cobro, el apartado pasa a reservado. La parte reembolsable se devuelve cuando el residente entrega el área y tú lo autorizas. Con cuota de $0 el lugar no genera cuota.</p>
         {(areas ?? []).length === 0 ? (
           <p className="text-sm font-semibold">Aún no hay lugares: los residentes no podrán solicitar reservaciones.</p>
         ) : (
           <ul className="space-y-2">
             {(areas ?? []).map((a) => (
-              <li key={a.id} className="flex items-center justify-between gap-3 border border-line px-3 py-2">
-                <span className="font-semibold">{a.nombre}</span>
-                <form action={quitarArea.bind(null, a.id)}>
-                  <BotonConfirmar className="min-h-11 border-2 border-navy px-3 text-sm font-extrabold text-red" mensaje={`¿Quitar «${a.nombre}» de los lugares reservables?`}>Quitar</BotonConfirmar>
+              <li key={a.id} className="space-y-2 border border-line px-3 py-2">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="font-semibold">{a.nombre}</span>
+                  <form action={quitarArea.bind(null, a.id)}>
+                    <BotonConfirmar className="min-h-11 border-2 border-navy px-3 text-sm font-extrabold text-red" mensaje={`¿Quitar «${a.nombre}» de los lugares reservables?`}>Quitar</BotonConfirmar>
+                  </form>
+                </div>
+                <form key={`${a.cuota}|${a.reembolso}`} action={actualizarArea.bind(null, a.id)} className="flex flex-wrap items-end gap-3">
+                  <label className="block w-32 text-sm font-semibold">
+                    Cuota ($)
+                    <input name="cuota" type="number" inputMode="decimal" min={0} step="0.01" required defaultValue={Number(a.cuota)} className={campo} />
+                  </label>
+                  <label className="block w-32 text-sm font-semibold">
+                    Reembolso ($)
+                    <input name="reembolso" type="number" inputMode="decimal" min={0} step="0.01" required defaultValue={Number(a.reembolso)} className={campo} />
+                  </label>
+                  <BotonEnvio className="min-h-11 border-2 border-navy px-3 text-sm font-extrabold" pendiente="Guardando…">Guardar montos</BotonEnvio>
                 </form>
               </li>
             ))}
@@ -68,6 +82,14 @@ export default async function Configuracion({ searchParams }: { searchParams: Pr
           <label className="block flex-1 text-sm font-semibold">
             Nuevo lugar
             <input name="nombre" required minLength={2} maxLength={60} placeholder="Ej. Roof garden" className={campo} />
+          </label>
+          <label className="block w-28 text-sm font-semibold">
+            Cuota ($)
+            <input name="cuota" type="number" inputMode="decimal" min={0} step="0.01" defaultValue={3200} className={campo} />
+          </label>
+          <label className="block w-28 text-sm font-semibold">
+            Reembolso ($)
+            <input name="reembolso" type="number" inputMode="decimal" min={0} step="0.01" defaultValue={2000} className={campo} />
           </label>
           <BotonEnvio className={botonPrimario} pendiente="Agregando…">Agregar</BotonEnvio>
         </form>

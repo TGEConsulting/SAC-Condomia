@@ -3,9 +3,10 @@ import { LimpiarBorradorCuestionario } from "@/app/cuestionario-control";
 import { contextoRol } from "@/lib/contexto";
 import { moduloActivo } from "@/lib/modulos";
 import { fechaCorta, haceDias, hoyISO } from "@/lib/fechas";
+import { mxn } from "@/lib/finanzas";
 import { botonPrimario, campo, Etiqueta } from "@/app/admin/ui";
 import { Resultados } from "@/app/resultados";
-import { cancelarApartado, confirmarLectura, solicitarCancelacion, solicitarReservacion, votar } from "../acciones";
+import { cancelarApartado, confirmarLectura, reportarEntrega, solicitarCancelacion, solicitarReservacion, votar } from "../acciones";
 import { CalendarioReservas } from "@/components/CalendarioReservas";
 import { fechasReservadas } from "@/lib/reservas";
 import { BotonConfirmar, BotonEnvio } from "@/app/admin/componentes";
@@ -29,11 +30,15 @@ export default async function Comunidad({ searchParams }: { searchParams: Promis
     supabase.from("reservaciones").select("*").eq("residente_id", user.id).order("fecha", { ascending: false }).limit(10),
     supabase.from("encuestas").select("*").eq("condominio_id", condominioId).order("creado_en", { ascending: false }).limit(5),
     supabase.from("encuesta_votos").select("encuesta_id").eq("user_id", user.id),
-    supabase.from("areas_reservables").select("nombre").eq("condominio_id", condominioId).order("nombre"),
+    supabase.from("areas_reservables").select("nombre, cuota, reembolso").eq("condominio_id", condominioId).order("nombre"),
     supabase.from("cuestionarios").select("id, titulo, cierra_en, estructura").eq("condominio_id", condominioId).eq("abierto", true).eq("visible", true).order("creado_en", { ascending: false }),
     supabase.from("cuestionario_respuestas").select("cuestionario_id").eq("user_id", user.id),
   ]);
   const ocupadas = on("reservaciones") ? await fechasReservadas(supabase, condominioId, hoy) : [];
+  const idsCuota = (reservas ?? []).map((r) => r.cuota_id as string | null).filter((c): c is string => !!c);
+  const { data: cuotasReserva } = idsCuota.length ? await supabase.from("cuotas").select("id, monto, recargo, monto_pagado, estado").in("id", idsCuota) : { data: [] };
+  const cuotaDe = new Map((cuotasReserva ?? []).map((c) => [c.id as string, c]));
+  const conCuota = (areas ?? []).some((a) => Number(a.cuota) > 0);
   const contestados = new Set(misRespuestas?.map((r) => r.cuestionario_id));
   const pendientes = (cuestionarios ?? []).filter((c) => !contestados.has(c.id) && (!c.cierra_en || c.cierra_en >= hoy));
   const ya = new Set(leidos?.map((l) => l.comunicado_id));
@@ -126,7 +131,7 @@ export default async function Comunidad({ searchParams }: { searchParams: Promis
       <h2 id="reservaciones" className="scroll-mt-[calc(6rem+env(safe-area-inset-top))] pt-2 text-2xl">Reservaciones</h2>
       <CalendarioReservas reservas={ocupadas} hoy={hoy} />
       <Tarjeta titulo="Solicitar un área común">
-        {reserva_ok && <p role="status" className="mb-3 rounded-lg bg-green-soft p-3 text-sm font-semibold">{reserva_ok === "apartado" ? "Tu apartado fue cancelado." : reserva_ok === "cancelacion" ? "Solicitud de cancelación enviada. Tu administrador la revisará." : "Tu fecha quedó apartada. Para que quede formalmente reservada, deposita la cuota correspondiente 5 días antes del evento."}</p>}
+        {reserva_ok && <p role="status" className="mb-3 rounded-lg bg-green-soft p-3 text-sm font-semibold">{reserva_ok === "apartado" ? "Tu apartado fue cancelado." : reserva_ok === "cancelacion" ? "Solicitud de cancelación enviada. Tu administrador la revisará." : reserva_ok === "entrega" ? "Entrega reportada. Tu administrador la revisará para autorizar tu reembolso." : conCuota ? "Tu fecha quedó apartada y se generó la cuota de reservación en tu estado de cuenta. En cuanto se registre tu pago, queda reservada." : "Tu fecha quedó apartada. Para que quede formalmente reservada, deposita la cuota correspondiente 5 días antes del evento."}</p>}
         {reserva_error && <p role="alert" className="mb-3 rounded-lg bg-red-soft p-3 text-sm font-semibold text-red">{reserva_error}</p>}
         {bloqueada && <p role="alert" className="mb-3 rounded-lg bg-red-soft p-3 text-sm font-semibold text-red">Las reservaciones están bloqueadas mientras tu unidad tenga cuotas vencidas. Regulariza tu adeudo para reservar.</p>}
         <form action={solicitarReservacion} className="space-y-3">
@@ -135,7 +140,7 @@ export default async function Comunidad({ searchParams }: { searchParams: Promis
             Área
             <select name="area" className={campo}>
               {(areas ?? []).map((a) => (
-                <option key={a.nombre}>{a.nombre}</option>
+                <option key={a.nombre} value={a.nombre}>{Number(a.cuota) > 0 ? `${a.nombre} · cuota ${mxn(Number(a.cuota))}` : a.nombre}</option>
               ))}
             </select>
           </label>
@@ -150,7 +155,16 @@ export default async function Comunidad({ searchParams }: { searchParams: Promis
             </label>
           </div>
           {(areas ?? []).length === 0 && <p className="text-xs font-semibold text-red">Tu administrador aún no configura los lugares que se pueden reservar.</p>}
-          <p className="text-xs text-mute">La fecha queda apartada. Se reserva formalmente al depositar la cuota correspondiente 5 días antes del evento y confirmarlo tu administrador.</p>
+          {conCuota ? (
+            <ul className="space-y-1 text-xs text-mute">
+              <li>Al apartar se genera sola la cuota de reservación en tu estado de cuenta. Págala a más tardar 5 días antes del evento: al registrarse tu pago, la fecha queda reservada.</li>
+              {(areas ?? []).filter((a) => Number(a.reembolso) > 0).map((a) => (
+                <li key={a.nombre}>{a.nombre}: de {mxn(Number(a.cuota))} se te reembolsan {mxn(Number(a.reembolso))} cuando entregas el área y tu administrador lo confirma.</li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-xs text-mute">La fecha queda apartada. Se reserva formalmente al depositar la cuota correspondiente 5 días antes del evento y confirmarlo tu administrador.</p>
+          )}
           <BotonEnvio className={`${botonPrimario} w-full`} pendiente="Enviando…">Apartar fecha</BotonEnvio>
           </fieldset>
         </form>
@@ -164,10 +178,47 @@ export default async function Comunidad({ searchParams }: { searchParams: Promis
             </span>
             <Etiqueta tono={TONO[r.estado]}>{NOMBRE[r.estado] ?? r.estado}</Etiqueta>
           </div>
-          {r.estado === "solicitada" && r.fecha >= hoy && (
-            <p className="mt-2 text-sm font-semibold">
-              Para reservar formalmente, deposita la cuota correspondiente a más tardar el {fechaCorta(new Date(Date.parse(`${r.fecha}T12:00:00Z`) - 5 * 86400000).toISOString())}.
-            </p>
+          {r.estado === "solicitada" && r.fecha >= hoy && (() => {
+            const c = r.cuota_id ? cuotaDe.get(r.cuota_id) : null;
+            const limite = fechaCorta(new Date(Date.parse(`${r.fecha}T12:00:00Z`) - 5 * 86400000).toISOString());
+            if (!c) return <p className="mt-2 text-sm font-semibold">Para reservar formalmente, deposita la cuota correspondiente a más tardar el {limite}.</p>;
+            const saldo = Number(c.monto) + Number(c.recargo) - Number(c.monto_pagado);
+            return (
+              <div className="mt-2 space-y-2 text-sm">
+                <p className="font-semibold">
+                  Cuota de reservación: {mxn(Number(c.monto))}{Number(c.monto_pagado) > 0 ? ` · te faltan ${mxn(saldo)}` : ""}. Págala a más tardar el {limite}; al registrarse tu pago queda reservada.
+                </p>
+                {Number(r.reembolso) > 0 && <p className="text-mute">Se te reembolsan {mxn(Number(r.reembolso))} al entregar el área.</p>}
+                <Link href="/residente/perfil" className="flex min-h-11 items-center justify-center border-2 border-navy bg-green font-extrabold text-[#132c4b]">Ver y pagar la cuota</Link>
+              </div>
+            );
+          })()}
+          {r.estado === "aprobada" && Number(r.reembolso) > 0 && r.fecha <= hoy && (
+            r.reembolso_estado === "autorizado" ? (
+              <p className="mt-2 rounded-lg bg-green-soft p-3 text-sm font-semibold">
+                {r.reembolso_devuelto_en
+                  ? `Reembolso devuelto: ${mxn(Number(r.reembolso_devuelto))} el ${fechaCorta(r.reembolso_devuelto_en)}.`
+                  : `Reembolso autorizado: ${mxn(Number(r.reembolso_autorizado))} quedaron como saldo a favor de tu unidad hasta que tu administrador te los devuelva.`}
+                {r.reembolso_motivo && <span className="mt-1 block font-normal">{r.reembolso_motivo}</span>}
+              </p>
+            ) : r.reembolso_estado === "retenido" ? (
+              <p className="mt-2 rounded-lg bg-red-soft p-3 text-sm font-semibold text-red">
+                Reembolso retenido{r.reembolso_motivo ? `: ${r.reembolso_motivo}` : "."}
+              </p>
+            ) : r.entrega_reportada_en ? (
+              <p className="mt-2 text-sm font-semibold text-mute">Entrega reportada el {fechaCorta(r.entrega_reportada_en)}. Tu administrador la revisará para autorizar el reembolso de {mxn(Number(r.reembolso))}.</p>
+            ) : (
+              <form action={reportarEntrega.bind(null, r.id)} className="mt-2 space-y-2">
+                <p className="text-sm">Cuando entregues el área, repórtalo aquí para que se revise y se autorice tu reembolso de {mxn(Number(r.reembolso))}.</p>
+                <label className="block text-sm font-semibold">
+                  Comentario (opcional)
+                  <input name="nota" maxLength={300} placeholder="Ej. Entregué limpio y con llaves a vigilancia" className={campo} />
+                </label>
+                <BotonConfirmar mensaje={`¿Confirmas que ya entregaste ${r.area}?`} className="min-h-11 w-full border-2 border-navy bg-green font-extrabold text-[#132c4b]">
+                  Ya entregué el área
+                </BotonConfirmar>
+              </form>
+            )
           )}
           {(r.estado === "solicitada" || r.estado === "aprobada") &&
             r.fecha >= hoy &&
