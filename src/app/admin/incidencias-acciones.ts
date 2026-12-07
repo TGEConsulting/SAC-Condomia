@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { contextoAdmin } from "@/lib/contexto";
 import { correoConfigurado, enviarCorreo, plantillaMulta, plantillaRespuestaIncidencia } from "@/lib/envio";
+import { pdfMulta } from "@/lib/multa-pdf";
 import { adminClient } from "@/lib/supabase/admin";
 
 const RUTA = "/admin/incidencias";
@@ -130,20 +131,37 @@ async function avisarMulta(condominioId: string, unidad: string, monto: number, 
     db.from("condominios").select("nombre").eq("id", condominioId).single(),
   ]);
   const ids = [...new Set((ins ?? []).map((i) => i.user_id as string))];
-  if (!ids.length) return "Nadie de esa unidad tiene cuenta en la app, así que no se pudo avisar: comunícale la multa por otro medio.";
-  const { error } = await db.from("notificaciones").insert(
-    ids.map((user_id) => ({ user_id, condominio_id: condominioId, titulo: `Multa de $${monto.toFixed(2)} a tu unidad ${unidad}`, cuerpo: `Motivo: ${motivo}\nFecha límite de pago: ${vence}`, url: "/residente/perfil" })),
-  );
-  const enApp = error ? "No se pudo dejar el aviso en la app." : `Se avisó en la app a ${ids.length} ${ids.length === 1 ? "persona" : "personas"} de la unidad.`;
+  // La administración recibe copia del mismo correo, con el PDF.
+  const { data: adm } = await db.from("inscripciones").select("user_id").eq("condominio_id", condominioId).eq("rol", "administrador").eq("estado", "activo");
+  const admins = [...new Set((adm ?? []).map((i) => i.user_id as string))].filter((id) => !ids.includes(id));
+  let enApp = "Nadie de esa unidad tiene cuenta en la app: comunícale la multa por otro medio.";
+  if (ids.length) {
+    const { error } = await db.from("notificaciones").insert(
+      ids.map((user_id) => ({ user_id, condominio_id: condominioId, titulo: `Multa de $${monto.toFixed(2)} a tu unidad ${unidad}`, cuerpo: `Motivo: ${motivo}\nFecha límite de pago: ${vence}`, url: "/residente/perfil" })),
+    );
+    enApp = error ? "No se pudo dejar el aviso en la app." : `Se avisó en la app a ${ids.length} ${ids.length === 1 ? "persona" : "personas"} de la unidad.`;
+  }
   if (!correoConfigurado()) return `${enApp} El envío de correo no está configurado.`;
-  const { data: perfiles } = await db.from("perfiles").select("nombre, correo").in("id", ids);
-  let enviados = 0;
+  const { data: perfiles } = await db.from("perfiles").select("id, nombre, correo").in("id", [...ids, ...admins]);
+  let adjuntos: { filename: string; content: string }[] | undefined;
+  try {
+    const fecha = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date());
+    adjuntos = [{ filename: `Multa-unidad-${unidad.replace(/[^\w-]/g, "_")}${numero ? `-incidencia-${numero}` : ""}.pdf`, content: await pdfMulta({ condominio: condo?.nombre ?? "", unidad, monto, vence, motivo, numero, fecha }) }];
+  } catch (e) {
+    console.error("No se pudo generar el PDF de la multa", e);
+  }
+  let aResidentes = 0;
+  let aAdmins = 0;
   for (const p of perfiles ?? []) {
     if (!p.correo) continue;
-    const { asunto, html } = plantillaMulta({ condominio: condo?.nombre ?? "", nombre: p.nombre ?? "", unidad, monto, vence, motivo, numero });
-    if ((await enviarCorreo([p.correo], asunto, html)).ok) enviados++;
+    const copiaAdmin = admins.includes(p.id);
+    const { asunto, html } = plantillaMulta({ condominio: condo?.nombre ?? "", nombre: p.nombre ?? "", unidad, monto, vence, motivo, numero, copiaAdmin });
+    if (!(await enviarCorreo([p.correo], asunto, html, adjuntos)).ok) continue;
+    if (copiaAdmin) aAdmins++;
+    else aResidentes++;
   }
-  return `${enApp} ${enviados ? `Correo enviado a ${enviados}.` : "No se envió correo (sin correo registrado o falló el envío)."}`;
+  const correo = `Correo${adjuntos ? " con PDF" : " (sin PDF: no se pudo generar)"}: ${aResidentes} a la unidad y ${aAdmins} de copia a la administración.`;
+  return `${enApp} ${aResidentes + aAdmins ? correo : "No se envió ningún correo (sin correo registrado o falló el envío)."}`;
 }
 
 /** La incidencia procede a multa: se carga a la unidad como cuota extraordinaria ligada a la incidencia. */

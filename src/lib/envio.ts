@@ -119,17 +119,19 @@ export function plantillaRespuestaIncidencia(o: { condominio: string; nombre: st
 }
 
 /** Aviso de multa a la unidad, con el motivo que redactó la administración. */
-export function plantillaMulta(o: { condominio: string; nombre: string; unidad: string; monto: number; vence: string; motivo: string; numero: number | null }) {
+export function plantillaMulta(o: { condominio: string; nombre: string; unidad: string; monto: number; vence: string; motivo: string; numero: number | null; copiaAdmin?: boolean }) {
   const monto = o.monto.toLocaleString("es-MX", { style: "currency", currency: "MXN" });
   const html = `<div style="font-family:Arial,sans-serif;color:#132c4b;max-width:520px">
     <h2 style="margin:0 0 12px">${escapar(o.condominio)}</h2>
     <p>Hola ${escapar(o.nombre)},</p>
+    ${o.copiaAdmin ? '<p style="background:#fde9c8;padding:8px 12px"><strong>Copia para la administración.</strong> Este es el aviso que recibió la unidad multada.</p>' : ""}
     <p>La administración aplicó una <strong>multa de ${monto}</strong> a la unidad <strong>${escapar(o.unidad)}</strong>${o.numero ? ` por la incidencia #${o.numero}` : ""}. Fecha límite de pago: <strong>${escapar(o.vence)}</strong>.</p>
     <p style="margin:12px 0 4px"><strong>Motivo:</strong></p>
     <p style="background:#eef3f8;border-left:4px solid #132c4b;padding:10px 12px;white-space:pre-line;margin-top:0">${escapar(o.motivo)}</p>
-    <p style="margin:16px 0"><a href="${URL_SITIO}/residente/perfil" style="background:#8cc56f;color:#132c4b;font-weight:bold;padding:12px 18px;text-decoration:none;border:2px solid #132c4b;display:inline-block">Ver mi estado de cuenta</a></p>
+    <p>Se adjunta la notificación de la multa en PDF.</p>
+    <p style="margin:16px 0"><a href="${URL_SITIO}${o.copiaAdmin ? "/admin/incidencias" : "/residente/perfil"}" style="background:#8cc56f;color:#132c4b;font-weight:bold;padding:12px 18px;text-decoration:none;border:2px solid #132c4b;display:inline-block">${o.copiaAdmin ? "Ver incidencias" : "Ver mi estado de cuenta"}</a></p>
     <p style="font-size:12px;color:#3b4660">Enviado por SAC Condomia. Si tienes dudas sobre esta multa, comunícate con la administración de tu condominio.</p></div>`;
-  return { asunto: `Multa a la unidad ${o.unidad} · ${o.condominio}`, html };
+  return { asunto: `${o.copiaAdmin ? "Copia: multa" : "Multa"} a la unidad ${o.unidad} · ${o.condominio}`, html };
 }
 
 /** Recordatorio de firma del aviso de privacidad de estados de cuenta. */
