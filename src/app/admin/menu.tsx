@@ -34,6 +34,14 @@ import {
 /** Grupos del menú, según quién usa cada módulo en el día a día. */
 export const GRUPOS = ["General", "Vigilancia", "Residentes", "Finanzas y contabilidad", "Administración"] as const;
 export type Grupo = (typeof GRUPOS)[number];
+/** Color de la franja del título de cada grupo (pares fondo/texto con contraste AA en claro y oscuro). */
+const COLOR_GRUPO: Record<Grupo, string> = {
+  General: "",
+  Vigilancia: "bg-amber-soft text-amber",
+  Residentes: "bg-blue-soft text-blue",
+  "Finanzas y contabilidad": "bg-green-soft text-navy",
+  Administración: "bg-track text-navy",
+};
 
 export const ITEMS: { href: string; etiqueta: string; icono: typeof LayoutDashboard; grupo: Grupo }[] = [
   { href: "/admin", etiqueta: "Resumen", icono: LayoutDashboard, grupo: "General" },
@@ -63,7 +71,6 @@ export const ITEMS: { href: string; etiqueta: string; icono: typeof LayoutDashbo
 
 import { MarcaSAC } from "../marca";
 import { moduloDeRuta } from "@/lib/modulos";
-import { LogoCondominio } from "../navidad";
 
 /** Proveedores vive dentro de Gastos (un botón allí); solo queda en el menú si el condominio no tiene Gastos. */
 export const enMenu = (href: string, apagados: string[]) => href !== "/admin/proveedores" || apagados.includes("gastos");
@@ -71,7 +78,7 @@ export const enMenu = (href: string, apagados: string[]) => href !== "/admin/pro
 export const seccionActiva = (href: string, ruta: string, apagados: string[]) =>
   href === "/admin" ? ruta === href : ruta.startsWith(href) || (href === "/admin/gastos" && !enMenu("/admin/proveedores", apagados) && ruta.startsWith("/admin/proveedores"));
 
-export function Menu({ condominio, logo, navidad, varios, apagados = [] }: { condominio: string; logo?: string | null; navidad?: boolean; varios?: boolean; apagados?: string[] }) {
+export function Menu({ condominio, varios, apagados = [] }: { condominio: string; varios?: boolean; apagados?: string[] }) {
   const visibles = ITEMS.filter((i) => {
     const m = moduloDeRuta(i.href);
     return (!m || !apagados.includes(m)) && enMenu(i.href, apagados);
@@ -84,7 +91,6 @@ export function Menu({ condominio, logo, navidad, varios, apagados = [] }: { con
     <aside className="hidden border-b-2 border-navy bg-surface md:block md:w-60 md:shrink-0 md:border-b-0 md:border-r-2">
       <div className="flex items-center justify-between p-4 pr-16 md:block md:pr-4">
         <div>
-          <LogoCondominio url={logo} navidad={!!navidad} className="mb-2 max-h-14 max-w-[180px] object-contain" claseArbol="mb-2 h-14 w-14" />
           <p className="mb-0.5 flex items-center gap-1.5 text-xs font-semibold text-orange-dark"><MarcaSAC ancho={20} />SAC Condomia</p>
           <p className="font-extrabold">{condominio}</p>
         </div>
@@ -103,7 +109,7 @@ export function Menu({ condominio, logo, navidad, varios, apagados = [] }: { con
           if (!delGrupo.length) return null;
           return (
             <div key={grupo} role="group" aria-label={grupo} className="mt-3 first:mt-0">
-              {grupo !== "General" && <p className="px-3 pb-1 pt-2 text-xs font-extrabold uppercase tracking-wide text-mute">{grupo}</p>}
+              {grupo !== "General" && <p className={`mb-1 px-3 py-1.5 text-xs font-extrabold uppercase tracking-wide ${COLOR_GRUPO[grupo]}`}>{grupo}</p>}
               {delGrupo.map(({ href, etiqueta, icono: Icono }) => {
                 const activo = seccionActiva(href, ruta, apagados);
                 return (
