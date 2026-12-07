@@ -114,6 +114,65 @@ export function FotoInput({
   );
 }
 
+const TIPOS_ARCHIVO: Record<string, string> = { "application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+
+/** Documento en PDF o imagen (hasta 8 MB), sin reducir. Deja la ruta en un input oculto `name`; vacío si no se eligió nada. */
+export function ArchivoInput({ name, condominioId, carpeta, etiqueta, actual }: { name: string; condominioId: string; carpeta: string; etiqueta: string; actual?: string | null }) {
+  const [ruta, setRuta] = useState("");
+  const [estado, setEstado] = useState<"" | "subiendo" | "listo" | "error">("");
+  const [detalle, setDetalle] = useState("");
+
+  async function elegir(e: React.ChangeEvent<HTMLInputElement>) {
+    const f = e.target.files?.[0];
+    setRuta("");
+    if (!f) return setEstado("");
+    const ext = TIPOS_ARCHIVO[f.type];
+    if (!ext || f.size > 8 * 1024 * 1024) {
+      setDetalle(ext ? "El archivo pesa más de 8 MB." : "Usa un PDF o una imagen JPG o PNG.");
+      return setEstado("error");
+    }
+    setEstado("subiendo");
+    try {
+      const destino = `${condominioId}/${carpeta}/${crypto.randomUUID()}.${ext}`;
+      const { error } = await createClient().storage.from("evidencias").upload(destino, f, { contentType: f.type });
+      if (error) throw error;
+      setRuta(destino);
+      setEstado("listo");
+    } catch (err) {
+      console.error("Error al subir el documento", err);
+      setDetalle("Intenta de nuevo.");
+      setEstado("error");
+    }
+  }
+
+  return (
+    <div>
+      <label className="block text-sm font-semibold">
+        {etiqueta}
+        <input type="file" accept="application/pdf,image/jpeg,image/png,image/webp" onChange={elegir} className="mt-1 block min-h-11 w-full rounded-lg border border-line bg-bg p-2 text-sm font-normal" />
+      </label>
+      <input type="hidden" name={name} value={ruta} />
+      <BloqueoEnvio mensaje={estado === "subiendo" ? "Espera a que termine de subir el documento." : ""} />
+      <p className="mt-1 text-xs text-mute">
+        {actual ? (
+          <>
+            Ya hay uno guardado:{" "}
+            <a href={actual} target="_blank" rel="noopener noreferrer" className="font-semibold underline">
+              ver documento
+            </a>
+            . Elige otro archivo solo para reemplazarlo.
+          </>
+        ) : (
+          "PDF o imagen, hasta 8 MB."
+        )}
+      </p>
+      {estado === "subiendo" && <p role="status" className="text-sm text-mute">Subiendo…</p>}
+      {estado === "listo" && <p role="status" className="text-sm font-semibold">Documento listo. Guarda para conservarlo.</p>}
+      {estado === "error" && <p role="alert" className="text-sm font-semibold text-red">No se pudo subir el documento. {detalle}</p>}
+    </div>
+  );
+}
+
 /** Firma con el dedo o el mouse. Se guarda como PNG y deja la ruta en un input oculto `name`. */
 export function FirmaInput({ name, condominioId }: { name: string; condominioId: string }) {
   const lienzo = useRef<HTMLCanvasElement>(null);

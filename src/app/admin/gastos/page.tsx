@@ -73,7 +73,7 @@ export default async function Gastos({
             Categorías
           </Link>
           <Link href="/admin/gastos/presupuesto" className="flex min-h-11 items-center border-2 border-navy bg-surface px-4 font-extrabold">
-            Presupuesto
+            Presupuestos
           </Link>
         </div>
       </div>

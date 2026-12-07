@@ -607,6 +607,15 @@ export async function programarGasto(formData: FormData) {
   const monto = numero(formData, "monto");
   const dia = Math.trunc(numero(formData, "dia"));
   if (concepto.length < 3 || concepto.length > 160 || !(monto > 0) || !(dia >= 1 && dia <= 31)) aviso(ruta, "error", "Revisa el concepto, el monto y el día del mes (1 a 31).");
+  // El proveedor se elige del catálogo: debe estar dado de alta y autorizado en este condominio.
+  const { data: prov } = await supabase
+    .from("proveedores_autorizados")
+    .select("id, nombre, empresa")
+    .eq("id", texto(formData, "proveedor_id") || "00000000-0000-0000-0000-000000000000")
+    .eq("condominio_id", condominioId)
+    .eq("estado", "autorizado")
+    .maybeSingle();
+  if (!prov) aviso(ruta, "error", "Elige un proveedor de los dados de alta. Si no aparece, regístralo primero en Proveedores.");
   const { error } = await supabase.from("gastos_programados").insert({
     condominio_id: condominioId,
     concepto,
@@ -614,7 +623,8 @@ export async function programarGasto(formData: FormData) {
     dia,
     categoria_id: texto(formData, "categoria") || null,
     cuenta_id: texto(formData, "cuenta") || null,
-    proveedor: texto(formData, "proveedor") || null,
+    proveedor_id: prov!.id,
+    proveedor: prov!.empresa || prov!.nombre,
   });
   revalidatePath(RUTA_PROGRAMA);
   if (error) aviso(ruta, "error", "No se pudo programar el gasto.");

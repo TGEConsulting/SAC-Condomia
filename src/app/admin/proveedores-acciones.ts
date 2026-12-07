@@ -4,18 +4,43 @@ import { randomInt } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { contextoAdmin } from "@/lib/contexto";
-import { leerProveedor } from "@/lib/proveedores";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { rutaValida } from "@/lib/fotos";
+import { leerFiscales, leerProveedor, type DatosFiscales } from "@/lib/proveedores";
 
 const RUTA = "/admin/proveedores";
 const aviso = (tipo: "ok" | "error", mensaje: string): never => redirect(`${RUTA}?${tipo}=${encodeURIComponent(mensaje)}`);
+
+const DOCUMENTOS = ["constancia_fiscal", "opinion_cumplimiento", "caratula_bancaria"] as const;
+
+/** Guarda los datos fiscales y bancarios. Un documento solo se reemplaza si se subió uno nuevo. */
+async function guardarFiscales(supabase: SupabaseClient, condominioId: string, proveedorId: string, datos: DatosFiscales, formData: FormData) {
+  const documentos: Record<string, string> = {};
+  for (const k of DOCUMENTOS) {
+    const ruta = rutaValida(String(formData.get(k) ?? ""), condominioId);
+    if (ruta) documentos[k] = ruta;
+  }
+  const { error } = await supabase
+    .from("proveedores_fiscales")
+    .upsert({ proveedor_id: proveedorId, condominio_id: condominioId, ...datos, ...documentos, actualizado_en: new Date().toISOString() }, { onConflict: "proveedor_id" });
+  return !error;
+}
 
 export async function crearProveedor(formData: FormData) {
   const { supabase, user, condominioId } = await contextoAdmin();
   const d = leerProveedor(formData);
   if ("error" in d) aviso("error", d.error);
-  const { error } = await supabase.from("proveedores_autorizados").insert({ condominio_id: condominioId, ...(d as object), estado: "autorizado", registrado_por: user.id, aprobado_por: user.id, aprobado_en: new Date().toISOString() });
+  const fiscales = leerFiscales(formData);
+  if ("error" in fiscales) aviso("error", fiscales.error);
+  const { data, error } = await supabase
+    .from("proveedores_autorizados")
+    .insert({ condominio_id: condominioId, ...(d as object), estado: "autorizado", registrado_por: user.id, aprobado_por: user.id, aprobado_en: new Date().toISOString() })
+    .select("id")
+    .single();
   revalidatePath(RUTA);
-  if (error) aviso("error", "No se pudo dar de alta al proveedor.");
+  if (error || !data) aviso("error", "No se pudo dar de alta al proveedor.");
+  if (!(await guardarFiscales(supabase, condominioId, data!.id, fiscales as DatosFiscales, formData)))
+    aviso("error", "El proveedor quedó autorizado, pero no se guardaron sus datos fiscales y bancarios. Ábrelo en Editar y vuelve a guardarlos.");
   aviso("ok", "Proveedor autorizado.");
 }
 
@@ -23,9 +48,12 @@ export async function actualizarProveedor(id: string, formData: FormData) {
   const { supabase, condominioId } = await contextoAdmin();
   const d = leerProveedor(formData);
   if ("error" in d) aviso("error", d.error);
-  const { error } = await supabase.from("proveedores_autorizados").update(d as object).eq("id", id).eq("condominio_id", condominioId);
+  const fiscales = leerFiscales(formData);
+  if ("error" in fiscales) aviso("error", fiscales.error);
+  const { data, error } = await supabase.from("proveedores_autorizados").update(d as object).eq("id", id).eq("condominio_id", condominioId).select("id");
   revalidatePath(RUTA);
-  if (error) aviso("error", "No se pudo guardar.");
+  if (error || !data?.length) aviso("error", "No se pudo guardar.");
+  if (!(await guardarFiscales(supabase, condominioId, id, fiscales as DatosFiscales, formData))) aviso("error", "Se guardó el proveedor, pero no sus datos fiscales y bancarios. Inténtalo de nuevo.");
   aviso("ok", "Proveedor actualizado.");
 }
 

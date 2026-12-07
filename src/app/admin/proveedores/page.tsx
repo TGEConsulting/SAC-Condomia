@@ -1,8 +1,10 @@
 import { contextoAdmin } from "@/lib/contexto";
-import { permitidoAhora, resumenHorario } from "@/lib/proveedores";
+import { urlsFirmadas } from "@/lib/fotos";
+import { faltantesFiscales, permitidoAhora, resumenHorario } from "@/lib/proveedores";
 import { CamposProveedor } from "../../proveedores-campos";
 import { actualizarProveedor, asignarQrProveedor, cambiarEstadoProveedor, crearProveedor, eliminarProveedor, quitarQrProveedor } from "../proveedores-acciones";
 import { QR } from "../qr";
+import { CamposFiscales, type Fiscales } from "./campos-fiscales";
 import { BotonConfirmar, BotonEnvio, BuscadorTabla } from "../componentes";
 import { Aviso, botonPrimario, Etiqueta, Titulo } from "../ui";
 
@@ -14,6 +16,9 @@ export default async function Proveedores({ searchParams }: { searchParams: Prom
   const { data } = await supabase.from("proveedores_autorizados").select("*").eq("condominio_id", condominioId).order("nombre");
   const lista = [...(data ?? [])].sort((a, b) => (a.estado === "pendiente" ? -1 : 0) - (b.estado === "pendiente" ? -1 : 0));
   const pendientes = lista.filter((p) => p.estado === "pendiente").length;
+  const { data: fiscalesData } = await supabase.from("proveedores_fiscales").select("*").eq("condominio_id", condominioId);
+  const fiscales = new Map(((fiscalesData ?? []) as (Fiscales & { proveedor_id: string })[]).map((f) => [f.proveedor_id, f]));
+  const documentos = await urlsFirmadas(supabase, [...fiscales.values()].flatMap((f) => [f.constancia_fiscal, f.opinion_cumplimiento, f.caratula_bancaria]));
   // Usuarios de la app con rol de proveedor: a ellos se les puede asignar el QR para que lo vean en su Inicio.
   const { data: cuentas } = await supabase.from("inscripciones").select("user_id").eq("condominio_id", condominioId).eq("rol", "proveedor").eq("estado", "activo");
   const idsCuentas = [...new Set((cuentas ?? []).map((c) => c.user_id))];
@@ -33,6 +38,7 @@ export default async function Proveedores({ searchParams }: { searchParams: Prom
         <summary className="flex min-h-11 cursor-pointer items-center px-4 font-extrabold">Dar de alta un proveedor</summary>
         <form action={crearProveedor} className="space-y-3 border-t border-line p-4">
           <CamposProveedor />
+          <CamposFiscales condominioId={condominioId} />
           <BotonEnvio className={botonPrimario} pendiente="Guardando…">
             Autorizar proveedor
           </BotonEnvio>
@@ -44,6 +50,8 @@ export default async function Proveedores({ searchParams }: { searchParams: Prom
         {lista.length === 0 && <li className="border-2 border-navy bg-surface p-6 text-center text-mute">Aún no hay proveedores. Da de alta al primero.</li>}
         {lista.map((p) => {
           const [etiqueta, tono] = ESTADO[p.estado];
+          const f = fiscales.get(p.id);
+          const faltan = faltantesFiscales(f);
           return (
             <li key={p.id} data-fila className="border-2 border-navy bg-surface p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
@@ -63,6 +71,12 @@ export default async function Proveedores({ searchParams }: { searchParams: Prom
                     </p>
                   )}
                   {p.notas && <p className="mt-1 text-sm">«{p.notas}»</p>}
+                  {f && (f.rfc || f.clabe) && (
+                    <p className="mt-1 text-sm">
+                      {[f.razon_social, f.rfc ? `RFC ${f.rfc}` : null, f.banco, f.clabe ? `CLABE ${f.clabe}` : null].filter(Boolean).join(" · ")}
+                    </p>
+                  )}
+                  {faltan.length > 0 && <p className="mt-1 text-sm font-semibold text-amber">Falta: {faltan.join(", ")}.</p>}
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <Etiqueta tono={tono}>{etiqueta}</Etiqueta>
@@ -145,6 +159,7 @@ export default async function Proveedores({ searchParams }: { searchParams: Prom
                 <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold underline">Editar</summary>
                 <form action={actualizarProveedor.bind(null, p.id)} className="space-y-3 pt-2">
                   <CamposProveedor v={p} />
+                  <CamposFiscales condominioId={condominioId} v={f} urls={documentos} />
                   <BotonEnvio className="min-h-11 rounded-lg border border-navy bg-green px-4 font-extrabold text-[#132c4b]" pendiente="Guardando…">
                     Guardar cambios
                   </BotonEnvio>

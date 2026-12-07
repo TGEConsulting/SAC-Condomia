@@ -53,3 +53,44 @@ export const resumenHorario = (p: { dias: number[]; hora_desde: string; hora_has
   const dias = p.dias.length === 7 ? "Todos los días" : p.dias.length === 5 && !p.dias.includes(0) && !p.dias.includes(6) ? "Lun a Vie" : p.dias.map((d) => DIAS[d]).join(", ");
   return `${dias} · ${p.hora_desde.slice(0, 5)} a ${p.hora_hasta.slice(0, 5)}`;
 };
+
+export type DatosFiscales = {
+  razon_social: string | null;
+  rfc: string | null;
+  banco: string | null;
+  titular: string | null;
+  clabe: string | null;
+  cuenta: string | null;
+};
+
+/** Dígito verificador de la CLABE (pesos 3-7-1 sobre los primeros 17 dígitos). */
+export function clabeValida(clabe: string) {
+  if (!/^\d{18}$/.test(clabe)) return false;
+  const suma = [...clabe.slice(0, 17)].reduce((t, d, i) => t + ((Number(d) * [3, 7, 1][i % 3]) % 10), 0);
+  return (10 - (suma % 10)) % 10 === Number(clabe[17]);
+}
+
+/** Lee los datos fiscales y bancarios del proveedor (solo los captura la administración). */
+export function leerFiscales(f: FormData): DatosFiscales | { error: string } {
+  const rfc = texto(f, "rfc", 13).toUpperCase().replace(/[\s-]/g, "");
+  if (rfc && !/^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/.test(rfc)) return { error: "El RFC no tiene el formato correcto (12 o 13 caracteres)." };
+  const clabe = texto(f, "clabe", 30).replace(/\D/g, "");
+  if (clabe && !clabeValida(clabe)) return { error: "La CLABE debe tener 18 dígitos válidos. Revísala con el proveedor." };
+  return {
+    razon_social: texto(f, "razon_social", 160) || null,
+    rfc: rfc || null,
+    banco: texto(f, "banco", 80) || null,
+    titular: texto(f, "titular", 160) || null,
+    clabe: clabe || null,
+    cuenta: texto(f, "cuenta", 30) || null,
+  };
+}
+
+/** Lo que falta para poder facturarle y pagarle al proveedor. */
+export function faltantesFiscales(d: (Partial<DatosFiscales> & { constancia_fiscal?: string | null; caratula_bancaria?: string | null }) | null | undefined) {
+  const faltan: string[] = [];
+  if (!d?.rfc) faltan.push("RFC");
+  if (!d?.constancia_fiscal) faltan.push("constancia de situación fiscal");
+  if (!d?.banco || !d?.clabe) faltan.push("banco y CLABE");
+  return faltan;
+}

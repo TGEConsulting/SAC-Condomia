@@ -53,14 +53,23 @@ export async function ProgramaGastosVista({
   };
 
   const [{ data: prog }, { data: hechos }, { data: categorias }, { data: cuentas }] = await Promise.all([
-    supabase.from("gastos_programados").select("id, concepto, monto, dia, proveedor, categoria_id, cuenta_id").eq("condominio_id", condominioId).eq("activo", true).order("dia").order("concepto"),
+    supabase.from("gastos_programados").select("id, concepto, monto, dia, proveedor, proveedor_id, categoria_id, cuenta_id").eq("condominio_id", condominioId).eq("activo", true).order("dia").order("concepto"),
     supabase.from("gastos").select("programado_id, monto, estado, pagado_en").eq("condominio_id", condominioId).not("programado_id", "is", null).neq("estado", "rechazado").gte("fecha", `${mes}-01`).lte("fecha", `${mes}-${pad(ultimo)}`),
     supabase.from("categorias_gasto").select("id, nombre, tipo").eq("condominio_id", condominioId).eq("activa", true).order("orden"),
     supabase.from("cuentas").select("id, nombre").eq("condominio_id", condominioId).eq("activa", true).order("nombre"),
   ]);
+  // El catálogo de proveedores y sus datos bancarios solo los usa la administración (el contador consulta).
+  const [{ data: proveedoresData }, { data: bancosData }] = soloLectura
+    ? [{ data: null }, { data: null }]
+    : await Promise.all([
+        supabase.from("proveedores_autorizados").select("id, nombre, empresa, servicio").eq("condominio_id", condominioId).eq("estado", "autorizado").order("nombre"),
+        supabase.from("proveedores_fiscales").select("proveedor_id, banco, titular, clabe").eq("condominio_id", condominioId),
+      ]);
+  const proveedores = (proveedoresData ?? []) as { id: string; nombre: string; empresa: string | null; servicio: string | null }[];
+  const bancos = new Map(((bancosData ?? []) as { proveedor_id: string; banco: string | null; titular: string | null; clabe: string | null }[]).map((b) => [b.proveedor_id, b]));
   const registrado = new Map((hechos ?? []).map((g) => [g.programado_id as string, g]));
   const nombreCategoria = new Map((categorias ?? []).map((c) => [c.id, c.nombre]));
-  const items = ((prog ?? []) as { id: string; concepto: string; monto: number; dia: number; proveedor: string | null; categoria_id: string | null; cuenta_id: string | null }[]).map((p) => {
+  const items = ((prog ?? []) as { id: string; concepto: string; monto: number; dia: number; proveedor: string | null; proveedor_id: string | null; categoria_id: string | null; cuenta_id: string | null }[]).map((p) => {
     const g = registrado.get(p.id);
     const situacion: Situacion = !g ? "por_registrar" : g.estado === "pendiente" ? "pendiente" : g.pagado_en ? "pagado" : "aprobado";
     return { ...p, diaMes: Math.min(p.dia, ultimo), situacion, montoMes: g ? Number(g.monto) : Number(p.monto) };
@@ -74,9 +83,14 @@ export async function ProgramaGastosVista({
   return (
     <>
       {!soloLectura && (
-        <Link href="/admin/gastos" className="inline-flex min-h-11 items-center text-sm underline">
-          ← Gastos
-        </Link>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Link href="/admin/gastos" className="inline-flex min-h-11 items-center text-sm underline">
+            ← Gastos
+          </Link>
+          <Link href="/admin/gastos/presupuesto" className="flex min-h-11 items-center border-2 border-navy bg-surface px-4 font-extrabold">
+            Presupuestos
+          </Link>
+        </div>
       )}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Titulo>Programa de gastos · {titulo}</Titulo>
@@ -187,6 +201,12 @@ export async function ProgramaGastosVista({
                     <p className="text-sm text-mute">
                       {[`Día ${x.diaMes}`, x.categoria_id ? nombreCategoria.get(x.categoria_id) : "Sin categoría", x.proveedor].filter(Boolean).join(" · ")}
                     </p>
+                    {x.proveedor_id && bancos.get(x.proveedor_id)?.clabe && (
+                      <p className="text-sm">
+                        Pagar a: {[bancos.get(x.proveedor_id)!.titular, bancos.get(x.proveedor_id)!.banco, `CLABE ${bancos.get(x.proveedor_id)!.clabe}`].filter(Boolean).join(" · ")}
+                      </p>
+                    )}
+                    {!soloLectura && x.proveedor_id && !bancos.get(x.proveedor_id)?.clabe && <p className="text-sm font-semibold text-amber">El proveedor no tiene datos bancarios registrados.</p>}
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="text-lg font-extrabold tabular-nums">{mxn(x.montoMes)}</span>
@@ -271,7 +291,22 @@ export async function ProgramaGastosVista({
         </label>
         <label className="block text-sm font-semibold md:col-span-2">
           Proveedor
-          <input name="proveedor" maxLength={120} className={campo} />
+          <select name="proveedor_id" required defaultValue="" className={campo}>
+            <option value="" disabled>
+              {proveedores.length ? "Elige un proveedor" : "No hay proveedores autorizados"}
+            </option>
+            {proveedores.map((p) => (
+              <option key={p.id} value={p.id}>
+                {[p.empresa || p.nombre, p.empresa ? p.nombre : null, p.servicio].filter(Boolean).join(" · ")}
+              </option>
+            ))}
+          </select>
+          <span className="mt-1 block text-xs font-normal text-mute">
+            Solo aparecen los proveedores dados de alta y autorizados.{" "}
+            <Link href="/admin/proveedores" className="font-semibold underline">
+              Dar de alta un proveedor
+            </Link>
+          </span>
         </label>
         <BotonEnvio className={`${botonPrimario} md:col-span-2 md:justify-self-start`}>Agregar al programa</BotonEnvio>
       </form>
