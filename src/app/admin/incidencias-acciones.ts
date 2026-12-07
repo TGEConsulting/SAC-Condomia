@@ -115,3 +115,72 @@ export async function cambiarEstadoIncidencia(id: string, formData: FormData) {
   revalidatePath(RUTA);
   revalidatePath("/admin");
 }
+
+const fechaOk = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
+const importe = (f: FormData, k: string) => {
+  const n = Number(texto(f, k).replace(/[$,\s]/g, ""));
+  return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : null;
+};
+
+/** La incidencia procede a multa: se carga a la unidad como cuota extraordinaria ligada a la incidencia. */
+export async function multarIncidencia(id: string, formData: FormData) {
+  const { supabase, user, condominioId } = await contextoAdmin();
+  const extra = `#inc-${id}`;
+  const unidad = texto(formData, "unidad").slice(0, 20);
+  const monto = importe(formData, "monto");
+  const vence = texto(formData, "vence");
+  const motivo = texto(formData, "motivo").slice(0, 120);
+  if (!unidad || !monto || !fechaOk(vence) || motivo.length < 3) volver("error", "Para multar indica la unidad, el monto, la fecha límite de pago y el motivo.", extra);
+  const [{ data: inc }, { data: existe }] = await Promise.all([
+    supabase.from("incidencias").select("id, numero, estado").eq("id", id).eq("condominio_id", condominioId).maybeSingle(),
+    supabase.from("unidades").select("numero").eq("condominio_id", condominioId).eq("numero", unidad).maybeSingle(),
+  ]);
+  if (!inc) volver("error", "Incidencia no encontrada.");
+  if (!existe) volver("error", `La unidad ${unidad} no existe en este condominio.`, extra);
+  const { error } = await supabase.from("cuotas").insert({
+    condominio_id: condominioId,
+    unidad,
+    concepto: `Multa · incidencia #${inc!.numero}: ${motivo}`,
+    monto,
+    vence,
+    periodo: `${vence.slice(0, 7)}-01`,
+    tipo: "extraordinaria",
+    incidencia_id: id,
+  });
+  if (error) volver("error", "No se pudo registrar la multa.", extra);
+  await supabase.from("incidencia_comentarios").insert({ incidencia_id: id, condominio_id: condominioId, user_id: user.id, interno: true, cuerpo: `Se aplicó una multa de $${monto!.toFixed(2)} a la unidad ${unidad}. Motivo: ${motivo}. Vence el ${vence}.` });
+  if (inc!.estado === "nueva") await supabase.from("incidencias").update({ estado: "en_proceso" }).eq("id", id).eq("condominio_id", condominioId);
+  revalidatePath(RUTA);
+  revalidatePath("/admin/cobranza");
+  revalidatePath("/admin");
+  volver("ok", `Multa de $${monto!.toFixed(2)} cargada a la unidad ${unidad}. Ya aparece en Cobranza y en el estado de cuenta del residente.`, extra);
+}
+
+/** La incidencia procede a orden de trabajo: se crea en Mantenimiento, ligada a la incidencia. */
+export async function ordenDesdeIncidencia(id: string, formData: FormData) {
+  const { supabase, user, condominioId } = await contextoAdmin();
+  const extra = `#inc-${id}`;
+  const titulo = texto(formData, "titulo").slice(0, 160);
+  const fecha = texto(formData, "fecha_programada");
+  if (titulo.length < 3) volver("error", "Escribe qué hay que hacer en la orden de trabajo.", extra);
+  const { data: inc } = await supabase.from("incidencias").select("id, numero, estado, prioridad, descripcion").eq("id", id).eq("condominio_id", condominioId).maybeSingle();
+  if (!inc) volver("error", "Incidencia no encontrada.");
+  const { error } = await supabase.from("ordenes_trabajo").insert({
+    condominio_id: condominioId,
+    titulo,
+    descripcion: inc!.descripcion ? `Incidencia #${inc!.numero}: ${inc!.descripcion}`.slice(0, 2000) : `Incidencia #${inc!.numero}`,
+    prioridad: inc!.prioridad,
+    incidencia_id: id,
+    fecha_programada: fechaOk(fecha) ? fecha : null,
+    proveedor: texto(formData, "proveedor").slice(0, 120) || null,
+    costo_estimado: importe(formData, "costo_estimado"),
+    creado_por: user.id,
+  });
+  if (error) volver("error", "No se pudo crear la orden de trabajo.", extra);
+  await supabase.from("incidencia_comentarios").insert({ incidencia_id: id, condominio_id: condominioId, user_id: user.id, interno: true, cuerpo: `Se generó la orden de trabajo «${titulo}»${fechaOk(fecha) ? ` para el ${fecha}` : ""}.` });
+  if (inc!.estado === "nueva") await supabase.from("incidencias").update({ estado: "en_proceso" }).eq("id", id).eq("condominio_id", condominioId);
+  revalidatePath(RUTA);
+  revalidatePath("/admin/mantenimiento");
+  revalidatePath("/admin");
+  volver("ok", "Orden de trabajo creada. Dale seguimiento en Mantenimiento.", extra);
+}

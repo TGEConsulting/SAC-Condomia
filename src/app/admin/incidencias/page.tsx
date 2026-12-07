@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { contextoAdmin } from "@/lib/contexto";
-import { ahoraMs, fechaCorta, fechaHora } from "@/lib/fechas";
+import { ahoraMs, fechaCorta, fechaHora, hoyISO } from "@/lib/fechas";
+import { mxn } from "@/lib/finanzas";
+import { moduloActivo } from "@/lib/modulos";
 import { urlsFirmadas } from "@/lib/fotos";
 import { Miniatura } from "@/app/miniatura";
 import { FotoInput } from "@/app/foto-input";
 import { BotonEnvio } from "../componentes";
 import { asignarProveedor } from "../acciones";
-import { cambiarEstadoIncidencia, cambiarPrioridadIncidencia, comentarIncidencia, crearIncidenciaAdmin, reenviarRespuesta } from "../incidencias-acciones";
+import { cambiarEstadoIncidencia, cambiarPrioridadIncidencia, comentarIncidencia, crearIncidenciaAdmin, multarIncidencia, ordenDesdeIncidencia, reenviarRespuesta } from "../incidencias-acciones";
 import { Aviso, botonPrimario, botonSecundario, campo, Etiqueta, Titulo } from "../ui";
 
 const ESTADOS = ["nueva", "asignada", "en_proceso", "resuelta", "cerrada"];
@@ -24,8 +26,12 @@ const edad = (n: number) => (n === 0 ? "hoy" : n === 1 ? "hace 1 día" : `hace $
 
 export default async function Incidencias({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; ver?: string }> }) {
   const { ok, error, ver = "abiertas" } = await searchParams;
-  const { supabase, condominioId } = await contextoAdmin();
+  const { supabase, condominioId, condominio } = await contextoAdmin();
   const ahora = ahoraMs();
+  const conMultas = moduloActivo(condominio.modulos, "cobranza");
+  const conOrdenes = moduloActivo(condominio.modulos, "mantenimiento");
+  const venceSugerido = new Date(Date.parse(`${hoyISO()}T12:00:00Z`) + 15 * 86400000).toISOString().slice(0, 10);
+  const ESTADO_ORDEN: Record<string, string> = { abierta: "abierta", en_proceso: "en proceso", hecha: "hecha", cancelada: "cancelada" };
 
   const [{ data: todas }, { data: provs }] = await Promise.all([
     supabase.from("incidencias").select("*").eq("condominio_id", condominioId).order("creado_en", { ascending: false }).limit(300),
@@ -51,6 +57,13 @@ export default async function Incidencias({ searchParams }: { searchParams: Prom
   const unidadDe = new Map((unidadesRep ?? []).map((u) => [u.user_id, u.unidad as string]));
   const proveedores = [...new Set(provs?.map((p) => p.user_id))];
   const fotos = await urlsFirmadas(supabase, visibles.flatMap((i) => [i.foto_url, i.evidencia_foto, ...(i.evidencia_fotos ?? [])]));
+  // Resolución de cada incidencia: multa (cuota ligada) u orden de trabajo.
+  const [{ data: multasData }, { data: ordenesData }] = await Promise.all([
+    ids.length && conMultas ? supabase.from("cuotas").select("id, incidencia_id, unidad, monto, estado, vence").eq("condominio_id", condominioId).in("incidencia_id", ids) : Promise.resolve({ data: null }),
+    ids.length && conOrdenes ? supabase.from("ordenes_trabajo").select("id, incidencia_id, titulo, estado, fecha_programada").eq("condominio_id", condominioId).in("incidencia_id", ids) : Promise.resolve({ data: null }),
+  ]);
+  const multas = (multasData ?? []) as { id: string; incidencia_id: string; unidad: string; monto: number; estado: string; vence: string }[];
+  const ordenes = (ordenesData ?? []) as { id: string; incidencia_id: string; titulo: string; estado: string; fecha_programada: string | null }[];
   const porIncidencia = new Map<string, NonNullable<typeof comentarios>>();
   for (const c of comentarios ?? []) porIncidencia.set(c.incidencia_id, [...(porIncidencia.get(c.incidencia_id) ?? []), c]);
 
@@ -202,6 +215,99 @@ export default async function Incidencias({ searchParams }: { searchParams: Prom
                   )}
                 </div>
               </div>
+
+              {(conMultas || conOrdenes) &&
+                (() => {
+                  const susMultas = multas.filter((m) => m.incidencia_id === i.id);
+                  const susOrdenes = ordenes.filter((o) => o.incidencia_id === i.id);
+                  const sinDecidir = !susMultas.length && !susOrdenes.length;
+                  if (sinDecidir && cerrada) return null;
+                  return (
+                    <section aria-label="Resolución" className="mt-3 border-t border-line pt-3">
+                      <p className="mb-2 text-sm font-extrabold">Resolución</p>
+                      {sinDecidir && (
+                        <p className="mb-2 rounded-lg bg-amber-soft p-2 text-sm font-semibold text-amber">
+                          Falta decidir cómo procede: {[conMultas && "multa", conOrdenes && "orden de trabajo"].filter(Boolean).join(" u ")}.
+                        </p>
+                      )}
+                      <ul className="mb-2 space-y-1 text-sm">
+                        {susMultas.map((m) => (
+                          <li key={m.id}>
+                            <strong>Multa:</strong> {mxn(Number(m.monto))} a la unidad {m.unidad} · {m.estado === "pagada" ? "pagada" : m.estado === "cancelada" ? "cancelada" : `por pagar, vence el ${fechaCorta(`${m.vence}T12:00:00`)}`} ·{" "}
+                            <Link href={`/admin/cobranza?unidad=${encodeURIComponent(m.unidad)}`} className="font-semibold underline">
+                              Ver en Cobranza
+                            </Link>
+                          </li>
+                        ))}
+                        {susOrdenes.map((o) => (
+                          <li key={o.id}>
+                            <strong>Orden de trabajo:</strong> {o.titulo} · {ESTADO_ORDEN[o.estado] ?? o.estado}
+                            {o.fecha_programada ? ` · programada el ${fechaCorta(`${o.fecha_programada}T12:00:00`)}` : ""} ·{" "}
+                            <Link href="/admin/mantenimiento?vista=ordenes" className="font-semibold underline">
+                              Ver en Mantenimiento
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                      {!cerrada && (
+                        <div className="grid gap-2 sm:grid-cols-2">
+                          {conMultas && (
+                            <details className="border-2 border-navy bg-bg p-3">
+                              <summary className="flex min-h-11 cursor-pointer items-center font-extrabold">Aplicar multa</summary>
+                              <form action={multarIncidencia.bind(null, i.id)} className="mt-2 grid gap-2">
+                                <label className="block text-sm font-semibold">
+                                  Unidad a la que se multa
+                                  <input name="unidad" required maxLength={20} defaultValue={unidadRep && i.origen !== "residente" ? unidadRep : ""} className={campo} />
+                                </label>
+                                <label className="block text-sm font-semibold">
+                                  Monto (MXN)
+                                  <input name="monto" type="number" min={0.01} step="0.01" required className={campo} />
+                                </label>
+                                <label className="block text-sm font-semibold">
+                                  Fecha límite de pago
+                                  <input name="vence" type="date" required defaultValue={venceSugerido} className={campo} />
+                                </label>
+                                <label className="block text-sm font-semibold">
+                                  Motivo (lo ve el residente en su estado de cuenta)
+                                  <input name="motivo" required minLength={3} maxLength={120} defaultValue={i.categoria} className={campo} />
+                                </label>
+                                <BotonEnvio className={botonSecundario} pendiente="Cargando multa…">
+                                  Cargar multa a la unidad
+                                </BotonEnvio>
+                              </form>
+                            </details>
+                          )}
+                          {conOrdenes && (
+                            <details className="border-2 border-navy bg-bg p-3">
+                              <summary className="flex min-h-11 cursor-pointer items-center font-extrabold">Generar orden de trabajo</summary>
+                              <form action={ordenDesdeIncidencia.bind(null, i.id)} className="mt-2 grid gap-2">
+                                <label className="block text-sm font-semibold">
+                                  Qué hay que hacer
+                                  <input name="titulo" required minLength={3} maxLength={160} defaultValue={[i.categoria, i.ubicacion].filter(Boolean).join(" · ")} className={campo} />
+                                </label>
+                                <label className="block text-sm font-semibold">
+                                  Fecha programada (opcional)
+                                  <input name="fecha_programada" type="date" className={campo} />
+                                </label>
+                                <label className="block text-sm font-semibold">
+                                  Proveedor (opcional)
+                                  <input name="proveedor" maxLength={120} className={campo} />
+                                </label>
+                                <label className="block text-sm font-semibold">
+                                  Costo estimado (opcional)
+                                  <input name="costo_estimado" type="number" min={0} step="0.01" className={campo} />
+                                </label>
+                                <BotonEnvio className={botonSecundario} pendiente="Creando orden…">
+                                  Crear orden de trabajo
+                                </BotonEnvio>
+                              </form>
+                            </details>
+                          )}
+                        </div>
+                      )}
+                    </section>
+                  );
+                })()}
 
               <div className="mt-3 border-t border-line pt-3">
                 <p className="mb-2 text-sm font-extrabold">Seguimiento ({hilo.length})</p>
