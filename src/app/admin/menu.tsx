@@ -31,30 +31,34 @@ import {
   Menu as IconoMenu,
 } from "lucide-react";
 
-export const ITEMS = [
-  { href: "/admin", etiqueta: "Resumen", icono: LayoutDashboard },
-  { href: "/admin/visitas", etiqueta: "Visitas", icono: QrCode },
-  { href: "/admin/tags", etiqueta: "Tags de acceso", icono: Nfc },
-  { href: "/admin/paqueteria", etiqueta: "Paquetería", icono: Package },
-  { href: "/admin/incidencias", etiqueta: "Incidencias", icono: TriangleAlert },
-  { href: "/admin/rondas", etiqueta: "Rondas", icono: Flag },
-  { href: "/admin/comunicados", etiqueta: "Comunicados", icono: Megaphone },
-  { href: "/admin/servicios", etiqueta: "Programa", icono: CalendarDays },
-  { href: "/admin/reservaciones", etiqueta: "Reservaciones", icono: Calendar },
-  { href: "/admin/cobranza", etiqueta: "Cobranza", icono: CreditCard },
-  { href: "/admin/directorio", etiqueta: "Directorio", icono: Building2 },
-  { href: "/admin/gastos", etiqueta: "Gastos", icono: Wallet },
-  { href: "/admin/finanzas", etiqueta: "Finanzas", icono: ChartColumn },
-  { href: "/admin/proveedores", etiqueta: "Proveedores", icono: HardHat },
-  { href: "/admin/mantenimiento", etiqueta: "Mantenimiento", icono: Wrench },
-  { href: "/admin/asambleas", etiqueta: "Asambleas", icono: Gavel },
-  { href: "/admin/encuestas", etiqueta: "Encuestas", icono: ListChecks },
-  { href: "/admin/documentos", etiqueta: "Documentos", icono: FolderOpen },
-  { href: "/admin/estados-bancarios", etiqueta: "Estados del banco", icono: Landmark },
-  { href: "/admin/reportes", etiqueta: "Reporte mensual", icono: Mail },
-  { href: "/admin/auditoria", etiqueta: "Bitácora", icono: History },
-  { href: "/admin/configuracion", etiqueta: "Configuración", icono: Settings },
-  { href: "/admin/soporte", etiqueta: "Soporte", icono: LifeBuoy },
+/** Grupos del menú, según quién usa cada módulo en el día a día. */
+export const GRUPOS = ["General", "Vigilancia", "Residentes", "Finanzas y contabilidad", "Administración"] as const;
+export type Grupo = (typeof GRUPOS)[number];
+
+export const ITEMS: { href: string; etiqueta: string; icono: typeof LayoutDashboard; grupo: Grupo }[] = [
+  { href: "/admin", etiqueta: "Resumen", icono: LayoutDashboard, grupo: "General" },
+  { href: "/admin/visitas", etiqueta: "Visitas", icono: QrCode, grupo: "Vigilancia" },
+  { href: "/admin/tags", etiqueta: "Tags de acceso", icono: Nfc, grupo: "Vigilancia" },
+  { href: "/admin/paqueteria", etiqueta: "Paquetería", icono: Package, grupo: "Vigilancia" },
+  { href: "/admin/rondas", etiqueta: "Rondas", icono: Flag, grupo: "Vigilancia" },
+  { href: "/admin/incidencias", etiqueta: "Incidencias", icono: TriangleAlert, grupo: "Vigilancia" },
+  { href: "/admin/proveedores", etiqueta: "Proveedores", icono: HardHat, grupo: "Vigilancia" },
+  { href: "/admin/comunicados", etiqueta: "Comunicados", icono: Megaphone, grupo: "Residentes" },
+  { href: "/admin/servicios", etiqueta: "Programa", icono: CalendarDays, grupo: "Residentes" },
+  { href: "/admin/reservaciones", etiqueta: "Reservaciones", icono: Calendar, grupo: "Residentes" },
+  { href: "/admin/encuestas", etiqueta: "Encuestas", icono: ListChecks, grupo: "Residentes" },
+  { href: "/admin/asambleas", etiqueta: "Asambleas", icono: Gavel, grupo: "Residentes" },
+  { href: "/admin/documentos", etiqueta: "Documentos", icono: FolderOpen, grupo: "Residentes" },
+  { href: "/admin/cobranza", etiqueta: "Cobranza", icono: CreditCard, grupo: "Finanzas y contabilidad" },
+  { href: "/admin/gastos", etiqueta: "Gastos", icono: Wallet, grupo: "Finanzas y contabilidad" },
+  { href: "/admin/finanzas", etiqueta: "Finanzas", icono: ChartColumn, grupo: "Finanzas y contabilidad" },
+  { href: "/admin/estados-bancarios", etiqueta: "Estados del banco", icono: Landmark, grupo: "Finanzas y contabilidad" },
+  { href: "/admin/reportes", etiqueta: "Reporte mensual", icono: Mail, grupo: "Finanzas y contabilidad" },
+  { href: "/admin/directorio", etiqueta: "Directorio", icono: Building2, grupo: "Administración" },
+  { href: "/admin/mantenimiento", etiqueta: "Mantenimiento", icono: Wrench, grupo: "Administración" },
+  { href: "/admin/auditoria", etiqueta: "Bitácora", icono: History, grupo: "Administración" },
+  { href: "/admin/configuracion", etiqueta: "Configuración", icono: Settings, grupo: "Administración" },
+  { href: "/admin/soporte", etiqueta: "Soporte", icono: LifeBuoy, grupo: "Administración" },
 ];
 
 import { MarcaSAC } from "../marca";
@@ -72,7 +76,7 @@ export function Menu({ condominio, logo, navidad, varios, apagados = [] }: { con
     const m = moduloDeRuta(i.href);
     return (!m || !apagados.includes(m)) && enMenu(i.href, apagados);
   });
-  const items = varios ? [{ href: "/admin/consolidado", etiqueta: "Mis condominios", icono: Layers }, ...visibles] : visibles;
+  const items = varios ? [{ href: "/admin/consolidado", etiqueta: "Mis condominios", icono: Layers, grupo: "General" as Grupo }, ...visibles] : visibles;
   const [abierto, setAbierto] = useState(false);
   const ruta = usePathname();
 
@@ -94,21 +98,28 @@ export function Menu({ condominio, logo, navidad, varios, apagados = [] }: { con
         </button>
       </div>
       <nav aria-label="Menú de administración" className={`${abierto ? "block" : "hidden"} px-2 pb-4 md:block`}>
-        {items.map(({ href, etiqueta, icono: Icono }) => {
-          const activo = seccionActiva(href, ruta, apagados);
+        {GRUPOS.map((grupo) => {
+          const delGrupo = items.filter((i) => i.grupo === grupo);
+          if (!delGrupo.length) return null;
           return (
-            <Link
-              key={href}
-              href={href}
-              onClick={() => setAbierto(false)}
-              aria-current={activo ? "page" : undefined}
-              className={`flex min-h-11 items-center gap-3 px-3 font-semibold ${
-                activo ? "bg-green text-[#132c4b]" : ""
-              }`}
-            >
-              <Icono size={18} />
-              {etiqueta}
-            </Link>
+            <div key={grupo} role="group" aria-label={grupo} className="mt-3 first:mt-0">
+              {grupo !== "General" && <p className="px-3 pb-1 pt-2 text-xs font-extrabold uppercase tracking-wide text-mute">{grupo}</p>}
+              {delGrupo.map(({ href, etiqueta, icono: Icono }) => {
+                const activo = seccionActiva(href, ruta, apagados);
+                return (
+                  <Link
+                    key={href}
+                    href={href}
+                    onClick={() => setAbierto(false)}
+                    aria-current={activo ? "page" : undefined}
+                    className={`flex min-h-11 items-center gap-3 px-3 font-semibold ${activo ? "bg-green text-[#132c4b]" : ""}`}
+                  >
+                    <Icono size={18} />
+                    {etiqueta}
+                  </Link>
+                );
+              })}
+            </div>
           );
         })}
       </nav>
