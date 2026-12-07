@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { contextoAdmin } from "@/lib/contexto";
-import { correoConfigurado, enviarCorreo, plantillaRespuestaIncidencia } from "@/lib/envio";
+import { correoConfigurado, enviarCorreo, plantillaMulta, plantillaRespuestaIncidencia } from "@/lib/envio";
 import { adminClient } from "@/lib/supabase/admin";
 
 const RUTA = "/admin/incidencias";
@@ -122,6 +122,30 @@ const importe = (f: FormData, k: string) => {
   return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : null;
 };
 
+/** Hace llegar la multa y su motivo a quienes tienen cuenta en la unidad: aviso en la app y correo. Devuelve el resultado en una frase. */
+async function avisarMulta(condominioId: string, unidad: string, monto: number, vence: string, motivo: string, numero: number | null) {
+  const db = adminClient();
+  const [{ data: ins }, { data: condo }] = await Promise.all([
+    db.from("inscripciones").select("user_id").eq("condominio_id", condominioId).eq("unidad", unidad).eq("rol", "residente").eq("estado", "activo"),
+    db.from("condominios").select("nombre").eq("id", condominioId).single(),
+  ]);
+  const ids = [...new Set((ins ?? []).map((i) => i.user_id as string))];
+  if (!ids.length) return "Nadie de esa unidad tiene cuenta en la app, así que no se pudo avisar: comunícale la multa por otro medio.";
+  const { error } = await db.from("notificaciones").insert(
+    ids.map((user_id) => ({ user_id, condominio_id: condominioId, titulo: `Multa de $${monto.toFixed(2)} a tu unidad ${unidad}`, cuerpo: `Motivo: ${motivo}\nFecha límite de pago: ${vence}`, url: "/residente/perfil" })),
+  );
+  const enApp = error ? "No se pudo dejar el aviso en la app." : `Se avisó en la app a ${ids.length} ${ids.length === 1 ? "persona" : "personas"} de la unidad.`;
+  if (!correoConfigurado()) return `${enApp} El envío de correo no está configurado.`;
+  const { data: perfiles } = await db.from("perfiles").select("nombre, correo").in("id", ids);
+  let enviados = 0;
+  for (const p of perfiles ?? []) {
+    if (!p.correo) continue;
+    const { asunto, html } = plantillaMulta({ condominio: condo?.nombre ?? "", nombre: p.nombre ?? "", unidad, monto, vence, motivo, numero });
+    if ((await enviarCorreo([p.correo], asunto, html)).ok) enviados++;
+  }
+  return `${enApp} ${enviados ? `Correo enviado a ${enviados}.` : "No se envió correo (sin correo registrado o falló el envío)."}`;
+}
+
 /** La incidencia procede a multa: se carga a la unidad como cuota extraordinaria ligada a la incidencia. */
 export async function multarIncidencia(id: string, formData: FormData) {
   const { supabase, user, condominioId } = await contextoAdmin();
@@ -129,8 +153,9 @@ export async function multarIncidencia(id: string, formData: FormData) {
   const unidad = texto(formData, "unidad").slice(0, 20);
   const monto = importe(formData, "monto");
   const vence = texto(formData, "vence");
-  const motivo = texto(formData, "motivo").slice(0, 120);
-  if (!unidad || !monto || !fechaOk(vence) || motivo.length < 3) volver("error", "Para multar indica la unidad, el monto, la fecha límite de pago y el motivo.", extra);
+  const motivo = texto(formData, "motivo").slice(0, 1000);
+  if (!unidad || !monto || !fechaOk(vence) || motivo.length < 10) volver("error", "Para multar indica la unidad, el monto, la fecha límite de pago y redacta el motivo (al menos 10 caracteres).", extra);
+  const resumen = motivo.split("\n")[0].slice(0, 80);
   const [{ data: inc }, { data: existe }] = await Promise.all([
     supabase.from("incidencias").select("id, numero, estado").eq("id", id).eq("condominio_id", condominioId).maybeSingle(),
     supabase.from("unidades").select("numero").eq("condominio_id", condominioId).eq("numero", unidad).maybeSingle(),
@@ -140,7 +165,7 @@ export async function multarIncidencia(id: string, formData: FormData) {
   const { error } = await supabase.from("cuotas").insert({
     condominio_id: condominioId,
     unidad,
-    concepto: `Multa · incidencia #${inc!.numero}: ${motivo}`,
+    concepto: `Multa · incidencia #${inc!.numero}: ${resumen}${resumen.length < motivo.length ? "…" : ""}`,
     monto,
     vence,
     periodo: `${vence.slice(0, 7)}-01`,
@@ -148,12 +173,13 @@ export async function multarIncidencia(id: string, formData: FormData) {
     incidencia_id: id,
   });
   if (error) volver("error", "No se pudo registrar la multa.", extra);
-  await supabase.from("incidencia_comentarios").insert({ incidencia_id: id, condominio_id: condominioId, user_id: user.id, interno: true, cuerpo: `Se aplicó una multa de $${monto!.toFixed(2)} a la unidad ${unidad}. Motivo: ${motivo}. Vence el ${vence}.` });
+  await supabase.from("incidencia_comentarios").insert({ incidencia_id: id, condominio_id: condominioId, user_id: user.id, interno: true, cuerpo: `Se aplicó una multa de $${monto!.toFixed(2)} a la unidad ${unidad}. Vence el ${vence}.\nMotivo: ${motivo}` });
+  const entrega = await avisarMulta(condominioId, unidad, monto!, vence, motivo, inc!.numero);
   if (inc!.estado === "nueva") await supabase.from("incidencias").update({ estado: "en_proceso" }).eq("id", id).eq("condominio_id", condominioId);
   revalidatePath(RUTA);
   revalidatePath("/admin/cobranza");
   revalidatePath("/admin");
-  volver("ok", `Multa de $${monto!.toFixed(2)} cargada a la unidad ${unidad}. Ya aparece en Cobranza y en el estado de cuenta del residente.`, extra);
+  volver("ok", `Multa de $${monto!.toFixed(2)} cargada a la unidad ${unidad}. ${entrega}`, extra);
 }
 
 /** La incidencia procede a orden de trabajo: se crea en Mantenimiento, ligada a la incidencia. */

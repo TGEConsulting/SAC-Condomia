@@ -268,8 +268,9 @@ export default async function Incidencias({ searchParams }: { searchParams: Prom
                                   <input name="vence" type="date" required defaultValue={venceSugerido} className={campo} />
                                 </label>
                                 <label className="block text-sm font-semibold">
-                                  Motivo (lo ve el residente en su estado de cuenta)
-                                  <input name="motivo" required minLength={3} maxLength={120} defaultValue={i.categoria} className={campo} />
+                                  Motivo de la multa
+                                  <textarea name="motivo" required minLength={10} maxLength={1000} rows={5} placeholder="Describe qué pasó, cuándo y qué artículo del reglamento se incumplió." className={`${campo} py-2`} />
+                                  <span className="mt-1 block text-xs font-normal text-mute">Este texto le llega a la unidad multada: aviso en la app y correo. La primera línea aparece en su estado de cuenta.</span>
                                 </label>
                                 <BotonEnvio className={botonSecundario} pendiente="Cargando multa…">
                                   Cargar multa a la unidad
