@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { contextoAdmin } from "@/lib/contexto";
+import { moduloActivo } from "@/lib/modulos";
 import { urlsFirmadas } from "@/lib/fotos";
 import { faltantesFiscales, permitidoAhora, resumenHorario } from "@/lib/proveedores";
 import { CamposProveedor } from "../../proveedores-campos";
@@ -12,7 +14,7 @@ const ESTADO: Record<string, [string, string]> = { pendiente: ["Por aprobar", "a
 
 export default async function Proveedores({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { ok, error } = await searchParams;
-  const { supabase, condominioId } = await contextoAdmin();
+  const { supabase, condominioId, condominio } = await contextoAdmin();
   const { data } = await supabase.from("proveedores_autorizados").select("*").eq("condominio_id", condominioId).order("nombre");
   const lista = [...(data ?? [])].sort((a, b) => (a.estado === "pendiente" ? -1 : 0) - (b.estado === "pendiente" ? -1 : 0));
   const pendientes = lista.filter((p) => p.estado === "pendiente").length;
@@ -27,6 +29,11 @@ export default async function Proveedores({ searchParams }: { searchParams: Prom
 
   return (
     <>
+      {moduloActivo(condominio.modulos, "gastos") && (
+        <Link href="/admin/gastos" className="inline-flex min-h-11 items-center text-sm underline">
+          ← Gastos
+        </Link>
+      )}
       <Titulo>Proveedores autorizados</Titulo>
       <Aviso ok={ok} error={error} />
       <p className="mb-4 max-w-3xl text-sm text-mute">

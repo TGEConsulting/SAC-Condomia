@@ -61,10 +61,16 @@ import { MarcaSAC } from "../marca";
 import { moduloDeRuta } from "@/lib/modulos";
 import { LogoCondominio } from "../navidad";
 
+/** Proveedores vive dentro de Gastos (un botón allí); solo queda en el menú si el condominio no tiene Gastos. */
+export const enMenu = (href: string, apagados: string[]) => href !== "/admin/proveedores" || apagados.includes("gastos");
+/** ¿La ruta pertenece a esta sección? Proveedores cuenta como parte de Gastos cuando no está en el menú. */
+export const seccionActiva = (href: string, ruta: string, apagados: string[]) =>
+  href === "/admin" ? ruta === href : ruta.startsWith(href) || (href === "/admin/gastos" && !enMenu("/admin/proveedores", apagados) && ruta.startsWith("/admin/proveedores"));
+
 export function Menu({ condominio, logo, navidad, varios, apagados = [] }: { condominio: string; logo?: string | null; navidad?: boolean; varios?: boolean; apagados?: string[] }) {
   const visibles = ITEMS.filter((i) => {
     const m = moduloDeRuta(i.href);
-    return !m || !apagados.includes(m);
+    return (!m || !apagados.includes(m)) && enMenu(i.href, apagados);
   });
   const items = varios ? [{ href: "/admin/consolidado", etiqueta: "Mis condominios", icono: Layers }, ...visibles] : visibles;
   const [abierto, setAbierto] = useState(false);
@@ -89,7 +95,7 @@ export function Menu({ condominio, logo, navidad, varios, apagados = [] }: { con
       </div>
       <nav aria-label="Menú de administración" className={`${abierto ? "block" : "hidden"} px-2 pb-4 md:block`}>
         {items.map(({ href, etiqueta, icono: Icono }) => {
-          const activo = href === "/admin" ? ruta === href : ruta.startsWith(href);
+          const activo = seccionActiva(href, ruta, apagados);
           return (
             <Link
               key={href}

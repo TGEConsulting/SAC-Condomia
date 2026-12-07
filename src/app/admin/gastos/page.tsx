@@ -1,6 +1,7 @@
 import { cuentaDeshabilitada, cuentaPorDefecto } from "@/lib/cuentas";
 import Link from "next/link";
 import { contextoAdmin } from "@/lib/contexto";
+import { moduloActivo } from "@/lib/modulos";
 import { fechaCorta, hoyISO } from "@/lib/fechas";
 import { urlsFirmadas } from "@/lib/fotos";
 import { mxn, MESES_LARGO } from "@/lib/finanzas";
@@ -18,7 +19,7 @@ export default async function Gastos({
   searchParams: Promise<{ ok?: string; error?: string; anio?: string; mes?: string; estado?: string }>;
 }) {
   const { ok, error, anio, mes, estado } = await searchParams;
-  const { supabase, condominioId, presidente } = await contextoAdmin();
+  const { supabase, condominioId, presidente, condominio } = await contextoAdmin();
   const hoy = hoyISO();
   const a = Number(anio) >= 2020 && Number(anio) <= 2100 ? Number(anio) : Number(hoy.slice(0, 4));
   const m = Number(mes) >= 1 && Number(mes) <= 12 ? Number(mes) : 0;
@@ -75,6 +76,11 @@ export default async function Gastos({
           <Link href="/admin/gastos/presupuesto" className="flex min-h-11 items-center border-2 border-navy bg-surface px-4 font-extrabold">
             Presupuestos
           </Link>
+          {moduloActivo(condominio.modulos, "proveedores") && (
+            <Link href="/admin/proveedores" className="flex min-h-11 items-center border-2 border-navy bg-surface px-4 font-extrabold">
+              Proveedores
+            </Link>
+          )}
         </div>
       </div>
       <Aviso ok={ok} error={error} />

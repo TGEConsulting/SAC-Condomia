@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { CalendarDays, CreditCard, Ellipsis, Layers, LayoutDashboard, TriangleAlert, X } from "lucide-react";
 import { moduloDeRuta } from "@/lib/modulos";
-import { ITEMS } from "./menu";
+import { enMenu, ITEMS, seccionActiva } from "./menu";
 import { tipoPestana, useDeslizarPestanas } from "../deslizar";
 
 const PRINCIPALES = [
@@ -24,8 +24,8 @@ export function BarraInferior({ apagados = [], varios = false }: { apagados?: st
     return !m || !apagados.includes(m);
   };
   const principales = PRINCIPALES.filter((i) => habilitado(i.href));
-  const todos = [...(varios ? [{ href: "/admin/consolidado", etiqueta: "Mis condominios", icono: Layers }] : []), ...ITEMS.filter((i) => habilitado(i.href))];
-  const activo = (href: string) => (href === "/admin" ? ruta === href : ruta.startsWith(href));
+  const todos = [...(varios ? [{ href: "/admin/consolidado", etiqueta: "Mis condominios", icono: Layers }] : []), ...ITEMS.filter((i) => habilitado(i.href) && enMenu(i.href, apagados))];
+  const activo = (href: string) => seccionActiva(href, ruta, apagados);
   const enPrincipales = principales.some((i) => activo(i.href));
   const indiceActivo = principales.findIndex((i) => activo(i.href));
   // En teléfono, deslizar con el dedo pasa entre los módulos principales de la barra.
