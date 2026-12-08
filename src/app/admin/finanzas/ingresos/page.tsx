@@ -3,6 +3,8 @@ import Link from "next/link";
 import { contextoAdmin } from "@/lib/contexto";
 import { fechaCorta } from "@/lib/fechas";
 import { mxn } from "@/lib/finanzas";
+import { esFondo, NOMBRE_FONDO } from "@/lib/fondos";
+import { SelectorFondo } from "@/app/finanzas/selector-fondo";
 import { BotonEnvio } from "../../componentes";
 import { Aviso, botonPrimario, campo, celda, Tabla, Titulo } from "../../ui";
 import { registrarIngreso } from "../../finanzas-acciones";
@@ -21,11 +23,17 @@ const TIPOS: Record<string, string> = {
 export default async function Ingresos({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { ok, error } = await searchParams;
   const { supabase, condominioId } = await contextoAdmin();
-  const [{ data }, { data: cuentas }] = await Promise.all([
+  const [{ data }, { data: cuentas }, { data: proyectosData }] = await Promise.all([
     supabase.from("ingresos_varios").select("*").eq("condominio_id", condominioId).order("fecha", { ascending: false }).limit(100),
     supabase.from("cuentas").select("id, nombre").eq("condominio_id", condominioId).eq("activa", true).order("nombre"),
+    supabase.from("proyectos").select("id, nombre, cerrado").eq("condominio_id", condominioId).order("nombre"),
   ]);
   const nombres = new Map((cuentas ?? []).map((c) => [c.id, c.nombre]));
+  const proyectos = (proyectosData ?? []) as { id: string; nombre: string; cerrado: boolean }[];
+  const nombreProyecto = new Map(proyectos.map((p) => [p.id, p.nombre]));
+  // Sin fondo elegido, el ingreso cae en el fondo de su tipo; lo demás, en la cuota ordinaria
+  const fondoDe = (i: { fondo?: string | null; proyecto_id?: string | null; tipo: string }) =>
+    i.proyecto_id ? `Proyecto: ${nombreProyecto.get(i.proyecto_id) ?? "—"}` : NOMBRE_FONDO[i.fondo && esFondo(i.fondo) ? i.fondo : i.tipo === "fondo_reserva" ? "reserva" : i.tipo === "extraordinario" ? "extraordinario" : "ordinario"];
   const hoy = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date());
 
   return (
@@ -75,15 +83,20 @@ export default async function Ingresos({ searchParams }: { searchParams: Promise
             ))}
           </select>
         </label>
-        <BotonEnvio className={`${botonPrimario} md:col-span-2 md:justify-self-start`}>Registrar</BotonEnvio>
+        <label className="block text-sm font-semibold md:col-span-2">
+          Fondo al que entra
+          <SelectorFondo proyectos={proyectos.filter((p) => !p.cerrado)} automatico="Automático: según el tipo (lo demás, cuota ordinaria)" className={campo} />
+        </label>
+        <BotonEnvio className={`${botonPrimario} md:col-span-4 md:justify-self-start`}>Registrar</BotonEnvio>
       </form>
 
-      <Tabla columnas={["Fecha", "Tipo", "Concepto", "Cuenta", "Monto"]} vacio="Aún no hay otros ingresos.">
+      <Tabla columnas={["Fecha", "Tipo", "Concepto", "Fondo", "Cuenta", "Monto"]} vacio="Aún no hay otros ingresos.">
         {(data ?? []).map((i) => (
           <tr key={i.id}>
             <td className={celda}>{fechaCorta(`${i.fecha}T12:00:00`)}</td>
             <td className={celda}>{TIPOS[i.tipo]}</td>
             <td className={celda}>{i.concepto}</td>
+            <td className={celda}>{fondoDe(i)}</td>
             <td className={celda}>{i.cuenta_id ? (nombres.get(i.cuenta_id) ?? "—") : "—"}</td>
             <td className={`${celda} font-extrabold`}>{mxn(Number(i.monto))}</td>
           </tr>

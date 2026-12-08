@@ -28,6 +28,9 @@ export default async function Finanzas({
           <Link href="/admin/finanzas/ingresos" className="flex min-h-11 items-center border-2 border-navy bg-surface px-4 font-extrabold">
             Otros ingresos
           </Link>
+          <Link href="/admin/finanzas/fondos" className="flex min-h-11 items-center border-2 border-navy bg-surface px-4 font-extrabold">
+            Fondos y proyectos
+          </Link>
         </div>
       </div>
       <PanelFinanzas
@@ -35,7 +38,7 @@ export default async function Finanzas({
         condominioId={condominioId}
         base="/admin/finanzas"
         anio={Number.isInteger(a) && a >= 2020 && a <= 2100 ? a : Number(new Date().toLocaleDateString("en-CA", { timeZone: "America/Mexico_City" }).slice(0, 4))}
-        vista={vista === "morosidad" || vista === "unidades" || vista === "detalle" || vista === "presupuesto" ? vista : "estado"}
+        vista={vista === "fondos" || vista === "morosidad" || vista === "unidades" || vista === "detalle" || vista === "presupuesto" ? vista : "estado"}
       />
     </>
   );

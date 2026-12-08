@@ -7,6 +7,7 @@ import { urlsFirmadas } from "@/lib/fotos";
 import { mxn, MESES_LARGO } from "@/lib/finanzas";
 import { FotoInput } from "@/app/foto-input";
 import { Miniatura } from "@/app/miniatura";
+import { SelectorFondo, valorFondo } from "@/app/finanzas/selector-fondo";
 import { aprobarGasto, crearGasto, importarGastos, marcarGastoPagado, rechazarGasto } from "../finanzas-acciones";
 import { BotonConfirmar, BotonEnvio } from "../componentes";
 import { Aviso, botonPrimario, campo, celda, Etiqueta, Tabla, Titulo } from "../ui";
@@ -33,18 +34,19 @@ export default async function Gastos({
     .order("fecha", { ascending: false })
     .limit(500);
   if (estado && ["pendiente", "aprobado", "rechazado"].includes(estado)) consulta = consulta.eq("estado", estado);
-  const [{ data }, { data: porAprobarData }, { data: categorias }, { data: cuentas }] = await Promise.all([
+  const [{ data }, { data: porAprobarData }, { data: categorias }, { data: cuentas }, { data: proyectosData }] = await Promise.all([
     consulta,
     // Lo que espera al Presidente se muestra siempre, sin importar el filtro de la tabla.
     supabase
       .from("gastos")
-      .select("id, concepto, monto, fecha, proveedor, referencia, comprobante, categoria_id, cuenta_id")
+      .select("id, concepto, monto, fecha, proveedor, referencia, comprobante, categoria_id, cuenta_id, fondo, proyecto_id")
       .eq("condominio_id", condominioId)
       .eq("estado", "pendiente")
       .order("fecha")
       .limit(100),
     supabase.from("categorias_gasto").select("id, nombre, tipo").eq("condominio_id", condominioId).eq("activa", true).order("orden"),
     supabase.from("cuentas").select("id, nombre").eq("condominio_id", condominioId).eq("activa", true).order("nombre"),
+    supabase.from("proyectos").select("id, nombre").eq("condominio_id", condominioId).eq("cerrado", false).order("nombre"),
   ]);
   const gastos = (data ?? []) as unknown as {
     id: string; concepto: string; monto: number; fecha: string; estado: string; proveedor: string | null; referencia: string | null;
@@ -53,8 +55,10 @@ export default async function Gastos({
   }[];
   const porAprobar = (porAprobarData ?? []) as {
     id: string; concepto: string; monto: number; fecha: string; proveedor: string | null; referencia: string | null;
-    comprobante: string | null; categoria_id: string | null; cuenta_id: string | null;
+    comprobante: string | null; categoria_id: string | null; cuenta_id: string | null; fondo: string | null; proyecto_id: string | null;
   }[];
+  const proyectos = (proyectosData ?? []) as { id: string; nombre: string }[];
+  const fondoAutomatico = "Automático: fijo → ordinaria, variable → reserva";
   const comprobantes = await urlsFirmadas(supabase, [...gastos.map((g) => g.comprobante), ...porAprobar.map((g) => g.comprobante)]);
   const aprobados = gastos.filter((g) => g.estado === "aprobado").reduce((s, g) => s + Number(g.monto), 0);
   const pendientes = gastos.filter((g) => g.estado === "pendiente").reduce((s, g) => s + Number(g.monto), 0);
@@ -143,6 +147,10 @@ export default async function Gastos({
                           ))}
                         </select>
                       </label>
+                      <label className="block text-sm font-semibold">
+                        Fondo que lo paga
+                        <SelectorFondo proyectos={proyectos} automatico={fondoAutomatico} valor={valorFondo(g)} className="mt-1 block min-h-11 w-56 max-w-full border-2 border-navy bg-bg px-2" />
+                      </label>
                       <BotonConfirmar
                         mensaje={`¿Aprobar «${g.concepto}» por ${mxn(Number(g.monto))}? Contará en los reportes y no se puede deshacer.`}
                         className="min-h-11 touch-manipulation border-2 border-navy bg-green px-4 font-extrabold text-[#132c4b] active:brightness-95"
@@ -185,6 +193,10 @@ export default async function Gastos({
                 </optgroup>
               ))}
             </select>
+          </label>
+          <label className="block text-sm font-semibold">
+            Fondo que lo paga
+            <SelectorFondo proyectos={proyectos} automatico={fondoAutomatico} className={campo} />
           </label>
           <label className="block text-sm font-semibold">
             Monto (MXN)

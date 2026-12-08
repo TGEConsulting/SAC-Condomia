@@ -67,6 +67,7 @@ export default async function Cobranza({
   if (unidad) favorQ = favorQ.eq("unidad", unidad);
   const { data: favorData } = await favorQ;
   const aFavor = (favorData ?? []).reduce((s, x) => s + Number(x.monto) - Number(x.aplicado), 0);
+  const { data: proyectos } = await supabase.from("proyectos").select("id, nombre").eq("condominio_id", condominioId).eq("cerrado", false).order("nombre");
   const { data: cuentasPago } = await supabase.from("cuentas").select("id, nombre").eq("condominio_id", condominioId).eq("activa", true).eq("recibe_pagos", true).order("nombre");
 
   const filtro = (e: string, texto: string) => (
@@ -158,6 +159,18 @@ export default async function Cobranza({
           <label className="block text-sm font-semibold">
             Vence
             <input name="vence" type="date" required className={campo} />
+          </label>
+          <label className="block text-sm font-semibold sm:col-span-2">
+            Proyecto que paga (opcional)
+            <select name="proyecto" defaultValue="" className={campo}>
+              <option value="">Sin proyecto</option>
+              {(proyectos ?? []).map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.nombre}
+                </option>
+              ))}
+            </select>
+            <span className="mt-1 block text-xs font-normal text-mute">Los proyectos se crean en Finanzas → Fondos y proyectos.</span>
           </label>
           <BotonConfirmar className={botonPrimario} mensaje="¿Generar esta cuota extraordinaria para todas las unidades?">Generar</BotonConfirmar>
         </form>

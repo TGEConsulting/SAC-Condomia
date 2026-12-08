@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { contextoAdmin, contextoPresidente } from "@/lib/contexto";
+import { leerFondo } from "@/lib/fondos";
 import { rutaValida } from "@/lib/fotos";
 import { leerGastos, sinAcentos } from "@/lib/importar";
 
@@ -14,6 +15,16 @@ const aviso = (ruta: string, tipo: "ok" | "error", mensaje: string): never =>
 /** Solo se muestran al usuario los mensajes que levantó nuestra propia lógica (código P0001). */
 const mensajeDe = (e: { code?: string; message: string } | null) =>
   e && e.code === "P0001" ? e.message : "No se pudo completar la operación.";
+
+/** Fondo y proyecto elegidos en el formulario; el proyecto debe ser de este condominio. */
+async function fondoDe(supabase: Awaited<ReturnType<typeof contextoAdmin>>["supabase"], condominioId: string, formData: FormData, ruta: string) {
+  const f = leerFondo(texto(formData, "fondo"));
+  if (f.proyecto_id) {
+    const { data: p } = await supabase.from("proyectos").select("id").eq("id", f.proyecto_id).eq("condominio_id", condominioId).maybeSingle();
+    if (!p) aviso(ruta, "error", "El proyecto no es de este condominio.");
+  }
+  return f;
+}
 
 // ---------------- Cuentas y otros ingresos ----------------
 
@@ -61,9 +72,10 @@ export async function registrarIngreso(formData: FormData) {
   if (!["pago_no_identificado", "cheque_devuelto", "prestamo", "pago_proveedor_devuelto", "mantenimiento", "fondo_reserva", "extraordinario", "otro"].includes(tipo) || !(monto > 0) || !fechaOk(fecha) || concepto.length < 2)
     aviso("/admin/finanzas/ingresos", "error", "Revisa el concepto, el monto y la fecha.");
   const cuenta = texto(formData, "cuenta") || null;
+  const f = await fondoDe(supabase, condominioId, formData, "/admin/finanzas/ingresos");
   const { error } = await supabase
     .from("ingresos_varios")
-    .insert({ condominio_id: condominioId, tipo, monto, fecha, concepto, cuenta_id: cuenta, registrado_por: user.id });
+    .insert({ condominio_id: condominioId, tipo, monto, fecha, concepto, cuenta_id: cuenta, registrado_por: user.id, fondo: f.fondo, proyecto_id: f.proyecto_id });
   revalidatePath("/admin/finanzas/ingresos");
   if (error) aviso("/admin/finanzas/ingresos", "error", "No se pudo registrar el ingreso.");
   aviso("/admin/finanzas/ingresos", "ok", "Ingreso registrado.");
@@ -193,6 +205,11 @@ export async function generarExtraordinaria(formData: FormData) {
   if (!unidades?.length) aviso("/admin/cobranza", "error", "Primero captura tus unidades.");
   const totalCoef = unidades!.reduce((s, u) => s + Number(u.coeficiente ?? 0), 0);
   if (modo === "coeficiente" && !(totalCoef > 0)) aviso("/admin/cobranza", "error", "Las unidades no tienen coeficiente capturado.");
+  const proyecto = texto(formData, "proyecto") || null;
+  if (proyecto) {
+    const { data: p } = await supabase.from("proyectos").select("id").eq("id", proyecto).eq("condominio_id", condominioId).maybeSingle();
+    if (!p) aviso("/admin/cobranza", "error", "El proyecto no es de este condominio.");
+  }
   const filas = unidades!
     .map((u) => ({
       condominio_id: condominioId,
@@ -202,6 +219,7 @@ export async function generarExtraordinaria(formData: FormData) {
       vence,
       periodo: `${vence.slice(0, 7)}-01`,
       tipo: "extraordinaria",
+      proyecto_id: proyecto,
     }))
     .filter((f) => f.monto > 0);
   const { error } = await supabase.from("cuotas").insert(filas);
@@ -418,7 +436,10 @@ export async function crearGasto(formData: FormData) {
   const monto = numero(formData, "monto");
   const fecha = texto(formData, "fecha");
   if (concepto.length < 3 || !(monto > 0) || !fechaOk(fecha)) aviso("/admin/gastos", "error", "Revisa el concepto, el monto y la fecha.");
+  const f = await fondoDe(supabase, condominioId, formData, "/admin/gastos");
   const { error } = await supabase.from("gastos").insert({
+    fondo: f.fondo,
+    proyecto_id: f.proyecto_id,
     condominio_id: condominioId,
     solicitado_por: user.id,
     concepto,
@@ -442,9 +463,10 @@ export async function aprobarGasto(id: string, formData: FormData) {
   if (!categoria) aviso("/admin/gastos", "error", "Elige la categoría (gasto fijo o variable) antes de aprobar.");
   const { data: cat } = await supabase.from("categorias_gasto").select("id").eq("id", categoria).eq("condominio_id", condominioId).maybeSingle();
   if (!cat) aviso("/admin/gastos", "error", "La categoría no es de este condominio.");
+  const f = await fondoDe(supabase, condominioId, formData, "/admin/gastos");
   const { data, error } = await supabase
     .from("gastos")
-    .update({ estado: "aprobado", categoria_id: categoria, resuelto_por: user.id, resuelto_en: new Date().toISOString() })
+    .update({ estado: "aprobado", categoria_id: categoria, fondo: f.fondo, proyecto_id: f.proyecto_id, resuelto_por: user.id, resuelto_en: new Date().toISOString() })
     .eq("id", id)
     .eq("condominio_id", condominioId)
     .eq("estado", "pendiente")

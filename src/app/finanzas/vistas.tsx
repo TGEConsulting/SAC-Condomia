@@ -12,6 +12,7 @@ import {
   type Fila,
 } from "@/lib/finanzas";
 import { TableroMeses } from "./tablero";
+import { VistaFondos } from "./fondos";
 
 const celda = "whitespace-nowrap border-b border-line px-2 py-1.5 text-right text-xs tabular-nums";
 const etiqueta = "sticky left-0 z-10 whitespace-nowrap border-b border-line bg-surface px-2 py-1.5 text-left text-xs";
@@ -299,7 +300,7 @@ function PromedioMorosidad({ filas, inicioMes }: { filas: FilaMor[]; inicioMes: 
   );
 }
 
-type Vista = "estado" | "morosidad" | "unidades" | "detalle" | "presupuesto";
+type Vista = "estado" | "fondos" | "morosidad" | "unidades" | "detalle" | "presupuesto";
 
 export async function PanelFinanzas({
   supabase,
@@ -328,7 +329,9 @@ export async function PanelFinanzas({
   );
 
   let cuerpo: React.ReactNode;
-  if (vista === "morosidad") {
+  if (vista === "fondos") {
+    cuerpo = <VistaFondos supabase={supabase} condominioId={condominioId} anio={anio} mesActual={mesActual} administrar={base === "/admin/finanzas" ? "/admin/finanzas/fondos" : undefined} />;
+  } else if (vista === "morosidad") {
     const inicioMes = `${new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date()).slice(0, 7)}-01`;
     const desde = `${anio - 1}-01-01`;
     // Tiempo real: incluye el mes en curso y se actualiza conforme se registran pagos
@@ -823,6 +826,7 @@ export async function PanelFinanzas({
       <div className="flex flex-wrap items-center gap-3">
         <nav aria-label="Reportes" className="flex flex-wrap gap-2">
           {pestana("estado", "Estado financiero")}
+          {pestana("fondos", "Fondos")}
           {pestana("morosidad", "Morosidad")}
           {pestana("unidades", "Morosidad por unidad")}
           {pestana("detalle", "Morosidad detallada")}
