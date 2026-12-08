@@ -70,7 +70,7 @@ export default async function Fondos({ searchParams }: { searchParams: Promise<{
         </label>
         <label className="block text-sm font-semibold md:col-span-2">
           Los recargos cobrados se suman a
-          <select name="fondo_recargos" defaultValue={cfg?.fondo_recargos ?? "ordinario"} className={campo}>
+          <select name="fondo_recargos" defaultValue={cfg?.fondo_recargos ?? "reserva"} className={campo}>
             {FONDOS.map((f) => (
               <option key={f} value={f}>
                 {NOMBRE_FONDO[f]} ({USO_FONDO[f].toLowerCase()})

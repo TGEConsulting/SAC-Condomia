@@ -24,7 +24,7 @@ create policy proyectos_adm on public.proyectos for all
 -- 2) Configuración por condominio: saldo inicial de cada fondo y a qué fondo van los recargos.
 create table if not exists public.fondos_config (
   condominio_id uuid primary key references public.condominios(id) on delete cascade,
-  fondo_recargos text not null default 'ordinario' check (fondo_recargos in ('ordinario', 'reserva', 'extraordinario')),
+  fondo_recargos text not null default 'reserva' check (fondo_recargos in ('ordinario', 'reserva', 'extraordinario')),
   saldo_ordinario numeric not null default 0,
   saldo_reserva numeric not null default 0,
   saldo_extraordinario numeric not null default 0,
@@ -34,6 +34,9 @@ create table if not exists public.fondos_config (
   actualizado_en timestamptz not null default now()
 );
 alter table public.fondos_config add column if not exists inicio_separacion date not null default date '2027-01-01';
+-- Los recargos por mora van al fondo de reserva (junto con tags y multas), salvo que se elija otro fondo
+alter table public.fondos_config alter column fondo_recargos set default 'reserva';
+update public.fondos_config set fondo_recargos = 'reserva' where fondo_recargos = 'ordinario';
 alter table public.fondos_config enable row level security;
 drop policy if exists fondos_config_sel on public.fondos_config;
 create policy fondos_config_sel on public.fondos_config for select
@@ -121,7 +124,7 @@ begin
     raise exception 'Sin permiso';
   end if;
   select coalesce(f.fecha_saldo, date '1900-01-01'), f.fondo_recargos, f.inicio_separacion into desde, rec, v_inicio from public.fondos_config f where f.condominio_id = p_condominio;
-  desde := coalesce(desde, date '1900-01-01'); rec := coalesce(rec, 'ordinario'); v_inicio := coalesce(v_inicio, date '2027-01-01');
+  desde := coalesce(desde, date '1900-01-01'); rec := coalesce(rec, 'reserva'); v_inicio := coalesce(v_inicio, date '2027-01-01');
   return query
   with ab as (
     select a.fecha, a.monto, a.sin_ingreso, c.monto as cuota_monto, c.recargo as cuota_recargo, c.tipo, c.proyecto_id,
@@ -144,13 +147,14 @@ begin
       ab2.fecha, ab2.monto - ab2.parte_recargo as monto
     from ab2 where not ab2.sin_ingreso and ab2.monto - ab2.parte_recargo > 0
     union all
-    select case when ab2.fecha < v_inicio then 'ordinario' else rec end, null::uuid, 'ingreso', 'Recargos', ab2.fecha, ab2.parte_recargo from ab2 where not ab2.sin_ingreso and ab2.parte_recargo > 0
+    select rec, null::uuid, 'ingreso', 'Recargos', ab2.fecha, ab2.parte_recargo from ab2 where not ab2.sin_ingreso and ab2.parte_recargo > 0
     union all
     select coalesce(v.fondo, case when v.proyecto_id is not null then 'extraordinario' when v.tipo = 'fondo_reserva' then 'reserva' when v.fecha < v_inicio then 'ordinario' when v.tipo = 'extraordinario' then 'extraordinario' else 'ordinario' end),
       v.proyecto_id, 'ingreso',
-      case v.tipo when 'pago_no_identificado' then 'Pago no identificado' when 'cheque_devuelto' then 'Cheque devuelto' when 'prestamo' then 'Préstamo'
+      -- Un pago anticipado (queda como saldo a favor de la casa) es cuota ordinaria cobrada por adelantado
+      case when v.tipo = 'otro' and v.concepto ~* '^saldo a favor' then 'Cuotas ordinarias' else case v.tipo when 'pago_no_identificado' then 'Pago no identificado' when 'cheque_devuelto' then 'Cheque devuelto' when 'prestamo' then 'Préstamo'
         when 'pago_proveedor_devuelto' then 'Pago a proveedor devuelto' when 'mantenimiento' then 'Cuotas ordinarias' when 'fondo_reserva' then 'Fondo de reserva'
-        when 'extraordinario' then 'Cuotas extraordinarias' else 'Otros ingresos' end,
+        when 'extraordinario' then 'Cuotas extraordinarias' else 'Otros ingresos' end end,
       v.fecha, v.monto
     from public.ingresos_varios v where v.condominio_id = p_condominio
     union all

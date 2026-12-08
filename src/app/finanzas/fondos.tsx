@@ -138,7 +138,7 @@ export async function VistaFondos({
 
       {`${anio}-01-01` < inicio && (
         <p className="border-2 border-navy bg-amber-soft p-3 text-sm font-semibold">
-          Los tres fondos se separan a partir del {fechaLarga(inicio)}. Antes de esa fecha todos los gastos se pagaron con la cuota ordinaria, por eso aparecen en ese fondo; lo cobrado como fondo de reserva sí está en la reserva, sin gastos.
+          Los tres fondos se separan a partir del {fechaLarga(inicio)}. Antes de esa fecha todos los gastos se pagaron con la cuota ordinaria, por eso aparecen en ese fondo; lo cobrado para el fondo de reserva, los recargos, los tags y las multas sí están en la reserva, sin gastos.
         </p>
       )}
 
@@ -199,7 +199,7 @@ export async function VistaFondos({
               anio={anio}
               ingresos={f.totalIngresos}
               egresos={f.totalGastos}
-              tiposIngreso={seriesIngresos(f.ingresos)}
+              tiposIngreso={seriesIngresos([f])}
               tiposEgreso={seriesEgresos([f])}
               mesActual={mesActual}
               enCurso={enCurso}

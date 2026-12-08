@@ -97,7 +97,7 @@ export async function cargarFondos(
     return { fondo, saldoAnterior, ingresos, totalIngresos, gastos, totalGastos, traspasos, saldo };
   });
 
-  return { fondos, fondoRecargos: c && esFondo(c.fondo_recargos) ? c.fondo_recargos : "ordinario", fechaSaldo: c?.fecha_saldo ?? null, inicio: c?.inicio_separacion ?? INICIO_SEPARACION, error: !!mov.error };
+  return { fondos, fondoRecargos: c && esFondo(c.fondo_recargos) ? c.fondo_recargos : "reserva", fechaSaldo: c?.fecha_saldo ?? null, inicio: c?.inicio_separacion ?? INICIO_SEPARACION, error: !!mov.error };
 }
 
 /**

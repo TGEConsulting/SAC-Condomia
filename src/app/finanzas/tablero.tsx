@@ -1,4 +1,4 @@
-import { MESES, mxn, type Fila } from "@/lib/finanzas";
+import { MESES, mxn } from "@/lib/finanzas";
 
 /** Tablero de ingresos contra egresos por mes y si los ingresos de cada mes alcanzan. Sirve para todo el condominio o para un solo fondo. */
 
@@ -20,16 +20,11 @@ export type Serie = { nombre: string; color: string; meses: number[] };
 
 /** Los tres tipos de ingreso y de egreso: uno por fondo. */
 export const COLOR_FONDO = { ordinario: "var(--serie-azul)", reserva: "var(--serie-aqua)", extraordinario: "var(--serie-amarillo)" } as const;
-const sumar = (filas: Fila[]) => Array.from({ length: 12 }, (_, i) => filas.reduce((s, f) => s + (f.meses[i] ?? 0), 0));
 
-/** Ingresos en tres tipos: cuota ordinaria, fondo de reserva (con los demás ingresos) y cuota extraordinaria. */
-export function seriesIngresos(filas: Fila[]): Serie[] {
-  const de = (c: string) => (c === "Cuotas ordinarias" ? "ordinario" : c === "Cuotas extraordinarias" ? "extraordinario" : "reserva");
-  return [
-    { nombre: "Cuota ordinaria", color: COLOR_FONDO.ordinario, meses: sumar(filas.filter((f) => de(f.concepto) === "ordinario")) },
-    { nombre: "Fondo de reserva y otros ingresos", color: COLOR_FONDO.reserva, meses: sumar(filas.filter((f) => de(f.concepto) === "reserva")) },
-    { nombre: "Cuota extraordinaria", color: COLOR_FONDO.extraordinario, meses: sumar(filas.filter((f) => de(f.concepto) === "extraordinario")) },
-  ];
+/** Ingresos según el fondo al que entran: así la gráfica coincide con el saldo de cada fondo. */
+export function seriesIngresos(porFondo: { fondo: "ordinario" | "reserva" | "extraordinario"; totalIngresos: number[] }[]): Serie[] {
+  const nombre = { ordinario: "Cuota ordinaria", reserva: "Fondo de reserva (con recargos, tags y multas)", extraordinario: "Cuota extraordinaria" };
+  return porFondo.map((f) => ({ nombre: nombre[f.fondo], color: COLOR_FONDO[f.fondo], meses: f.totalIngresos }));
 }
 
 /** Egresos según el fondo que los paga. */

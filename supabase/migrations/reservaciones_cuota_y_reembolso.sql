@@ -183,10 +183,11 @@ begin
   group by 3, 4
   union all
   select 'ingreso', 'ingreso',
-    case v.tipo when 'pago_no_identificado' then 'Pago no identificado' when 'cheque_devuelto' then 'Cheque devuelto'
+    -- Un pago anticipado (queda como saldo a favor de la casa) es cuota ordinaria cobrada por adelantado
+    case when v.tipo = 'otro' and v.concepto ~* '^saldo a favor' then 'Mantenimiento' else case v.tipo when 'pago_no_identificado' then 'Pago no identificado' when 'cheque_devuelto' then 'Cheque devuelto'
       when 'prestamo' then 'Préstamo' when 'pago_proveedor_devuelto' then 'Pago a proveedor devuelto'
       when 'mantenimiento' then 'Mantenimiento' when 'fondo_reserva' then 'Fondo de reserva' when 'extraordinario' then 'Extraordinarios'
-      else 'Otros ingresos' end,
+      else 'Otros ingresos' end end,
     extract(month from v.fecha)::int, sum(v.monto)
   from public.ingresos_varios v
   where v.condominio_id = p_condominio and extract(year from v.fecha) = p_anio

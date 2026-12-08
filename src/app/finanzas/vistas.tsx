@@ -828,7 +828,7 @@ export async function PanelFinanzas({
               anio={anio}
               ingresos={f.totalIngresos}
               egresos={f.totalGastos}
-              tiposIngreso={seriesIngresos(f.ingresos)}
+              tiposIngreso={seriesIngresos([f])}
               tiposEgreso={seriesEgresos([f])}
               mesActual={mesActual}
               enCurso={anio === anioMx}
@@ -840,12 +840,12 @@ export async function PanelFinanzas({
             anio={anio}
             ingresos={sumaFondos("totalIngresos")}
             egresos={sumaFondos("totalGastos")}
-            tiposIngreso={seriesIngresos(fo.fondos.flatMap((f) => f.ingresos))}
+            tiposIngreso={seriesIngresos(fo.fondos)}
             tiposEgreso={seriesEgresos(fo.fondos)}
             ingresosParaPagar={ordinario.totalIngresos}
             mesActual={mesActual}
             enCurso={anio === anioMx}
-            nota={`Hasta ${new Date(`${fo.inicio}T12:00:00`).toLocaleDateString("es-MX", { month: "long", year: "numeric" })} el total de ingresos paga todos los gastos. Para saber si alcanzan se cuentan todos los ingresos del mes menos lo cobrado para fondo de reserva${reservaAnio > 0.005 ? ` (${mxn(reservaAnio)} en ${anio})` : ""}, que se guarda aparte.`}
+            nota={`Hasta ${new Date(`${fo.inicio}T12:00:00`).toLocaleDateString("es-MX", { month: "long", year: "numeric" })} el total de ingresos paga todos los gastos. Para saber si alcanzan no se cuenta lo que entra al fondo de reserva (cuotas de reserva, recargos, tags y multas)${reservaAnio > 0.005 ? ` (${mxn(reservaAnio)} en ${anio})` : ""}, que se guarda aparte.`}
           />
         )}
         <TablaEstado ef={ef} />
