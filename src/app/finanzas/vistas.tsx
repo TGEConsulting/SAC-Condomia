@@ -11,7 +11,7 @@ import {
   type EstadoFinanciero,
   type Fila,
 } from "@/lib/finanzas";
-import { TableroMeses } from "./tablero";
+import { seriesEgresos, seriesIngresos, TableroMeses } from "./tablero";
 import { VistaFondos } from "./fondos";
 import { cargarFondos, NOMBRE_FONDO, USO_FONDO } from "@/lib/fondos";
 
@@ -798,6 +798,8 @@ export async function PanelFinanzas({
     // Hasta el inicio de la separación la cuota ordinaria pagó todo (lo cobrado para reserva se guarda aparte): un solo tablero.
     // Desde ese año cada fondo paga lo suyo: un tablero por fondo.
     const separado = `${anio}-12-31` >= fo.inicio;
+    // Tipo (fijo, variable u otro) de cada categoría de gasto, para colorear los egresos
+    const tipoDe = new Map<string, string>([...ef.fijos.map((f) => [f.concepto, "fijo"] as const), ...ef.variables.map((f) => [f.concepto, "variable"] as const), ...ef.otros.map((f) => [f.concepto, "otro"] as const)]);
     const ordinario = fo.fondos.find((f) => f.fondo === "ordinario");
     const reservaAnio = (fo.fondos.find((f) => f.fondo === "reserva")?.totalIngresos ?? []).reduce((a, b) => a + b, 0);
     const ti = ef.totalIngresos.reduce((a, b) => a + b, 0);
@@ -827,6 +829,8 @@ export async function PanelFinanzas({
               anio={anio}
               ingresos={f.totalIngresos}
               egresos={f.totalGastos}
+              tiposIngreso={seriesIngresos(f.ingresos)}
+              tiposEgreso={seriesEgresos(f.gastos, tipoDe)}
               mesActual={mesActual}
               enCurso={anio === anioMx}
               nota={`Se cuenta lo cobrado para «${NOMBRE_FONDO[f.fondo]}» contra los gastos aprobados de ese fondo.`}
@@ -837,6 +841,8 @@ export async function PanelFinanzas({
             anio={anio}
             ingresos={ordinario.totalIngresos}
             egresos={ordinario.totalGastos}
+            tiposIngreso={seriesIngresos(ordinario.ingresos)}
+            tiposEgreso={seriesEgresos(ordinario.gastos, tipoDe)}
             mesActual={mesActual}
             enCurso={anio === anioMx}
             nota={`Hasta ${new Date(`${fo.inicio}T12:00:00`).toLocaleDateString("es-MX", { month: "long", year: "numeric" })} el total de ingresos paga todos los gastos. Se cuentan todos los ingresos del mes (cuotas, recargos y otros ingresos) menos lo cobrado para fondo de reserva${reservaAnio > 0.005 ? ` (${mxn(reservaAnio)} en ${anio})` : ""}, que se guarda aparte.`}

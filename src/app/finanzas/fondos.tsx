@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { cargarEstadoFinanciero, MESES, mxn, type Fila } from "@/lib/finanzas";
 import { anclarAlBanco, cargarFondos, cargarProyectos, NOMBRE_FONDO, USO_FONDO, type EstadoFondo } from "@/lib/fondos";
-import { TableroMeses } from "./tablero";
+import { seriesEgresos, seriesIngresos, TableroMeses } from "./tablero";
 
 const num = (n: number) => (Math.abs(n) < 0.005 ? "–" : n < 0 ? `-${mxn(-n)}` : mxn(n));
 const rojo = (n: number) => (n < -0.005 ? "text-red" : "");
@@ -114,6 +114,7 @@ export async function VistaFondos({
 }) {
   const [{ fondos: calculados, fondoRecargos, fechaSaldo, inicio, error }, proyectos, ef] = await Promise.all([cargarFondos(supabase, condominioId, anio), cargarProyectos(supabase, condominioId), cargarEstadoFinanciero(supabase, condominioId, anio)]);
   // El total es el saldo en bancos; la cuota ordinaria es lo que queda después de apartar la reserva y la extraordinaria
+  const tipoDe = new Map<string, string>([...ef.fijos.map((f) => [f.concepto, "fijo"] as const), ...ef.variables.map((f) => [f.concepto, "variable"] as const), ...ef.otros.map((f) => [f.concepto, "otro"] as const)]);
   const fondos = anclarAlBanco(calculados, ef.saldoInicial[0] ?? 0, ef.saldoFinal);
   if (error) return <p role="alert" className="border-2 border-navy bg-red-soft p-4 text-sm font-semibold text-red">No se pudieron cargar los fondos. Intenta de nuevo.</p>;
   const suma = (m: number[]) => m.slice(0, 12).reduce((a, b) => a + b, 0);
@@ -199,6 +200,8 @@ export async function VistaFondos({
               anio={anio}
               ingresos={f.totalIngresos}
               egresos={f.totalGastos}
+              tiposIngreso={seriesIngresos(f.ingresos)}
+              tiposEgreso={seriesEgresos(f.gastos, tipoDe)}
               mesActual={mesActual}
               enCurso={enCurso}
               nota={`Se cuenta lo cobrado para «${NOMBRE_FONDO[f.fondo]}» contra los gastos aprobados de ese fondo.`}

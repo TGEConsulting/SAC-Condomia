@@ -17,6 +17,16 @@
   --red-soft: #fde3de;
   --amber: #7a4b00;
   --amber-soft: #fde9c8;
+  /* Colores de series en gráficos (por tipo de ingreso y egreso); validados para daltonismo en claro y oscuro */
+  --serie-azul: #257de0;
+  --serie-aqua: #00b894;
+  --serie-amarillo: #f2a600;
+  --serie-magenta: #ee7fac;
+  --serie-verde: #008a17;
+  --serie-naranja: #f47230;
+  --serie-violeta: #6a4ce2;
+  --serie-rojo: #ec4647;
+  --serie-gris: #7d8592;
 }
 
 [data-theme="dark"] {
@@ -34,6 +44,15 @@
   --blue: #6ab6d8;
   --red: #ff9a86;
   --amber: #ffd27a;
+  --serie-azul: #338ced;
+  --serie-aqua: #00a888;
+  --serie-amarillo: #d28e05;
+  --serie-magenta: #e24d8b;
+  --serie-verde: #0aac23;
+  --serie-naranja: #e76624;
+  --serie-violeta: #9887ef;
+  --serie-rojo: #eb6263;
+  --serie-gris: #8a93a3;
 }
 
 @theme inline {

@@ -1,4 +1,4 @@
-import { MESES, mxn } from "@/lib/finanzas";
+import { MESES, mxn, type Fila } from "@/lib/finanzas";
 
 /** Tablero de ingresos contra egresos por mes y si los ingresos de cada mes alcanzan. Sirve para todo el condominio o para un solo fondo. */
 
@@ -13,6 +13,38 @@ function tope(max: number): number {
   if (max <= 0) return 1000;
   const p = 10 ** Math.floor(Math.log10(max));
   return [1, 2, 2.5, 5, 10].map((k) => k * p).find((v) => v >= max) ?? max;
+}
+
+/** Una parte de la barra: un tipo de ingreso o de egreso. El color es del tipo, siempre el mismo. */
+export type Serie = { nombre: string; color: string; meses: number[] };
+
+const TIPOS_INGRESO: { nombre: string; color: string; conceptos: string[] }[] = [
+  { nombre: "Cuotas ordinarias", color: "var(--serie-azul)", conceptos: ["Cuotas ordinarias"] },
+  { nombre: "Fondo de reserva", color: "var(--serie-aqua)", conceptos: ["Fondo de reserva"] },
+  { nombre: "Cuotas extraordinarias", color: "var(--serie-amarillo)", conceptos: ["Cuotas extraordinarias"] },
+  { nombre: "Recargos", color: "var(--serie-magenta)", conceptos: ["Recargos"] },
+  { nombre: "Tags y multas", color: "var(--serie-verde)", conceptos: ["Tags", "Multas"] },
+];
+const OTROS_INGRESOS = { nombre: "Otros ingresos", color: "var(--serie-gris)" };
+const TIPOS_EGRESO = [
+  { clave: "fijo", nombre: "Gastos fijos", color: "var(--serie-naranja)" },
+  { clave: "variable", nombre: "Gastos variables", color: "var(--serie-violeta)" },
+  { clave: "otro", nombre: "Otros egresos", color: "var(--serie-rojo)" },
+];
+const sumar = (filas: Fila[]) => Array.from({ length: 12 }, (_, i) => filas.reduce((s, f) => s + (f.meses[i] ?? 0), 0));
+
+/** Agrupa los conceptos de ingreso en sus tipos; lo que no es de ninguno va a «Otros ingresos». */
+export function seriesIngresos(filas: Fila[]): Serie[] {
+  const conocidos = new Set(TIPOS_INGRESO.flatMap((t) => t.conceptos));
+  return [
+    ...TIPOS_INGRESO.map((t) => ({ nombre: t.nombre, color: t.color, meses: sumar(filas.filter((f) => t.conceptos.includes(f.concepto))) })),
+    { ...OTROS_INGRESOS, meses: sumar(filas.filter((f) => !conocidos.has(f.concepto))) },
+  ];
+}
+
+/** Agrupa los gastos (por categoría) en fijos, variables y otros, según el tipo de cada categoría. */
+export function seriesEgresos(filas: Fila[], tipoDe: Map<string, string>): Serie[] {
+  return TIPOS_EGRESO.map((t) => ({ nombre: t.nombre, color: t.color, meses: sumar(filas.filter((f) => (tipoDe.get(f.concepto) ?? "otro") === t.clave)) }));
 }
 
 type Nivel = "cubre" | "justo" | "falta" | "curso" | "vacio";
@@ -32,6 +64,8 @@ export function TableroMeses({
   mesActual,
   enCurso,
   nota,
+  tiposIngreso,
+  tiposEgreso,
 }: {
   /** Nombre de lo que se compara, p. ej. «Cuota ordinaria · gastos fijos». Vacío = todo el condominio. */
   titulo?: string;
@@ -42,10 +76,20 @@ export function TableroMeses({
   enCurso: boolean;
   /** Qué se cuenta como ingreso y como egreso en este tablero. */
   nota?: string;
+  /** Desglose por tipo: cada barra se parte en colores. Sin desglose, la barra es de un solo color. */
+  tiposIngreso?: Serie[];
+  tiposEgreso?: Serie[];
 }) {
   const meses = MESES.slice(0, mesActual).map((nombre, i) => ({ nombre, ingresos: ingresos[i] ?? 0, egresos: egresos[i] ?? 0, actual: enCurso && i === mesActual - 1 }));
   const max = tope(Math.max(...meses.flatMap((m) => [m.ingresos, m.egresos]), 0));
   const marcas = [1, 0.75, 0.5, 0.25, 0];
+  // Solo se muestran los tipos que tienen movimientos en los meses a la vista
+  const conDatos = (s?: Serie[]) => (s ?? []).filter((x) => x.meses.slice(0, mesActual).some((v) => v > 0.005));
+  const grupos = [
+    { titulo: "Ingresos", series: conDatos(tiposIngreso), unico: { nombre: "Ingresos", color: "var(--blue)" }, valor: (i: number) => meses[i].ingresos },
+    { titulo: "Egresos", series: conDatos(tiposEgreso), unico: { nombre: "Egresos", color: "var(--orange)" }, valor: (i: number) => meses[i].egresos },
+  ];
+  const desglosado = grupos.some((g) => g.series.length > 0);
   const alto = (v: number) => `${Math.max(0, Math.min(100, (v / max) * 100))}%`;
 
   const filas = meses.map((m) => {
@@ -63,10 +107,26 @@ export function TableroMeses({
       <section className="border-2 border-navy bg-surface p-4">
         <h2 className="text-xl">{titulo ? `${titulo}: ingresos y egresos por mes` : "Ingresos y egresos por mes"}</h2>
         <p className="text-sm text-mute">Miles de pesos · {anio}</p>
-        <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold">
-          <span className="inline-flex items-center gap-2"><span aria-hidden className="size-3 rounded-full bg-blue" />Ingresos</span>
-          <span className="inline-flex items-center gap-2"><span aria-hidden className="size-3 rounded-full bg-orange" />Egresos</span>
-        </p>
+        {desglosado ? (
+          <dl className="mt-2 space-y-1 text-sm">
+            {grupos.map((g, n) => (
+              <div key={g.titulo} className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                <dt className="font-extrabold">{g.titulo} <span className="font-normal text-mute">(barra {n === 0 ? "izquierda" : "derecha"})</span></dt>
+                {(g.series.length ? g.series : [g.unico]).map((s) => (
+                  <dd key={s.nombre} className="inline-flex items-center gap-2 font-semibold">
+                    <span aria-hidden className="size-3 rounded-sm" style={{ background: s.color }} />
+                    {s.nombre}
+                  </dd>
+                ))}
+              </div>
+            ))}
+          </dl>
+        ) : (
+          <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold">
+            <span className="inline-flex items-center gap-2"><span aria-hidden className="size-3 rounded-full bg-blue" />Ingresos</span>
+            <span className="inline-flex items-center gap-2"><span aria-hidden className="size-3 rounded-full bg-orange" />Egresos</span>
+          </p>
+        )}
         <div className="mt-3 overflow-x-auto">
           <div
             role="img"
@@ -87,17 +147,23 @@ export function TableroMeses({
                   ))}
                 </div>
                 <div className="relative flex h-full items-end">
-                  {meses.map((m) => (
+                  {meses.map((m, i) => (
                     <div key={m.nombre} className={`flex h-full flex-1 items-end justify-center gap-1 px-1 ${m.actual ? "opacity-60" : ""}`}>
-                      {[
-                        { v: m.ingresos, barra: "bg-blue", texto: "text-blue" },
-                        { v: m.egresos, barra: "bg-orange", texto: "text-orange-dark" },
-                      ].map((b, i) => (
-                        <div key={i} className="flex h-full w-full max-w-9 flex-col justify-end">
-                          <span className={`shrink-0 text-center text-[11px] font-extrabold leading-4 tabular-nums ${b.texto}`}>{b.v > 0 ? enMiles(b.v) : ""}</span>
-                          <span className={`block shrink-0 rounded-t-sm ${b.barra}`} style={{ height: alto(b.v) }} />
-                        </div>
-                      ))}
+                      {grupos.map((g) => {
+                        const v = g.valor(i);
+                        // Cada parte crece en proporción a su monto; entre partes queda una separación del color del fondo
+                        const partes = g.series.map((s) => ({ ...s, v: Math.max(0, s.meses[i] ?? 0) })).filter((s) => s.v > 0.005);
+                        return (
+                          <div key={g.titulo} className="flex h-full w-full max-w-9 flex-col justify-end">
+                            <span className="shrink-0 text-center text-[11px] font-extrabold leading-4 tabular-nums">{v > 0 ? enMiles(v) : ""}</span>
+                            <span className="flex shrink-0 flex-col-reverse gap-0.5 overflow-hidden rounded-t-sm" style={{ height: alto(v) }}>
+                              {(partes.length ? partes : [{ ...g.unico, v: 1 }]).map((s) => (
+                                <span key={s.nombre} title={`${m.nombre} · ${s.nombre}: ${mxn(partes.length ? s.v : v)}`} className="block min-h-0" style={{ flex: `${s.v} 1 0`, background: s.color }} />
+                              ))}
+                            </span>
+                          </div>
+                        );
+                      })}
                     </div>
                   ))}
                 </div>
