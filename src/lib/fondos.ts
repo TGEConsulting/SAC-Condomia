@@ -16,6 +16,9 @@ export const USO_FONDO: Record<Fondo, string> = {
   extraordinario: "Para proyectos",
 };
 
+/** Hasta esta fecha todo se cobró y se pagó con la cuota ordinaria; los tres fondos se separan desde aquí (se cambia en Fondos y proyectos). */
+export const INICIO_SEPARACION = "2027-01-01";
+
 export const esFondo = (v: string): v is Fondo => (FONDOS as readonly string[]).includes(v);
 
 /**
@@ -50,13 +53,13 @@ export async function cargarFondos(
   supabase: SupabaseClient,
   condominioId: string,
   anio: number,
-): Promise<{ fondos: EstadoFondo[]; fondoRecargos: Fondo; fechaSaldo: string | null; error: boolean }> {
+): Promise<{ fondos: EstadoFondo[]; fondoRecargos: Fondo; fechaSaldo: string | null; inicio: string; error: boolean }> {
   const [mov, cfg] = await Promise.all([
     supabase.rpc("estado_fondos", { p_condominio: condominioId, p_anio: anio }),
-    supabase.from("fondos_config").select("fondo_recargos, saldo_ordinario, saldo_reserva, saldo_extraordinario, fecha_saldo").eq("condominio_id", condominioId).maybeSingle(),
+    supabase.from("fondos_config").select("fondo_recargos, saldo_ordinario, saldo_reserva, saldo_extraordinario, fecha_saldo, inicio_separacion").eq("condominio_id", condominioId).maybeSingle(),
   ]);
   const movs = (mov.data ?? []) as Mov[];
-  const c = cfg.data as { fondo_recargos: string; saldo_ordinario: number; saldo_reserva: number; saldo_extraordinario: number; fecha_saldo: string | null } | null;
+  const c = cfg.data as { fondo_recargos: string; saldo_ordinario: number; saldo_reserva: number; saldo_extraordinario: number; fecha_saldo: string | null; inicio_separacion: string | null } | null;
   // El saldo inicial solo cuenta desde su fecha: en años anteriores a esa fecha no se suma.
   const aplicaInicial = !c?.fecha_saldo || c.fecha_saldo <= `${anio}-12-31`;
   const inicial: Record<Fondo, number> = {
@@ -92,7 +95,7 @@ export async function cargarFondos(
     return { fondo, saldoAnterior, ingresos, totalIngresos, gastos, totalGastos, traspasos, saldo };
   });
 
-  return { fondos, fondoRecargos: c && esFondo(c.fondo_recargos) ? c.fondo_recargos : "ordinario", fechaSaldo: c?.fecha_saldo ?? null, error: !!mov.error };
+  return { fondos, fondoRecargos: c && esFondo(c.fondo_recargos) ? c.fondo_recargos : "ordinario", fechaSaldo: c?.fecha_saldo ?? null, inicio: c?.inicio_separacion ?? INICIO_SEPARACION, error: !!mov.error };
 }
 
 export async function cargarProyectos(supabase: SupabaseClient, condominioId: string): Promise<ResumenProyecto[]> {

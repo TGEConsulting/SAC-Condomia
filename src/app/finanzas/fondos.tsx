@@ -99,9 +99,10 @@ export async function VistaFondos({
   mesActual: number;
   administrar?: string;
 }) {
-  const [{ fondos, fondoRecargos, fechaSaldo, error }, proyectos] = await Promise.all([cargarFondos(supabase, condominioId, anio), cargarProyectos(supabase, condominioId)]);
+  const [{ fondos, fondoRecargos, fechaSaldo, inicio, error }, proyectos] = await Promise.all([cargarFondos(supabase, condominioId, anio), cargarProyectos(supabase, condominioId)]);
   if (error) return <p role="alert" className="border-2 border-navy bg-red-soft p-4 text-sm font-semibold text-red">No se pudieron cargar los fondos. Intenta de nuevo.</p>;
   const suma = (m: number[]) => m.slice(0, 12).reduce((a, b) => a + b, 0);
+  const fechaLarga = (f: string) => new Date(`${f}T12:00:00`).toLocaleDateString("es-MX", { day: "numeric", month: "long", year: "numeric" });
   const saldoTotal = fondos.reduce((s, f) => s + (f.saldo[mesActual - 1] ?? 0), 0);
 
   return (
@@ -118,6 +119,12 @@ export async function VistaFondos({
           </Link>
         )}
       </div>
+
+      {`${anio}-01-01` < inicio && (
+        <p className="border-2 border-navy bg-amber-soft p-3 text-sm font-semibold">
+          Los tres fondos se separan a partir del {fechaLarga(inicio)}. Todo lo anterior se cobró y se pagó con la cuota ordinaria, por eso aparece en ese fondo.
+        </p>
+      )}
 
       <div className="grid gap-4 @2xl:grid-cols-3">
         {fondos.map((f) => {

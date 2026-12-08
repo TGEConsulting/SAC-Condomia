@@ -2,7 +2,7 @@ import Link from "next/link";
 import { contextoAdmin } from "@/lib/contexto";
 import { fechaCorta, hoyISO } from "@/lib/fechas";
 import { mxn } from "@/lib/finanzas";
-import { cargarProyectos, FONDOS, NOMBRE_FONDO, USO_FONDO } from "@/lib/fondos";
+import { cargarProyectos, FONDOS, INICIO_SEPARACION, NOMBRE_FONDO, USO_FONDO } from "@/lib/fondos";
 import { BotonConfirmar, BotonEnvio } from "../../componentes";
 import { asignarCuotasProyecto, cerrarProyecto, crearProyecto, crearTraspasoFondo, guardarFondos, quitarTraspasoFondo } from "../../fondos-acciones";
 import { Aviso, botonPrimario, botonSecundario, campo, celda, Tabla, Titulo } from "../../ui";
@@ -12,7 +12,7 @@ export default async function Fondos({ searchParams }: { searchParams: Promise<{
   const { supabase, condominioId } = await contextoAdmin();
   const hoy = hoyISO();
   const [{ data: cfg }, proyectos, { data: extraordinarias }, { data: traspasos }] = await Promise.all([
-    supabase.from("fondos_config").select("fondo_recargos, saldo_ordinario, saldo_reserva, saldo_extraordinario, fecha_saldo").eq("condominio_id", condominioId).maybeSingle(),
+    supabase.from("fondos_config").select("fondo_recargos, saldo_ordinario, saldo_reserva, saldo_extraordinario, fecha_saldo, inicio_separacion").eq("condominio_id", condominioId).maybeSingle(),
     cargarProyectos(supabase, condominioId),
     // Cuotas extraordinarias que no son de reservación de áreas comunes (esas van al fondo ordinario)
     supabase.from("cuotas").select("concepto, monto, monto_pagado, proyecto_id").eq("condominio_id", condominioId).eq("tipo", "extraordinaria").neq("estado", "cancelada").is("fondo", null).limit(5000),
@@ -44,7 +44,14 @@ export default async function Fondos({ searchParams }: { searchParams: Promise<{
       </p>
 
       <form action={guardarFondos} className="mb-8 grid max-w-3xl gap-4 border-2 border-navy bg-surface p-5 md:grid-cols-3">
-        <h2 className="text-xl md:col-span-3">Saldos iniciales y recargos</h2>
+        <h2 className="text-xl md:col-span-3">Inicio, saldos iniciales y recargos</h2>
+        <label className="block text-sm font-semibold">
+          Los tres fondos se separan desde
+          <input name="inicio_separacion" type="date" required defaultValue={cfg?.inicio_separacion ?? INICIO_SEPARACION} className={campo} />
+        </label>
+        <p className="text-sm text-mute md:col-span-2 md:self-end">
+          Todo lo anterior a esa fecha se cobró y se pagó con la cuota ordinaria, así que cuenta en ese fondo (salvo lo que asignes a mano a un fondo o proyecto).
+        </p>
         <p className="text-sm text-mute md:col-span-3">
           Como hoy todo está en las mismas cuentas de banco, reparte el saldo del banco entre los tres fondos a una fecha. Desde esa fecha cada fondo suma sus ingresos y resta sus gastos; lo anterior no se cuenta. Sin fecha, los fondos arrancan en cero y cuentan todo el historial.
         </p>

@@ -29,8 +29,11 @@ create table if not exists public.fondos_config (
   saldo_reserva numeric not null default 0,
   saldo_extraordinario numeric not null default 0,
   fecha_saldo date,
+  -- Antes de esta fecha todo se cobró y se pagó con la cuota ordinaria: los fondos se separan desde aquí.
+  inicio_separacion date not null default date '2027-01-01',
   actualizado_en timestamptz not null default now()
 );
+alter table public.fondos_config add column if not exists inicio_separacion date not null default date '2027-01-01';
 alter table public.fondos_config enable row level security;
 drop policy if exists fondos_config_sel on public.fondos_config;
 create policy fondos_config_sel on public.fondos_config for select
@@ -112,17 +115,18 @@ create or replace function public.estado_fondos(p_condominio uuid, p_anio intege
  language plpgsql stable security definer set search_path to ''
 as $$
 #variable_conflict use_column
-declare ini date := make_date(p_anio, 1, 1); fin date := make_date(p_anio + 1, 1, 1); desde date; rec text;
+declare ini date := make_date(p_anio, 1, 1); fin date := make_date(p_anio + 1, 1, 1); desde date; rec text; v_inicio date;
 begin
   if not ((select private.tiene_rol(p_condominio, array['administrador','comite','contador']::public.rol_tge[])) or (select private.es_superadmin())) then
     raise exception 'Sin permiso';
   end if;
-  select coalesce(f.fecha_saldo, date '1900-01-01'), f.fondo_recargos into desde, rec from public.fondos_config f where f.condominio_id = p_condominio;
-  desde := coalesce(desde, date '1900-01-01'); rec := coalesce(rec, 'ordinario');
+  select coalesce(f.fecha_saldo, date '1900-01-01'), f.fondo_recargos, f.inicio_separacion into desde, rec, v_inicio from public.fondos_config f where f.condominio_id = p_condominio;
+  desde := coalesce(desde, date '1900-01-01'); rec := coalesce(rec, 'ordinario'); v_inicio := coalesce(v_inicio, date '2027-01-01');
   return query
   with ab as (
     select a.fecha, a.monto, a.sin_ingreso, c.monto as cuota_monto, c.recargo as cuota_recargo, c.tipo, c.proyecto_id,
-      coalesce(c.fondo, case c.tipo when 'fondo_reserva' then 'reserva' when 'extraordinaria' then 'extraordinario' else 'ordinario' end) as fondo,
+      -- Lo anterior al inicio de la separación cuenta en el fondo ordinario, salvo lo asignado a mano a un fondo o proyecto
+      coalesce(c.fondo, case when c.proyecto_id is not null then 'extraordinario' when a.fecha < v_inicio then 'ordinario' when c.tipo = 'fondo_reserva' then 'reserva' when c.tipo = 'extraordinaria' then 'extraordinario' else 'ordinario' end) as fondo,
       exists (select 1 from public.reservaciones r where r.cuota_id = c.id) as es_reserva,
       sum(a.monto) over (partition by a.cuota_id order by a.creado_en, a.id) as acum
     from public.abonos a join public.cuotas c on c.id = a.cuota_id
@@ -137,9 +141,9 @@ begin
       ab2.fecha, ab2.monto - ab2.parte_recargo as monto
     from ab2 where not ab2.sin_ingreso and ab2.monto - ab2.parte_recargo > 0
     union all
-    select rec, null::uuid, 'ingreso', 'Recargos', ab2.fecha, ab2.parte_recargo from ab2 where not ab2.sin_ingreso and ab2.parte_recargo > 0
+    select case when ab2.fecha < v_inicio then 'ordinario' else rec end, null::uuid, 'ingreso', 'Recargos', ab2.fecha, ab2.parte_recargo from ab2 where not ab2.sin_ingreso and ab2.parte_recargo > 0
     union all
-    select coalesce(v.fondo, case when v.proyecto_id is not null then 'extraordinario' when v.tipo = 'fondo_reserva' then 'reserva' when v.tipo = 'extraordinario' then 'extraordinario' else 'ordinario' end),
+    select coalesce(v.fondo, case when v.proyecto_id is not null then 'extraordinario' when v.fecha < v_inicio then 'ordinario' when v.tipo = 'fondo_reserva' then 'reserva' when v.tipo = 'extraordinario' then 'extraordinario' else 'ordinario' end),
       v.proyecto_id, 'ingreso',
       case v.tipo when 'pago_no_identificado' then 'Pago no identificado' when 'cheque_devuelto' then 'Cheque devuelto' when 'prestamo' then 'Préstamo'
         when 'pago_proveedor_devuelto' then 'Pago a proveedor devuelto' when 'mantenimiento' then 'Cuotas ordinarias' when 'fondo_reserva' then 'Fondo de reserva'
@@ -149,7 +153,7 @@ begin
     union all
     select d.fondo, null::uuid, 'ingreso', 'Reembolsos de áreas comunes', d.fecha, -d.monto from public.devoluciones d where d.condominio_id = p_condominio
     union all
-    select coalesce(g.fondo, case when g.proyecto_id is not null then 'extraordinario' when k.tipo = 'variable' then 'reserva' else 'ordinario' end),
+    select coalesce(g.fondo, case when g.proyecto_id is not null then 'extraordinario' when g.fecha < v_inicio then 'ordinario' when k.tipo = 'variable' then 'reserva' else 'ordinario' end),
       g.proyecto_id, 'gasto', coalesce(k.nombre, 'Sin categoría'), g.fecha, g.monto
     from public.gastos g left join public.categorias_gasto k on k.id = g.categoria_id
     where g.condominio_id = p_condominio and g.estado = 'aprobado'

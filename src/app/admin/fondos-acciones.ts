@@ -20,6 +20,8 @@ export async function guardarFondos(formData: FormData) {
   const { supabase, condominioId } = await contextoAdmin();
   const recargos = texto(formData, "fondo_recargos");
   const fecha = texto(formData, "fecha_saldo");
+  const inicio = texto(formData, "inicio_separacion");
+  if (!fechaOk(inicio)) aviso("error", "Indica desde qué fecha se separan los tres fondos.");
   const saldos = ["saldo_ordinario", "saldo_reserva", "saldo_extraordinario"].map((k) => (texto(formData, k) === "" ? 0 : numero(formData, k)));
   if (!esFondo(recargos) || saldos.some((s) => !Number.isFinite(s)) || (fecha && (!fechaOk(fecha) || fecha > hoyISO()))) aviso("error", "Revisa los saldos, la fecha y el fondo de los recargos.");
   if (saldos.some((s) => s !== 0) && !fecha) aviso("error", "Indica la fecha de los saldos iniciales: los movimientos anteriores a esa fecha no se cuentan.");
@@ -30,6 +32,7 @@ export async function guardarFondos(formData: FormData) {
     saldo_reserva: saldos[1],
     saldo_extraordinario: saldos[2],
     fecha_saldo: fecha || null,
+    inicio_separacion: inicio,
     actualizado_en: new Date().toISOString(),
   });
   refrescar();
