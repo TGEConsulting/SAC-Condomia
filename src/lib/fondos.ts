@@ -41,6 +41,8 @@ export type EstadoFondo = {
   gastos: Fila[];
   totalGastos: number[];
   traspasos: number[];
+  /** Solo en la cuota ordinaria: movimientos del banco que no son ingresos ni gastos de ningún fondo (p. ej. gastos aprobados aún sin pagar). */
+  ajuste?: number[];
   saldo: number[];
 };
 
@@ -96,6 +98,21 @@ export async function cargarFondos(
   });
 
   return { fondos, fondoRecargos: c && esFondo(c.fondo_recargos) ? c.fondo_recargos : "ordinario", fechaSaldo: c?.fecha_saldo ?? null, inicio: c?.inicio_separacion ?? INICIO_SEPARACION, error: !!mov.error };
+}
+
+/**
+ * El saldo total de los fondos es el saldo en bancos, desglosado: la reserva y la extraordinaria conservan su saldo calculado
+ * y la cuota ordinaria es lo que queda en bancos después de apartarlas.
+ */
+export function anclarAlBanco(fondos: EstadoFondo[], bancoPrevio: number, bancoCierre: number[]): EstadoFondo[] {
+  const otros = fondos.filter((f) => f.fondo !== "ordinario");
+  return fondos.map((f) => {
+    if (f.fondo !== "ordinario") return f;
+    const saldoAnterior = bancoPrevio - otros.reduce((s, o) => s + o.saldoAnterior, 0);
+    const saldo = vacio().map((_, i) => (bancoCierre[i] ?? 0) - otros.reduce((s, o) => s + o.saldo[i], 0));
+    const ajuste = saldo.map((v, i) => v - (i === 0 ? saldoAnterior : saldo[i - 1]) - f.totalIngresos[i] + f.totalGastos[i] - f.traspasos[i]);
+    return { ...f, saldoAnterior, saldo, ajuste };
+  });
 }
 
 export async function cargarProyectos(supabase: SupabaseClient, condominioId: string): Promise<ResumenProyecto[]> {

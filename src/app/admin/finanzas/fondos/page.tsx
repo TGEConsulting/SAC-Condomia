@@ -55,9 +55,9 @@ export default async function Fondos({ searchParams }: { searchParams: Promise<{
           Antes de esa fecha todos los gastos se pagaron con la cuota ordinaria, así que cuentan en ese fondo (salvo lo que asignes a mano a un fondo o proyecto). Lo cobrado como fondo de reserva siempre entra a la reserva.
         </p>
         <p className="text-sm text-mute md:col-span-3">
-          Como hoy todo está en las mismas cuentas de banco, reparte el saldo del banco entre los tres fondos a una fecha. Desde esa fecha cada fondo suma sus ingresos y resta sus gastos; lo anterior no se cuenta. Sin fecha, los fondos arrancan en cero y cuentan todo el historial.
+          El saldo total de los fondos es el saldo en bancos. Aquí indicas cuánto de ese saldo es del fondo de reserva y de la cuota extraordinaria a una fecha; la cuota ordinaria es el resto. Desde esa fecha cada fondo suma sus ingresos y resta sus gastos; lo anterior no se cuenta. Sin fecha, arrancan en cero y cuentan todo el historial.
         </p>
-        {FONDOS.map((f) => (
+        {FONDOS.filter((f) => f !== "ordinario").map((f) => (
           <label key={f} className="block text-sm font-semibold">
             {NOMBRE_FONDO[f]} ($)
             <input name={`saldo_${f}`} type="number" inputMode="decimal" step="0.01" defaultValue={Number(cfg?.[`saldo_${f}` as "saldo_ordinario"] ?? 0)} className={campo} />

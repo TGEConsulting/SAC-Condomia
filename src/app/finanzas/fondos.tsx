@@ -1,8 +1,8 @@
 import { Fragment } from "react";
 import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { MESES, mxn, type Fila } from "@/lib/finanzas";
-import { cargarFondos, cargarProyectos, NOMBRE_FONDO, USO_FONDO, type EstadoFondo } from "@/lib/fondos";
+import { cargarEstadoFinanciero, MESES, mxn, type Fila } from "@/lib/finanzas";
+import { anclarAlBanco, cargarFondos, cargarProyectos, NOMBRE_FONDO, USO_FONDO, type EstadoFondo } from "@/lib/fondos";
 import { TableroMeses } from "./tablero";
 
 const num = (n: number) => (Math.abs(n) < 0.005 ? "–" : n < 0 ? `-${mxn(-n)}` : mxn(n));
@@ -20,6 +20,10 @@ function renglones(e: EstadoFondo, hasta: number): Renglon[] {
   lista.push({ tipo: "titulo", texto: "GASTOS" }, ...e.gastos.map((f): Renglon => ({ tipo: "fila", f })));
   lista.push({ tipo: "fila", f: { concepto: "TOTAL GASTOS", meses: e.totalGastos, total: tot(e.totalGastos) }, fuerte: true });
   if (e.traspasos.some((v) => Math.abs(v) > 0.005)) lista.push({ tipo: "fila", f: { concepto: "Traspasos entre fondos", meses: e.traspasos, total: tot(e.traspasos) } });
+  if (e.ajuste?.slice(0, hasta).some((v) => Math.abs(v) > 0.005)) {
+    const aj = e.ajuste.map((v, i) => (i < hasta ? v : 0));
+    lista.push({ tipo: "fila", f: { concepto: "Otros movimientos del banco", meses: aj, total: tot(aj) } });
+  }
   lista.push({ tipo: "fila", f: { concepto: "SALDO AL CIERRE DEL MES", meses: e.saldo, total: e.saldo[hasta - 1] ?? 0 }, fuerte: true, cierre: true });
   return lista;
 }
@@ -108,7 +112,9 @@ export async function VistaFondos({
   mesActual: number;
   administrar?: string;
 }) {
-  const [{ fondos, fondoRecargos, fechaSaldo, inicio, error }, proyectos] = await Promise.all([cargarFondos(supabase, condominioId, anio), cargarProyectos(supabase, condominioId)]);
+  const [{ fondos: calculados, fondoRecargos, fechaSaldo, inicio, error }, proyectos, ef] = await Promise.all([cargarFondos(supabase, condominioId, anio), cargarProyectos(supabase, condominioId), cargarEstadoFinanciero(supabase, condominioId, anio)]);
+  // El total es el saldo en bancos; la cuota ordinaria es lo que queda después de apartar la reserva y la extraordinaria
+  const fondos = anclarAlBanco(calculados, ef.saldoInicial[0] ?? 0, ef.saldoFinal);
   if (error) return <p role="alert" className="border-2 border-navy bg-red-soft p-4 text-sm font-semibold text-red">No se pudieron cargar los fondos. Intenta de nuevo.</p>;
   const suma = (m: number[]) => m.slice(0, 12).reduce((a, b) => a + b, 0);
   const fechaLarga = (f: string) => new Date(`${f}T12:00:00`).toLocaleDateString("es-MX", { day: "numeric", month: "long", year: "numeric" });
@@ -120,8 +126,8 @@ export async function VistaFondos({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <p className="max-w-3xl text-sm text-mute">
           Cada fondo junta sus cuotas y paga sus gastos: la cuota ordinaria cubre los gastos fijos, el fondo de reserva los variables y la cuota extraordinaria los proyectos.
-          Los recargos se suman a «{NOMBRE_FONDO[fondoRecargos]}». Hoy todo el dinero está en las mismas cuentas de banco, así que el saldo de cada fondo es un cálculo: lo que ha entrado menos lo que ha salido de ese fondo
-          {fechaSaldo ? `, a partir del saldo inicial del ${new Date(`${fechaSaldo}T12:00:00`).toLocaleDateString("es-MX", { day: "numeric", month: "long", year: "numeric" })}` : ""}.
+          Los recargos se suman a «{NOMBRE_FONDO[fondoRecargos]}». El saldo total es el saldo en bancos, desglosado por fondo: el fondo de reserva y la cuota extraordinaria tienen lo que han juntado menos lo que han gastado
+          {fechaSaldo ? ` (a partir del saldo inicial del ${fechaLarga(fechaSaldo)})` : ""}, y la cuota ordinaria es el resto de lo que hay en bancos.
         </p>
         {administrar && (
           <Link href={administrar} className="flex min-h-11 items-center border-2 border-navy bg-surface px-4 font-extrabold">
@@ -159,7 +165,11 @@ export async function VistaFondos({
                   </>
                 )}
               </dl>
-              {saldo < -0.005 && <p className="mt-2 rounded-lg bg-red-soft p-2 text-xs font-semibold text-red">Este fondo ha gastado más de lo que ha juntado: otro fondo lo está cubriendo.</p>}
+              {saldo < -0.005 && (
+                <p className="mt-2 rounded-lg bg-red-soft p-2 text-xs font-semibold text-red">
+                  {f.fondo === "ordinario" ? "En bancos hay menos de lo apartado para los otros fondos: la cuota ordinaria está usando ese dinero." : "Este fondo ha gastado más de lo que ha juntado: otro fondo lo está cubriendo."}
+                </p>
+              )}
             </a>
           );
         })}
@@ -171,7 +181,7 @@ export async function VistaFondos({
         </div>
         <TablaFondo lista={renglonesTotal(fondos, mesActual)} hasta={mesActual} anio={anio} />
         <p className="text-sm text-mute">
-          Es la suma del saldo de los tres fondos. Debe parecerse al saldo en bancos del estado financiero; si no, revisa los saldos iniciales de los fondos.
+          Es el saldo en bancos al cierre de cada mes (el mismo del estado financiero), desglosado en los tres fondos.
         </p>
       </section>
 
