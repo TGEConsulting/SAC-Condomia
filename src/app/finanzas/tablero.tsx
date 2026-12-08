@@ -1,0 +1,124 @@
+import { MESES, mxn, type EstadoFinanciero } from "@/lib/finanzas";
+
+/** Tablero del estado financiero: ingresos contra egresos por mes y si los ingresos de cada mes alcanzan. */
+
+const miles = (n: number) => {
+  const a = Math.abs(n);
+  return a >= 1000 ? `$${Math.round(a / 1000).toLocaleString("es-MX")} mil` : mxn(a);
+};
+const enMiles = (n: number) => (n === 0 ? "0" : Math.abs(n) >= 10000 ? Math.round(n / 1000).toLocaleString("es-MX") : (n / 1000).toFixed(1));
+
+/** Tope «redondo» del eje: 1, 2, 2.5 o 5 por la potencia de diez que toque. */
+function tope(max: number): number {
+  if (max <= 0) return 1000;
+  const p = 10 ** Math.floor(Math.log10(max));
+  return [1, 2, 2.5, 5, 10].map((k) => k * p).find((v) => v >= max) ?? max;
+}
+
+type Nivel = "cubre" | "justo" | "falta" | "curso" | "vacio";
+const ESTILO: Record<Nivel, { barra: string; chip: string; icono: string }> = {
+  cubre: { barra: "bg-green", chip: "bg-green-soft", icono: "✓" },
+  justo: { barra: "bg-amber", chip: "bg-amber-soft text-amber", icono: "!" },
+  falta: { barra: "bg-red", chip: "bg-red-soft text-red", icono: "✕" },
+  curso: { barra: "bg-blue", chip: "bg-blue-soft text-blue", icono: "…" },
+  vacio: { barra: "bg-track", chip: "bg-track text-mute", icono: "–" },
+};
+
+export function TableroMeses({ ef, mesActual, enCurso }: { ef: EstadoFinanciero; mesActual: number; enCurso: boolean }) {
+  const meses = MESES.slice(0, mesActual).map((nombre, i) => ({ nombre, ingresos: ef.totalIngresos[i], egresos: ef.totalGastos[i], actual: enCurso && i === mesActual - 1 }));
+  const max = tope(Math.max(...meses.flatMap((m) => [m.ingresos, m.egresos]), 0));
+  const marcas = [1, 0.75, 0.5, 0.25, 0];
+  const alto = (v: number) => `${Math.max(0, Math.min(100, (v / max) * 100))}%`;
+
+  const filas = meses.map((m) => {
+    const dif = m.ingresos - m.egresos;
+    const pct = m.egresos > 0 ? (m.ingresos / m.egresos) * 100 : null;
+    const nivel: Nivel =
+      m.ingresos === 0 && m.egresos === 0 ? "vacio" : m.actual ? "curso" : pct === null || pct >= 100 ? "cubre" : pct >= 90 ? "justo" : "falta";
+    const texto =
+      nivel === "vacio" ? "Sin movimientos" : nivel === "curso" ? `Mes en curso · ${dif >= 0 ? "+" : "−"}${miles(dif)}` : `${nivel === "cubre" ? "Cubre" : nivel === "justo" ? "Justo" : "No alcanza"} · ${dif >= 0 ? "+" : "−"}${miles(dif)}`;
+    return { ...m, dif, pct, nivel, texto };
+  });
+
+  return (
+    <div className="grid gap-4 @5xl:grid-cols-[3fr_2fr]">
+      <section className="border-2 border-navy bg-surface p-4">
+        <h2 className="text-xl">Ingresos y egresos por mes</h2>
+        <p className="text-sm text-mute">Miles de pesos · {ef.anio}</p>
+        <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold">
+          <span className="inline-flex items-center gap-2"><span aria-hidden className="size-3 rounded-full bg-blue" />Ingresos</span>
+          <span className="inline-flex items-center gap-2"><span aria-hidden className="size-3 rounded-full bg-orange" />Egresos</span>
+        </p>
+        <div className="mt-3 overflow-x-auto">
+          <div
+            role="img"
+            aria-label={`Ingresos y egresos por mes de ${ef.anio}. ${meses.map((m) => `${m.nombre}: ingresos ${mxn(m.ingresos)}, egresos ${mxn(m.egresos)}`).join(". ")}.`}
+            className="flex gap-2"
+            style={{ minWidth: `${meses.length * 3.6 + 3}rem` }}
+          >
+            <div aria-hidden className="flex h-56 w-10 shrink-0 flex-col justify-between pt-5 text-right text-xs tabular-nums text-mute">
+              {marcas.map((k) => (
+                <span key={k} className="-translate-y-1/2 leading-none last:translate-y-0">{enMiles(max * k)}</span>
+              ))}
+            </div>
+            <div aria-hidden className="min-w-0 flex-1">
+              <div className="relative h-56 pt-5">
+                <div className="absolute inset-x-0 bottom-0 top-5 flex flex-col justify-between">
+                  {marcas.map((k) => (
+                    <span key={k} className={`block border-t ${k === 0 ? "border-navy" : "border-line"}`} />
+                  ))}
+                </div>
+                <div className="relative flex h-full items-end">
+                  {meses.map((m) => (
+                    <div key={m.nombre} className={`flex h-full flex-1 items-end justify-center gap-1 px-1 ${m.actual ? "opacity-60" : ""}`}>
+                      {[
+                        { v: m.ingresos, barra: "bg-blue", texto: "text-blue" },
+                        { v: m.egresos, barra: "bg-orange", texto: "text-orange-dark" },
+                      ].map((b, i) => (
+                        <div key={i} className="flex h-full w-full max-w-9 flex-col justify-end">
+                          <span className={`shrink-0 text-center text-[11px] font-extrabold leading-4 tabular-nums ${b.texto}`}>{b.v > 0 ? enMiles(b.v) : ""}</span>
+                          <span className={`block shrink-0 rounded-t-sm ${b.barra}`} style={{ height: alto(b.v) }} />
+                        </div>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div className="flex pt-1">
+                {meses.map((m) => (
+                  <span key={m.nombre} className="flex-1 text-center text-xs text-mute">{m.nombre}{m.actual ? "*" : ""}</span>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+        {enCurso && <p className="mt-2 text-xs text-mute">* Mes en curso: todavía se están registrando pagos y gastos.</p>}
+      </section>
+
+      <section className="border-2 border-navy bg-surface p-4">
+        <h2 className="text-xl">¿Alcanzan los ingresos del mes?</h2>
+        <p className="text-sm text-mute">Ingresos ÷ egresos del mismo mes · la marca vertical es el 100 %</p>
+        <ul className="mt-3 space-y-2">
+          {filas.map((f) => {
+            const e = ESTILO[f.nivel];
+            return (
+              <li key={f.nombre} className="grid grid-cols-[2.5rem_1fr_3rem] items-center gap-x-2 gap-y-1 text-sm @md:grid-cols-[2.5rem_1fr_3rem_auto]">
+                <span className="font-extrabold">{f.nombre}</span>
+                <span aria-hidden className="relative block h-3 rounded-full bg-track">
+                  <span className={`absolute inset-y-0 left-0 rounded-full ${e.barra}`} style={{ width: `${Math.min(100, ((f.pct ?? (f.nivel === "vacio" ? 0 : 133)) / 133) * 100)}%` }} />
+                  <span className="absolute -inset-y-1 left-[75.2%] w-0.5 bg-navy" />
+                </span>
+                <span className="text-right tabular-nums">{f.pct === null ? "—" : `${Math.round(f.pct)} %`}</span>
+                <span className={`col-span-3 inline-flex items-center gap-1.5 justify-self-start rounded-full px-3 py-0.5 text-xs font-extrabold @md:col-span-1 @md:justify-self-end ${e.chip}`}>
+                  <span aria-hidden>{e.icono}</span>
+                  {f.texto}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+        <p className="mt-3 text-xs text-mute">Cubre: 100 % o más · Justo: de 90 a 100 % · No alcanza: menos de 90 %. Se cuentan todos los ingresos del mes (cuotas cobradas y otros ingresos) contra los gastos aprobados.</p>
+      </section>
+    </div>
+  );
+}

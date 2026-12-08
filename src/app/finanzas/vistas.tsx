@@ -11,6 +11,7 @@ import {
   type EstadoFinanciero,
   type Fila,
 } from "@/lib/finanzas";
+import { TableroMeses } from "./tablero";
 
 const celda = "whitespace-nowrap border-b border-line px-2 py-1.5 text-right text-xs tabular-nums";
 const etiqueta = "sticky left-0 z-10 whitespace-nowrap border-b border-line bg-surface px-2 py-1.5 text-left text-xs";
@@ -807,6 +808,7 @@ export async function PanelFinanzas({
             </div>
           ))}
         </div>
+        <TableroMeses ef={ef} mesActual={mesActual} enCurso={anio === anioMx} />
         <TablaEstado ef={ef} />
         <p className="text-xs text-mute">
           Los ingresos son los pagos recibidos (abonos) y los otros ingresos registrados; los gastos son los aprobados por el
