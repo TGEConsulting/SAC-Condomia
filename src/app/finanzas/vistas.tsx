@@ -834,13 +834,12 @@ export async function PanelFinanzas({
           ))
         ) : (
           <TableroMeses
-            titulo="Cuota ordinaria"
             anio={anio}
             ingresos={ordinario.totalIngresos}
             egresos={ordinario.totalGastos}
             mesActual={mesActual}
             enCurso={anio === anioMx}
-            nota={`Hasta ${new Date(`${fo.inicio}T12:00:00`).toLocaleDateString("es-MX", { month: "long", year: "numeric" })} la cuota ordinaria paga todos los gastos. No se cuenta lo cobrado para fondo de reserva${reservaAnio > 0.005 ? ` (${mxn(reservaAnio)} en ${anio})` : ""}, que se guarda aparte.`}
+            nota={`Hasta ${new Date(`${fo.inicio}T12:00:00`).toLocaleDateString("es-MX", { month: "long", year: "numeric" })} el total de ingresos paga todos los gastos. Se cuentan todos los ingresos del mes (cuotas, recargos y otros ingresos) menos lo cobrado para fondo de reserva${reservaAnio > 0.005 ? ` (${mxn(reservaAnio)} en ${anio})` : ""}, que se guarda aparte.`}
           />
         )}
         <TablaEstado ef={ef} />
