@@ -21,6 +21,9 @@ export const CONCEPTOS_INGRESO = [
   "Otros ingresos",
 ];
 
+/** Cómo se muestran en pantalla: lo que la base llama «Mantenimiento» es la cuota ordinaria. */
+const ETIQUETA_INGRESO: Record<string, string> = { Mantenimiento: "Cuota ordinaria", Extraordinarios: "Cuota extraordinaria" };
+
 export type Fila = { concepto: string; meses: number[]; total: number };
 
 export type EstadoFinanciero = {
@@ -68,7 +71,7 @@ export async function cargarEstadoFinanciero(
     return v;
   };
 
-  const ingresos = CONCEPTOS_INGRESO.map((c) => fila(c, acumular((m) => m.seccion === "ingreso", c)));
+  const ingresos = CONCEPTOS_INGRESO.map((c) => fila(ETIQUETA_INGRESO[c] ?? c, acumular((m) => m.seccion === "ingreso", c)));
 
   const categorias = (cats.data ?? []) as { tipo: string; nombre: string }[];
   const conceptosGasto = (tipo: string) => {

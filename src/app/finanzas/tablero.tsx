@@ -15,36 +15,27 @@ function tope(max: number): number {
   return [1, 2, 2.5, 5, 10].map((k) => k * p).find((v) => v >= max) ?? max;
 }
 
-/** Una parte de la barra: un tipo de ingreso o de egreso. El color es del tipo, siempre el mismo. */
+/** Una parte de la barra. El color es del fondo, siempre el mismo. */
 export type Serie = { nombre: string; color: string; meses: number[] };
 
-const TIPOS_INGRESO: { nombre: string; color: string; conceptos: string[] }[] = [
-  { nombre: "Cuotas ordinarias", color: "var(--serie-azul)", conceptos: ["Cuotas ordinarias"] },
-  { nombre: "Fondo de reserva", color: "var(--serie-aqua)", conceptos: ["Fondo de reserva"] },
-  { nombre: "Cuotas extraordinarias", color: "var(--serie-amarillo)", conceptos: ["Cuotas extraordinarias"] },
-  { nombre: "Recargos", color: "var(--serie-magenta)", conceptos: ["Recargos"] },
-  { nombre: "Tags y multas", color: "var(--serie-verde)", conceptos: ["Tags", "Multas"] },
-];
-const OTROS_INGRESOS = { nombre: "Otros ingresos", color: "var(--serie-gris)" };
-const TIPOS_EGRESO = [
-  { clave: "fijo", nombre: "Gastos fijos", color: "var(--serie-naranja)" },
-  { clave: "variable", nombre: "Gastos variables", color: "var(--serie-violeta)" },
-  { clave: "otro", nombre: "Otros egresos", color: "var(--serie-rojo)" },
-];
+/** Los tres tipos de ingreso y de egreso: uno por fondo. */
+export const COLOR_FONDO = { ordinario: "var(--serie-azul)", reserva: "var(--serie-aqua)", extraordinario: "var(--serie-amarillo)" } as const;
 const sumar = (filas: Fila[]) => Array.from({ length: 12 }, (_, i) => filas.reduce((s, f) => s + (f.meses[i] ?? 0), 0));
 
-/** Agrupa los conceptos de ingreso en sus tipos; lo que no es de ninguno va a «Otros ingresos». */
+/** Ingresos en tres tipos: cuota ordinaria, fondo de reserva (con los demás ingresos) y cuota extraordinaria. */
 export function seriesIngresos(filas: Fila[]): Serie[] {
-  const conocidos = new Set(TIPOS_INGRESO.flatMap((t) => t.conceptos));
+  const de = (c: string) => (c === "Cuotas ordinarias" ? "ordinario" : c === "Cuotas extraordinarias" ? "extraordinario" : "reserva");
   return [
-    ...TIPOS_INGRESO.map((t) => ({ nombre: t.nombre, color: t.color, meses: sumar(filas.filter((f) => t.conceptos.includes(f.concepto))) })),
-    { ...OTROS_INGRESOS, meses: sumar(filas.filter((f) => !conocidos.has(f.concepto))) },
+    { nombre: "Cuota ordinaria", color: COLOR_FONDO.ordinario, meses: sumar(filas.filter((f) => de(f.concepto) === "ordinario")) },
+    { nombre: "Fondo de reserva y otros ingresos", color: COLOR_FONDO.reserva, meses: sumar(filas.filter((f) => de(f.concepto) === "reserva")) },
+    { nombre: "Cuota extraordinaria", color: COLOR_FONDO.extraordinario, meses: sumar(filas.filter((f) => de(f.concepto) === "extraordinario")) },
   ];
 }
 
-/** Agrupa los gastos (por categoría) en fijos, variables y otros, según el tipo de cada categoría. */
-export function seriesEgresos(filas: Fila[], tipoDe: Map<string, string>): Serie[] {
-  return TIPOS_EGRESO.map((t) => ({ nombre: t.nombre, color: t.color, meses: sumar(filas.filter((f) => (tipoDe.get(f.concepto) ?? "otro") === t.clave)) }));
+/** Egresos según el fondo que los paga. */
+export function seriesEgresos(porFondo: { fondo: "ordinario" | "reserva" | "extraordinario"; totalGastos: number[] }[]): Serie[] {
+  const nombre = { ordinario: "Cuota ordinaria", reserva: "Fondo de reserva", extraordinario: "Cuota extraordinaria" };
+  return porFondo.map((f) => ({ nombre: nombre[f.fondo], color: COLOR_FONDO[f.fondo], meses: f.totalGastos }));
 }
 
 type Nivel = "cubre" | "justo" | "falta" | "curso" | "vacio";
@@ -66,6 +57,7 @@ export function TableroMeses({
   nota,
   tiposIngreso,
   tiposEgreso,
+  ingresosParaPagar,
 }: {
   /** Nombre de lo que se compara, p. ej. «Cuota ordinaria · gastos fijos». Vacío = todo el condominio. */
   titulo?: string;
@@ -79,6 +71,8 @@ export function TableroMeses({
   /** Desglose por tipo: cada barra se parte en colores. Sin desglose, la barra es de un solo color. */
   tiposIngreso?: Serie[];
   tiposEgreso?: Serie[];
+  /** Ingresos que sí se usan para pagar gastos (para el semáforo), cuando no son todos los de la barra. */
+  ingresosParaPagar?: number[];
 }) {
   const meses = MESES.slice(0, mesActual).map((nombre, i) => ({ nombre, ingresos: ingresos[i] ?? 0, egresos: egresos[i] ?? 0, actual: enCurso && i === mesActual - 1 }));
   const max = tope(Math.max(...meses.flatMap((m) => [m.ingresos, m.egresos]), 0));
@@ -92,11 +86,12 @@ export function TableroMeses({
   const desglosado = grupos.some((g) => g.series.length > 0);
   const alto = (v: number) => `${Math.max(0, Math.min(100, (v / max) * 100))}%`;
 
-  const filas = meses.map((m) => {
-    const dif = m.ingresos - m.egresos;
-    const pct = m.egresos > 0 ? (m.ingresos / m.egresos) * 100 : null;
+  const filas = meses.map((m, i) => {
+    const disponibles = ingresosParaPagar ? (ingresosParaPagar[i] ?? 0) : m.ingresos;
+    const dif = disponibles - m.egresos;
+    const pct = m.egresos > 0 ? (disponibles / m.egresos) * 100 : null;
     const nivel: Nivel =
-      m.ingresos === 0 && m.egresos === 0 ? "vacio" : m.actual ? "curso" : pct === null || pct >= 100 ? "cubre" : pct >= 90 ? "justo" : "falta";
+      disponibles === 0 && m.egresos === 0 ? "vacio" : m.actual ? "curso" : pct === null || pct >= 100 ? "cubre" : pct >= 90 ? "justo" : "falta";
     const texto =
       nivel === "vacio" ? "Sin movimientos" : nivel === "curso" ? `Mes en curso · ${dif >= 0 ? "+" : "−"}${miles(dif)}` : `${nivel === "cubre" ? "Cubre" : nivel === "justo" ? "Justo" : "No alcanza"} · ${dif >= 0 ? "+" : "−"}${miles(dif)}`;
     return { ...m, dif, pct, nivel, texto };
