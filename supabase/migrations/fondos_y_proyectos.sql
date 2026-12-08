@@ -121,14 +121,15 @@ begin
   desde := coalesce(desde, date '1900-01-01'); rec := coalesce(rec, 'ordinario');
   return query
   with ab as (
-    select a.fecha, a.monto, a.sin_ingreso, c.monto as cuota_monto, c.tipo, c.proyecto_id,
+    select a.fecha, a.monto, a.sin_ingreso, c.monto as cuota_monto, c.recargo as cuota_recargo, c.tipo, c.proyecto_id,
       coalesce(c.fondo, case c.tipo when 'fondo_reserva' then 'reserva' when 'extraordinaria' then 'extraordinario' else 'ordinario' end) as fondo,
       exists (select 1 from public.reservaciones r where r.cuota_id = c.id) as es_reserva,
       sum(a.monto) over (partition by a.cuota_id order by a.creado_en, a.id) as acum
     from public.abonos a join public.cuotas c on c.id = a.cuota_id
     where a.condominio_id = p_condominio
   ), ab2 as (
-    select ab.*, greatest(0, ab.acum - ab.cuota_monto) - greatest(0, ab.acum - ab.monto - ab.cuota_monto) as parte_recargo from ab
+    -- Solo es recargo lo que cae entre el monto de la cuota y su recargo; el excedente (saldo a favor) se queda en el fondo de la cuota
+    select ab.*, least(greatest(0, ab.acum - ab.cuota_monto), ab.cuota_recargo) - least(greatest(0, ab.acum - ab.monto - ab.cuota_monto), ab.cuota_recargo) as parte_recargo from ab
   ), mov as (
     select ab2.fondo, ab2.proyecto_id, 'ingreso'::text as seccion,
       case when ab2.es_reserva then 'Reservación de áreas comunes' when ab2.tipo = 'ordinaria' then 'Cuotas ordinarias' when ab2.tipo = 'fondo_reserva' then 'Fondo de reserva'
