@@ -13,6 +13,7 @@ import {
 } from "@/lib/finanzas";
 import { TableroMeses } from "./tablero";
 import { VistaFondos } from "./fondos";
+import { cargarFondos, NOMBRE_FONDO, USO_FONDO } from "@/lib/fondos";
 
 const celda = "whitespace-nowrap border-b border-line px-2 py-1.5 text-right text-xs tabular-nums";
 const etiqueta = "sticky left-0 z-10 whitespace-nowrap border-b border-line bg-surface px-2 py-1.5 text-left text-xs";
@@ -793,7 +794,12 @@ export async function PanelFinanzas({
       </div>
     );
   } else {
-    const ef = await cargarEstadoFinanciero(supabase, condominioId, anio);
+    const [ef, fo] = await Promise.all([cargarEstadoFinanciero(supabase, condominioId, anio), cargarFondos(supabase, condominioId, anio)]);
+    // Hasta el inicio de la separación la cuota ordinaria pagó todo (lo cobrado para reserva se guarda aparte): un solo tablero.
+    // Desde ese año cada fondo paga lo suyo: un tablero por fondo.
+    const separado = `${anio}-12-31` >= fo.inicio;
+    const ordinario = fo.fondos.find((f) => f.fondo === "ordinario");
+    const reservaAnio = (fo.fondos.find((f) => f.fondo === "reserva")?.totalIngresos ?? []).reduce((a, b) => a + b, 0);
     const ti = ef.totalIngresos.reduce((a, b) => a + b, 0);
     const tg = ef.totalGastos.reduce((a, b) => a + b, 0);
     cuerpo = (
@@ -811,7 +817,32 @@ export async function PanelFinanzas({
             </div>
           ))}
         </div>
-        <TableroMeses ef={ef} mesActual={mesActual} enCurso={anio === anioMx} />
+        {fo.error || !ordinario ? (
+          <TableroMeses anio={anio} ingresos={ef.totalIngresos} egresos={ef.totalGastos} mesActual={mesActual} enCurso={anio === anioMx} />
+        ) : separado ? (
+          fo.fondos.map((f) => (
+            <TableroMeses
+              key={f.fondo}
+              titulo={`${NOMBRE_FONDO[f.fondo]} · ${USO_FONDO[f.fondo].toLowerCase()}`}
+              anio={anio}
+              ingresos={f.totalIngresos}
+              egresos={f.totalGastos}
+              mesActual={mesActual}
+              enCurso={anio === anioMx}
+              nota={`Se cuenta lo cobrado para «${NOMBRE_FONDO[f.fondo]}» contra los gastos aprobados de ese fondo.`}
+            />
+          ))
+        ) : (
+          <TableroMeses
+            titulo="Cuota ordinaria"
+            anio={anio}
+            ingresos={ordinario.totalIngresos}
+            egresos={ordinario.totalGastos}
+            mesActual={mesActual}
+            enCurso={anio === anioMx}
+            nota={`Hasta ${new Date(`${fo.inicio}T12:00:00`).toLocaleDateString("es-MX", { month: "long", year: "numeric" })} la cuota ordinaria paga todos los gastos. No se cuenta lo cobrado para fondo de reserva${reservaAnio > 0.005 ? ` (${mxn(reservaAnio)} en ${anio})` : ""}, que se guarda aparte.`}
+          />
+        )}
         <TablaEstado ef={ef} />
         <p className="text-xs text-mute">
           Los ingresos son los pagos recibidos (abonos) y los otros ingresos registrados; los gastos son los aprobados por el

@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { MESES, mxn, type Fila } from "@/lib/finanzas";
 import { cargarFondos, cargarProyectos, NOMBRE_FONDO, USO_FONDO, type EstadoFondo } from "@/lib/fondos";
+import { TableroMeses } from "./tablero";
 
 const num = (n: number) => (Math.abs(n) < 0.005 ? "–" : n < 0 ? `-${mxn(-n)}` : mxn(n));
 const rojo = (n: number) => (n < -0.005 ? "text-red" : "");
@@ -103,6 +104,7 @@ export async function VistaFondos({
   if (error) return <p role="alert" className="border-2 border-navy bg-red-soft p-4 text-sm font-semibold text-red">No se pudieron cargar los fondos. Intenta de nuevo.</p>;
   const suma = (m: number[]) => m.slice(0, 12).reduce((a, b) => a + b, 0);
   const fechaLarga = (f: string) => new Date(`${f}T12:00:00`).toLocaleDateString("es-MX", { day: "numeric", month: "long", year: "numeric" });
+  const enCurso = anio === Number(new Date().toLocaleDateString("en-CA", { timeZone: "America/Mexico_City" }).slice(0, 4));
   const saldoTotal = fondos.reduce((s, f) => s + (f.saldo[mesActual - 1] ?? 0), 0);
 
   return (
@@ -166,6 +168,17 @@ export async function VistaFondos({
           <p className="text-sm">
             Saldo anterior: <strong className={`tabular-nums ${rojo(f.saldoAnterior)}`}>{num(f.saldoAnterior)}</strong>
           </p>
+          {(suma(f.totalIngresos) > 0.005 || suma(f.totalGastos) > 0.005) && (
+            <TableroMeses
+              titulo={NOMBRE_FONDO[f.fondo]}
+              anio={anio}
+              ingresos={f.totalIngresos}
+              egresos={f.totalGastos}
+              mesActual={mesActual}
+              enCurso={enCurso}
+              nota={`Se cuenta lo cobrado para «${NOMBRE_FONDO[f.fondo]}» contra los gastos aprobados de ese fondo.`}
+            />
+          )}
           <TablaFondo e={f} hasta={mesActual} anio={anio} />
           {f.fondo === "extraordinario" && (
             <div className="space-y-2">

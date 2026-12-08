@@ -1,6 +1,6 @@
-import { MESES, mxn, type EstadoFinanciero } from "@/lib/finanzas";
+import { MESES, mxn } from "@/lib/finanzas";
 
-/** Tablero del estado financiero: ingresos contra egresos por mes y si los ingresos de cada mes alcanzan. */
+/** Tablero de ingresos contra egresos por mes y si los ingresos de cada mes alcanzan. Sirve para todo el condominio o para un solo fondo. */
 
 const miles = (n: number) => {
   const a = Math.abs(n);
@@ -24,8 +24,26 @@ const ESTILO: Record<Nivel, { barra: string; chip: string; icono: string }> = {
   vacio: { barra: "bg-track", chip: "bg-track text-mute", icono: "–" },
 };
 
-export function TableroMeses({ ef, mesActual, enCurso }: { ef: EstadoFinanciero; mesActual: number; enCurso: boolean }) {
-  const meses = MESES.slice(0, mesActual).map((nombre, i) => ({ nombre, ingresos: ef.totalIngresos[i], egresos: ef.totalGastos[i], actual: enCurso && i === mesActual - 1 }));
+export function TableroMeses({
+  titulo,
+  anio,
+  ingresos,
+  egresos,
+  mesActual,
+  enCurso,
+  nota,
+}: {
+  /** Nombre de lo que se compara, p. ej. «Cuota ordinaria · gastos fijos». Vacío = todo el condominio. */
+  titulo?: string;
+  anio: number;
+  ingresos: number[];
+  egresos: number[];
+  mesActual: number;
+  enCurso: boolean;
+  /** Qué se cuenta como ingreso y como egreso en este tablero. */
+  nota?: string;
+}) {
+  const meses = MESES.slice(0, mesActual).map((nombre, i) => ({ nombre, ingresos: ingresos[i] ?? 0, egresos: egresos[i] ?? 0, actual: enCurso && i === mesActual - 1 }));
   const max = tope(Math.max(...meses.flatMap((m) => [m.ingresos, m.egresos]), 0));
   const marcas = [1, 0.75, 0.5, 0.25, 0];
   const alto = (v: number) => `${Math.max(0, Math.min(100, (v / max) * 100))}%`;
@@ -43,8 +61,8 @@ export function TableroMeses({ ef, mesActual, enCurso }: { ef: EstadoFinanciero;
   return (
     <div className="grid gap-4 @5xl:grid-cols-[3fr_2fr]">
       <section className="border-2 border-navy bg-surface p-4">
-        <h2 className="text-xl">Ingresos y egresos por mes</h2>
-        <p className="text-sm text-mute">Miles de pesos · {ef.anio}</p>
+        <h2 className="text-xl">{titulo ? `${titulo}: ingresos y egresos por mes` : "Ingresos y egresos por mes"}</h2>
+        <p className="text-sm text-mute">Miles de pesos · {anio}</p>
         <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold">
           <span className="inline-flex items-center gap-2"><span aria-hidden className="size-3 rounded-full bg-blue" />Ingresos</span>
           <span className="inline-flex items-center gap-2"><span aria-hidden className="size-3 rounded-full bg-orange" />Egresos</span>
@@ -52,7 +70,7 @@ export function TableroMeses({ ef, mesActual, enCurso }: { ef: EstadoFinanciero;
         <div className="mt-3 overflow-x-auto">
           <div
             role="img"
-            aria-label={`Ingresos y egresos por mes de ${ef.anio}. ${meses.map((m) => `${m.nombre}: ingresos ${mxn(m.ingresos)}, egresos ${mxn(m.egresos)}`).join(". ")}.`}
+            aria-label={`${titulo ? `${titulo}. ` : ""}Ingresos y egresos por mes de ${anio}. ${meses.map((m) => `${m.nombre}: ingresos ${mxn(m.ingresos)}, egresos ${mxn(m.egresos)}`).join(". ")}.`}
             className="flex gap-2"
             style={{ minWidth: `${meses.length * 3.6 + 3}rem` }}
           >
@@ -96,7 +114,7 @@ export function TableroMeses({ ef, mesActual, enCurso }: { ef: EstadoFinanciero;
       </section>
 
       <section className="border-2 border-navy bg-surface p-4">
-        <h2 className="text-xl">¿Alcanzan los ingresos del mes?</h2>
+        <h2 className="text-xl">{titulo ? `${titulo}: ¿alcanzan los ingresos del mes?` : "¿Alcanzan los ingresos del mes?"}</h2>
         <p className="text-sm text-mute">Ingresos ÷ egresos del mismo mes · la marca vertical es el 100 %</p>
         <ul className="mt-3 space-y-2">
           {filas.map((f) => {
@@ -117,7 +135,7 @@ export function TableroMeses({ ef, mesActual, enCurso }: { ef: EstadoFinanciero;
             );
           })}
         </ul>
-        <p className="mt-3 text-xs text-mute">Cubre: 100 % o más · Justo: de 90 a 100 % · No alcanza: menos de 90 %. Se cuentan todos los ingresos del mes (cuotas cobradas y otros ingresos) contra los gastos aprobados.</p>
+        <p className="mt-3 text-xs text-mute">Cubre: 100 % o más · Justo: de 90 a 100 % · No alcanza: menos de 90 %. {nota ?? "Se cuentan todos los ingresos del mes (cuotas cobradas y otros ingresos) contra los gastos aprobados."}</p>
       </section>
     </div>
   );
