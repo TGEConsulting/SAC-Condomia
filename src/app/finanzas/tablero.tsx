@@ -33,6 +33,10 @@ export function seriesEgresos(porFondo: { fondo: "ordinario" | "reserva" | "extr
   return porFondo.map((f) => ({ nombre: nombre[f.fondo], color: COLOR_FONDO[f.fondo], meses: f.totalGastos }));
 }
 
+/** Los egresos llevan rayas diagonales: así se distinguen de los ingresos aunque compartan el color del fondo. */
+const RAYAS = "repeating-linear-gradient(135deg, transparent 0 3px, var(--color-surface) 3px 5px)";
+const relleno = (color: string, rayado: boolean) => (rayado ? { backgroundColor: color, backgroundImage: RAYAS } : { backgroundColor: color });
+
 type Nivel = "cubre" | "justo" | "falta" | "curso" | "vacio";
 const ESTILO: Record<Nivel, { barra: string; chip: string; icono: string }> = {
   cubre: { barra: "bg-green", chip: "bg-green-soft", icono: "✓" },
@@ -75,8 +79,8 @@ export function TableroMeses({
   // Solo se muestran los tipos que tienen movimientos en los meses a la vista
   const conDatos = (s?: Serie[]) => (s ?? []).filter((x) => x.meses.slice(0, mesActual).some((v) => v > 0.005));
   const grupos = [
-    { titulo: "Ingresos", series: conDatos(tiposIngreso), unico: { nombre: "Ingresos", color: "var(--blue)" }, valor: (i: number) => meses[i].ingresos },
-    { titulo: "Egresos", series: conDatos(tiposEgreso), unico: { nombre: "Egresos", color: "var(--orange)" }, valor: (i: number) => meses[i].egresos },
+    { titulo: "Ingresos", series: conDatos(tiposIngreso), unico: { nombre: "Ingresos", color: "var(--blue)" }, rayado: false, valor: (i: number) => meses[i].ingresos },
+    { titulo: "Egresos", series: conDatos(tiposEgreso), unico: { nombre: "Egresos", color: "var(--orange)" }, rayado: true, valor: (i: number) => meses[i].egresos },
   ];
   const desglosado = grupos.some((g) => g.series.length > 0);
   const alto = (v: number) => `${Math.max(0, Math.min(100, (v / max) * 100))}%`;
@@ -101,10 +105,10 @@ export function TableroMeses({
           <dl className="mt-2 space-y-1 text-sm">
             {grupos.map((g, n) => (
               <div key={g.titulo} className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                <dt className="font-extrabold">{g.titulo} <span className="font-normal text-mute">(barra {n === 0 ? "izquierda" : "derecha"})</span></dt>
+                <dt className="font-extrabold">{g.titulo} <span className="font-normal text-mute">(barra {n === 0 ? "izquierda, lisa" : "derecha, con rayas"})</span></dt>
                 {(g.series.length ? g.series : [g.unico]).map((s) => (
                   <dd key={s.nombre} className="inline-flex items-center gap-2 font-semibold">
-                    <span aria-hidden className="size-3 rounded-sm" style={{ background: s.color }} />
+                    <span aria-hidden className="size-3.5 rounded-sm" style={relleno(s.color, g.rayado)} />
                     {s.nombre}
                   </dd>
                 ))}
@@ -114,7 +118,7 @@ export function TableroMeses({
         ) : (
           <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold">
             <span className="inline-flex items-center gap-2"><span aria-hidden className="size-3 rounded-full bg-blue" />Ingresos</span>
-            <span className="inline-flex items-center gap-2"><span aria-hidden className="size-3 rounded-full bg-orange" />Egresos</span>
+            <span className="inline-flex items-center gap-2"><span aria-hidden className="size-3.5 rounded-sm" style={relleno("var(--orange)", true)} />Egresos (con rayas)</span>
           </p>
         )}
         <div className="mt-3 overflow-x-auto">
@@ -145,10 +149,10 @@ export function TableroMeses({
                         const partes = g.series.map((s) => ({ ...s, v: Math.max(0, s.meses[i] ?? 0) })).filter((s) => s.v > 0.005);
                         return (
                           <div key={g.titulo} className="flex h-full w-full max-w-9 flex-col justify-end">
-                            <span className="shrink-0 text-center text-[11px] font-extrabold leading-4 tabular-nums">{v > 0 ? enMiles(v) : ""}</span>
+                            <span className={`shrink-0 text-center text-[11px] leading-4 tabular-nums ${g.rayado ? "font-semibold text-mute" : "font-extrabold"}`}>{v > 0 ? enMiles(v) : ""}</span>
                             <span className="flex shrink-0 flex-col-reverse gap-0.5 overflow-hidden rounded-t-sm" style={{ height: alto(v) }}>
                               {(partes.length ? partes : [{ ...g.unico, v: 1 }]).map((s) => (
-                                <span key={s.nombre} title={`${m.nombre} · ${s.nombre}: ${mxn(partes.length ? s.v : v)}`} className="block min-h-0" style={{ flex: `${s.v} 1 0`, background: s.color }} />
+                                <span key={s.nombre} title={`${m.nombre} · ${g.titulo} · ${s.nombre}: ${mxn(partes.length ? s.v : v)}`} className="block min-h-0" style={{ flex: `${s.v} 1 0`, ...relleno(s.color, g.rayado) }} />
                               ))}
                             </span>
                           </div>
