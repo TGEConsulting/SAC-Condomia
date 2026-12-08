@@ -125,9 +125,11 @@ begin
   return query
   with ab as (
     select a.fecha, a.monto, a.sin_ingreso, c.monto as cuota_monto, c.recargo as cuota_recargo, c.tipo, c.proyecto_id,
+      -- Los tags y las multas se cobran para el fondo de reserva
+      case when c.incidencia_id is not null or c.concepto ~* '^multa' then 'Multas' when c.concepto ~* '^tag' then 'Tags' end as especial,
       -- Lo anterior al inicio de la separación cuenta en el fondo ordinario, salvo lo asignado a mano a un fondo o proyecto
       -- y lo cobrado como fondo de reserva, que siempre entra a la reserva (no se ha gastado nada de él)
-      coalesce(c.fondo, case when c.proyecto_id is not null then 'extraordinario' when c.tipo = 'fondo_reserva' then 'reserva' when a.fecha < v_inicio then 'ordinario' when c.tipo = 'extraordinaria' then 'extraordinario' else 'ordinario' end) as fondo,
+      coalesce(c.fondo, case when c.proyecto_id is not null then 'extraordinario' when c.tipo = 'fondo_reserva' or c.incidencia_id is not null or c.concepto ~* '^(multa|tag)' then 'reserva' when a.fecha < v_inicio then 'ordinario' when c.tipo = 'extraordinaria' then 'extraordinario' else 'ordinario' end) as fondo,
       exists (select 1 from public.reservaciones r where r.cuota_id = c.id) as es_reserva,
       sum(a.monto) over (partition by a.cuota_id order by a.creado_en, a.id) as acum
     from public.abonos a join public.cuotas c on c.id = a.cuota_id
@@ -137,7 +139,7 @@ begin
     select ab.*, least(greatest(0, ab.acum - ab.cuota_monto), ab.cuota_recargo) - least(greatest(0, ab.acum - ab.monto - ab.cuota_monto), ab.cuota_recargo) as parte_recargo from ab
   ), mov as (
     select ab2.fondo, ab2.proyecto_id, 'ingreso'::text as seccion,
-      case when ab2.es_reserva then 'Reservación de áreas comunes' when ab2.tipo = 'ordinaria' then 'Cuotas ordinarias' when ab2.tipo = 'fondo_reserva' then 'Fondo de reserva'
+      case when ab2.es_reserva then 'Reservación de áreas comunes' when ab2.especial is not null then ab2.especial when ab2.tipo = 'ordinaria' then 'Cuotas ordinarias' when ab2.tipo = 'fondo_reserva' then 'Fondo de reserva'
            when ab2.tipo = 'extraordinaria' then 'Cuotas extraordinarias' else 'Otros cargos' end as concepto,
       ab2.fecha, ab2.monto - ab2.parte_recargo as monto
     from ab2 where not ab2.sin_ingreso and ab2.monto - ab2.parte_recargo > 0

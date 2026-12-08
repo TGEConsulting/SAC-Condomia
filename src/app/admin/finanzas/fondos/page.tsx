@@ -24,6 +24,8 @@ export default async function Fondos({ searchParams }: { searchParams: Promise<{
   // Las cuotas extraordinarias se agrupan por concepto: así se generaron (una por unidad con el mismo concepto)
   const conceptos = new Map<string, { cuotas: number; facturado: number; cobrado: number; proyecto: string | null }>();
   for (const c of extraordinarias ?? []) {
+    // Los tags y las multas van al fondo de reserva: no se asignan a proyectos
+    if (/^(multa|tag)/i.test(c.concepto as string)) continue;
     const g = conceptos.get(c.concepto as string) ?? { cuotas: 0, facturado: 0, cobrado: 0, proyecto: null };
     g.cuotas += 1;
     g.facturado += Number(c.monto);
@@ -118,7 +120,7 @@ export default async function Fondos({ searchParams }: { searchParams: Promise<{
 
       <h2 className="mb-1 text-xl">Cuotas extraordinarias por proyecto</h2>
       <p className="mb-3 max-w-3xl text-sm text-mute">
-        Cada renglón son las cuotas extraordinarias que comparten un concepto. Asígnalas al proyecto que pagan. Las cuotas de reservación de áreas comunes no aparecen: cuentan en la cuota ordinaria. Los gastos se asignan al proyecto al registrarlos o aprobarlos en Gastos.
+        Cada renglón son las cuotas extraordinarias que comparten un concepto. Asígnalas al proyecto que pagan. Las cuotas de reservación de áreas comunes no aparecen (cuentan en la cuota ordinaria), ni los tags y las multas (van al fondo de reserva). Los gastos se asignan al proyecto al registrarlos o aprobarlos en Gastos.
       </p>
       <div className="mb-8">
         <Tabla columnas={["Concepto", "Cuotas", "Facturado", "Cobrado", "Proyecto"]} vacio="No hay cuotas extraordinarias.">
