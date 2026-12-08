@@ -24,8 +24,16 @@ function renglones(e: EstadoFondo, hasta: number): Renglon[] {
   return lista;
 }
 
-function TablaFondo({ e, hasta, anio }: { e: EstadoFondo; hasta: number; anio: number }) {
-  const lista = renglones(e, hasta);
+/** Saldo al cierre de cada fondo y la suma de los tres, mes por mes. */
+function renglonesTotal(fondos: EstadoFondo[], hasta: number): Renglon[] {
+  const total = Array.from({ length: 12 }, (_, i) => fondos.reduce((s, f) => s + (f.saldo[i] ?? 0), 0));
+  return [
+    ...fondos.map((f): Renglon => ({ tipo: "fila", f: { concepto: NOMBRE_FONDO[f.fondo], meses: f.saldo, total: f.saldo[hasta - 1] ?? 0 }, cierre: true })),
+    { tipo: "fila", f: { concepto: "SALDO TOTAL AL CIERRE DEL MES", meses: total, total: total[hasta - 1] ?? 0 }, fuerte: true, cierre: true },
+  ];
+}
+
+function TablaFondo({ lista, hasta, anio }: { lista: Renglon[]; hasta: number; anio: number }) {
   return (
     <>
       {/* Teléfono: cada concepto se abre para ver sus meses */}
@@ -156,9 +164,16 @@ export async function VistaFondos({
           );
         })}
       </div>
-      <p className="text-sm">
-        Suma de los tres fondos a {MESES[mesActual - 1].toLowerCase()} {anio}: <strong className={`tabular-nums ${rojo(saldoTotal)}`}>{num(saldoTotal)}</strong>. Debe parecerse al saldo en bancos del estado financiero; si no, revisa los saldos iniciales de los fondos.
-      </p>
+      <section id="saldo-total" className="scroll-mt-24 space-y-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-2 border-navy bg-navy p-4 text-surface">
+          <h2 className="text-xl">Saldo total al cierre de {MESES[mesActual - 1].toLowerCase()} {anio}</h2>
+          <p className="text-2xl font-extrabold tabular-nums">{num(saldoTotal)}</p>
+        </div>
+        <TablaFondo lista={renglonesTotal(fondos, mesActual)} hasta={mesActual} anio={anio} />
+        <p className="text-sm text-mute">
+          Es la suma del saldo de los tres fondos. Debe parecerse al saldo en bancos del estado financiero; si no, revisa los saldos iniciales de los fondos.
+        </p>
+      </section>
 
       {fondos.map((f) => (
         <section key={f.fondo} id={`fondo-${f.fondo}`} className="scroll-mt-24 space-y-3">
@@ -179,7 +194,7 @@ export async function VistaFondos({
               nota={`Se cuenta lo cobrado para «${NOMBRE_FONDO[f.fondo]}» contra los gastos aprobados de ese fondo.`}
             />
           )}
-          <TablaFondo e={f} hasta={mesActual} anio={anio} />
+          <TablaFondo lista={renglones(f, mesActual)} hasta={mesActual} anio={anio} />
           {f.fondo === "extraordinario" && (
             <div className="space-y-2">
               <h3 className="text-lg">Proyectos</h3>
