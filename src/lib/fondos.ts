@@ -16,7 +16,7 @@ export const USO_FONDO: Record<Fondo, string> = {
   extraordinario: "Para proyectos",
 };
 
-/** Hasta esta fecha todo se cobró y se pagó con la cuota ordinaria; los tres fondos se separan desde aquí (se cambia en Fondos y proyectos). */
+/** Hasta esta fecha todo se pagó con la cuota ordinaria (lo cobrado como fondo de reserva sí va a la reserva); los tres fondos se separan desde aquí (se cambia en Fondos y proyectos). */
 export const INICIO_SEPARACION = "2027-01-01";
 
 export const esFondo = (v: string): v is Fondo => (FONDOS as readonly string[]).includes(v);

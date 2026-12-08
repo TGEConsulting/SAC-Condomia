@@ -29,7 +29,7 @@ create table if not exists public.fondos_config (
   saldo_reserva numeric not null default 0,
   saldo_extraordinario numeric not null default 0,
   fecha_saldo date,
-  -- Antes de esta fecha todo se cobró y se pagó con la cuota ordinaria: los fondos se separan desde aquí.
+  -- Antes de esta fecha todo se pagó con la cuota ordinaria (lo cobrado como fondo de reserva sí se guarda en la reserva): los fondos se separan desde aquí.
   inicio_separacion date not null default date '2027-01-01',
   actualizado_en timestamptz not null default now()
 );
@@ -126,7 +126,8 @@ begin
   with ab as (
     select a.fecha, a.monto, a.sin_ingreso, c.monto as cuota_monto, c.recargo as cuota_recargo, c.tipo, c.proyecto_id,
       -- Lo anterior al inicio de la separación cuenta en el fondo ordinario, salvo lo asignado a mano a un fondo o proyecto
-      coalesce(c.fondo, case when c.proyecto_id is not null then 'extraordinario' when a.fecha < v_inicio then 'ordinario' when c.tipo = 'fondo_reserva' then 'reserva' when c.tipo = 'extraordinaria' then 'extraordinario' else 'ordinario' end) as fondo,
+      -- y lo cobrado como fondo de reserva, que siempre entra a la reserva (no se ha gastado nada de él)
+      coalesce(c.fondo, case when c.proyecto_id is not null then 'extraordinario' when c.tipo = 'fondo_reserva' then 'reserva' when a.fecha < v_inicio then 'ordinario' when c.tipo = 'extraordinaria' then 'extraordinario' else 'ordinario' end) as fondo,
       exists (select 1 from public.reservaciones r where r.cuota_id = c.id) as es_reserva,
       sum(a.monto) over (partition by a.cuota_id order by a.creado_en, a.id) as acum
     from public.abonos a join public.cuotas c on c.id = a.cuota_id
@@ -143,7 +144,7 @@ begin
     union all
     select case when ab2.fecha < v_inicio then 'ordinario' else rec end, null::uuid, 'ingreso', 'Recargos', ab2.fecha, ab2.parte_recargo from ab2 where not ab2.sin_ingreso and ab2.parte_recargo > 0
     union all
-    select coalesce(v.fondo, case when v.proyecto_id is not null then 'extraordinario' when v.fecha < v_inicio then 'ordinario' when v.tipo = 'fondo_reserva' then 'reserva' when v.tipo = 'extraordinario' then 'extraordinario' else 'ordinario' end),
+    select coalesce(v.fondo, case when v.proyecto_id is not null then 'extraordinario' when v.tipo = 'fondo_reserva' then 'reserva' when v.fecha < v_inicio then 'ordinario' when v.tipo = 'extraordinario' then 'extraordinario' else 'ordinario' end),
       v.proyecto_id, 'ingreso',
       case v.tipo when 'pago_no_identificado' then 'Pago no identificado' when 'cheque_devuelto' then 'Cheque devuelto' when 'prestamo' then 'Préstamo'
         when 'pago_proveedor_devuelto' then 'Pago a proveedor devuelto' when 'mantenimiento' then 'Cuotas ordinarias' when 'fondo_reserva' then 'Fondo de reserva'

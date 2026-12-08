@@ -50,7 +50,7 @@ export default async function Fondos({ searchParams }: { searchParams: Promise<{
           <input name="inicio_separacion" type="date" required defaultValue={cfg?.inicio_separacion ?? INICIO_SEPARACION} className={campo} />
         </label>
         <p className="text-sm text-mute md:col-span-2 md:self-end">
-          Todo lo anterior a esa fecha se cobró y se pagó con la cuota ordinaria, así que cuenta en ese fondo (salvo lo que asignes a mano a un fondo o proyecto).
+          Antes de esa fecha todos los gastos se pagaron con la cuota ordinaria, así que cuentan en ese fondo (salvo lo que asignes a mano a un fondo o proyecto). Lo cobrado como fondo de reserva siempre entra a la reserva.
         </p>
         <p className="text-sm text-mute md:col-span-3">
           Como hoy todo está en las mismas cuentas de banco, reparte el saldo del banco entre los tres fondos a una fecha. Desde esa fecha cada fondo suma sus ingresos y resta sus gastos; lo anterior no se cuenta. Sin fecha, los fondos arrancan en cero y cuentan todo el historial.
