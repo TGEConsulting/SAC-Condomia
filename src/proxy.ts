@@ -39,7 +39,7 @@ export async function proxy(request: NextRequest) {
     response.cookies.getAll().forEach((c) => salida.cookies.set(c));
     return salida;
   }
-  if (!user && !PUBLICAS.includes(pathname) && !pathname.startsWith("/pase/") && !pathname.startsWith("/encuesta/")) {
+  if (!user && !PUBLICAS.includes(pathname) && !pathname.startsWith("/pase/") && !pathname.startsWith("/encuesta/") && !pathname.startsWith("/administracion-condominios/")) {
     return NextResponse.redirect(new URL("/login", request.url));
   }
   return response;

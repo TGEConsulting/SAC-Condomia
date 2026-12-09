@@ -1,5 +1,6 @@
 import { CONTACTO } from "./contenido";
 import { PREGUNTAS, SERVICIOS } from "./empresa";
+import { ZONAS } from "./zonas";
 
 const BASE = "https://condomia.mx";
 
@@ -20,7 +21,7 @@ const EMPRESA = {
   email: CONTACTO.correo,
   telephone: "+52" + CONTACTO.whatsappVisible.replace(/\s/g, ""),
   address: { "@type": "PostalAddress", addressLocality: "Querétaro", addressRegion: "Qro.", addressCountry: "MX" },
-  areaServed: { "@type": "City", name: "Santiago de Querétaro" },
+  areaServed: [{ "@type": "City", name: "Santiago de Querétaro" }, ...ZONAS.map((z) => ({ "@type": "Place", name: `${z.nombre}, Querétaro` }))],
 };
 
 /** Portada del sitio: la empresa, sus servicios y las preguntas frecuentes. */
@@ -42,6 +43,27 @@ export function DatosEmpresa() {
           {
             "@type": "FAQPage",
             mainEntity: PREGUNTAS.map((p) => ({ "@type": "Question", name: p.pregunta, acceptedAnswer: { "@type": "Answer", text: p.respuesta } })),
+          },
+        ],
+      }}
+    />
+  );
+}
+
+/** Página de una zona: el servicio de administración en ese lugar. */
+export function DatosZona({ nombre, ruta }: { nombre: string; ruta: string }) {
+  return (
+    <JsonLd
+      datos={{
+        "@context": "https://schema.org",
+        "@graph": [
+          { "@type": "Service", name: `Administración de condominios en ${nombre}`, serviceType: "Administración de condominios", url: `${BASE}${ruta}`, areaServed: { "@type": "Place", name: `${nombre}, Querétaro, México` }, provider: EMPRESA },
+          {
+            "@type": "BreadcrumbList",
+            itemListElement: [
+              { "@type": "ListItem", position: 1, name: "Condomia", item: BASE },
+              { "@type": "ListItem", position: 2, name: `Administración de condominios en ${nombre}`, item: `${BASE}${ruta}` },
+            ],
           },
         ],
       }}

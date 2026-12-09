@@ -7,6 +7,7 @@ import { PestanasRol } from "./roles";
 import { solicitarPropuesta } from "./acciones";
 import { Encabezado } from "./encabezado";
 import { DatosEmpresa } from "./datos-estructurados";
+import { ZONAS, rutaZona } from "./zonas";
 
 const TITULO = "Administración de condominios en Querétaro | Condomia";
 const DESCRIPCION =
@@ -240,6 +241,11 @@ export default async function Empresa({ searchParams }: { searchParams: Promise<
               <div>
                 <dt className="text-sm font-semibold text-mute">Dónde estamos</dt>
                 <dd className="text-xl font-extrabold">Querétaro, Qro.</dd>
+                <dd className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-sm font-semibold">
+                  {ZONAS.map((z) => (
+                    <Link key={z.slug} href={rutaZona(z.slug)} className="underline">{z.nombre}</Link>
+                  ))}
+                </dd>
               </div>
             </dl>
           </div>
@@ -295,6 +301,14 @@ export default async function Empresa({ searchParams }: { searchParams: Promise<
       </section>
 
       <footer className="border-t border-line bg-surface">
+        <div className={`${ancho} pt-8 text-sm`}>
+          <p className="font-extrabold">Zonas que atendemos</p>
+          <nav aria-label="Zonas que atendemos" className="mt-2 flex flex-wrap gap-x-6 gap-y-2 font-semibold">
+            {ZONAS.map((z) => (
+              <Link key={z.slug} href={rutaZona(z.slug)} className="underline">Administración de condominios en {z.nombre}</Link>
+            ))}
+          </nav>
+        </div>
         <div className={`${ancho} flex flex-wrap items-start justify-between gap-6 py-8 text-sm`}>
           <div>
             <p className="text-lg font-extrabold">Condomia</p>
