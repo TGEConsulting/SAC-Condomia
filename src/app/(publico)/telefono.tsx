@@ -1,4 +1,5 @@
 import { Bell, CalendarDays, ChartColumn, ChevronRight, CircleUser, HandCoins, House, Megaphone, Package, QrCode, TriangleAlert, User } from "lucide-react";
+import { InformeEjemplo } from "./informe";
 
 const ACCESOS = [
   { nombre: "Visitas", Icono: User },
@@ -73,5 +74,19 @@ export function TelefonoResidente() {
       </div>
       <figcaption className="sr-only">Pantalla de inicio del residente en la aplicación, con datos de ejemplo.</figcaption>
     </figure>
+  );
+}
+
+/** El informe del comité y el teléfono del residente, juntos y flotando a destiempo. Va en la portada del sitio y en la de la aplicación. */
+export function ImagenesPortada() {
+  return (
+    <div className="flex flex-col xl:flex-row xl:items-end">
+      <div className="portada-flota min-w-0 flex-1 pb-3 pr-3">
+        <InformeEjemplo />
+      </div>
+      <div className="portada-flota portada-flota-b relative z-10 -mt-6 self-end xl:-ml-8 xl:mt-0 xl:translate-y-8">
+        <TelefonoResidente />
+      </div>
+    </div>
   );
 }

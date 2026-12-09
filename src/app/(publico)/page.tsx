@@ -8,6 +8,7 @@ import { solicitarPropuesta } from "./acciones";
 import { Encabezado } from "./encabezado";
 import { DatosEmpresa } from "./datos-estructurados";
 import { ZONAS, rutaZona } from "./zonas";
+import { ImagenesPortada } from "./telefono";
 
 const TITULO = "Administración de condominios en Querétaro | Condomia";
 const DESCRIPCION =
@@ -57,11 +58,12 @@ export default async function Empresa({ searchParams }: { searchParams: Promise<
           ))}
           <div className="absolute inset-0 bg-[#132c4b]/75" />
         </div>
-        <div className={`${ancho} flex min-h-[486px] flex-col justify-center py-10 text-white md:min-h-[780px] md:py-32`}>
+        <div className={`${ancho} grid min-h-[486px] items-center gap-10 py-10 text-white md:min-h-[780px] md:py-24 lg:grid-cols-[1.1fr_0.9fr] lg:gap-14 xl:grid-cols-[0.9fr_1.1fr]`}>
+          <div>
           {/* El renglón de arriba va dentro del título para que los buscadores lean «administración de condominios en Querétaro» */}
           <h1 className="max-w-4xl text-white">
             <span className="block text-base font-semibold tracking-normal text-[#ffb877]">Administración de condominios en Querétaro</span>
-            <span className="mt-2 block text-4xl md:mt-3 md:text-7xl">Tu condominio en buenas manos.</span>
+            <span className="mt-2 block text-4xl md:mt-3 md:text-6xl lg:text-[4.25rem] lg:leading-[1.02]">Tu condominio en buenas manos.</span>
           </h1>
           <p className="mt-3 max-w-2xl text-base text-[#e8eef5] md:mt-5 md:text-lg">
             Cobramos las cuotas, pagamos a los proveedores, cuidamos las instalaciones y preparamos las asambleas. El comité revisa cada
@@ -75,6 +77,8 @@ export default async function Empresa({ searchParams }: { searchParams: Promise<
             ¿Ya vives en un condominio que administramos?{" "}
             <Link href="/login" className="font-extrabold text-white underline">Entra a tu cuenta</Link>
           </p>
+          </div>
+          <ImagenesPortada />
         </div>
       </section>
 
