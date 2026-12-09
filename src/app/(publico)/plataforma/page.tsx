@@ -23,13 +23,13 @@ const ICONOS_PLATAFORMA: Record<string, React.ComponentType<{ size?: number; col
 
 const TITULO = "SAC Condomia: software y app para administrar condominios";
 const DESCRIPCION =
-  "Software para administración de condominios en México: visitas con QR, paquetería, incidencias, rondas, comunicados, cobranza y finanzas en una sola aplicación. Solicita una demostración.";
+  "Software para administrar condominios en México: visitas con QR, paquetería, incidencias, cobranza y finanzas en una sola aplicación. Pide una demostración.";
 
 export const metadata = {
   title: TITULO,
   description: DESCRIPCION,
   alternates: { canonical: "/plataforma" },
-  openGraph: { title: TITULO, description: DESCRIPCION, url: "/plataforma", siteName: "Condomia", locale: "es_MX", type: "website" },
+  openGraph: { title: TITULO, description: DESCRIPCION, url: "/plataforma", siteName: "Condomia", locale: "es_MX", type: "website", images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "Condomia: administración de condominios en Querétaro" }] },
 };
 
 const campo = "mt-1 min-h-11 w-full border-2 border-navy bg-surface px-3";

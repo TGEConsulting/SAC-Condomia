@@ -10,13 +10,13 @@ import { DatosEmpresa } from "./datos-estructurados";
 
 const TITULO = "Administración de condominios en Querétaro | Condomia";
 const DESCRIPCION =
-  "Empresa de administración de condominios en Querétaro: cobranza, finanzas, mantenimiento, seguridad y asambleas, con cada gasto comprobado y a la vista del comité. Pide tu propuesta.";
+  "Administración de condominios en Querétaro: cobranza, finanzas, mantenimiento, seguridad y asambleas, con cada gasto comprobado. Pide tu propuesta.";
 
 export const metadata = {
   title: TITULO,
   description: DESCRIPCION,
   alternates: { canonical: "/" },
-  openGraph: { title: TITULO, description: DESCRIPCION, url: "/", siteName: "Condomia", locale: "es_MX", type: "website" },
+  openGraph: { title: TITULO, description: DESCRIPCION, url: "/", siteName: "Condomia", locale: "es_MX", type: "website", images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "Condomia: administración de condominios en Querétaro" }] },
 };
 
 const ICONOS: Record<string, React.ComponentType<{ size?: number; className?: string }>> = {
