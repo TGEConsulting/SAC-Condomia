@@ -6,11 +6,17 @@ import { COMPROMISOS, PARA_QUIEN, PREGUNTAS, PROCESO, SERVICIOS } from "./empres
 import { PestanasRol } from "./roles";
 import { solicitarPropuesta } from "./acciones";
 import { Encabezado } from "./encabezado";
+import { DatosEmpresa } from "./datos-estructurados";
+
+const TITULO = "Administración de condominios en Querétaro | Condomia";
+const DESCRIPCION =
+  "Empresa de administración de condominios en Querétaro: cobranza, finanzas, mantenimiento, seguridad y asambleas, con cada gasto comprobado y a la vista del comité. Pide tu propuesta.";
 
 export const metadata = {
-  title: "Condomia: administración de condominios con las cuentas a la vista",
-  description:
-    "Administramos condominios en Querétaro: finanzas, cobranza, mantenimiento, seguridad y asambleas, con cada gasto comprobado y a la vista del comité en la aplicación SAC Condomia.",
+  title: TITULO,
+  description: DESCRIPCION,
+  alternates: { canonical: "/" },
+  openGraph: { title: TITULO, description: DESCRIPCION, url: "/", siteName: "Condomia", locale: "es_MX", type: "website" },
 };
 
 const ICONOS: Record<string, React.ComponentType<{ size?: number; className?: string }>> = {
@@ -32,6 +38,7 @@ export default async function Empresa({ searchParams }: { searchParams: Promise<
 
   return (
     <main>
+      <DatosEmpresa />
       <Encabezado />
 
       <section className="relative isolate overflow-hidden border-y border-line">
@@ -50,8 +57,11 @@ export default async function Empresa({ searchParams }: { searchParams: Promise<
           <div className="absolute inset-0 bg-[#132c4b]/75" />
         </div>
         <div className={`${ancho} flex min-h-[486px] flex-col justify-center py-10 text-white md:min-h-[780px] md:py-32`}>
-          <p className="font-semibold text-[#ffb877]">Administración de condominios en Querétaro</p>
-          <h1 className="mt-2 max-w-4xl text-4xl text-white md:mt-3 md:text-7xl">Tu condominio en buenas manos.</h1>
+          {/* El renglón de arriba va dentro del título para que los buscadores lean «administración de condominios en Querétaro» */}
+          <h1 className="max-w-4xl text-white">
+            <span className="block text-base font-semibold tracking-normal text-[#ffb877]">Administración de condominios en Querétaro</span>
+            <span className="mt-2 block text-4xl md:mt-3 md:text-7xl">Tu condominio en buenas manos.</span>
+          </h1>
           <p className="mt-3 max-w-2xl text-base text-[#e8eef5] md:mt-5 md:text-lg">
             Cobramos las cuotas, pagamos a los proveedores, cuidamos las instalaciones y preparamos las asambleas. El comité revisa cada
             peso cuando quiere, sin esperar a que le manden un informe.

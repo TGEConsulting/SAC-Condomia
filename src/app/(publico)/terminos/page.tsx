@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { CONTACTO, DATOS_LEGALES } from "../contenido";
 
-export const metadata = { title: "Términos y condiciones · SAC Condomia" };
+export const metadata = { title: "Términos y condiciones | Condomia", alternates: { canonical: "/terminos" } };
 
 const ULTIMA_ACTUALIZACION = "10 de noviembre de 2026";
 

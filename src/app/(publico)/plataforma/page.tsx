@@ -6,6 +6,7 @@ import { CIFRAS, CONTACTO, MODULOS, PASOS, PLATAFORMA, TESTIMONIOS } from "../co
 import { PestanasRol } from "../roles";
 import { InformeEjemplo } from "../informe";
 import { Encabezado } from "../encabezado";
+import { DatosAplicacion } from "../datos-estructurados";
 import { solicitarDemo } from "../acciones";
 
 const ICONOS_PLATAFORMA: Record<string, React.ComponentType<{ size?: number; color?: string }>> = {
@@ -20,9 +21,15 @@ const ICONOS_PLATAFORMA: Record<string, React.ComponentType<{ size?: number; col
   movil: Smartphone,
 };
 
+const TITULO = "SAC Condomia: software y app para administrar condominios";
+const DESCRIPCION =
+  "Software para administración de condominios en México: visitas con QR, paquetería, incidencias, rondas, comunicados, cobranza y finanzas en una sola aplicación. Solicita una demostración.";
+
 export const metadata = {
-  title: "SAC Condomia: la aplicación para administrar condominios",
-  description: "Visitas con QR, paquetería, incidencias, rondas, comunicados y cobranza en una sola plataforma multi-condominio.",
+  title: TITULO,
+  description: DESCRIPCION,
+  alternates: { canonical: "/plataforma" },
+  openGraph: { title: TITULO, description: DESCRIPCION, url: "/plataforma", siteName: "Condomia", locale: "es_MX", type: "website" },
 };
 
 const campo = "mt-1 min-h-11 w-full border-2 border-navy bg-surface px-3";
@@ -41,6 +48,7 @@ export default async function Landing({
 
   return (
     <main className="suave">
+      <DatosAplicacion modulos={MODULOS} />
       <Encabezado />
 
       <section className="relative isolate overflow-hidden border-y-2 border-navy">
@@ -61,8 +69,10 @@ export default async function Landing({
 
         <div className="mx-auto grid w-full max-w-[1200px] items-center gap-10 px-6 py-12 text-white md:py-24 lg:grid-cols-[1.1fr_0.9fr] lg:gap-14">
           <div>
-            <p className="font-semibold text-[#ffb877]">Para administradoras y condominios en México</p>
-            <h1 className="mt-2 text-[2.6rem] leading-[1.02] text-white sm:text-6xl lg:text-[4.25rem]">Administramos tu condominio con las cuentas a la vista.</h1>
+            <h1 className="text-white">
+              <span className="block text-base font-semibold tracking-normal text-[#ffb877]">Software para administrar condominios en México</span>
+              <span className="mt-2 block text-[2.6rem] leading-[1.02] sm:text-6xl lg:text-[4.25rem]">Administramos tu condominio con las cuentas a la vista.</span>
+            </h1>
             <p className="mt-5 max-w-xl text-lg text-[#e8eef5]">
               Visitas con QR, paquetería, incidencias, rondas, comunicados y cobranza en una sola plataforma multi-condominio, con el
               informe del mes siempre disponible para el comité.

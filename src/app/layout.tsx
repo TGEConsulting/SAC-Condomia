@@ -11,11 +11,15 @@ const archivo = Archivo({
 });
 
 export const metadata: Metadata = {
-  title: "SAC Condomia",
+  metadataBase: new URL("https://condomia.mx"),
+  title: { default: "Condomia: administración de condominios en Querétaro", template: "%s" },
   applicationName: "Condomia",
   appleWebApp: { title: "Condomia" },
   description:
-    "Plataforma para administradoras y condominios: visitas, paquetería, incidencias, cobranza y más.",
+    "Administración de condominios en Querétaro y la aplicación SAC Condomia: visitas, paquetería, incidencias, cobranza y finanzas.",
+  openGraph: { siteName: "Condomia", locale: "es_MX", type: "website" },
+  twitter: { card: "summary_large_image" },
+  formatDetection: { telephone: false },
 };
 
 // Pantalla completa en teléfonos con notch: sin esto, env(safe-area-inset-*) vale 0 en toda la app.

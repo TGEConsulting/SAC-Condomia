@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { CONTACTO, DATOS_LEGALES } from "../contenido";
 
-export const metadata = { title: "Aviso de privacidad · SAC Condomia" };
+export const metadata = { title: "Aviso de privacidad | Condomia", alternates: { canonical: "/privacidad" } };
 
 const ULTIMA_ACTUALIZACION = "10 de noviembre de 2026";
 
