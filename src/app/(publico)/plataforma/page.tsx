@@ -4,6 +4,7 @@ import Image from "next/image";
 import { createClient } from "@/lib/supabase/server";
 import { CIFRAS, CONTACTO, MODULOS, PASOS, PLATAFORMA, TESTIMONIOS } from "../contenido";
 import { PestanasRol } from "../roles";
+import { InformeEjemplo } from "../informe";
 import { solicitarDemo } from "../acciones";
 
 const ICONOS_PLATAFORMA: Record<string, React.ComponentType<{ size?: number; color?: string }>> = {
@@ -56,7 +57,7 @@ export default async function Landing({
         <Link href="/" className="font-extrabold underline">Conoce a Condomia, la empresa detrás de la aplicación</Link>
       </p>
 
-      <section className="relative isolate flex min-h-[486px] items-center overflow-hidden border-y-2 border-navy md:min-h-[780px]">
+      <section className="relative isolate overflow-hidden border-y-2 border-navy">
         {/* Fondo dinámico: dos fotos que se alternan con un acercamiento lento */}
         <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[#132c4b]">
           {[
@@ -72,16 +73,21 @@ export default async function Landing({
           <div className="absolute inset-0 bg-[#132c4b]/70" />
         </div>
 
-        <div className="mx-auto w-full max-w-[1200px] px-6 py-8 text-white md:py-32">
-          <p className="font-semibold text-[#ffb877]">Para administradoras y condominios en México</p>
-          <h1 className="mt-2 max-w-4xl text-4xl text-white md:mt-3 md:text-7xl">Tu condominio, bajo control.</h1>
-          <p className="mt-3 max-w-2xl text-base text-[#e8eef5] md:mt-5 md:text-lg">
-            Visitas con QR, paquetería, incidencias, rondas, comunicados y cobranza en una sola plataforma
-            multi-condominio.
-          </p>
-          <div className="mt-5 flex flex-wrap gap-3 md:mt-8 md:gap-4">
-            <a href="#demo" className={`${boton} bg-orange text-[#132c4b]`}>Solicitar demostración</a>
-            <a href="#modulos" className={`${boton} bg-white text-[#132c4b]`}>Ver módulos</a>
+        <div className="mx-auto grid w-full max-w-[1200px] items-center gap-10 px-6 py-12 text-white md:py-24 lg:grid-cols-[1.1fr_0.9fr] lg:gap-14">
+          <div>
+            <p className="font-semibold text-[#ffb877]">Para administradoras y condominios en México</p>
+            <h1 className="mt-2 text-[2.6rem] leading-[1.02] text-white sm:text-6xl lg:text-[4.25rem]">Administramos tu condominio con las cuentas a la vista.</h1>
+            <p className="mt-5 max-w-xl text-lg text-[#e8eef5]">
+              Visitas con QR, paquetería, incidencias, rondas, comunicados y cobranza en una sola plataforma multi-condominio, con el
+              informe del mes siempre disponible para el comité.
+            </p>
+            <div className="mt-7 flex flex-wrap gap-3 md:gap-4">
+              <a href="#demo" className={`${boton} bg-orange text-[#132c4b]`}>Solicitar demostración</a>
+              <a href="#modulos" className={`${boton} bg-white text-[#132c4b]`}>Ver módulos</a>
+            </div>
+          </div>
+          <div className="pb-3 pr-3">
+            <InformeEjemplo />
           </div>
         </div>
       </section>
