@@ -5,10 +5,13 @@ import { BotonEnvio } from "@/app/admin/componentes";
 import { visitaSinQr } from "../acciones";
 import { EnvioAlCompletarFotos } from "./envio-automatico";
 import { CampoPlaca } from "./campo-placa";
+import { CampoUnidad } from "./campo-unidad";
 
 export default async function SinQr({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { ok, error } = await searchParams;
-  const { condominioId } = await contextoRol(["vigilante"]);
+  const { supabase, condominioId } = await contextoRol(["vigilante"]);
+  const { data: unidades } = await supabase.rpc("numeros_de_unidad", { p_condominio: condominioId });
+  const validas = ((unidades ?? []) as string[]).map(String);
   return (
     <>
       <h1 className="text-2xl">Visita sin QR</h1>
@@ -19,14 +22,10 @@ export default async function SinQr({ searchParams }: { searchParams: Promise<{ 
           Nombre y apellido del visitante (obligatorio)
           <input name="visitante" required minLength={5} maxLength={80} pattern="\s*\S{2,}(\s+\S{2,})+\s*" title="Escribe nombre y apellido, por ejemplo Juan Pérez" autoComplete="off" autoCapitalize="words" placeholder="Ej. Juan Pérez" className={campo} />
         </label>
-        <label className="block text-sm font-semibold">
-          Número de casa que visita (obligatorio)
-          <input name="unidad" required inputMode="numeric" pattern="[0-9]{1,3}" maxLength={3} placeholder="Solo el número de casa, ej. 53" title="Escribe solo el número de casa, sin letras" className={campo} />
-          <span className="mt-1 block text-xs font-normal text-mute">Solo el número de casa (sin letras ni comas): así le llega el aviso al residente.</span>
-        </label>
+        <CampoUnidad validas={validas} />
         <CampoPlaca />
         <div className="space-y-1 rounded-lg border border-line p-3">
-          <FotoInput name="foto_ine" condominioId={condominioId} carpeta="identificaciones" etiqueta="Foto de la INE del visitante (obligatoria)" />
+          <FotoInput name="foto_ine" condominioId={condominioId} carpeta="identificaciones" etiqueta="Foto de la INE del visitante (obligatoria)" obligatoria="Falta la foto de la INE del visitante. Tómala antes de registrar la entrada." />
           <p className="text-xs text-mute">Sin la foto no se puede registrar la entrada. La foto de la INE solo la ve el administrador.</p>
         </div>
         <FotoInput name="foto_placa" condominioId={condominioId} carpeta="placas" etiqueta="Foto de la placa" />

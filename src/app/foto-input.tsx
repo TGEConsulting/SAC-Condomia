@@ -46,12 +46,15 @@ export function FotoInput({
   etiqueta = "Foto",
   bucket = "evidencias",
   camara = true,
+  obligatoria,
 }: {
   name: string;
   condominioId: string;
   carpeta: string;
   etiqueta?: string;
   bucket?: string;
+  /** Aviso que detiene el envío mientras no haya foto (por ejemplo «Toma la foto de la INE»). */
+  obligatoria?: string;
   /** false: abre la galería en lugar de la cámara. */
   camara?: boolean;
 }) {
@@ -104,7 +107,7 @@ export function FotoInput({
         />
       </label>
       <input ref={oculto} type="hidden" name={name} value={ruta} />
-      <BloqueoEnvio mensaje={estado === "subiendo" ? "Espera a que termine de subir la foto." : ""} />
+      <BloqueoEnvio mensaje={estado === "subiendo" ? "Espera a que termine de subir la foto." : !ruta && obligatoria ? obligatoria : ""} />
       {estado === "subiendo" && <p role="status" className="text-sm text-mute">Subiendo…</p>}
       {estado === "error" && (
         <p role="alert" className="text-sm font-semibold text-red">
