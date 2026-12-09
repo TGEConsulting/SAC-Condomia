@@ -69,7 +69,7 @@ export async function registrarIngreso(formData: FormData) {
   const monto = numero(formData, "monto");
   const fecha = texto(formData, "fecha");
   const concepto = texto(formData, "concepto");
-  if (!["pago_no_identificado", "cheque_devuelto", "prestamo", "pago_proveedor_devuelto", "mantenimiento", "fondo_reserva", "extraordinario", "multa", "otro"].includes(tipo) || !(monto > 0) || !fechaOk(fecha) || concepto.length < 2)
+  if (!["pago_no_identificado", "cheque_devuelto", "prestamo", "pago_proveedor_devuelto", "mantenimiento", "fondo_reserva", "extraordinario", "multa", "tag", "otro"].includes(tipo) || !(monto > 0) || !fechaOk(fecha) || concepto.length < 2)
     aviso("/admin/finanzas/ingresos", "error", "Revisa el concepto, el monto y la fecha.");
   const cuenta = texto(formData, "cuenta") || null;
   const f = await fondoDe(supabase, condominioId, formData, "/admin/finanzas/ingresos");

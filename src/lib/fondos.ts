@@ -8,7 +8,7 @@ export type Fondo = (typeof FONDOS)[number];
 export const NOMBRE_FONDO: Record<Fondo, string> = {
   ordinario: "Cuota ordinaria",
   reserva: "Fondo de reserva",
-  extraordinario: "Cuota extraordinaria",
+  extraordinario: "Proyectos",
 };
 export const USO_FONDO: Record<Fondo, string> = {
   ordinario: "Para gastos fijos",

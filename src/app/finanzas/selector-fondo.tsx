@@ -21,7 +21,7 @@ export function SelectorFondo({
         </option>
       ))}
       {proyectos.length > 0 && (
-        <optgroup label="Proyectos (cuota extraordinaria)">
+        <optgroup label="Proyectos">
           {proyectos.map((p) => (
             <option key={p.id} value={`p:${p.id}`}>
               {p.nombre}
