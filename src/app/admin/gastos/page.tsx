@@ -27,7 +27,7 @@ export default async function Gastos({
 
   let consulta = supabase
     .from("gastos")
-    .select("id, concepto, monto, fecha, estado, proveedor, referencia, comprobante, pagado_en, origen, cuenta_id, categorias_gasto(nombre, tipo)")
+    .select("id, concepto, monto, fecha, estado, proveedor, referencia, comprobante, pagado_en, origen, cuenta_id, categorias_gasto(nombre, tipo), gasto_partidas(id)")
     .eq("condominio_id", condominioId)
     .gte("fecha", m ? `${a}-${String(m).padStart(2, "0")}-01` : `${a}-01-01`)
     .lte("fecha", m ? `${a}-${String(m).padStart(2, "0")}-31` : `${a}-12-31`)
@@ -39,7 +39,7 @@ export default async function Gastos({
     // Lo que espera al Presidente se muestra siempre, sin importar el filtro de la tabla.
     supabase
       .from("gastos")
-      .select("id, concepto, monto, fecha, proveedor, referencia, comprobante, categoria_id, cuenta_id, fondo, proyecto_id")
+      .select("id, concepto, monto, fecha, proveedor, referencia, comprobante, categoria_id, cuenta_id, fondo, proyecto_id, gasto_partidas(id)")
       .eq("condominio_id", condominioId)
       .eq("estado", "pendiente")
       .order("fecha")
@@ -51,11 +51,12 @@ export default async function Gastos({
   const gastos = (data ?? []) as unknown as {
     id: string; concepto: string; monto: number; fecha: string; estado: string; proveedor: string | null; referencia: string | null;
     comprobante: string | null; pagado_en: string | null; origen: string; cuenta_id: string | null;
-    categorias_gasto: { nombre: string; tipo: string } | null;
+    categorias_gasto: { nombre: string; tipo: string } | null; gasto_partidas: { id: string }[];
   }[];
   const porAprobar = (porAprobarData ?? []) as {
     id: string; concepto: string; monto: number; fecha: string; proveedor: string | null; referencia: string | null;
     comprobante: string | null; categoria_id: string | null; cuenta_id: string | null; fondo: string | null; proyecto_id: string | null;
+    gasto_partidas: { id: string }[];
   }[];
   const proyectos = (proyectosData ?? []) as { id: string; nombre: string }[];
   const fondoAutomatico = "Automático: fijo → ordinaria, variable → reserva";
@@ -126,6 +127,9 @@ export default async function Gastos({
                       </p>
                       <p className="text-xl font-extrabold tabular-nums">{mxn(Number(g.monto))}</p>
                       {!g.comprobante && <p className="text-sm font-semibold text-amber">Sin comprobante adjunto.</p>}
+                      <Link href={`/admin/gastos/${g.id}/dividir`} className="inline-flex min-h-11 items-center text-sm underline">
+                        {g.gasto_partidas.length ? `Dividido en ${g.gasto_partidas.length} partidas · editar` : "Dividir entre fondos"}
+                      </Link>
                     </div>
                   </div>
                   <div className="flex flex-wrap items-end gap-2">
@@ -281,7 +285,14 @@ export default async function Gastos({
                 {[g.proveedor, g.referencia, g.origen === "importacion" ? "importado" : null].filter(Boolean).join(" · ")}
               </span>
             </td>
-            <td className={celda}>{g.categorias_gasto?.nombre ?? "Sin categoría"}</td>
+            <td className={celda}>
+              {g.gasto_partidas.length ? `Dividido en ${g.gasto_partidas.length} partidas` : (g.categorias_gasto?.nombre ?? "Sin categoría")}
+              {g.estado !== "rechazado" && (presidente || g.estado === "pendiente") && (
+                <Link href={`/admin/gastos/${g.id}/dividir`} className="mt-1 block text-xs underline">
+                  {g.gasto_partidas.length ? "Ver o editar partidas" : "Dividir entre fondos"}
+                </Link>
+              )}
+            </td>
             <td className={`${celda} font-extrabold`}>{mxn(Number(g.monto))}</td>
             <td className={celda}>
               <Etiqueta tono={TONO[g.estado]}>{g.estado}</Etiqueta>

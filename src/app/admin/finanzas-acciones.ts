@@ -699,3 +699,28 @@ export async function registrarProgramado(id: string, mes: string, formData: For
   if (error) aviso(ruta, "error", error.code === "23505" ? "Este gasto ya se registró en este mes." : mensajeDe(error));
   aviso(ruta, "ok", "Gasto registrado y enviado al Presidente para su aprobación.");
 }
+
+/**
+ * Divide un gasto (una factura) en partidas, cada una con su monto, categoría y fondo o proyecto.
+ * Las partidas deben sumar el total del gasto. Sin partidas, se quita la división.
+ */
+export async function dividirGasto(gastoId: string, formData: FormData) {
+  const { supabase } = await contextoAdmin();
+  const ruta = `/admin/gastos/${gastoId}/dividir`;
+  const filas = Math.min(20, Math.max(0, Number(formData.get("filas")) | 0));
+  const partidas: { concepto: string; monto: number; categoria_id: string | null; fondo: string | null; proyecto_id: string | null }[] = [];
+  for (let i = 0; i < filas; i++) {
+    const montoTxt = texto(formData, `monto_${i}`);
+    if (!montoTxt) continue;
+    const monto = numero(formData, `monto_${i}`);
+    if (!(monto > 0)) aviso(ruta, "error", `Revisa el monto de la partida ${i + 1}.`);
+    const f = leerFondo(texto(formData, `fondo_${i}`));
+    partidas.push({ concepto: texto(formData, `concepto_${i}`).slice(0, 120), monto, categoria_id: texto(formData, `categoria_${i}`) || null, fondo: f.fondo, proyecto_id: f.proyecto_id });
+  }
+  if (partidas.length === 1) aviso(ruta, "error", "Para dividir el gasto captura al menos dos partidas, o quita la división.");
+  const { error } = await supabase.rpc("guardar_partidas_gasto", { p_gasto: gastoId, p_partidas: partidas });
+  revalidatePath("/admin/gastos");
+  revalidatePath(ruta);
+  if (error) aviso(ruta, "error", mensajeDe(error));
+  aviso(ruta, "ok", partidas.length ? `Gasto dividido en ${partidas.length} partidas.` : "Se quitó la división; el gasto vuelve a contar completo en un solo fondo.");
+}

@@ -6,14 +6,18 @@ export function SelectorFondo({
   automatico,
   valor = "",
   className,
+  name = "fondo",
+  etiqueta,
 }: {
   proyectos: { id: string; nombre: string }[];
   automatico: string;
   valor?: string;
   className?: string;
+  name?: string;
+  etiqueta?: string;
 }) {
   return (
-    <select name="fondo" defaultValue={valor} className={className}>
+    <select name={name} aria-label={etiqueta} defaultValue={valor} className={className}>
       <option value="">{automatico}</option>
       {FONDOS.map((f) => (
         <option key={f} value={f}>

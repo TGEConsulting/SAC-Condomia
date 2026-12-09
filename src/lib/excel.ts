@@ -78,13 +78,22 @@ export async function construirLibro(
   });
 
   // ---------- 2. Base de gastos ----------
-  const { data: gastos } = await supabase
-    .from("gastos")
-    .select("fecha, concepto, monto, estado, proveedor, referencia, pagado_en, categorias_gasto(tipo, nombre)")
-    .eq("condominio_id", condominioId)
-    .gte("fecha", `${anio}-01-01`)
-    .lte("fecha", `${anio}-12-31`)
-    .order("fecha");
+  // Un gasto dividido en partidas aparece como un renglón por partida
+  const [{ data: gastosData }, { data: cats }] = await Promise.all([
+    supabase
+      .from("gastos_desglose")
+      .select("fecha, concepto, monto, estado, proveedor, referencia, pagado_en, categoria_id")
+      .eq("condominio_id", condominioId)
+      .gte("fecha", `${anio}-01-01`)
+      .lte("fecha", `${anio}-12-31`)
+      .order("fecha"),
+    supabase.from("categorias_gasto").select("id, tipo, nombre").eq("condominio_id", condominioId),
+  ]);
+  const categoriaDe = new Map(((cats ?? []) as { id: string; tipo: string; nombre: string }[]).map((c) => [c.id, c]));
+  const gastos = ((gastosData ?? []) as { categoria_id: string | null }[]).map((g) => ({
+    ...g,
+    categorias_gasto: g.categoria_id ? (categoriaDe.get(g.categoria_id) ?? null) : null,
+  }));
   const h2 = wb.addWorksheet(`Gastos ${anio}`, { views: [{ state: "frozen", ySplit: 1 }] });
   h2.addRow(["Fecha", "Concepto", "Categoría", "Sub-categoría", "Monto", "Mes", "Año", "Estado", "Proveedor", "Referencia", "Pagado el"]);
   encabezado(h2, 1);
