@@ -17,6 +17,7 @@ const TIPOS: Record<string, string> = {
   mantenimiento: "Cuota ordinaria (carga global)",
   fondo_reserva: "Fondo de reserva (carga global)",
   extraordinario: "Cuota extraordinaria (carga global)",
+  multa: "Multas",
   otro: "Otros ingresos",
 };
 
