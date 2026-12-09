@@ -13,10 +13,10 @@ const DIAS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
 
 type Situacion = "por_registrar" | "pendiente" | "aprobado" | "pagado";
 const SITUACION: Record<Situacion, { texto: string; tono: string; caja: string; punto: string }> = {
-  por_registrar: { texto: "Por registrar", tono: "ambar", caja: "bg-amber-soft", punto: "bg-orange" },
-  pendiente: { texto: "En espera del Presidente", tono: "azul", caja: "bg-blue-soft", punto: "bg-blue" },
+  por_registrar: { texto: "Por registrar", tono: "ambar", caja: "bg-amber-soft", punto: "bg-surface" },
+  pendiente: { texto: "En espera del Presidente", tono: "azul", caja: "bg-blue-soft", punto: "rounded-none! bg-blue" },
   aprobado: { texto: "Aprobado, por pagar", tono: "verde", caja: "bg-green-soft", punto: "bg-green" },
-  pagado: { texto: "Pagado", tono: "gris", caja: "bg-track", punto: "bg-track" },
+  pagado: { texto: "Pagado", tono: "gris", caja: "bg-track", punto: "bg-navy" },
 };
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -217,16 +217,16 @@ export async function ProgramaGastosVista({
                   <form action={registrarProgramado.bind(null, x.id, mes)} className="grid gap-3 md:grid-cols-[10rem_1fr_auto] md:items-end">
                     <label className="block text-sm font-semibold">
                       Monto de este mes
-                      <input name="monto" type="number" min={0.01} step="0.01" required defaultValue={Number(x.monto)} className={campo} />
+                      <input name="monto" type="number" inputMode="decimal" min={0.01} step="0.01" required defaultValue={Number(x.monto)} className={campo} />
                     </label>
                     <label className="block text-sm font-semibold">
                       Referencia (recibo, factura)
                       <input name="referencia" maxLength={80} className={campo} />
                     </label>
-                    <BotonEnvio className={botonPrimario} pendiente="Enviando…">Solicitar aprobación</BotonEnvio>
-                    <div className="md:col-span-3">
+                    <div className="md:order-last md:col-span-3">
                       <FotoInput name="comprobante" condominioId={condominioId} carpeta="gastos" etiqueta="Foto del recibo o comprobante" />
                     </div>
+                    <BotonEnvio className={botonPrimario} pendiente="Enviando…">Solicitar aprobación</BotonEnvio>
                   </form>
                 )}
                 {!soloLectura && (
@@ -255,11 +255,11 @@ export async function ProgramaGastosVista({
         </label>
         <label className="block text-sm font-semibold">
           Monto estimado (MXN)
-          <input name="monto" type="number" min={0.01} step="0.01" required className={campo} />
+          <input name="monto" type="number" inputMode="decimal" min={0.01} step="0.01" required className={campo} />
         </label>
         <label className="block text-sm font-semibold">
           Día del mes
-          <input name="dia" type="number" min={1} max={31} step={1} required defaultValue={1} className={campo} />
+          <input name="dia" type="number" inputMode="numeric" min={1} max={31} step={1} required defaultValue={1} className={campo} />
           <span className="mt-1 block text-xs font-normal text-mute">Si el mes es más corto, se pasa al último día.</span>
         </label>
         <label className="block text-sm font-semibold">

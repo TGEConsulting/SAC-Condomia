@@ -2,6 +2,8 @@
 
 :root {
   --navy: #132c4b;
+  --tinta-fija: #132c4b; /* texto sobre verde o naranja: no cambia en modo oscuro */
+  --verde-texto: #2f7d32;
   --white: #ffffff;
   --bg: #f3f2f2;
   --line: #c9ccd3;
@@ -57,6 +59,8 @@
 
 @theme inline {
   --color-navy: var(--navy);
+  --color-tinta-fija: var(--tinta-fija);
+  --color-verde-texto: var(--verde-texto);
   --color-surface: var(--white);
   --color-bg: var(--bg);
   --color-line: var(--line);
@@ -235,6 +239,24 @@ nav[aria-label="Navegación principal"] { border-top-left-radius: 1rem; border-t
   .tablas-cajas tbody td[colspan] { display: block; text-align: center; }
   .tablas-cajas tbody td[colspan]::before { content: none; }
 }
+
+/* Tablas angostas que caben en el celular: se quedan como tabla. */
+@media (max-width: 767px) {
+  .tablas-cajas table.sin-cajas { display: table; }
+  .tablas-cajas table.sin-cajas thead { display: table-header-group; }
+  .tablas-cajas table.sin-cajas tbody { display: table-row-group; }
+  .tablas-cajas table.sin-cajas tbody tr { display: table-row; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; }
+  .tablas-cajas table.sin-cajas tbody td { display: table-cell; padding: 0.25rem 0.5rem; border-bottom: 1px solid var(--line); text-align: left; }
+  .tablas-cajas table.sin-cajas tbody td::before { content: none; }
+}
+
+/* Renglones plegables: una flecha a la derecha indica que se abren. */
+summary.con-flecha { list-style: none; }
+summary.con-flecha::-webkit-details-marker { display: none; }
+summary.con-flecha > :first-child { flex: 1 1 0; min-width: 0; }
+summary.con-flecha::after { content: "›"; flex: none; margin-left: 0.25rem; font-size: 1.25rem; font-weight: 800; line-height: 1; transition: transform 0.15s; }
+details[open] > summary.con-flecha::after { transform: rotate(90deg); }
+@media (prefers-reduced-motion: reduce) { summary.con-flecha::after { transition: none; } }
 
 /*
  * Administrador en celular: los grupos de botones se acomodan en rejillas de 3 por renglón,

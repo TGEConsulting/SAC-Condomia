@@ -67,7 +67,7 @@ export default async function Ingresos({ searchParams }: { searchParams: Promise
         </label>
         <label className="block text-sm font-semibold">
           Monto
-          <input name="monto" type="number" min={0.01} step="0.01" required className={campo} />
+          <input name="monto" type="number" inputMode="decimal" min={0.01} step="0.01" required className={campo} />
         </label>
         <label className="block text-sm font-semibold">
           Fecha

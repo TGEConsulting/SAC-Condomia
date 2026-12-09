@@ -87,7 +87,7 @@ export default async function Fondos({ searchParams }: { searchParams: Promise<{
           Nuevo proyecto
           <input name="nombre" required minLength={2} maxLength={80} placeholder="Ej. Impermeabilización de azoteas" className={campo} />
         </label>
-        <label className="block w-40 text-sm font-semibold">
+        <label className="block w-full text-sm font-semibold sm:w-40">
           Presupuesto ($, opcional)
           <input name="presupuesto" type="number" inputMode="decimal" min={0} step="0.01" className={campo} />
         </label>

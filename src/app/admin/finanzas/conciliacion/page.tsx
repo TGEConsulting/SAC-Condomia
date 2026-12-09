@@ -81,13 +81,13 @@ export default async function Conciliacion({ searchParams }: { searchParams: Pro
 
           <nav className="mb-2 flex flex-wrap gap-2" aria-label="Cuenta">
             {(cuentas ?? []).map((c) => (
-              <Link key={c.id} href={`/admin/finanzas/conciliacion?cuenta=${c.id}`} aria-current={c.id === cuentaId ? "page" : undefined} className={`flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold ${c.id === cuentaId ? "bg-green text-[#132c4b]" : "bg-surface"}`}>
+              <Link key={c.id} href={`/admin/finanzas/conciliacion?cuenta=${c.id}`} aria-current={c.id === cuentaId ? "page" : undefined} className={`flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold ${c.id === cuentaId ? "bg-green text-tinta-fija" : "bg-surface"}`}>
                 {c.nombre}
               </Link>
             ))}
           </nav>
 
-          <div className="my-4 grid gap-4 sm:grid-cols-4">
+          <div className="my-4 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
             {[
               ["Pendientes", n("pendiente")],
               ["Depósitos sin conciliar", mxn(pendienteDep)],
@@ -101,9 +101,10 @@ export default async function Conciliacion({ searchParams }: { searchParams: Pro
             ))}
           </div>
 
+          {lista.length >= 300 && <p className="mb-2 text-sm text-mute">Se muestran los 300 movimientos más recientes; concilia o descarta algunos para ver los anteriores.</p>}
           <nav className="mb-4 flex gap-2" aria-label="Estado">
             {[["", "Pendientes"], ["conciliados", "Conciliados"], ["ignorados", "No aplican"]].map(([k, v]) => (
-              <Link key={k} href={`/admin/finanzas/conciliacion?cuenta=${cuentaId}${k ? `&ver=${k}` : ""}`} className={`flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold ${(ver ?? "") === k ? "bg-green text-[#132c4b]" : "bg-surface"}`}>
+              <Link key={k} href={`/admin/finanzas/conciliacion?cuenta=${cuentaId}${k ? `&ver=${k}` : ""}`} aria-current={(ver ?? "") === k ? "page" : undefined} className={`flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold ${(ver ?? "") === k ? "bg-green text-tinta-fija shadow-[inset_0_-4px_0_var(--tinta-fija)]" : "bg-surface"}`}>
                 {v}
               </Link>
             ))}
@@ -120,11 +121,11 @@ export default async function Conciliacion({ searchParams }: { searchParams: Pro
               return (
                 <li key={m.id} className="border-2 border-navy bg-surface p-3">
                   <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
+                    <div className="min-w-0">
                       <p className={`text-lg font-extrabold ${monto < 0 ? "text-red" : ""}`}>
                         {monto > 0 ? "Depósito" : "Retiro"} {mxn(Math.abs(monto))}
                       </p>
-                      <p className="text-sm text-mute">
+                      <p className="text-sm text-mute [overflow-wrap:anywhere]">
                         {fechaCorta(`${m.fecha}T12:00:00`)} · {m.descripcion ?? "Sin descripción"}
                         {m.referencia ? ` · ref. ${m.referencia}` : ""}
                       </p>
@@ -149,7 +150,7 @@ export default async function Conciliacion({ searchParams }: { searchParams: Pro
                               <span>
                                 Sugerido: <strong>{s.etiqueta}</strong> · {fechaCorta(`${s.fecha}T12:00:00`)}
                               </span>
-                              <BotonEnvio className="min-h-11 rounded-lg border border-navy bg-green px-3 font-extrabold text-[#132c4b]" pendiente="…">
+                              <BotonEnvio className="min-h-11 rounded-lg border border-navy bg-green px-3 font-extrabold text-tinta-fija" pendiente="…">
                                 Conciliar
                               </BotonEnvio>
                             </form>

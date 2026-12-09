@@ -26,7 +26,7 @@ export function Tabla({
         <thead className="border-b-2 border-navy bg-track">
           <tr>
             {columnas.map((c) => (
-              <th key={c} className="p-3 font-extrabold">
+              <th key={c} scope="col" className="p-3 font-extrabold">
                 {c}
               </th>
             ))}

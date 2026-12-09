@@ -54,7 +54,7 @@ export default async function Cierres({ searchParams }: { searchParams: Promise<
                 </form>
               ) : (
                 <form action={cerrarPeriodo.bind(null, clave)}>
-                  <BotonConfirmar className="min-h-11 border-2 border-navy bg-green px-4 font-extrabold text-[#132c4b]" mensaje={`¿Cerrar ${etiqueta}? Ya no se podrán registrar ni cambiar pagos, gastos ni ingresos de ese mes hasta reabrirlo.`}>
+                  <BotonConfirmar className="min-h-11 border-2 border-navy bg-green px-4 font-extrabold text-tinta-fija" mensaje={`¿Cerrar ${etiqueta}? Ya no se podrán registrar ni cambiar pagos, gastos ni ingresos de ese mes hasta reabrirlo.`}>
                     Cerrar mes
                   </BotonConfirmar>
                 </form>

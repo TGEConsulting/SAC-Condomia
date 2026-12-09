@@ -172,7 +172,24 @@ export function TableroMeses({
             </div>
           </div>
         </div>
-        <p className="mt-2 text-xs text-mute @2xl:hidden">Las cifras de cada mes están en la lista «¿Alcanzan los ingresos del mes?».</p>
+        <details className="mt-2 text-sm">
+          <summary className="con-flecha flex min-h-11 cursor-pointer items-center font-semibold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue">Cifras por mes</summary>
+          <ul>
+            {meses.map((m, i) => (
+              <li key={m.nombre} className="border-t border-line py-2">
+                <p className="font-extrabold">{m.nombre}{m.actual ? " (en curso)" : ""}</p>
+                {grupos.map((g) => (
+                  <p key={g.titulo} className="flex flex-wrap gap-x-3 tabular-nums">
+                    <span className="font-semibold">{g.titulo}: {mxn(g.valor(i))}</span>
+                    {g.series.filter((s) => (s.meses[i] ?? 0) > 0.005).map((s) => (
+                      <span key={s.nombre} className="text-mute">{s.nombre} {mxn(s.meses[i])}</span>
+                    ))}
+                  </p>
+                ))}
+              </li>
+            ))}
+          </ul>
+        </details>
         {enCurso && <p className="mt-2 text-xs text-mute">* Mes en curso: todavía se están registrando pagos y gastos.</p>}
       </section>
 
@@ -189,7 +206,7 @@ export function TableroMeses({
                   <span className={`absolute inset-y-0 left-0 rounded-full ${e.barra}`} style={{ width: `${Math.min(100, ((f.pct ?? (f.nivel === "vacio" ? 0 : 133)) / 133) * 100)}%` }} />
                   <span className="absolute -inset-y-1 left-[75.2%] w-0.5 bg-navy" />
                 </span>
-                <span className="text-right tabular-nums">{f.pct === null ? "—" : `${Math.round(f.pct)} %`}</span>
+                <span className="text-right tabular-nums">{f.pct === null ? "—" : `${Math.round(f.pct)} %`}</span>
                 <span className={`col-span-3 inline-flex items-center gap-1.5 justify-self-start rounded-full px-3 py-0.5 text-xs font-extrabold @md:col-span-1 @md:justify-self-end ${e.chip}`}>
                   <span aria-hidden>{e.icono}</span>
                   {f.texto}

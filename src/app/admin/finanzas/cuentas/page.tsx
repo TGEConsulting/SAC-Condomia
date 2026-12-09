@@ -43,7 +43,7 @@ export default async function Cuentas({ searchParams }: { searchParams: Promise<
         </label>
         <label className="block text-sm font-semibold">
           Saldo inicial
-          <input name="saldo_inicial" type="number" step="0.01" defaultValue={0} className={campo} />
+          <input name="saldo_inicial" type="number" inputMode="decimal" step="0.01" defaultValue={0} className={campo} />
         </label>
         <label className="block text-sm font-semibold">
           Saldo al día
@@ -62,18 +62,24 @@ export default async function Cuentas({ searchParams }: { searchParams: Promise<
             </label>
             <label className="block text-sm font-semibold">
               Saldo inicial
-              <input name="saldo_inicial" type="number" step="0.01" defaultValue={Number(c.saldo_inicial)} className={campo} />
+              <input name="saldo_inicial" type="number" inputMode="decimal" step="0.01" defaultValue={Number(c.saldo_inicial)} className={campo} />
             </label>
             <label className="block text-sm font-semibold">
               Saldo al día
               <input name="fecha_saldo" type="date" defaultValue={c.fecha_saldo} required className={campo} />
             </label>
             <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
-              <input type="checkbox" name="activa" defaultChecked={c.activa} className="size-5 accent-[#8cc56f]" />
+              <input type="checkbox" name="activa" defaultChecked={c.activa} className="size-5 accent-green" />
               Activa
             </label>
-            <fieldset className="grid gap-3 border-t-2 border-line pt-3 md:col-span-5 md:grid-cols-[1fr_1fr_1fr_auto]">
-              <legend className="text-sm font-extrabold">Datos para que los residentes depositen</legend>
+            <details className="border-t-2 border-line md:col-span-5">
+              <summary className="con-flecha flex min-h-11 cursor-pointer items-center gap-2 text-sm font-extrabold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue">
+                <span>
+                  Datos para que los residentes depositen{" "}
+                  <span className="font-normal text-mute">· {c.clabe ? `${c.banco ?? "Banco"} · CLABE …${c.clabe.slice(-4)}` : "sin CLABE"}</span>
+                </span>
+              </summary>
+              <div className="grid gap-3 pb-1 md:grid-cols-[1fr_1fr_1fr_auto]">
               <label className="block text-sm font-semibold">
                 Banco
                 <input name="banco" defaultValue={c.banco ?? ""} className={campo} />
@@ -87,11 +93,12 @@ export default async function Cuentas({ searchParams }: { searchParams: Promise<
                 <input name="clabe" inputMode="numeric" pattern="[0-9]{18}" maxLength={18} defaultValue={c.clabe ?? ""} className={campo} />
               </label>
               <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
-                <input type="checkbox" name="recibe_pagos" defaultChecked={c.recibe_pagos} className="size-5 accent-[#8cc56f]" />
+                <input type="checkbox" name="recibe_pagos" defaultChecked={c.recibe_pagos} className="size-5 accent-green" />
                 Mostrar a residentes
               </label>
-            </fieldset>
-            <button className="min-h-11 border-2 border-navy px-4 font-extrabold">Guardar</button>
+              </div>
+            </details>
+            <BotonEnvio className="min-h-11 border-2 border-navy px-4 font-extrabold">Guardar</BotonEnvio>
           </form>
         ))}
       </div>
@@ -107,13 +114,13 @@ export default async function Cuentas({ searchParams }: { searchParams: Promise<
         </label>
         <label className="block text-sm font-semibold">
           A
-          <select name="destino" required className={campo}>
+          <select name="destino" required defaultValue={(data ?? [])[1]?.id} className={campo}>
             {(data ?? []).map((c) => (<option key={c.id} value={c.id}>{c.nombre}</option>))}
           </select>
         </label>
         <label className="block text-sm font-semibold">
           Monto
-          <input name="monto" type="number" min={0.01} step="0.01" required className={campo} />
+          <input name="monto" type="number" inputMode="decimal" min={0.01} step="0.01" required className={campo} />
         </label>
         <label className="block text-sm font-semibold">
           Fecha

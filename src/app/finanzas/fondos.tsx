@@ -47,11 +47,11 @@ function TablaFondo({ lista, hasta, anio }: { lista: Renglon[]; hasta: number; a
             <p key={i} className="border-b border-line bg-blue-soft px-3 py-1.5 text-xs font-extrabold text-blue">{r.texto}</p>
           ) : (
             <details key={i} className={`border-b border-line text-sm ${r.fuerte ? "bg-track" : ""}`}>
-              <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-3 py-2 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue">
+              <summary className="con-flecha flex min-h-11 cursor-pointer items-center justify-between gap-2 px-3 py-2 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue">
                 <span className={r.fuerte ? "font-extrabold" : ""}>{r.f.concepto}</span>
                 <span className={`tabular-nums ${r.fuerte ? "font-extrabold" : "font-semibold"} ${rojo(r.f.total)}`}>{num(r.f.total)}</span>
               </summary>
-              <dl className="grid grid-cols-2 gap-x-4 gap-y-1 px-3 pb-3 text-xs">
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-1 px-3 pb-3 text-sm">
                 {r.f.meses.slice(0, hasta).map((v, m) => (
                   <Fragment key={m}>
                     <dt className="text-mute">{MESES[m]}</dt>

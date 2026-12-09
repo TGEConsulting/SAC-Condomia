@@ -57,8 +57,8 @@ function FilaMovil({ f, fuerte }: { f: Fila; fuerte?: boolean }) {
   if (!detalle) return <div className={`flex items-center justify-between gap-2 border-b border-line px-3 py-2 text-sm ${fuerte ? "bg-track" : ""}`}>{cabecera}</div>;
   return (
     <details className={`border-b border-line text-sm ${fuerte ? "bg-track" : ""}`}>
-      <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-3 py-2 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue">{cabecera}</summary>
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-1 px-3 pb-3 text-xs">
+      <summary className="con-flecha flex min-h-11 cursor-pointer items-center justify-between gap-2 px-3 py-2 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue">{cabecera}</summary>
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-1 px-3 pb-3 text-sm">
         {f.meses.map((v, i) => (
           <Fragment key={i}>
             <dt className="text-mute">{MESES[i]}</dt>
@@ -205,7 +205,7 @@ function Delta({ valor, tipo }: { valor: number | null; tipo: "puntos" | "dinero
   const baja = valor < 0;
   const texto = tipo === "puntos" ? `${Math.abs(valor)} pts` : mxn(Math.abs(valor));
   return (
-    <span className={`text-xs font-extrabold ${baja ? "text-[#2f7d32] [[data-theme=dark]_&]:text-green" : "text-red"}`}>
+    <span className={`text-xs font-extrabold ${baja ? "text-verde-texto [[data-theme=dark]_&]:text-green" : "text-red"}`}>
       {baja ? "▼" : "▲"} {texto}
     </span>
   );
@@ -218,7 +218,7 @@ function GraficaMorosidad({ filas, inicioMes, escala }: { filas: FilaMor[]; inic
   const tope = escala ?? Math.max(10, Math.ceil(Math.max(0, ...serie.filter((m) => m.periodo <= inicioMes).map((m) => m.porcentaje)) / 5) * 5);
   const color = (p: number) => (p >= 15 ? "var(--red)" : p >= 10 ? "var(--orange)" : "var(--green)");
   return (
-    <div className="overflow-x-auto">
+    <div className="overflow-x-auto" tabIndex={0} role="group" aria-label="Gráfica de morosidad por mes; se desplaza hacia los lados">
       <div role="img" aria-label={`Morosidad por mes: ${serie.map((m) => `${MES_CORTO(m.periodo)} ${m.porcentaje} por ciento`).join(", ")}`} className="relative ml-10 h-60" style={{ minWidth: serie.length * 38 }}>
         {Array.from({ length: tope / 5 + 1 }, (_, i) => i * 5).map((g) => (
           <div key={g} className="absolute inset-x-0 border-t border-line" style={{ bottom: `${(g / tope) * 100}%` }}>
@@ -236,8 +236,8 @@ function GraficaMorosidad({ filas, inicioMes, escala }: { filas: FilaMor[]; inic
       </div>
       <div className="ml-10 mt-1 flex gap-1.5 px-1" style={{ minWidth: serie.length * 38 }}>
         {serie.map((m) => (
-          <span key={m.periodo} className="flex-1 text-center text-xs capitalize text-mute">
-            {MES_CORTO(m.periodo)}
+          <span key={m.periodo} className="flex-1 text-center text-xs capitalize leading-tight text-mute">
+            {MES_CORTO(m.periodo).split("-").map((t) => (<span key={t} className="block">{t}</span>))}
           </span>
         ))}
       </div>
@@ -323,7 +323,7 @@ export async function PanelFinanzas({
     <Link
       href={enlace(v)}
       aria-current={vista === v ? "page" : undefined}
-      className={`flex min-h-11 touch-manipulation items-center border-2 border-navy px-4 font-extrabold active:brightness-95 ${vista === v ? "bg-green text-[#132c4b]" : "bg-surface"}`}
+      className={`flex min-h-11 touch-manipulation items-center border-2 border-navy px-4 font-extrabold active:brightness-95 ${vista === v ? "bg-green text-tinta-fija shadow-[inset_0_-4px_0_var(--tinta-fija)]" : "bg-surface"}`}
     >
       {texto}
     </Link>
@@ -391,9 +391,9 @@ export async function PanelFinanzas({
                   {m.periodo === inicioMes && <span className="ml-2 rounded-full bg-blue-soft px-2 py-0.5 text-xs font-semibold text-blue">en curso</span>}
                   {m.periodo > inicioMes && <span className="ml-2 rounded-full bg-track px-2 py-0.5 text-xs font-semibold text-mute">por venir</span>}
                 </span>
-                <span className={`text-lg font-extrabold ${m.porcentaje >= 10 ? "text-red" : ""}`}>{m.porcentaje}%</span>
+                <span className={`text-lg font-extrabold ${m.porcentaje >= 15 ? "text-red" : m.porcentaje >= 10 ? "text-orange-dark" : ""}`}>{m.porcentaje}%</span>
               </div>
-              <dl className="mt-2 grid grid-cols-3 gap-2 text-xs">
+              <dl className="mt-2 grid grid-cols-3 gap-2 text-xs tabular-nums [overflow-wrap:anywhere]">
                 <div>
                   <dt className="text-mute">Cuotas</dt>
                   <dd className="font-semibold">{mxn(m.facturado)}</dd>
@@ -415,7 +415,7 @@ export async function PanelFinanzas({
             </div>
           ))}
           {mor.length > 0 && (
-            <div className="flex items-center justify-between border-2 border-navy bg-track p-3 font-extrabold">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 border-2 border-navy bg-track p-3 font-extrabold">
               <span>Total (sin meses por venir)</span>
               <span>
                 {mxn(tf - tc)} · {tf ? Math.round(((tf - tc) / tf) * 1000) / 10 : 0}%
@@ -465,7 +465,7 @@ export async function PanelFinanzas({
                         <td className="px-3 py-2">{mxn(m.facturado)}</td>
                         <td className="px-3 py-2">{mxn(m.cobrado)}</td>
                         <td className="px-3 py-2">{mxn(m.pendiente)}</td>
-                        <td className={`px-3 py-2 font-extrabold ${m.porcentaje >= 10 ? "text-red" : ""}`}>{m.porcentaje}%</td>
+                        <td className={`px-3 py-2 font-extrabold ${m.porcentaje >= 15 ? "text-red" : m.porcentaje >= 10 ? "text-orange-dark" : ""}`}>{m.porcentaje}%</td>
                         {cambioVivo && (
                           <td className="px-3 py-2">
                             <Delta valor={cambioVivo.get(m.periodo) ?? null} tipo="puntos" />
@@ -541,15 +541,15 @@ export async function PanelFinanzas({
               </p>
               {dif && (
                 <details className="text-sm">
-                  <summary className="flex min-h-11 cursor-pointer items-center font-semibold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue">Diferencia por mes contra la foto del {anterior ? fechaLarga(anterior.fecha) : ""}</summary>
+                  <summary className="con-flecha flex min-h-11 cursor-pointer items-center font-semibold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue">Diferencia por mes contra la foto del {anterior ? fechaLarga(anterior.fecha) : ""}</summary>
                   <div className="mt-2 overflow-x-auto">
-                    <table className="w-full min-w-[420px] text-left">
+                    <table className="sin-cajas w-full text-left">
                       <thead className="bg-track text-xs">
                         <tr>
-                          <th className="px-2 py-1">Mes</th>
-                          <th className="px-2 py-1">% antes</th>
-                          <th className="px-2 py-1">% ahora</th>
-                          <th className="px-2 py-1">Cambio</th>
+                          <th scope="col" className="px-2 py-1">Mes</th>
+                          <th scope="col" className="px-2 py-1">% antes</th>
+                          <th scope="col" className="px-2 py-1">% ahora</th>
+                          <th scope="col" className="px-2 py-1">Cambio</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -685,7 +685,7 @@ export async function PanelFinanzas({
           const tr = filas.reduce((s, d) => s + Number(d.recargo), 0);
           return (
             <details key={unidad} className="border-2 border-navy bg-surface">
-              <summary className="flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-2 px-3 py-2 font-extrabold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue">
+              <summary className="con-flecha flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-2 px-3 py-2 font-extrabold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue">
                 <span>
                   {unidad} · {filas[0].propietario ?? "Sin propietario"}
                 </span>
@@ -898,7 +898,7 @@ export async function PanelFinanzas({
           </Link>
           <a
             href={`/finanzas/exportar?anio=${anio}`}
-            className="flex min-h-11 touch-manipulation items-center justify-center border-2 border-navy bg-orange px-3 text-sm font-extrabold text-[#132c4b] shadow-[4px_4px_0_var(--navy)] active:brightness-95 max-md:flex-1 md:px-4 md:text-base"
+            className="flex min-h-11 touch-manipulation items-center justify-center border-2 border-navy bg-orange px-3 text-sm font-extrabold text-tinta-fija shadow-[4px_4px_0_var(--navy)] active:brightness-95 max-md:flex-1 md:px-4 md:text-base"
           >
             Descargar Excel
           </a>
