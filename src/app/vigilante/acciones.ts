@@ -32,6 +32,7 @@ export async function registrarEntrada(id: string, formData?: FormData) {
   const { data: pase } = await supabase.from("visitas").select("fecha_hasta").eq("id", id).eq("condominio_id", condominioId).maybeSingle();
   if (pase?.fecha_hasta) {
     const { error } = await supabase.rpc("registrar_entrada_recurrente", { p_pase: id, p_foto_placa: placa });
+    if (!error) await despacharPush().catch(() => 0); // el aviso de ingreso llega al teléfono del residente
     revalidatePath("/vigilante/bitacora");
     redirect(error ? `${volver}?error=${encodeURIComponent(error.code === "P0001" ? error.message : "No se pudo registrar la entrada.")}` : `${volver}?ok=1`);
   }
@@ -44,6 +45,7 @@ export async function registrarEntrada(id: string, formData?: FormData) {
     .eq("estado", "pendiente")
     .eq("fecha", hoyISO())
     .select("id");
+  if (data?.length) await despacharPush().catch(() => 0);
   revalidatePath("/vigilante/bitacora");
   redirect(data?.length ? `${volver}?ok=1` : `${volver}?error=1`);
 }
@@ -106,6 +108,7 @@ export async function visitaSinQr(formData: FormData) {
     ingreso_en: new Date().toISOString(),
   });
   if (fallo) error("No se pudo registrar la entrada. Intenta de nuevo.");
+  await despacharPush().catch(() => 0);
   revalidatePath("/vigilante/bitacora");
   redirect("/vigilante/sin-qr?ok=1");
 }

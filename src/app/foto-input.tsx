@@ -59,6 +59,12 @@ export function FotoInput({
   const [estado, setEstado] = useState<"" | "subiendo" | "listo" | "error">("");
   const [vista, setVista] = useState("");
   const [detalle, setDetalle] = useState("");
+  const oculto = useRef<HTMLInputElement>(null);
+
+  // Avisa al formulario cuando la foto ya quedó guardada (lo usa el envío automático de la visita sin QR).
+  useEffect(() => {
+    if (ruta) oculto.current?.dispatchEvent(new CustomEvent("foto-lista", { bubbles: true }));
+  }, [ruta]);
 
   async function elegir(e: React.ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0];
@@ -97,7 +103,7 @@ export function FotoInput({
           className="mt-1 block min-h-11 w-full border-2 border-navy bg-surface p-2 text-sm"
         />
       </label>
-      <input type="hidden" name={name} value={ruta} />
+      <input ref={oculto} type="hidden" name={name} value={ruta} />
       <BloqueoEnvio mensaje={estado === "subiendo" ? "Espera a que termine de subir la foto." : ""} />
       {estado === "subiendo" && <p role="status" className="text-sm text-mute">Subiendo…</p>}
       {estado === "error" && (

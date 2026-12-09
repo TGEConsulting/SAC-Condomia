@@ -151,6 +151,16 @@ h1, h2, h3 {
   .nav-nieve { animation: none; transform: translateY(18px); }
 }
 
+/* Caja de avisos de visita del residente: sube desde abajo */
+.hoja-sube { animation: hoja-sube 260ms cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes hoja-sube {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hoja-sube { animation: none; }
+}
+
 @media print {
   aside, nav, button, .fixed, [aria-label*="modo"] { display: none !important; }
   body { background: #fff; color: #000; }

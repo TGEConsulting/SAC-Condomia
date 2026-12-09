@@ -39,7 +39,7 @@ export default async function Visitas() {
               <Etiqueta tono={TONO[v.estado]}>{v.estado}</Etiqueta>
             </td>
             <td className={celda}>{v.ingreso_en ? fechaHora(v.ingreso_en) : "—"}</td>
-            <td className={celda}>{v.salida_en ? (v.salida_automatica ? <span className="text-xs text-mute">Cierre automático</span> : fechaHora(v.salida_en)) : v.ingreso_en ? <span className="text-xs text-mute">Sin salida registrada</span> : "—"}</td>
+            <td className={celda}>{v.salida_en ? (v.salida_automatica ? <span className="text-xs text-mute">Cierre automático</span> : <>{fechaHora(v.salida_en)}{v.salida_por_residente && <span className="block text-xs text-mute">Confirmada por el residente</span>}</>) : v.ingreso_en ? <span className="text-xs text-mute">Sin salida registrada</span> : "—"}</td>
             <td className={celda}>{v.ingreso_en && v.salida_en && !v.salida_automatica ? permanencia(v.ingreso_en, v.salida_en) : "—"}</td>
             <td className={celda}>{placas.get(v.foto_placa ?? "") ? <Miniatura url={placas.get(v.foto_placa ?? "")} alt={`Placa de ${v.visitante}`} /> : "—"}</td>
             <td className={celda}>{placas.get(v.foto_ine ?? "") ? <Miniatura url={placas.get(v.foto_ine ?? "")} alt={`INE de ${v.visitante}`} /> : "—"}</td>

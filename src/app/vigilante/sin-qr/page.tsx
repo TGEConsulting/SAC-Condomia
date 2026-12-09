@@ -3,6 +3,7 @@ import { contextoRol } from "@/lib/contexto";
 import { FotoInput } from "@/app/foto-input";
 import { BotonEnvio } from "@/app/admin/componentes";
 import { visitaSinQr } from "../acciones";
+import { EnvioAlCompletarFotos } from "./envio-automatico";
 
 export default async function SinQr({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { ok, error } = await searchParams;
@@ -18,7 +19,7 @@ export default async function SinQr({ searchParams }: { searchParams: Promise<{ 
           <input name="visitante" required className={campo} />
         </label>
         <label className="block text-sm font-semibold">
-          Unidad que visita
+          Número de casa que visita (obligatorio)
           <input name="unidad" required inputMode="numeric" pattern="[0-9]{1,3}" maxLength={3} placeholder="Solo el número de casa, ej. 53" title="Escribe solo el número de casa, sin letras" className={campo} />
           <span className="mt-1 block text-xs font-normal text-mute">Solo el número de casa (sin letras ni comas): así le llega el aviso al residente.</span>
         </label>
@@ -31,7 +32,8 @@ export default async function SinQr({ searchParams }: { searchParams: Promise<{ 
           <p className="text-xs text-mute">Sin la foto no se puede registrar la entrada. La foto de la INE solo la ve el administrador.</p>
         </div>
         <FotoInput name="foto_placa" condominioId={condominioId} carpeta="placas" etiqueta="Foto de la placa (opcional)" />
-        <p className="text-xs text-mute">Confirma con el residente antes de permitir el acceso.</p>
+        <EnvioAlCompletarFotos campos={["foto_ine", "foto_placa"]} />
+        <p className="text-xs text-mute">Confirma con el residente antes de permitir el acceso. Al tomar la foto de la INE y la de la placa, la entrada se guarda sola; si la visita llega a pie, toca «Registrar entrada».</p>
         <BotonEnvio className={`${botonPrimario} w-full`} pendiente="Registrando…">Registrar entrada</BotonEnvio>
       </form>
     </>
