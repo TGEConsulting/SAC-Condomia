@@ -1,0 +1,304 @@
+import Link from "next/link";
+import { Check, CalendarDays, ChartColumn, CreditCard, Gavel, Headset, Lock, MessageSquare, ShieldCheck, Smartphone, Wrench } from "lucide-react";
+import Image from "next/image";
+import { createClient } from "@/lib/supabase/server";
+import { CIFRAS, CONTACTO, MODULOS, PASOS, PLATAFORMA, TESTIMONIOS } from "../contenido";
+import { PestanasRol } from "../roles";
+import { solicitarDemo } from "../acciones";
+
+const ICONOS_PLATAFORMA: Record<string, React.ComponentType<{ size?: number; color?: string }>> = {
+  comunicacion: MessageSquare,
+  finanzas: ChartColumn,
+  seguridad: ShieldCheck,
+  incidencias: Wrench,
+  programa: CalendarDays,
+  cobranza: CreditCard,
+  asambleas: Gavel,
+  privacidad: Lock,
+  movil: Smartphone,
+};
+
+export const metadata = {
+  title: "SAC Condomia: la aplicación para administrar condominios",
+  description: "Visitas con QR, paquetería, incidencias, rondas, comunicados y cobranza en una sola plataforma multi-condominio.",
+};
+
+const campo = "mt-1 min-h-11 w-full border-2 border-navy bg-surface px-3";
+const boton =
+  "inline-flex min-h-11 items-center border-2 border-navy px-6 py-3 font-extrabold shadow-[6px_6px_0_var(--navy)]";
+
+export default async function Landing({
+  searchParams,
+}: {
+  searchParams: Promise<{ enviado?: string; error?: string }>;
+}) {
+  const { enviado, error } = await searchParams;
+  const supabase = await createClient();
+  const { data: planes } = await supabase.from("planes").select("*").eq("activo", true).order("orden");
+  const MXN = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN", maximumFractionDigits: 0 });
+
+  return (
+    <main className="suave">
+      <header className="mx-auto flex w-full max-w-[1200px] flex-wrap items-center justify-between gap-x-3 gap-y-3 px-6 py-5 pr-20 md:py-6">
+        <p className="flex items-center gap-3 whitespace-nowrap text-xl font-extrabold min-[420px]:text-2xl md:gap-4 md:text-3xl lg:text-4xl">
+          <Image src="/logo.png" alt="" width={64} height={78} priority className="h-[53px] w-[44px] md:h-[78px] md:w-[64px]" />
+          SAC Condomia
+        </p>
+        <nav className="flex items-center gap-4 text-base font-semibold md:gap-6 md:text-lg lg:gap-8 lg:text-xl">
+          <a href="#planes" className="hidden underline sm:inline">Planes</a>
+          <a href="#demo" className="hidden underline sm:inline">Demostración</a>
+          <Link href="/login" className="whitespace-nowrap border-2 border-navy bg-surface px-4 py-2.5 md:px-6 md:py-3">Iniciar sesión</Link>
+        </nav>
+      </header>
+
+      <p className="border-t border-line bg-surface px-6 py-2.5 text-center text-sm">
+        ¿Buscas quien administre tu condominio?{" "}
+        <Link href="/" className="font-extrabold underline">Conoce a Condomia, la empresa detrás de la aplicación</Link>
+      </p>
+
+      <section className="relative isolate flex min-h-[486px] items-center overflow-hidden border-y-2 border-navy md:min-h-[780px]">
+        {/* Fondo dinámico: dos fotos que se alternan con un acercamiento lento */}
+        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[#132c4b]">
+          {[
+            { src: "/landing/hero-a.webp", capa: "fondo-capa-a", pos: "center 35%", prioridad: true },
+            { src: "/landing/hero-b.webp", capa: "fondo-capa-b", pos: "center 65%", prioridad: false },
+          ].map((f) => (
+            <div key={f.src} className={`fondo-capa ${f.capa} absolute inset-0`}>
+              <div className="fondo-zoom absolute inset-0">
+                <Image src={f.src} alt="" fill priority={f.prioridad} sizes="100vw" className="object-cover" style={{ objectPosition: f.pos }} />
+              </div>
+            </div>
+          ))}
+          <div className="absolute inset-0 bg-[#132c4b]/70" />
+        </div>
+
+        <div className="mx-auto w-full max-w-[1200px] px-6 py-8 text-white md:py-32">
+          <p className="font-semibold text-[#ffb877]">Para administradoras y condominios en México</p>
+          <h1 className="mt-2 max-w-4xl text-4xl text-white md:mt-3 md:text-7xl">Tu condominio, bajo control.</h1>
+          <p className="mt-3 max-w-2xl text-base text-[#e8eef5] md:mt-5 md:text-lg">
+            Visitas con QR, paquetería, incidencias, rondas, comunicados y cobranza en una sola plataforma
+            multi-condominio.
+          </p>
+          <div className="mt-5 flex flex-wrap gap-3 md:mt-8 md:gap-4">
+            <a href="#demo" className={`${boton} bg-orange text-[#132c4b]`}>Solicitar demostración</a>
+            <a href="#modulos" className={`${boton} bg-white text-[#132c4b]`}>Ver módulos</a>
+          </div>
+        </div>
+      </section>
+
+      <section className="border-y-2 border-navy bg-navy text-surface">
+        <div className="mx-auto grid w-full max-w-[1200px] gap-6 px-6 py-10 sm:grid-cols-2 lg:grid-cols-4">
+          {CIFRAS.map((c) => (
+            <div key={c.etiqueta}>
+              <p className="text-4xl font-extrabold text-[#ffb877]">{c.valor}</p>
+              <p className="text-sm opacity-90">{c.etiqueta}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section id="modulos" className="mx-auto w-full max-w-[1200px] px-6 py-16">
+        <div className="mx-auto max-w-3xl text-center">
+          <h2 className="text-4xl md:text-5xl">
+            Una plataforma. <span className="text-[#0891b2]">Todo lo que necesitas.</span>
+          </h2>
+          <p className="mt-4 text-mute md:text-lg">
+            SAC Condomia integra las herramientas que un administrador de condominios necesita para operar con orden y sin papeles, de día a día.
+          </p>
+        </div>
+        <div className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+          {PLATAFORMA.map((p) => {
+            const Icono = ICONOS_PLATAFORMA[p.icono] ?? Headset;
+            return (
+              <article key={p.titulo} className="rounded-2xl border border-line bg-surface p-6 shadow-[0_6px_20px_rgb(19_44_75/0.06)]">
+                <span className="grid size-11 place-items-center rounded-xl" style={{ background: `${p.color}1f` }}>
+                  <Icono size={22} color={p.color} />
+                </span>
+                <h3 className="mt-4 text-xl">{p.titulo}</h3>
+                <p className="mt-1 text-sm text-mute">{p.texto}</p>
+                <ul className="mt-4 divide-y divide-line text-sm">
+                  {p.puntos.map((t) => (
+                    <li key={t} className="flex items-start gap-2 py-2">
+                      <Check size={16} color={p.color} className="mt-0.5 shrink-0" />
+                      {t}
+                    </li>
+                  ))}
+                </ul>
+              </article>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className="mx-auto w-full max-w-[1200px] px-6 pb-16">
+        <h2 className="mb-6 text-4xl">Una vista para cada rol</h2>
+        <PestanasRol />
+      </section>
+
+      <section className="border-y-2 border-navy bg-surface">
+        <div className="mx-auto w-full max-w-[1200px] px-6 py-16">
+          <h2 className="text-4xl">12 módulos incluidos</h2>
+          <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {MODULOS.map((m) => (
+              <li key={m} className="flex items-center gap-3 border-2 border-navy bg-bg p-3 font-semibold">
+                <Check size={18} className="shrink-0 text-orange-dark" /> {m}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <section id="planes" className="mx-auto w-full max-w-[1200px] px-6 py-16">
+        <h2 className="text-4xl">Planes</h2>
+        <div className="mt-8 grid gap-6 md:grid-cols-3">
+          {(planes ?? []).map((p) => (
+            <article
+              key={p.id}
+              className={`flex flex-col border-2 border-navy p-6 shadow-[8px_8px_0_var(--navy)] ${p.destacado ? "bg-green text-[#132c4b]" : "bg-surface"}`}
+            >
+              <h3 className="text-2xl">{p.nombre}</h3>
+              <p className="mt-3 text-4xl font-extrabold">{p.precio_mensual == null ? "A la medida" : MXN.format(Number(p.precio_mensual))}</p>
+              <p className="text-sm opacity-80">{p.nota}</p>
+              <ul className="mt-4 space-y-2 text-sm">
+                {(p.puntos as string[]).map((x) => (
+                  <li key={x} className="flex gap-2">
+                    <Check size={16} className="mt-0.5 shrink-0" /> {x}
+                  </li>
+                ))}
+              </ul>
+              <a href="#demo" className="mt-6 inline-flex min-h-11 items-center justify-center border-2 border-navy bg-bg px-4 font-extrabold text-navy">
+                Solicitar demostración
+              </a>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section className="mx-auto w-full max-w-[1200px] px-6 pb-16">
+        <h2 className="text-4xl">Empieza en 4 pasos</h2>
+        <ol className="mt-8 grid gap-4 md:grid-cols-4">
+          {PASOS.map(([t, d], i) => (
+            <li key={t} className="border-2 border-navy bg-surface p-5">
+              <p className="text-3xl font-extrabold text-orange-dark">{i + 1}</p>
+              <p className="font-extrabold">{t}</p>
+              <p className="text-sm text-mute">{d}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      {TESTIMONIOS.length > 0 && (
+      <section className="border-y-2 border-navy bg-surface">
+        <div className="mx-auto w-full max-w-[1200px] px-6 py-16">
+          <h2 className="text-4xl">Lo que dicen</h2>
+          <div className="mt-8 grid gap-6 md:grid-cols-3">
+            {TESTIMONIOS.map((t) => (
+              <figure key={t.texto} className="border-2 border-navy bg-bg p-5">
+                <blockquote className="font-semibold">“{t.texto}”</blockquote>
+                <figcaption className="mt-3 text-sm text-mute">{t.autor}</figcaption>
+              </figure>
+            ))}
+          </div>
+        </div>
+      </section>
+      )}
+
+      <section className="mx-auto w-full max-w-[1200px] px-6 py-12">
+        <div className="relative isolate overflow-hidden rounded-3xl text-center text-white shadow-[0_20px_50px_rgb(19_44_75/0.25)]">
+          <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[#1b6f8f]">
+            <Image src="/landing/hero-b.webp" alt="" fill sizes="(min-width: 1200px) 1200px, 100vw" className="object-cover" />
+            <div className="absolute inset-0 bg-gradient-to-br from-[#2aa3bd]/80 via-[#1f86a6]/85 to-[#16607f]/92" />
+          </div>
+          <div className="mx-auto max-w-3xl px-5 py-12 md:py-16">
+            <h2 className="text-3xl text-white [text-shadow:0_2px_10px_rgb(0_0_0/0.25)] md:text-5xl">¿Listo para transformar tu condominio?</h2>
+            <p className="mx-auto mt-3 max-w-xl text-white/90 md:text-lg">Menos llamadas, más control. Mira SAC Condomia con los datos de tu condominio.</p>
+
+            <ul className="mt-8 grid gap-3 text-center md:grid-cols-3 md:gap-4">
+              {[
+                ["Demostración", "Con los datos de tu condominio"],
+                ["Soporte directo", "WhatsApp y correo"],
+                ["Multi-condominio", "Varios condominios, una sola cuenta"],
+              ].map(([titulo, detalle]) => (
+                <li key={titulo} className="rounded-2xl border border-white/30 bg-white/15 px-4 py-5 backdrop-blur-sm">
+                  <p className="text-xl font-extrabold text-white md:text-2xl">{titulo}</p>
+                  <p className="mt-1 text-xs text-white/85 md:text-sm">{detalle}</p>
+                </li>
+              ))}
+            </ul>
+
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+              <a href="#demo" className="inline-flex min-h-12 items-center rounded-full bg-[#6fb33a] px-6 font-extrabold text-white shadow-lg">Solicitar demostración →</a>
+              <a href={CONTACTO.whatsappUrl} className="inline-flex min-h-12 items-center rounded-full bg-white px-6 font-extrabold text-[#16607f] shadow-lg">Hablar por WhatsApp</a>
+            </div>
+
+            <ul className="mt-5 flex flex-wrap justify-center gap-x-5 gap-y-1 text-xs text-white/90 md:text-sm">
+              {["Funciona en celular y computadora", "Sin instalar programas", "Para administradoras y condominios"].map((t) => (
+                <li key={t}>✓ {t}</li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section id="demo" className="mx-auto w-full max-w-[720px] px-6 py-16">
+        <h2 className="text-4xl">Solicitar demostración</h2>
+        <p className="mt-2 text-mute">
+          También puedes escribirnos a{" "}
+          <a href={`mailto:${CONTACTO.correo}`} className="font-semibold underline">{CONTACTO.correo}</a> o por{" "}
+          <a href={CONTACTO.whatsappUrl} className="font-semibold underline" target="_blank" rel="noopener noreferrer">
+            WhatsApp al {CONTACTO.whatsappVisible}
+          </a>.
+        </p>
+        {enviado ? (
+          <p role="status" className="mt-6 border-2 border-navy bg-green-soft p-4 font-semibold">
+            Gracias. Recibimos tu solicitud y te contactaremos pronto.
+          </p>
+        ) : (
+          <form action={solicitarDemo} className="mt-6 space-y-4 border-2 border-navy bg-surface p-6">
+            {error && (
+              <p role="alert" className="bg-red-soft p-3 text-sm font-semibold text-red">
+                No pudimos enviar tu solicitud. Revisa los datos e intenta de nuevo.
+              </p>
+            )}
+            <label className="block text-sm font-semibold">
+              Nombre
+              <input name="nombre" required minLength={2} maxLength={120} autoComplete="name" className={campo} />
+            </label>
+            <label className="block text-sm font-semibold">
+              Correo
+              <input name="correo" type="email" required maxLength={160} autoComplete="email" className={campo} />
+            </label>
+            <label className="block text-sm font-semibold">
+              Condominio
+              <input name="condominio" required minLength={2} maxLength={160} className={campo} />
+            </label>
+            <label className="block text-sm font-semibold">
+              Número de unidades
+              <input name="unidades" type="number" min={1} max={100000} className={campo} />
+            </label>
+            <div aria-hidden className="absolute -left-[9999px]">
+              <label>
+                Sitio web
+                <input name="sitio" tabIndex={-1} autoComplete="off" />
+              </label>
+            </div>
+            <p className="text-xs text-mute">
+              Usaremos estos datos solo para contactarte. Consulta el <Link href="/privacidad" className="underline">aviso de privacidad</Link>.
+            </p>
+            <button className={`${boton} w-full justify-center bg-orange text-[#132c4b]`}>Solicitar demostración</button>
+          </form>
+        )}
+      </section>
+
+      <footer className="border-t-2 border-navy bg-surface">
+        <div className="mx-auto flex w-full max-w-[1200px] flex-wrap items-center justify-between gap-3 px-6 py-6 text-sm">
+          <p>SAC Condomia, la aplicación de <Link href="/" className="underline">Condomia Administración de condominios</Link> · © TGE Consulting · {CONTACTO.correo}</p>
+          <span className="flex gap-4">
+            <Link href="/terminos" className="underline">Términos y condiciones</Link>
+            <Link href="/privacidad" className="underline">Aviso de privacidad</Link>
+          </span>
+        </div>
+      </footer>
+    </main>
+  );
+}

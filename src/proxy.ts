@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLICAS = ["/", "/login", "/recuperar", "/privacidad", "/terminos", "/registro", "/api/mercadopago/webhook", "/api/stripe/webhook", "/api/cron/retencion", "/api/cron/cobranza", "/api/cron/mensual", "/api/cron/reportes", "/api/cron/respaldo", "/api/cron/servicios", "/api/cron/tags", "/api/push/despachar", "/sw.js"];
+const PUBLICAS = ["/", "/plataforma", "/login", "/recuperar", "/privacidad", "/terminos", "/registro", "/api/mercadopago/webhook", "/api/stripe/webhook", "/api/cron/retencion", "/api/cron/cobranza", "/api/cron/mensual", "/api/cron/reportes", "/api/cron/respaldo", "/api/cron/servicios", "/api/cron/tags", "/api/push/despachar", "/sw.js"];
 
 export async function proxy(request: NextRequest) {
   // La ruta viaja como encabezado para que contextoRol bloquee los módulos apagados.
