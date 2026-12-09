@@ -33,3 +33,13 @@ begin
 end $$;
 -- Los dos ingresos de tags capturados como cuota extraordinaria (20 y 22/11/2026) pasan al tipo Tags
 update public.ingresos_varios set tipo = 'tag' where condominio_id = '854207ee-ecb2-439e-898a-37617979ec7c' and tipo = 'extraordinario' and concepto ~* 'tag';
+
+-- Tabla de Finanzas: los cobros de multas y tags (como cuota) aparecen en sus propios conceptos
+do $$
+declare d text;
+begin
+  d := pg_get_functiondef('public.reporte_movimientos'::regproc);
+  d := replace(d, 'case c.tipo when ''ordinaria'' then ''Mantenimiento''', 'case when c.incidencia_id is not null or c.concepto ~* ''^multa'' then ''Multas'' when c.concepto ~* ''^tag'' then ''Tags'' else case c.tipo when ''ordinaria'' then ''Mantenimiento''');
+  d := replace(d, 'when ''extraordinaria'' then ''Extraordinarios'' else ''Otros ingresos'' end,', 'when ''extraordinaria'' then ''Extraordinarios'' else ''Otros ingresos'' end end,');
+  execute d;
+end $$;
