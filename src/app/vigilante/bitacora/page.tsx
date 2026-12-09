@@ -1,42 +1,118 @@
+import Link from "next/link";
 import { contextoRol } from "@/lib/contexto";
-import { fechaHora, haceDias } from "@/lib/fechas";
+import { haceDias } from "@/lib/fechas";
+import { urlsFirmadas } from "@/lib/fotos";
+import { Miniatura } from "@/app/miniatura";
+import { TIPO_VISITA } from "../tarjeta-visita";
 
-type Evento = { cuando: string; texto: string };
+const ZONA = "America/Mexico_City";
+const DIAS = 7;
+const VISTAS = { todo: "Todo", visitas: "Visitas", paquetes: "Paquetería" } as const;
+type Vista = keyof typeof VISTAS;
+type Evento = { clave: string; cuando: string; clase: "visita" | "paquete" | "ronda" | "sos"; titulo: string; detalle?: string; nota?: string; foto?: { ruta: string | null; alt: string } };
 
-export default async function Bitacora() {
+const ETIQUETA: Record<Evento["clase"], string> = { visita: "Visita", paquete: "Paquete", ronda: "Ronda", sos: "SOS" };
+const hora = (iso: string) => new Date(iso).toLocaleTimeString("es-MX", { timeZone: ZONA, hour: "2-digit", minute: "2-digit", hour12: false });
+const diaClave = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: ZONA });
+const diaTexto = (iso: string) => new Date(iso).toLocaleDateString("es-MX", { timeZone: ZONA, weekday: "long", day: "numeric", month: "long" });
+
+/** Lo que pasó por la caseta en los últimos 7 días: ingresos de visitas (con la foto de la placa), paquetes recibidos, rondas y alertas. */
+export default async function Bitacora({ searchParams }: { searchParams: Promise<{ ver?: string }> }) {
+  const { ver } = await searchParams;
+  const vista: Vista = ver === "visitas" || ver === "paquetes" ? ver : "todo";
   const { supabase, condominioId } = await contextoRol(["vigilante"]);
-  const [paquetes, rondas, sos] = await Promise.all([
-    supabase.from("paquetes").select("unidad, mensajeria, estado, llegada_en").eq("condominio_id", condominioId).not("llegada_en", "is", null).order("llegada_en", { ascending: false }).limit(15),
-    supabase.from("rondas").select("puntos, novedad, cerrada_en").eq("condominio_id", condominioId).not("cerrada_en", "is", null).order("cerrada_en", { ascending: false }).limit(10),
-    supabase.from("alertas_sos").select("creado_en").eq("condominio_id", condominioId).gte("creado_en", haceDias(7)).order("creado_en", { ascending: false }).limit(10),
+  const desde = haceDias(DIAS);
+  const [visitas, paquetes, rondas, sos] = await Promise.all([
+    vista === "paquetes"
+      ? { data: null }
+      : supabase.from("visitas").select("id, visitante, unidad, tipo, vehiculo, ingreso_en, salida_en, salida_automatica, foto_placa").eq("condominio_id", condominioId).eq("estado", "ingreso").gte("ingreso_en", desde).order("ingreso_en", { ascending: false }).limit(500),
+    vista === "visitas"
+      ? { data: null }
+      : supabase.from("paquetes").select("id, unidad, mensajeria, guia, estado, llegada_en, foto_url").eq("condominio_id", condominioId).gte("llegada_en", desde).order("llegada_en", { ascending: false }).limit(300),
+    vista === "todo"
+      ? supabase.from("rondas").select("id, puntos, novedad, cerrada_en").eq("condominio_id", condominioId).gte("cerrada_en", desde).order("cerrada_en", { ascending: false }).limit(60)
+      : { data: null },
+    vista === "todo"
+      ? supabase.from("alertas_sos").select("id, creado_en").eq("condominio_id", condominioId).gte("creado_en", desde).order("creado_en", { ascending: false }).limit(20)
+      : { data: null },
   ]);
 
   const eventos: Evento[] = [
-    ...(paquetes.data ?? []).map((p) => ({
+    ...(visitas.data ?? []).map((v): Evento => ({
+      clave: `v${v.id}`,
+      cuando: v.ingreso_en!,
+      clase: "visita",
+      titulo: `${v.visitante} · unidad ${v.unidad ?? "—"}`,
+      detalle: [TIPO_VISITA[v.tipo] ?? v.tipo, v.vehiculo].filter(Boolean).join(" · "),
+      nota: v.salida_en ? (v.salida_automatica ? "Sin salida registrada" : `Salió a las ${hora(v.salida_en)}${diaClave(v.salida_en) === diaClave(v.ingreso_en!) ? "" : ` del ${diaTexto(v.salida_en)}`}`) : "Sigue dentro",
+      foto: { ruta: v.foto_placa, alt: `Placa de ${v.visitante}` },
+    })),
+    ...(paquetes.data ?? []).map((p): Evento => ({
+      clave: `p${p.id}`,
       cuando: p.llegada_en!,
-      texto: `Paquete ${p.mensajeria ?? ""} unidad ${p.unidad ?? "—"}: ${p.estado.replace("_", " ")}`,
+      clase: "paquete",
+      titulo: `Paquete · unidad ${p.unidad ?? "—"}`,
+      detalle: [p.mensajeria, p.guia ? `guía ${p.guia}` : null].filter(Boolean).join(" · "),
+      nota: p.estado.replace("_", " "),
+      foto: { ruta: p.foto_url, alt: `Paquete de la unidad ${p.unidad ?? ""}` },
     })),
-    ...(rondas.data ?? []).map((r) => ({
+    ...(rondas.data ?? []).map((r): Evento => ({
+      clave: `r${r.id}`,
       cuando: r.cerrada_en!,
-      texto: `Ronda cerrada (${(r.puntos as { ok: boolean }[]).filter((p) => p.ok).length}/${(r.puntos as unknown[]).length} puntos)${r.novedad ? `: ${r.novedad}` : ""}`,
+      clase: "ronda",
+      titulo: `Ronda cerrada (${(r.puntos as { ok: boolean }[]).filter((p) => p.ok).length}/${(r.puntos as unknown[]).length} puntos)`,
+      detalle: r.novedad ?? undefined,
     })),
-    ...(sos.data ?? []).map((s) => ({ cuando: s.creado_en, texto: "Alerta SOS emitida" })),
+    ...(sos.data ?? []).map((s): Evento => ({ clave: `s${s.id}`, cuando: s.creado_en, clase: "sos", titulo: "Alerta SOS emitida" })),
   ].sort((a, b) => b.cuando.localeCompare(a.cuando));
+
+  const fotos = await urlsFirmadas(supabase, eventos.map((e) => e.foto?.ruta));
+  const dias: { clave: string; texto: string; eventos: Evento[] }[] = [];
+  for (const e of eventos) {
+    const clave = diaClave(e.cuando);
+    if (dias.at(-1)?.clave !== clave) dias.push({ clave, texto: diaTexto(e.cuando), eventos: [] });
+    dias.at(-1)!.eventos.push(e);
+  }
 
   return (
     <>
       <h1 className="text-2xl">Bitácora</h1>
-      {eventos.length ? (
-        <ul className="space-y-2">
-          {eventos.slice(0, 40).map((e, i) => (
-            <li key={i} className="break-words border-2 border-navy bg-surface p-3 text-sm">
-              <p className="text-xs font-semibold text-mute">{fechaHora(e.cuando)}</p>
-              {e.texto}
-            </li>
-          ))}
-        </ul>
+      <p className="text-sm text-mute">Últimos {DIAS} días. Toca una foto para verla completa.</p>
+      <nav aria-label="Qué mostrar" className="grid grid-cols-3 gap-2">
+        {(Object.keys(VISTAS) as Vista[]).map((v) => (
+          <Link
+            key={v}
+            href={v === "todo" ? "/vigilante/bitacora" : `/vigilante/bitacora?ver=${v}`}
+            aria-current={vista === v ? "page" : undefined}
+            className={`flex min-h-11 touch-manipulation items-center justify-center border-2 border-navy text-sm font-extrabold ${vista === v ? "bg-green text-[#132c4b]" : "bg-surface active:bg-track"}`}
+          >
+            {VISTAS[v]}
+          </Link>
+        ))}
+      </nav>
+      {dias.length ? (
+        dias.map((d) => (
+          <section key={d.clave} className="space-y-2">
+            <h2 className="text-base first-letter:uppercase">
+              {d.texto} <span className="font-semibold text-mute">· {d.eventos.length}</span>
+            </h2>
+            <ul className="space-y-2">
+              {d.eventos.map((e) => (
+                <li key={e.clave} className="break-words border-2 border-navy bg-surface p-3 text-sm">
+                  <p className="text-xs font-semibold text-mute">
+                    {hora(e.cuando)} · {ETIQUETA[e.clase]}
+                  </p>
+                  <p className="font-extrabold">{e.titulo}</p>
+                  {e.detalle && <p>{e.detalle}</p>}
+                  {e.nota && <p className="text-mute first-letter:uppercase">{e.nota}</p>}
+                  {e.foto?.ruta && <Miniatura url={fotos.get(e.foto.ruta)} alt={e.foto.alt} />}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))
       ) : (
-        <p className="border-2 border-navy bg-surface p-4 text-mute">Aún no hay eventos.</p>
+        <p className="border-2 border-navy bg-surface p-4 text-mute">No hay registros en los últimos {DIAS} días.</p>
       )}
     </>
   );

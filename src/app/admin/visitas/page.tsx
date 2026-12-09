@@ -26,7 +26,7 @@ export default async function Visitas() {
   return (
     <>
       <Titulo>Bitácora de visitas</Titulo>
-      <p className="mb-4 max-w-3xl text-sm text-mute">Registro completo de entradas y salidas. El vigilante solo ve las visitas que están por entrar o dentro del condominio; cuando una visita se retira desaparece de su módulo y queda aquí.</p>
+      <p className="mb-4 max-w-3xl text-sm text-mute">Registro completo de entradas y salidas. El vigilante ve las visitas que están por entrar o dentro del condominio y, en su bitácora, los ingresos de los últimos 7 días; el historial completo queda aquí.</p>
       <Tabla columnas={["Visitante", "Unidad", "Tipo", "Fecha", "Código", "Estado", "Ingreso", "Salida", "Permanencia", "Placa", "INE"]} vacio="Aún no hay visitas.">
         {(data ?? []).map((v) => (
           <tr key={v.id}>
