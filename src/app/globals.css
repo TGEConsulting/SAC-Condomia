@@ -112,8 +112,21 @@ h1, h2, h3 {
 .fondo-capa-b { animation-delay: -8s; }
 .fondo-zoom { animation: fondo-zoom 16s ease-in-out infinite alternate; }
 
+/* Portada de la aplicación: el informe y el teléfono flotan despacio, a destiempo */
+@keyframes portada-flota {
+  from { translate: 0 -6px; }
+  to { translate: 0 6px; }
+}
+@keyframes telefono-aviso {
+  0%, 70%, 100% { scale: 1; }
+  80% { scale: 1.35; }
+}
+.portada-flota { animation: portada-flota 5s ease-in-out infinite alternate; }
+.portada-flota-b { animation-duration: 6s; animation-delay: -3s; }
+.telefono-aviso { animation: telefono-aviso 4s ease-in-out infinite; }
+
 @media (prefers-reduced-motion: reduce) {
-  .fondo-capa, .fondo-zoom { animation: none; }
+  .fondo-capa, .fondo-zoom, .portada-flota, .telefono-aviso { animation: none; }
   .fondo-capa-b { opacity: 0; }
 }
 

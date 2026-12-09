@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { CIFRAS, CONTACTO, MODULOS, PASOS, PLATAFORMA, TESTIMONIOS } from "../contenido";
 import { PestanasRol } from "../roles";
 import { InformeEjemplo } from "../informe";
+import { TelefonoResidente } from "../telefono";
 import { Encabezado } from "../encabezado";
 import { DatosAplicacion } from "../datos-estructurados";
 import { solicitarDemo } from "../acciones";
@@ -67,7 +68,7 @@ export default async function Landing({
           <div className="absolute inset-0 bg-[#132c4b]/70" />
         </div>
 
-        <div className="mx-auto grid w-full max-w-[1200px] items-center gap-10 px-6 py-12 text-white md:py-24 lg:grid-cols-[1.1fr_0.9fr] lg:gap-14">
+        <div className="mx-auto grid w-full max-w-[1200px] items-center gap-10 px-6 py-12 text-white md:py-24 lg:grid-cols-[1.1fr_0.9fr] lg:gap-14 xl:grid-cols-[0.9fr_1.1fr]">
           <div>
             <h1 className="text-white">
               <span className="block text-base font-semibold tracking-normal text-[#ffb877]">Software para administrar condominios en México</span>
@@ -82,8 +83,13 @@ export default async function Landing({
               <a href="#modulos" className={`${boton} bg-white text-[#132c4b]`}>Ver módulos</a>
             </div>
           </div>
-          <div className="pb-3 pr-3">
-            <InformeEjemplo />
+          <div className="flex flex-col xl:flex-row xl:items-end">
+            <div className="portada-flota min-w-0 flex-1 pb-3 pr-3">
+              <InformeEjemplo />
+            </div>
+            <div className="portada-flota portada-flota-b relative z-10 -mt-6 self-end xl:-ml-8 xl:mt-0 xl:translate-y-8">
+              <TelefonoResidente />
+            </div>
           </div>
         </div>
       </section>
