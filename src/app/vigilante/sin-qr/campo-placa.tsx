@@ -1,0 +1,33 @@
+"use client";
+
+import { useState } from "react";
+import { campo } from "@/app/admin/ui";
+
+/** Número de placa obligatorio; solo se omite si la caseta marca que la visita llega a pie. */
+export function CampoPlaca() {
+  const [aPie, setAPie] = useState(false);
+  return (
+    <div className="space-y-2">
+      <label className="block text-sm font-semibold">
+        Número de placa (obligatorio)
+        <input
+          name="vehiculo"
+          required={!aPie}
+          disabled={aPie}
+          minLength={5}
+          maxLength={10}
+          pattern="[A-Za-z0-9\- ]{5,10}"
+          title="Escribe la placa con letras y números, por ejemplo ABC-123-D"
+          autoCapitalize="characters"
+          autoCorrect="off"
+          placeholder={aPie ? "Llega a pie" : "Ej. ABC-123-D"}
+          className={`${campo} uppercase disabled:opacity-60`}
+        />
+      </label>
+      <label className="flex min-h-11 items-center gap-3 text-sm font-semibold">
+        <input type="checkbox" name="a_pie" checked={aPie} onChange={(e) => setAPie(e.target.checked)} className="size-5 shrink-0 accent-[#8cc56f]" />
+        La visita llega a pie (sin vehículo)
+      </label>
+    </div>
+  );
+}

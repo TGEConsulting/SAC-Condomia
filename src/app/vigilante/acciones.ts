@@ -84,10 +84,14 @@ export async function reportarIncidenciaVigilante(formData: FormData) {
 
 export async function visitaSinQr(formData: FormData) {
   const { supabase, user, condominioId } = await contextoRol([...POR_VIGILANTE]);
-  const visitante = String(formData.get("visitante") ?? "").trim();
+  const visitante = String(formData.get("visitante") ?? "").trim().replace(/\s+/g, " ").slice(0, 80);
   const unidad = String(formData.get("unidad") ?? "").trim();
+  const aPie = formData.get("a_pie") === "on";
+  const placa = String(formData.get("vehiculo") ?? "").trim().toUpperCase().replace(/\s+/g, " ");
   const error = (m: string) => redirect("/vigilante/sin-qr?error=" + encodeURIComponent(m));
-  if (!visitante || !unidad) error("Faltan el nombre del visitante o la unidad.");
+  if (!visitante || !unidad) error("Faltan el nombre del visitante o el número de casa.");
+  if (visitante.split(" ").filter((p) => p.length >= 2).length < 2) error("Escribe el nombre y el apellido del visitante.");
+  if (!aPie && !/^[A-Z0-9\- ]{5,10}$/.test(placa)) error("Falta el número de placa. Si la visita llega a pie, márcalo en el formulario.");
   if (!/^[0-9]{1,3}$/.test(unidad)) error("La unidad debe ser solo el número de casa, sin letras ni comas (por ejemplo 53).");
   const { data: validas } = await supabase.rpc("numeros_de_unidad", { p_condominio: condominioId });
   if (!((validas ?? []) as string[]).map(String).includes(unidad)) error(`La unidad ${unidad} no existe en este condominio.`);
@@ -99,7 +103,7 @@ export async function visitaSinQr(formData: FormData) {
     registrada_por: user.id,
     unidad,
     visitante,
-    vehiculo: String(formData.get("vehiculo") ?? "").trim() || null,
+    vehiculo: aPie ? "A pie" : placa,
     foto_placa: rutaValida(String(formData.get("foto_placa") ?? ""), condominioId),
     foto_ine: ine,
     tipo: "unica",
