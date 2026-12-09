@@ -5,6 +5,7 @@ import { CONTACTO, MODULOS } from "./contenido";
 import { COMPROMISOS, PARA_QUIEN, PREGUNTAS, PROCESO, SERVICIOS } from "./empresa";
 import { PestanasRol } from "./roles";
 import { solicitarPropuesta } from "./acciones";
+import { Encabezado } from "./encabezado";
 
 export const metadata = {
   title: "Condomia: administración de condominios con las cuentas a la vista",
@@ -31,23 +32,7 @@ export default async function Empresa({ searchParams }: { searchParams: Promise<
 
   return (
     <main>
-      <header className={`${ancho} flex flex-wrap items-center justify-between gap-x-4 gap-y-3 py-4 pr-20`}>
-        <Link href="/" className="flex items-center gap-3">
-          <Image src="/logo.png" alt="" width={44} height={53} priority className="h-[46px] w-[38px]" />
-          <span className="leading-tight">
-            <span className="block text-2xl font-extrabold tracking-tight">Condomia</span>
-            <span className="block text-xs font-semibold text-mute">Administración de condominios</span>
-          </span>
-        </Link>
-        <nav aria-label="Secciones" className="flex flex-wrap items-center gap-x-5 gap-y-2 font-semibold">
-          <a href="#servicios" className="hidden hover:underline lg:inline">Servicios</a>
-          <a href="#proceso" className="hidden hover:underline lg:inline">Cómo trabajamos</a>
-          <Link href="/plataforma" className="hidden hover:underline md:inline">La aplicación</Link>
-          <a href="#preguntas" className="hidden hover:underline lg:inline">Preguntas</a>
-          <Link href="/login" className="inline-flex min-h-11 items-center rounded-xl border border-navy bg-surface px-4">Entrar a la aplicación</Link>
-          <a href="#contacto" className="hidden min-h-11 items-center rounded-xl bg-orange px-4 font-extrabold text-[#132c4b] sm:inline-flex">Pedir propuesta</a>
-        </nav>
-      </header>
+      <Encabezado />
 
       <section className="relative isolate overflow-hidden border-y border-line">
         {/* El mismo fondo de la landing de la aplicación: dos fotos que se alternan con un acercamiento lento */}

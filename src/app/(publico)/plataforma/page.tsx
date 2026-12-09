@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { CIFRAS, CONTACTO, MODULOS, PASOS, PLATAFORMA, TESTIMONIOS } from "../contenido";
 import { PestanasRol } from "../roles";
 import { InformeEjemplo } from "../informe";
+import { Encabezado } from "../encabezado";
 import { solicitarDemo } from "../acciones";
 
 const ICONOS_PLATAFORMA: Record<string, React.ComponentType<{ size?: number; color?: string }>> = {
@@ -40,22 +41,7 @@ export default async function Landing({
 
   return (
     <main className="suave">
-      <header className="mx-auto flex w-full max-w-[1200px] flex-wrap items-center justify-between gap-x-3 gap-y-3 px-6 py-5 pr-20 md:py-6">
-        <p className="flex items-center gap-3 whitespace-nowrap text-xl font-extrabold min-[420px]:text-2xl md:gap-4 md:text-3xl lg:text-4xl">
-          <Image src="/logo.png" alt="" width={64} height={78} priority className="h-[53px] w-[44px] md:h-[78px] md:w-[64px]" />
-          SAC Condomia
-        </p>
-        <nav className="flex items-center gap-4 text-base font-semibold md:gap-6 md:text-lg lg:gap-8 lg:text-xl">
-          <a href="#planes" className="hidden underline sm:inline">Planes</a>
-          <a href="#demo" className="hidden underline sm:inline">Demostración</a>
-          <Link href="/login" className="whitespace-nowrap border-2 border-navy bg-surface px-4 py-2.5 md:px-6 md:py-3">Iniciar sesión</Link>
-        </nav>
-      </header>
-
-      <p className="border-t border-line bg-surface px-6 py-2.5 text-center text-sm">
-        ¿Buscas quien administre tu condominio?{" "}
-        <Link href="/" className="font-extrabold underline">Conoce a Condomia, la empresa detrás de la aplicación</Link>
-      </p>
+      <Encabezado />
 
       <section className="relative isolate overflow-hidden border-y-2 border-navy">
         {/* Fondo dinámico: dos fotos que se alternan con un acercamiento lento */}
