@@ -63,7 +63,7 @@ export function BuscadorTabla({ tabla, placeholder = "Buscar…" }: { tabla: str
         .join(" ");
       const coincide = !q || `${tr.textContent} ${campos}`.toLowerCase().includes(q);
       tr.hidden = !coincide;
-      if (coincide) n++;
+      if (coincide && tr.getClientRects().length > 0) n++;
     });
     setVisibles(q ? n : null);
   }

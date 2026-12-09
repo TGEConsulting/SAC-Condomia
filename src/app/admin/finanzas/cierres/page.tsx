@@ -3,7 +3,7 @@ import { contextoAdmin } from "@/lib/contexto";
 import { hoyISO } from "@/lib/fechas";
 import { MESES } from "@/lib/finanzas";
 import { cerrarPeriodo, reabrirPeriodo } from "../../cierres-acciones";
-import { BotonConfirmar, BotonEnvio } from "../../componentes";
+import { BotonConfirmar } from "../../componentes";
 import { Aviso, campo, Etiqueta, Titulo } from "../../ui";
 
 export default async function Cierres({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
@@ -54,9 +54,9 @@ export default async function Cierres({ searchParams }: { searchParams: Promise<
                 </form>
               ) : (
                 <form action={cerrarPeriodo.bind(null, clave)}>
-                  <BotonEnvio className="min-h-11 border-2 border-navy bg-green px-4 font-extrabold text-[#132c4b]" pendiente="Cerrando…">
+                  <BotonConfirmar className="min-h-11 border-2 border-navy bg-green px-4 font-extrabold text-[#132c4b]" mensaje={`¿Cerrar ${etiqueta}? Ya no se podrán registrar ni cambiar pagos, gastos ni ingresos de ese mes hasta reabrirlo.`}>
                     Cerrar mes
-                  </BotonEnvio>
+                  </BotonConfirmar>
                 </form>
               )}
             </li>

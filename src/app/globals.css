@@ -247,6 +247,8 @@ nav[aria-label="Navegación principal"] { border-top-left-radius: 1rem; border-t
     width: 100%; min-width: 0; justify-content: center; text-align: center; white-space: normal; overflow-wrap: anywhere;
     line-height: 1.15; font-size: 0.8rem; padding: 0.35rem 0.25rem; height: auto; min-height: 2.75rem;
   }
+  /* Un botón solo no se queda en un tercio del ancho: ocupa el renglón completo y conserva su tamaño de letra. */
+  .tablas-cajas .flex-wrap:is(:has(> a.min-h-11), :has(> button.min-h-11)) > :is(a, button):nth-child(1 of a, button):nth-last-child(1 of a, button) { grid-column: 1 / -1; font-size: 0.95rem; }
 }
 
 /*

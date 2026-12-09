@@ -127,10 +127,10 @@ export function TableroMeses({
           <div
             role="img"
             aria-label={`${titulo ? `${titulo}. ` : ""}Ingresos y egresos por mes de ${anio}. ${meses.map((m) => `${m.nombre}: ingresos ${mxn(m.ingresos)}, egresos ${mxn(m.egresos)}`).join(". ")}.`}
-            className="flex gap-2"
-            style={{ minWidth: `${meses.length * 3.6 + 3}rem` }}
+            className="flex gap-1 @2xl:min-w-(--ancho) @2xl:gap-2"
+            style={{ "--ancho": `${meses.length * 3.6 + 3}rem` } as React.CSSProperties}
           >
-            <div aria-hidden className="flex h-56 w-10 shrink-0 flex-col justify-between pt-5 text-right text-xs tabular-nums text-mute">
+            <div aria-hidden className="flex h-56 w-8 shrink-0 @2xl:w-10 flex-col justify-between pt-5 text-right text-xs tabular-nums text-mute">
               {marcas.map((k) => (
                 <span key={k} className="-translate-y-1/2 leading-none last:translate-y-0">{enMiles(max * k)}</span>
               ))}
@@ -144,14 +144,14 @@ export function TableroMeses({
                 </div>
                 <div className="relative flex h-full items-end">
                   {meses.map((m, i) => (
-                    <div key={m.nombre} className={`flex h-full flex-1 items-end justify-center gap-1 px-1 ${m.actual ? "opacity-60" : ""}`}>
+                    <div key={m.nombre} className={`flex h-full min-w-0 flex-1 items-end justify-center gap-px px-px @2xl:gap-1 @2xl:px-1 ${m.actual ? "opacity-60" : ""}`}>
                       {grupos.map((g) => {
                         const v = g.valor(i);
                         // Cada parte crece en proporción a su monto; entre partes queda una separación del color del fondo
                         const partes = g.series.map((s) => ({ ...s, v: Math.max(0, s.meses[i] ?? 0) })).filter((s) => s.v > 0.005);
                         return (
                           <div key={g.titulo} className="flex h-full w-full max-w-9 flex-col justify-end">
-                            <span className={`shrink-0 text-center text-[11px] leading-4 tabular-nums ${g.rayado ? "font-semibold text-mute" : "font-extrabold"}`}>{v > 0 ? enMiles(v) : ""}</span>
+                            <span className={`hidden shrink-0 text-center text-xs leading-4 tabular-nums @2xl:block ${g.rayado ? "font-semibold text-mute" : "font-extrabold"}`}>{v > 0 ? enMiles(v) : ""}</span>
                             <span className="flex shrink-0 flex-col-reverse gap-0.5 overflow-hidden rounded-t-sm" style={{ height: alto(v) }}>
                               {(partes.length ? partes : [{ ...g.unico, v: 1 }]).map((s) => (
                                 <span key={s.nombre} title={`${m.nombre} · ${g.titulo} · ${s.nombre}: ${mxn(partes.length ? s.v : v)}`} className="block min-h-0" style={{ flex: `${s.v} 1 0`, ...relleno(s.color, g.rayado) }} />
@@ -166,12 +166,13 @@ export function TableroMeses({
               </div>
               <div className="flex pt-1">
                 {meses.map((m) => (
-                  <span key={m.nombre} className="flex-1 text-center text-xs text-mute">{m.nombre}{m.actual ? "*" : ""}</span>
+                  <span key={m.nombre} className="min-w-0 flex-1 text-center text-xs text-mute"><span className="@2xl:hidden">{m.nombre.slice(0, 1)}</span><span className="hidden @2xl:inline">{m.nombre}</span>{m.actual ? "*" : ""}</span>
                 ))}
               </div>
             </div>
           </div>
         </div>
+        <p className="mt-2 text-xs text-mute @2xl:hidden">Las cifras de cada mes están en la lista «¿Alcanzan los ingresos del mes?».</p>
         {enCurso && <p className="mt-2 text-xs text-mute">* Mes en curso: todavía se están registrando pagos y gastos.</p>}
       </section>
 

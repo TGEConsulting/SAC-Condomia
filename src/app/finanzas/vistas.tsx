@@ -515,12 +515,14 @@ export async function PanelFinanzas({
           const ra = anterior ? resumen(anterior.filas) : null;
           const comparable = !!anterior && anterior.conRecargos === foto.conRecargos;
           const dif = anterior && comparable ? cambios(foto.filas, anterior.filas) : null;
-          return (
-            <section key={foto.fecha} className="space-y-3 border-2 border-navy bg-surface p-4">
-              <h3 className="text-lg">
-                Así quedó el {fechaLarga(foto.fecha)}
-                {foto.conRecargos && <span className="ml-2 rounded-full bg-track px-2 py-0.5 text-xs font-semibold text-mute">incluye recargos</span>}
-              </h3>
+          const titulo = (
+            <>
+              Así quedó el {fechaLarga(foto.fecha)}
+              {foto.conRecargos && <span className="ml-2 rounded-full bg-track px-2 py-0.5 text-xs font-semibold text-mute">incluye recargos</span>}
+            </>
+          );
+          const contenido = (
+            <>
               <GraficasPorAnio filas={foto.filas} inicioMes={foto.fecha} />
               <p className="text-sm">
                 Pendiente total: <strong>{mxn(r.pendiente)}</strong> · morosidad {pct(r.facturado, r.cobrado)}%
@@ -569,7 +571,25 @@ export async function PanelFinanzas({
                   </div>
                 </details>
               )}
+            </>
+          );
+          // La foto más reciente va abierta; las anteriores se despliegan al tocarlas para no alargar la página.
+          return i === 0 ? (
+            <section key={foto.fecha} className="space-y-3 border-2 border-navy bg-surface p-4">
+              <h3 className="text-lg">{titulo}</h3>
+              {contenido}
             </section>
+          ) : (
+            <details key={foto.fecha} className="group border-2 border-navy bg-surface">
+              <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 p-4 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue">
+                <span>
+                  <span className="block font-extrabold">{titulo}</span>
+                  <span className="block text-sm text-mute">Pendiente {mxn(r.pendiente)} · morosidad {pct(r.facturado, r.cobrado)}%</span>
+                </span>
+                <span aria-hidden className="shrink-0 text-xl font-extrabold transition-transform group-open:rotate-90 motion-reduce:transition-none">›</span>
+              </summary>
+              <div className="space-y-3 px-4 pb-4">{contenido}</div>
+            </details>
           );
         })}
       </div>
@@ -805,16 +825,16 @@ export async function PanelFinanzas({
     const tg = ef.totalGastos.reduce((a, b) => a + b, 0);
     cuerpo = (
       <div className="space-y-4">
-        <div className="grid gap-4 @xl:grid-cols-2 @5xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 @xl:gap-4 @5xl:grid-cols-4">
           {[
             ["Ingresos del año", mxn(ti)],
             ["Gastos del año", mxn(tg)],
             ["Flujo", mxn(ti - tg)],
             ["Saldo al cierre", mxn(ef.saldoFinal[mesActual - 1] ?? 0)],
           ].map(([e, v]) => (
-            <div key={e} className="border-2 border-navy bg-surface p-4 shadow-[6px_6px_0_var(--navy)]">
+            <div key={e} className="min-w-0 border-2 border-navy bg-surface p-3 shadow-[6px_6px_0_var(--navy)] @xl:p-4">
               <p className="text-sm font-semibold text-mute">{e}</p>
-              <p className="text-2xl font-extrabold">{v}</p>
+              <p className="text-base font-extrabold tabular-nums [overflow-wrap:anywhere] @xl:text-2xl">{v}</p>
             </div>
           ))}
         </div>
@@ -868,7 +888,7 @@ export async function PanelFinanzas({
           {pestana("detalle", "Morosidad detallada")}
           {pestana("presupuesto", "Presupuesto")}
         </nav>
-        <div className="ml-auto flex flex-wrap items-center gap-2">
+        <div className="ml-auto flex items-center gap-2 max-md:w-full md:flex-wrap">
           <Link href={enlace(vista, anio - 1)} className="flex min-h-11 min-w-11 touch-manipulation items-center justify-center border-2 border-navy bg-surface px-3 font-extrabold active:brightness-95" aria-label="Año anterior">
             ‹
           </Link>
@@ -878,7 +898,7 @@ export async function PanelFinanzas({
           </Link>
           <a
             href={`/finanzas/exportar?anio=${anio}`}
-            className="flex min-h-11 touch-manipulation items-center border-2 border-navy bg-orange px-4 font-extrabold text-[#132c4b] shadow-[4px_4px_0_var(--navy)] active:brightness-95"
+            className="flex min-h-11 touch-manipulation items-center justify-center border-2 border-navy bg-orange px-3 text-sm font-extrabold text-[#132c4b] shadow-[4px_4px_0_var(--navy)] active:brightness-95 max-md:flex-1 md:px-4 md:text-base"
           >
             Descargar Excel
           </a>
