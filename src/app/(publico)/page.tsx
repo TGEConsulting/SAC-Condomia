@@ -25,7 +25,6 @@ const MXN = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN",
 const ancho = "mx-auto w-full max-w-[1200px] px-5 sm:px-6";
 const botonBase = "inline-flex min-h-12 items-center justify-center rounded-xl px-6 font-extrabold transition-transform hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0";
 const principal = `${botonBase} bg-orange text-[#132c4b]`;
-const secundario = `${botonBase} border border-navy bg-surface text-navy`;
 const campo = "mt-1 min-h-12 w-full rounded-lg border border-mute bg-surface px-3";
 
 /** El informe del mes, como lo ve el comité. Es lo que distingue a Condomia: por eso abre la página. */
@@ -104,28 +103,43 @@ export default async function Empresa({ searchParams }: { searchParams: Promise<
         <nav aria-label="Secciones" className="flex flex-wrap items-center gap-x-5 gap-y-2 font-semibold">
           <a href="#servicios" className="hidden hover:underline lg:inline">Servicios</a>
           <a href="#proceso" className="hidden hover:underline lg:inline">Cómo trabajamos</a>
-          <a href="#aplicacion" className="hidden hover:underline md:inline">La aplicación</a>
+          <Link href="/plataforma" className="hidden hover:underline md:inline">La aplicación</Link>
           <a href="#preguntas" className="hidden hover:underline lg:inline">Preguntas</a>
           <Link href="/login" className="inline-flex min-h-11 items-center rounded-xl border border-navy bg-surface px-4">Entrar a la aplicación</Link>
           <a href="#contacto" className="hidden min-h-11 items-center rounded-xl bg-orange px-4 font-extrabold text-[#132c4b] sm:inline-flex">Pedir propuesta</a>
         </nav>
       </header>
 
-      <section className="border-y border-line bg-surface">
-        <div className={`${ancho} grid items-center gap-10 py-12 md:py-20 lg:grid-cols-[1.1fr_0.9fr] lg:gap-14`}>
+      <section className="relative isolate overflow-hidden border-y border-line">
+        {/* El mismo fondo de la landing de la aplicación: dos fotos que se alternan con un acercamiento lento */}
+        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[#132c4b]">
+          {[
+            { src: "/landing/hero-a.webp", capa: "fondo-capa-a", pos: "center 35%", prioridad: true },
+            { src: "/landing/hero-b.webp", capa: "fondo-capa-b", pos: "center 65%", prioridad: false },
+          ].map((f) => (
+            <div key={f.src} className={`fondo-capa ${f.capa} absolute inset-0`}>
+              <div className="fondo-zoom absolute inset-0">
+                <Image src={f.src} alt="" fill priority={f.prioridad} sizes="100vw" className="object-cover" style={{ objectPosition: f.pos }} />
+              </div>
+            </div>
+          ))}
+          <div className="absolute inset-0 bg-[#132c4b]/75" />
+        </div>
+        <div className={`${ancho} grid items-center gap-10 py-12 text-white md:py-24 lg:grid-cols-[1.1fr_0.9fr] lg:gap-14`}>
           <div>
-            <h1 className="text-[2.6rem] leading-[1.02] sm:text-6xl lg:text-[4.25rem]">Administramos tu condominio con las cuentas a la vista.</h1>
-            <p className="mt-5 max-w-xl text-lg text-mute">
+            <p className="font-semibold text-[#ffb877]">Administración de condominios en Querétaro</p>
+            <h1 className="mt-2 text-[2.6rem] leading-[1.02] text-white sm:text-6xl lg:text-[4.25rem]">Administramos tu condominio con las cuentas a la vista.</h1>
+            <p className="mt-5 max-w-xl text-lg text-[#e8eef5]">
               Cobramos las cuotas, pagamos a los proveedores, cuidamos las instalaciones y preparamos las asambleas. El comité revisa cada
               peso cuando quiere, sin esperar a que le manden un informe.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <a href="#contacto" className={principal}>Pedir propuesta</a>
-              <a href={CONTACTO.whatsappUrl} target="_blank" rel="noopener noreferrer" className={secundario}>Escribir por WhatsApp</a>
+              <a href={CONTACTO.whatsappUrl} target="_blank" rel="noopener noreferrer" className={`${botonBase} bg-white text-[#132c4b]`}>Escribir por WhatsApp</a>
             </div>
-            <p className="mt-6 text-sm text-mute">
+            <p className="mt-6 text-sm text-[#e8eef5]">
               ¿Ya vives en un condominio que administramos?{" "}
-              <Link href="/login" className="font-extrabold text-navy underline">Entra a tu cuenta</Link>
+              <Link href="/login" className="font-extrabold text-white underline">Entra a tu cuenta</Link>
             </p>
           </div>
           <div className="pb-3 pr-3">
