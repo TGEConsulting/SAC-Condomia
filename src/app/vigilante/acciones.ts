@@ -57,7 +57,8 @@ export async function registrarSalida(id: string, formData?: FormData) {
   revalidatePath("/vigilante/salidas");
   const pedido = String(formData?.get("volver") ?? "");
   if (pedido === "/vigilante/validar") redirect(`/vigilante/validar?${error ? `perror=${encodeURIComponent("No se pudo registrar la salida. Intenta de nuevo.")}` : `pok=${encodeURIComponent("Salida registrada en la bitácora.")}`}`);
-  const volver = pedido === "/vigilante" ? "/vigilante" : "/vigilante/salidas";
+  revalidatePath("/vigilante/visitas");
+  const volver = pedido === "/vigilante" || pedido === "/vigilante/visitas" ? pedido : "/vigilante/salidas";
   redirect(`${volver}?salida=${error ? "error" : "1"}`);
 }
 

@@ -41,6 +41,14 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
     .is("salida_en", null)
     .not("ingreso_en", "is", null);
 
+  // La lista de bloqueadas solo da números de casa; si no se puede consultar, el botón va sin contador.
+  const { data: bloqueadas } = await supabase.rpc("unidades_bloqueadas_caseta", { p_condominio: condominioId });
+  const nBloqueadas = Array.isArray(bloqueadas) ? bloqueadas.length : null;
+  const filaLista = "flex min-h-14 touch-manipulation items-center justify-between gap-3 border-2 border-navy bg-surface px-4 font-extrabold active:bg-track focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue";
+  const contador = (n: number | null | undefined) => (
+    <span className={`flex h-9 min-w-9 shrink-0 items-center justify-center rounded-full border-2 px-2 ${n ? "border-navy bg-orange text-[#132c4b]" : "border-line bg-track text-mute"}`}>{n ?? 0}</span>
+  );
+
   // Visitas que llevan varias horas dentro: se pregunta a la caseta si ya salieron.
   const hoy = hoyISO();
   const { data: muchoTiempo } = on("visitas")
@@ -128,14 +136,21 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
       </div>
 
       {on("visitas") && (
-        <Link
-          href="/vigilante/salidas"
-          className="flex min-h-14 touch-manipulation items-center justify-between gap-3 border-2 border-navy bg-surface px-4 font-extrabold active:bg-track focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue"
-        >
-          Visitas dentro del condominio
-          <span className={`flex h-9 min-w-9 shrink-0 items-center justify-center rounded-full border-2 px-2 ${visitasDentro ? "border-navy bg-orange text-[#132c4b]" : "border-line bg-track text-mute"}`}>{visitasDentro ?? 0}</span>
-        </Link>
+        <>
+          <Link href="/vigilante/salidas" className={filaLista}>
+            Visitas dentro del condominio
+            {contador(visitasDentro)}
+          </Link>
+          <Link href="/vigilante/visitas" className={filaLista}>
+            Visitas esperadas
+            {contador(visitasEsperadas)}
+          </Link>
+        </>
       )}
+      <Link href="/vigilante/bloqueadas" className={filaLista}>
+        Unidades bloqueadas
+        {nBloqueadas !== null && contador(nBloqueadas)}
+      </Link>
 
     </>
   );
