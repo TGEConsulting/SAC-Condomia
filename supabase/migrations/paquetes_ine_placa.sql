@@ -71,3 +71,12 @@ revoke all on function public.registrar_paquete_caseta(uuid, text[], text, text,
 revoke all on function public.paquete_llegada(uuid, text[], text, text, text) from public, anon;
 grant execute on function public.registrar_paquete_caseta(uuid, text[], text, text, text, text, text, text) to authenticated, service_role;
 grant execute on function public.paquete_llegada(uuid, text[], text, text, text) to authenticated, service_role;
+
+-- Fotos del repartidor: la de la placa la ve quien puede ver el paquete; la de la INE, solo el administrador.
+drop policy if exists evidencias_sel_paquetes_repartidor on storage.objects;
+create policy evidencias_sel_paquetes_repartidor on storage.objects for select to authenticated using (
+  bucket_id = 'evidencias' and (
+    exists (select 1 from public.paquetes p where p.foto_placa = objects.name)
+    or exists (select 1 from public.paquetes p where p.foto_ine = objects.name and (select private.tiene_rol(p.condominio_id, array['administrador']::public.rol_tge[])))
+  )
+);
