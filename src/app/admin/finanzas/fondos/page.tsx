@@ -24,7 +24,7 @@ export default async function Fondos({ searchParams }: { searchParams: Promise<{
   // Las cuotas extraordinarias se agrupan por concepto: así se generaron (una por unidad con el mismo concepto)
   const conceptos = new Map<string, { cuotas: number; facturado: number; cobrado: number; proyecto: string | null }>();
   for (const c of extraordinarias ?? []) {
-    // Las multas van al fondo de reserva y los tags a Proyectos sin proyecto: no se asignan a un proyecto
+    // Los tags y las multas van al fondo de reserva: no se asignan a proyectos
     if (/^(multa|tag)/i.test(c.concepto as string)) continue;
     const g = conceptos.get(c.concepto as string) ?? { cuotas: 0, facturado: 0, cobrado: 0, proyecto: null };
     g.cuotas += 1;
@@ -42,7 +42,7 @@ export default async function Fondos({ searchParams }: { searchParams: Promise<{
       <Titulo>Fondos y proyectos</Titulo>
       <Aviso ok={ok} error={error} />
       <p className="mb-6 max-w-3xl text-sm text-mute">
-        La cuota ordinaria paga los gastos fijos, el fondo de reserva los variables y Proyectos los proyectos. Aquí defines con cuánto arranca cada fondo, a dónde van los recargos, los proyectos y los préstamos entre fondos.
+        La cuota ordinaria paga los gastos fijos, el fondo de reserva los variables y la cuota extraordinaria los proyectos. Aquí defines con cuánto arranca cada fondo, a dónde van los recargos, los proyectos y los préstamos entre fondos.
       </p>
 
       <form action={guardarFondos} className="mb-8 grid max-w-3xl gap-4 border-2 border-navy bg-surface p-5 md:grid-cols-3">
@@ -55,7 +55,7 @@ export default async function Fondos({ searchParams }: { searchParams: Promise<{
           Antes de esa fecha todos los gastos se pagaron con la cuota ordinaria, así que cuentan en ese fondo (salvo lo que asignes a mano a un fondo o proyecto). Lo cobrado como fondo de reserva siempre entra a la reserva.
         </p>
         <p className="text-sm text-mute md:col-span-3">
-          El saldo total de los fondos es el saldo en bancos. Aquí indicas cuánto de ese saldo es del fondo de reserva y de Proyectos a una fecha; la cuota ordinaria es el resto. Desde esa fecha cada fondo suma sus ingresos y resta sus gastos; lo anterior no se cuenta. Sin fecha, arrancan en cero y cuentan todo el historial.
+          El saldo total de los fondos es el saldo en bancos. Aquí indicas cuánto de ese saldo es del fondo de reserva y de la cuota extraordinaria a una fecha; la cuota ordinaria es el resto. Desde esa fecha cada fondo suma sus ingresos y resta sus gastos; lo anterior no se cuenta. Sin fecha, arrancan en cero y cuentan todo el historial.
         </p>
         {FONDOS.filter((f) => f !== "ordinario").map((f) => (
           <label key={f} className="block text-sm font-semibold">
@@ -81,7 +81,7 @@ export default async function Fondos({ searchParams }: { searchParams: Promise<{
         <BotonEnvio className={`${botonPrimario} md:col-span-3 md:justify-self-start`} pendiente="Guardando…">Guardar</BotonEnvio>
       </form>
 
-      <h2 className="mb-3 text-xl">Proyectos</h2>
+      <h2 className="mb-3 text-xl">Proyectos (cuota extraordinaria)</h2>
       <form action={crearProyecto} className="mb-4 flex max-w-3xl flex-wrap items-end gap-3 border-2 border-navy bg-surface p-5">
         <label className="block min-w-48 flex-1 text-sm font-semibold">
           Nuevo proyecto
@@ -120,7 +120,7 @@ export default async function Fondos({ searchParams }: { searchParams: Promise<{
 
       <h2 className="mb-1 text-xl">Cuotas extraordinarias por proyecto</h2>
       <p className="mb-3 max-w-3xl text-sm text-mute">
-        Cada renglón son las cuotas extraordinarias que comparten un concepto. Asígnalas al proyecto que pagan. Las cuotas de reservación de áreas comunes no aparecen (cuentan en la cuota ordinaria), ni los tags (van a Proyectos sin proyecto) ni las multas (van al fondo de reserva). Los gastos se asignan al proyecto al registrarlos o aprobarlos en Gastos.
+        Cada renglón son las cuotas extraordinarias que comparten un concepto. Asígnalas al proyecto que pagan. Las cuotas de reservación de áreas comunes no aparecen (cuentan en la cuota ordinaria), ni los tags y las multas (van al fondo de reserva). Los gastos se asignan al proyecto al registrarlos o aprobarlos en Gastos.
       </p>
       <div className="mb-8">
         <Tabla columnas={["Concepto", "Cuotas", "Facturado", "Cobrado", "Proyecto"]} vacio="No hay cuotas extraordinarias.">

@@ -125,8 +125,8 @@ export async function VistaFondos({
     <div className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <p className="max-w-3xl text-sm text-mute">
-          Cada fondo junta sus cuotas y paga sus gastos: la cuota ordinaria cubre los gastos fijos, el fondo de reserva los variables y Proyectos los proyectos.
-          Los recargos se suman a «{NOMBRE_FONDO[fondoRecargos]}». El saldo total es el saldo en bancos, desglosado por fondo: el fondo de reserva y Proyectos tienen lo que han juntado menos lo que han gastado
+          Cada fondo junta sus cuotas y paga sus gastos: la cuota ordinaria cubre los gastos fijos, el fondo de reserva los variables y la cuota extraordinaria los proyectos.
+          Los recargos se suman a «{NOMBRE_FONDO[fondoRecargos]}». El saldo total es el saldo en bancos, desglosado por fondo: el fondo de reserva y la cuota extraordinaria tienen lo que han juntado menos lo que han gastado
           {fechaSaldo ? ` (a partir del saldo inicial del ${fechaLarga(fechaSaldo)})` : ""}, y la cuota ordinaria es el resto de lo que hay en bancos.
         </p>
         {administrar && (
@@ -138,7 +138,7 @@ export async function VistaFondos({
 
       {`${anio}-01-01` < inicio && (
         <p className="border-2 border-navy bg-amber-soft p-3 text-sm font-semibold">
-          Los tres fondos se separan a partir del {fechaLarga(inicio)}. Antes de esa fecha todos los gastos se pagaron con la cuota ordinaria, por eso aparecen en ese fondo; lo cobrado para el fondo de reserva, los recargos y las multas sí están en la reserva, y los tags en Proyectos, sin gastos.
+          Los tres fondos se separan a partir del {fechaLarga(inicio)}. Antes de esa fecha todos los gastos se pagaron con la cuota ordinaria, por eso aparecen en ese fondo; lo cobrado para el fondo de reserva, los recargos, los tags y las multas sí están en la reserva, sin gastos.
         </p>
       )}
 

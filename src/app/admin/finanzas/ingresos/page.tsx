@@ -35,7 +35,7 @@ export default async function Ingresos({ searchParams }: { searchParams: Promise
   const nombreProyecto = new Map(proyectos.map((p) => [p.id, p.nombre]));
   // Sin fondo elegido, el ingreso cae en el fondo de su tipo; lo demás, en la cuota ordinaria
   const fondoDe = (i: { fondo?: string | null; proyecto_id?: string | null; tipo: string }) =>
-    i.proyecto_id ? `Proyecto: ${nombreProyecto.get(i.proyecto_id) ?? "—"}` : NOMBRE_FONDO[i.fondo && esFondo(i.fondo) ? i.fondo : i.tipo === "fondo_reserva" ? "reserva" : i.tipo === "extraordinario" || i.tipo === "multa" || i.tipo === "tag" ? "extraordinario" : "ordinario"];
+    i.proyecto_id ? `Proyecto: ${nombreProyecto.get(i.proyecto_id) ?? "—"}` : NOMBRE_FONDO[i.fondo && esFondo(i.fondo) ? i.fondo : i.tipo === "fondo_reserva" ? "reserva" : i.tipo === "tag" ? "reserva" : i.tipo === "extraordinario" || i.tipo === "multa" ? "extraordinario" : "ordinario"];
   const hoy = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date());
 
   return (
@@ -87,7 +87,7 @@ export default async function Ingresos({ searchParams }: { searchParams: Promise
         </label>
         <label className="block text-sm font-semibold md:col-span-2">
           Fondo al que entra
-          <SelectorFondo proyectos={proyectos.filter((p) => !p.cerrado)} automatico="Automático: según el tipo (multas y tags, Proyectos; lo demás, cuota ordinaria)" className={campo} />
+          <SelectorFondo proyectos={proyectos.filter((p) => !p.cerrado)} automatico="Automático: según el tipo (multas, cuota extraordinaria; tags, fondo de reserva; lo demás, cuota ordinaria)" className={campo} />
         </label>
         <BotonEnvio className={`${botonPrimario} md:col-span-4 md:justify-self-start`}>Registrar</BotonEnvio>
       </form>

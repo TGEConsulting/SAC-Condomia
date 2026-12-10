@@ -23,13 +23,13 @@ export const COLOR_FONDO = { ordinario: "var(--serie-azul)", reserva: "var(--ser
 
 /** Ingresos según el fondo al que entran: así la gráfica coincide con el saldo de cada fondo. */
 export function seriesIngresos(porFondo: { fondo: "ordinario" | "reserva" | "extraordinario"; totalIngresos: number[] }[]): Serie[] {
-  const nombre = { ordinario: "Cuota ordinaria", reserva: "Fondo de reserva (con recargos y multas)", extraordinario: "Proyectos (con tags)" };
+  const nombre = { ordinario: "Cuota ordinaria", reserva: "Fondo de reserva (con recargos, tags y multas)", extraordinario: "Cuota extraordinaria" };
   return porFondo.map((f) => ({ nombre: nombre[f.fondo], color: COLOR_FONDO[f.fondo], meses: f.totalIngresos }));
 }
 
 /** Egresos según el fondo que los paga. */
 export function seriesEgresos(porFondo: { fondo: "ordinario" | "reserva" | "extraordinario"; totalGastos: number[] }[]): Serie[] {
-  const nombre = { ordinario: "Cuota ordinaria", reserva: "Fondo de reserva", extraordinario: "Proyectos" };
+  const nombre = { ordinario: "Cuota ordinaria", reserva: "Fondo de reserva", extraordinario: "Cuota extraordinaria" };
   // Los egresos de la cuota ordinaria van en naranja: junto a la barra azul de ingresos se confundían
   const color = { ...COLOR_FONDO, ordinario: "var(--orange)" };
   return porFondo.map((f) => ({ nombre: nombre[f.fondo], color: color[f.fondo], meses: f.totalGastos }));
