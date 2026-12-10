@@ -147,6 +147,12 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
           </Link>
         </>
       )}
+      {on("paqueteria") && (
+        <Link href="/vigilante/paquetes-esperados" className={filaLista}>
+          Paquetes esperados
+          {contador(count)}
+        </Link>
+      )}
       <Link href="/vigilante/bloqueadas" className={filaLista}>
         Unidades bloqueadas
         {nBloqueadas !== null && contador(nBloqueadas)}

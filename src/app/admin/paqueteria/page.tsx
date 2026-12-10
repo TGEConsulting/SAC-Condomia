@@ -25,7 +25,7 @@ export default async function Paqueteria() {
   return (
     <>
       <Titulo>Paquetería</Titulo>
-      <Tabla columnas={["Unidad", "Mensajería", "Guía", "Modo", "Estado", "Llegada", "Placa", "Foto placa", "INE", "Foto"]} vacio="Aún no hay paquetes.">
+      <Tabla columnas={["Unidad", "Mensajería", "Guía", "Modo", "Estado", "Llegada", "Repartidor", "Placa", "Foto placa", "INE", "Foto"]} vacio="Aún no hay paquetes.">
         {(data ?? []).map((p) => (
           <tr key={p.id}>
             <td className={`${celda} font-extrabold`}>{p.unidad ?? "—"}</td>
@@ -36,6 +36,7 @@ export default async function Paqueteria() {
               <Etiqueta tono={TONO[p.estado]}>{p.cierre_automatico ? "venció sin llegar" : p.estado.replace("_", " ")}</Etiqueta>
             </td>
             <td className={celda}>{p.llegada_en ? fechaHora(p.llegada_en) : "—"}</td>
+            <td className={celda}>{p.repartidor ?? "—"}</td>
             <td className={celda}>{p.placa ?? "—"}</td>
             <td className={celda}>{fotos.get(p.foto_placa ?? "") ? <Miniatura url={fotos.get(p.foto_placa ?? "")} alt={`Placa del repartidor, unidad ${p.unidad ?? ""}`} /> : "—"}</td>
             <td className={celda}>{fotos.get(p.foto_ine ?? "") ? <Miniatura url={fotos.get(p.foto_ine ?? "")} alt={`INE del repartidor, unidad ${p.unidad ?? ""}`} /> : "—"}</td>
