@@ -258,6 +258,14 @@ nav[aria-label="Navegación principal"] { border-top-left-radius: 1rem; border-t
   .tablas-cajas form[action^="/admin"] > input[type="search"] { grid-column: 1 / -1; }
 }
 
+/*
+ * Celular: si algo de la pantalla queda más ancho que el teléfono, se recorta en lugar de ensanchar la página.
+ * Una página más ancha que la pantalla hace que la barra inferior fija se desplace al recorrerla.
+ */
+@media (max-width: 767px) {
+  .tablas-cajas { overflow-x: clip; }
+}
+
 /* Tablas angostas que caben en el celular: se quedan como tabla. */
 @media (max-width: 767px) {
   .tablas-cajas table.sin-cajas { display: table; }
