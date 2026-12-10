@@ -63,35 +63,35 @@ export default async function Configuracion({ searchParams }: { searchParams: Pr
                     <BotonConfirmar className="min-h-11 border-2 border-navy px-3 text-sm font-extrabold text-red" mensaje={`¿Quitar «${a.nombre}» de los lugares reservables?`}>Quitar</BotonConfirmar>
                   </form>
                 </div>
-                <form key={`${a.cuota}|${a.reembolso}`} action={actualizarArea.bind(null, a.id)} className="flex flex-wrap items-end gap-3">
-                  <label className="block w-32 text-sm font-semibold">
+                <form key={`${a.cuota}|${a.reembolso}`} action={actualizarArea.bind(null, a.id)} className="grid grid-cols-2 items-end gap-3 sm:flex">
+                  <label className="block text-sm font-semibold sm:w-32">
                     Cuota ($)
                     <input name="cuota" type="number" inputMode="decimal" min={0} step="0.01" required defaultValue={Number(a.cuota)} className={campo} />
                   </label>
-                  <label className="block w-32 text-sm font-semibold">
+                  <label className="block text-sm font-semibold sm:w-32">
                     Reembolso ($)
                     <input name="reembolso" type="number" inputMode="decimal" min={0} step="0.01" required defaultValue={Number(a.reembolso)} className={campo} />
                   </label>
-                  <BotonEnvio className="min-h-11 border-2 border-navy px-3 text-sm font-extrabold" pendiente="Guardando…">Guardar montos</BotonEnvio>
+                  <BotonEnvio className="col-span-2 min-h-11 border-2 border-navy px-3 text-sm font-extrabold" pendiente="Guardando…">Guardar montos</BotonEnvio>
                 </form>
               </li>
             ))}
           </ul>
         )}
-        <form action={agregarArea} className="flex flex-wrap items-end gap-3">
-          <label className="block flex-1 text-sm font-semibold">
+        <form action={agregarArea} className="grid grid-cols-2 items-end gap-3 sm:flex">
+          <label className="col-span-2 block text-sm font-semibold sm:flex-1">
             Nuevo lugar
             <input name="nombre" required minLength={2} maxLength={60} placeholder="Ej. Roof garden" className={campo} />
           </label>
-          <label className="block w-28 text-sm font-semibold">
+          <label className="block text-sm font-semibold sm:w-28">
             Cuota ($)
             <input name="cuota" type="number" inputMode="decimal" min={0} step="0.01" defaultValue={3200} className={campo} />
           </label>
-          <label className="block w-28 text-sm font-semibold">
+          <label className="block text-sm font-semibold sm:w-28">
             Reembolso ($)
             <input name="reembolso" type="number" inputMode="decimal" min={0} step="0.01" defaultValue={2000} className={campo} />
           </label>
-          <BotonEnvio className={botonPrimario} pendiente="Agregando…">Agregar</BotonEnvio>
+          <BotonEnvio className={`${botonPrimario} col-span-2`} pendiente="Agregando…">Agregar</BotonEnvio>
         </form>
       </section>
       {cobroEnLinea && (
@@ -114,10 +114,12 @@ export default async function Configuracion({ searchParams }: { searchParams: Pr
           const e = estado.get(clave);
           return (
             <details key={clave} className="border-2 border-navy" open={!e}>
-              <summary className="flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-2 px-3 py-2 font-extrabold">
-                <span>{nombre}</span>
-                <span className="text-sm font-semibold">
-                  {e ? `Configurado · ${e.modo === "prueba" ? "pruebas" : "producción"} · ${e.activo ? "activo" : "pausado"}` : "Sin configurar"}
+              <summary className="con-flecha flex min-h-11 cursor-pointer items-center gap-2 px-3 py-2 font-extrabold">
+                <span>
+                  {nombre}
+                  <span className="block text-sm font-semibold text-mute">
+                    {e ? `Configurado · ${e.modo === "prueba" ? "pruebas" : "producción"} · ${e.activo ? "activo" : "pausado"}` : "Sin configurar"}
+                  </span>
                 </span>
               </summary>
               <div className="space-y-3 border-t-2 border-navy p-3">
@@ -185,7 +187,7 @@ export default async function Configuracion({ searchParams }: { searchParams: Pr
                 {e && (
                   <div className="flex flex-wrap gap-2">
                     <form action={cambiarActivo.bind(null, clave, !e.activo)}>
-                      <button className="min-h-11 border-2 border-navy px-4 font-extrabold">{e.activo ? "Pausar" : "Activar"}</button>
+                      <BotonEnvio className="min-h-11 border-2 border-navy px-4 font-extrabold" pendiente="Un momento…">{e.activo ? "Pausar" : "Activar"}</BotonEnvio>
                     </form>
                     <form action={quitarProveedor.bind(null, clave)}>
                       <BotonConfirmar className="min-h-11 border-2 border-navy px-4 font-extrabold text-red" mensaje="¿Eliminar las credenciales de este proveedor? Tendrás que volver a pegarlas.">Eliminar</BotonConfirmar>

@@ -51,7 +51,7 @@ export default async function Categorias({ searchParams }: { searchParams: Promi
                   <li key={c.id} className="flex items-center justify-between gap-2 text-sm">
                     <span className={c.activa ? "" : "text-mute line-through"}>{c.nombre}</span>
                     <form action={alternarCategoria.bind(null, c.id, !c.activa)}>
-                      <button className="min-h-11 border-2 border-navy px-2 text-xs font-extrabold">{c.activa ? "Desactivar" : "Activar"}</button>
+                      <BotonEnvio className="min-h-11 border-2 border-navy px-3 text-xs font-extrabold" pendiente="…">{c.activa ? "Desactivar" : "Activar"}</BotonEnvio>
                     </form>
                   </li>
                 ))}

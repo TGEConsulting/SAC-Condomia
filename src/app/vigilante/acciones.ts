@@ -144,11 +144,15 @@ export async function registrarLlegada(id: string, formData: FormData) {
   const { supabase, condominioId } = await contextoRol([...POR_VIGILANTE]);
   const extra = formData.getAll("unidades").map(String).filter(Boolean);
   const { falta, ...repartidor } = datosRepartidor(formData, condominioId);
-  if (falta) redirect("/vigilante/paquetes-esperados?error=" + encodeURIComponent(falta));
+  // `p` indica la tarjeta del paquete: el aviso sale dentro de ella, con su formulario abierto.
+  const enTarjeta = (m: string) => `/vigilante/paquetes-esperados?error=${encodeURIComponent(m)}&p=${encodeURIComponent(id)}`;
+  if (falta) redirect(enTarjeta(falta));
   const { data, error } = await supabase.rpc("paquete_llegada", { p_paquete: id, p_extra: extra, ...repartidor });
   await despacharPush().catch(() => 0);
   revalidatePath("/vigilante/paquetes-esperados");
   revalidatePath("/vigilante");
+  // Una unidad adicional bloqueada por adeudo cancela todo el registro: se dice cuál, en la misma tarjeta.
+  if (error?.code === "P0001" && /bloquead/i.test(error.message)) redirect(enTarjeta(error.message));
   redirect(`/vigilante/paquetes-esperados?${error ? "error=1" : `ok=${encodeURIComponent(resumenAviso(data))}`}`);
 }
 
@@ -190,7 +194,7 @@ export async function noContesto(id: string) {
   redirect(`/vigilante/paquetes-esperados?${error || !data?.length ? "error=1" : `ok=${encodeURIComponent("Paquete marcado como no recibido.")}`}`);
 }
 
-export async function iniciarRonda() {
+export async function iniciarRonda(habiaFallo: boolean) {
   const { supabase, user, condominioId } = await contextoRol([...POR_VIGILANTE]);
   const { data: abierta } = await supabase
     .from("rondas")
@@ -207,9 +211,14 @@ export async function iniciarRonda() {
     if (error) redirect("/vigilante/ronda?error=1");
   }
   revalidatePath("/vigilante/ronda");
+  if (habiaFallo === true) redirect("/vigilante/ronda");
 }
 
-export async function alternarPunto(rondaId: string, indice: number) {
+/**
+ * Marca un punto de la ronda como revisado o pendiente. Recibe el valor que debe quedar, así un doble toque no lo revierte.
+ * `habiaFallo`: la pantalla mostraba el aviso de un fallo anterior; al guardar bien se quita de la dirección.
+ */
+export async function marcarPunto(rondaId: string, indice: number, ok: boolean, habiaFallo: boolean) {
   const { supabase, user } = await contextoRol([...POR_VIGILANTE]);
   const { data } = await supabase
     .from("rondas")
@@ -221,10 +230,11 @@ export async function alternarPunto(rondaId: string, indice: number) {
   if (!data) redirect("/vigilante/ronda?error=1");
   const puntos = data.puntos as { nombre: string; ok: boolean }[];
   if (!puntos[indice]) redirect("/vigilante/ronda?error=1");
-  puntos[indice] = { ...puntos[indice], ok: !puntos[indice].ok };
+  puntos[indice] = { ...puntos[indice], ok: ok === true };
   const { error } = await supabase.from("rondas").update({ puntos }).eq("id", rondaId).eq("vigilante_id", user.id);
   if (error) redirect("/vigilante/ronda?error=1");
   revalidatePath("/vigilante/ronda");
+  if (habiaFallo === true) redirect("/vigilante/ronda");
 }
 
 export async function cerrarRonda(rondaId: string, formData: FormData) {

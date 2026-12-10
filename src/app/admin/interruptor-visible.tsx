@@ -1,15 +1,34 @@
 "use client";
 
 import { useRef } from "react";
+import { useFormStatus } from "react-dom";
 import { cambiarEnlace, cambiarVisibilidad } from "./cuestionarios-acciones";
 
-function Casilla({ accion, nombre, activa, etiqueta }: { accion: (formData: FormData) => void | Promise<void>; nombre: string; activa: boolean; etiqueta: string }) {
+function Texto({ etiqueta }: { etiqueta: string }) {
+  const { pending } = useFormStatus();
+  return <span aria-live="polite">{pending ? "Guardando…" : etiqueta}</span>;
+}
+
+function Casilla({ accion, nombre, activa, etiqueta, confirmarAlActivar }: { accion: (formData: FormData) => void | Promise<void>; nombre: string; activa: boolean; etiqueta: string; confirmarAlActivar?: string }) {
   const form = useRef<HTMLFormElement>(null);
   return (
     <form ref={form} action={accion}>
       <label className="flex min-h-11 cursor-pointer items-center gap-2 border-2 border-navy bg-surface px-3 text-sm font-extrabold">
-        <input name={nombre} type="checkbox" defaultChecked={activa} onChange={() => form.current?.requestSubmit()} className="size-4" />
-        {etiqueta}
+        <input
+          name={nombre}
+          type="checkbox"
+          defaultChecked={activa}
+          onChange={(e) => {
+            // Activar puede avisar a los residentes: se confirma antes; desactivar se guarda de inmediato.
+            if (confirmarAlActivar && e.target.checked && !window.confirm(confirmarAlActivar)) {
+              e.target.checked = false;
+              return;
+            }
+            form.current?.requestSubmit();
+          }}
+          className="size-5 accent-green"
+        />
+        <Texto etiqueta={etiqueta} />
       </label>
     </form>
   );
@@ -17,7 +36,15 @@ function Casilla({ accion, nombre, activa, etiqueta }: { accion: (formData: Form
 
 /** Muestra u oculta la encuesta en la app de los residentes (y avisa una sola vez al mostrarla). Se guarda al marcarla. */
 export function InterruptorVisible({ id, visible }: { id: string; visible: boolean }) {
-  return <Casilla accion={cambiarVisibilidad.bind(null, id)} nombre="visible" activa={visible} etiqueta="Visible en la app" />;
+  return (
+    <Casilla
+      accion={cambiarVisibilidad.bind(null, id)}
+      nombre="visible"
+      activa={visible}
+      etiqueta="Visible en la app"
+      confirmarAlActivar="¿Mostrar la encuesta en la app de los residentes? La primera vez que se muestra se les envía un aviso."
+    />
+  );
 }
 
 /** Activa o desactiva el enlace público y el QR, que funcionan aunque la encuesta no esté visible en la app. */

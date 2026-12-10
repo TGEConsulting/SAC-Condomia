@@ -10,16 +10,16 @@ import { Miniatura } from "@/app/miniatura";
 import { SelectorFondo, valorFondo } from "@/app/finanzas/selector-fondo";
 import { aprobarGasto, crearGasto, importarGastos, marcarGastoPagado, rechazarGasto } from "../finanzas-acciones";
 import { BotonConfirmar, BotonEnvio } from "../componentes";
-import { Aviso, botonPrimario, campo, celda, Etiqueta, Tabla, Titulo } from "../ui";
+import { Aviso, botonPrimario, campo, celda, Datos, Etiqueta, paginar, Paginas, Tabla, Titulo } from "../ui";
 
 const TONO: Record<string, string> = { pendiente: "ambar", aprobado: "verde", rechazado: "rojo" };
 
 export default async function Gastos({
   searchParams,
 }: {
-  searchParams: Promise<{ ok?: string; error?: string; anio?: string; mes?: string; estado?: string }>;
+  searchParams: Promise<{ ok?: string; error?: string; anio?: string; mes?: string; estado?: string; pagina?: string }>;
 }) {
-  const { ok, error, anio, mes, estado } = await searchParams;
+  const { ok, error, anio, mes, estado, pagina } = await searchParams;
   const { supabase, condominioId, presidente, condominio } = await contextoAdmin();
   const hoy = hoyISO();
   const a = Number(anio) >= 2020 && Number(anio) <= 2100 ? Number(anio) : Number(hoy.slice(0, 4));
@@ -64,6 +64,16 @@ export default async function Gastos({
   const aprobados = gastos.filter((g) => g.estado === "aprobado").reduce((s, g) => s + Number(g.monto), 0);
   const pendientes = gastos.filter((g) => g.estado === "pendiente").reduce((s, g) => s + Number(g.monto), 0);
   const nombresCuenta = new Map((cuentas ?? []).map((c) => [c.id, c.nombre]));
+  const p = paginar(gastos, pagina, 50);
+  const enlacePagina = (n: number) => {
+    const sp = new URLSearchParams();
+    if (anio) sp.set("anio", String(a));
+    if (m) sp.set("mes", String(m));
+    if (estado) sp.set("estado", estado);
+    if (n > 1) sp.set("pagina", String(n));
+    const cadena = sp.toString();
+    return cadena ? `/admin/gastos?${cadena}` : "/admin/gastos";
+  };
 
   const grupos: Record<string, string> = { fijo: "Gastos fijos", variable: "Gastos variables", otro: "Otros egresos" };
 
@@ -72,7 +82,7 @@ export default async function Gastos({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <Titulo>Gastos</Titulo>
         <div className="flex flex-wrap gap-2">
-          <Link href="/admin/gastos/programa" className="flex min-h-11 items-center border-2 border-navy bg-green px-4 font-extrabold text-[#132c4b]">
+          <Link href="/admin/gastos/programa" className="flex min-h-11 items-center border-2 border-navy bg-green px-4 font-extrabold text-tinta-fija">
             Programa
           </Link>
           <Link href="/admin/gastos/categorias" className="flex min-h-11 items-center border-2 border-navy bg-surface px-4 font-extrabold">
@@ -90,20 +100,14 @@ export default async function Gastos({
       </div>
       <Aviso ok={ok} error={error} />
 
-      <div className="mb-6 grid gap-4 sm:grid-cols-3">
-        <div className="border-2 border-navy bg-surface p-4 shadow-[6px_6px_0_var(--navy)]">
-          <p className="text-sm font-semibold text-mute">Aprobados ({m ? MESES_LARGO[m - 1] : "todo el año"} {a})</p>
-          <p className="text-2xl font-extrabold">{mxn(aprobados)}</p>
-        </div>
-        <div className="border-2 border-navy bg-surface p-4 shadow-[6px_6px_0_var(--navy)]">
-          <p className="text-sm font-semibold text-mute">Por aprobar por el Presidente</p>
-          <p className="text-2xl font-extrabold">{mxn(pendientes)}</p>
-        </div>
-        <div className="border-2 border-navy bg-surface p-4 shadow-[6px_6px_0_var(--navy)]">
-          <p className="text-sm font-semibold text-mute">Registros</p>
-          <p className="text-2xl font-extrabold">{gastos.length}</p>
-        </div>
-      </div>
+      <Datos
+        className="sm:grid-cols-3"
+        datos={[
+          [`Aprobados (${m ? MESES_LARGO[m - 1] : "todo el año"} ${a})`, mxn(aprobados)],
+          ["Por aprobar por el Presidente", mxn(pendientes)],
+          ["Registros", gastos.length],
+        ]}
+      />
 
       {presidente && (
         <section aria-labelledby="por-aprobar" className="mb-6 border-2 border-navy bg-surface p-5">
@@ -136,7 +140,7 @@ export default async function Gastos({
                     <form action={aprobarGasto.bind(null, g.id)} className="flex flex-wrap items-end gap-2">
                       <label className="block text-sm font-semibold">
                         Asignar a
-                        <select name="categoria" required defaultValue={g.categoria_id ?? ""} className="mt-1 block min-h-11 w-56 max-w-full border-2 border-navy bg-bg px-2">
+                        <select name="categoria" required defaultValue={g.categoria_id ?? ""} className="mt-1 block min-h-11 w-full border-2 border-navy bg-bg px-2 sm:w-56">
                           <option value="" disabled>
                             Elige la categoría
                           </option>
@@ -153,11 +157,11 @@ export default async function Gastos({
                       </label>
                       <label className="block text-sm font-semibold">
                         Fondo que lo paga
-                        <SelectorFondo proyectos={proyectos} automatico={fondoAutomatico} valor={valorFondo(g)} className="mt-1 block min-h-11 w-56 max-w-full border-2 border-navy bg-bg px-2" />
+                        <SelectorFondo proyectos={proyectos} automatico={fondoAutomatico} valor={valorFondo(g)} className="mt-1 block min-h-11 w-full border-2 border-navy bg-bg px-2 sm:w-56" />
                       </label>
                       <BotonConfirmar
                         mensaje={`¿Aprobar «${g.concepto}» por ${mxn(Number(g.monto))}? Contará en los reportes y no se puede deshacer.`}
-                        className="min-h-11 touch-manipulation border-2 border-navy bg-green px-4 font-extrabold text-[#132c4b] active:brightness-95"
+                        className="min-h-11 touch-manipulation border-2 border-navy bg-green px-4 font-extrabold text-tinta-fija active:brightness-95"
                       >
                         Aprobar
                       </BotonConfirmar>
@@ -175,9 +179,11 @@ export default async function Gastos({
         </section>
       )}
 
-      <div className={`mb-6 grid gap-6 ${presidente ? "lg:grid-cols-[1.4fr_1fr]" : ""}`}>
-        <form action={crearGasto} className="grid gap-4 border-2 border-navy bg-surface p-5 md:grid-cols-2">
-          <h2 className="text-xl md:col-span-2">Registrar un gasto</h2>
+      {/* Altas plegadas para que la lista quede a la vista; se abren si hubo un error. */}
+      <div className={`mb-6 grid gap-3 lg:items-start ${presidente ? "lg:grid-cols-[1.4fr_1fr]" : ""}`}>
+        <details className="border-2 border-navy bg-surface" open={!!error}>
+        <summary className="con-flecha flex min-h-11 cursor-pointer items-center px-5 py-2 text-lg font-extrabold"><span>Registrar un gasto</span></summary>
+        <form action={crearGasto} className="grid gap-4 border-t border-line p-5 md:grid-cols-2">
           <p className="text-sm text-mute md:col-span-2">Adjunta el comprobante. Queda pendiente hasta que el Presidente lo apruebe y lo pague; solo los aprobados cuentan en los reportes.</p>
           <label className="block text-sm font-semibold md:col-span-2">
             Concepto
@@ -204,7 +210,7 @@ export default async function Gastos({
           </label>
           <label className="block text-sm font-semibold">
             Monto (MXN)
-            <input name="monto" type="number" min={0.01} step="0.01" required className={campo} />
+            <input name="monto" type="number" min={0.01} step="0.01" inputMode="decimal" required className={campo} />
           </label>
           <label className="block text-sm font-semibold">
             Fecha
@@ -235,21 +241,24 @@ export default async function Gastos({
           </div>
           <BotonEnvio className={`${botonPrimario} md:col-span-2 md:justify-self-start`} pendiente="Enviando…">Solicitar aprobación al Presidente</BotonEnvio>
         </form>
+        </details>
 
         {presidente && (
-        <form action={importarGastos} className="space-y-3 border-2 border-navy bg-surface p-5">
-          <h2 className="text-xl">Importar gastos desde Excel</h2>
+        <details className="border-2 border-navy bg-surface" open={!!error}>
+        <summary className="con-flecha flex min-h-11 cursor-pointer items-center px-5 py-2 text-lg font-extrabold"><span>Importar gastos desde Excel</span></summary>
+        <form action={importarGastos} className="space-y-3 border-t border-line p-5">
           <p className="text-sm text-mute">
             Archivo .xlsx o .csv con las columnas <strong>Fecha, Concepto, Categoría</strong> (GASTOS FIJOS o GASTOS VARIABLES), <strong>Sub-categoría</strong> y <strong>Monto</strong> en la primera fila, como en tu base de gastos.
             Entran como aprobados y pagados, marcados como «importado». Si repites la importación no se duplican.
           </p>
           <input type="file" name="archivo" accept=".xlsx,.csv" required aria-label="Archivo de gastos (.xlsx o .csv)" className="block min-h-11 w-full border-2 border-navy bg-bg p-2 text-sm" />
           <label className="flex min-h-11 items-center gap-3 text-sm font-semibold">
-            <input type="checkbox" name="solo_validar" defaultChecked className="size-5 accent-[#8cc56f]" />
+            <input type="checkbox" name="solo_validar" defaultChecked className="size-5 accent-green" />
             Solo validar (no guardar nada)
           </label>
           <BotonEnvio className={botonPrimario} pendiente="Procesando archivo…">Revisar o importar</BotonEnvio>
         </form>
+        </details>
         )}
       </div>
 
@@ -275,8 +284,9 @@ export default async function Gastos({
         <button className="min-h-11 border-2 border-navy bg-surface px-4 font-extrabold">Filtrar</button>
       </form>
 
+      <Paginas p={p} enlace={enlacePagina} etiqueta="Páginas de gastos (arriba)" className="mb-3" />
       <Tabla columnas={["Fecha", "Concepto", "Categoría", "Monto", "Estado", "Pago", "Comprobante"]} vacio="No hay gastos con este filtro.">
-        {gastos.map((g) => (
+        {p.filas.map((g) => (
           <tr key={g.id}>
             <td className={celda}>{fechaCorta(`${g.fecha}T12:00:00`)}</td>
             <td className={celda}>
@@ -288,7 +298,7 @@ export default async function Gastos({
             <td className={celda}>
               {g.gasto_partidas.length ? `Dividido en ${g.gasto_partidas.length} partidas` : (g.categorias_gasto?.nombre ?? "Sin categoría")}
               {g.estado !== "rechazado" && (presidente || g.estado === "pendiente") && (
-                <Link href={`/admin/gastos/${g.id}/dividir`} className="mt-1 block text-xs underline">
+                <Link href={`/admin/gastos/${g.id}/dividir`} className="flex min-h-11 items-center text-xs underline">
                   {g.gasto_partidas.length ? "Ver o editar partidas" : "Dividir entre fondos"}
                 </Link>
               )}
@@ -324,10 +334,11 @@ export default async function Gastos({
                 </form>
               )}
             </td>
-            <td className={celda}>{g.comprobante ? <Miniatura url={comprobantes.get(g.comprobante)} alt="Comprobante del gasto" /> : "—"}</td>
+            <td className={`${celda} ${g.comprobante ? "" : "vacia-en-caja"}`}>{g.comprobante ? <Miniatura url={comprobantes.get(g.comprobante)} alt="Comprobante del gasto" /> : "—"}</td>
           </tr>
         ))}
       </Tabla>
+      <Paginas p={p} enlace={enlacePagina} etiqueta="Páginas de gastos" className="mt-4" />
     </>
   );
 }

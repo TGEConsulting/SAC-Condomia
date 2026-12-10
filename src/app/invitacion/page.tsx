@@ -34,22 +34,31 @@ export default function Invitacion() {
         <p className="text-mute">
           Escribe el código que te dio tu administrador. Es de un solo uso y vale 30 días.
         </p>
-        <input
-          required
-          value={codigo}
-          onChange={(e) => setCodigo(e.target.value.toUpperCase())}
-          placeholder="48K7R2AB"
-          aria-label="Código de invitación"
-          className="min-h-11 w-full border-2 border-navy bg-surface px-3 font-mono tracking-widest"
-        />
+        <label className="block text-sm font-semibold">
+          Código de invitación
+          <input
+            required
+            value={codigo}
+            onChange={(e) => setCodigo(e.target.value.toUpperCase())}
+            placeholder="48K7R2AB"
+            maxLength={24}
+            autoComplete="off"
+            autoCapitalize="characters"
+            autoCorrect="off"
+            spellCheck={false}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? "error-invitacion" : undefined}
+            className="mt-1 min-h-11 w-full border-2 border-navy bg-surface px-3 font-mono text-base font-normal tracking-widest"
+          />
+        </label>
         {error && (
-          <p role="alert" className="bg-red-soft p-3 text-sm font-semibold text-red">
+          <p id="error-invitacion" role="alert" className="bg-red-soft p-3 text-sm font-semibold text-red">
             {error}
           </p>
         )}
         <button
           disabled={cargando}
-          className="min-h-11 w-full border-2 border-navy bg-green px-6 py-3 font-extrabold text-[#132c4b] shadow-[6px_6px_0_var(--navy)] disabled:opacity-60"
+          className="min-h-11 w-full border-2 border-navy bg-green px-6 py-3 font-extrabold text-tinta-fija shadow-[6px_6px_0_var(--navy)] disabled:opacity-60"
         >
           {cargando ? "Validando…" : "Aceptar invitación"}
         </button>

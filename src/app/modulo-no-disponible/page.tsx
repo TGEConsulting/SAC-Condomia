@@ -9,7 +9,7 @@ export default async function ModuloNoDisponible({ searchParams }: { searchParam
       <p>
         {m ? <strong>{etiquetaModulo(m)}</strong> : "Este módulo"} no está activo en tu condominio. Si lo necesitas, pide a la administración que lo solicite.
       </p>
-      <Link href="/panel" className="flex min-h-11 items-center justify-center border-2 border-navy bg-green font-extrabold text-[#132c4b]">
+      <Link href="/panel" className="flex min-h-11 items-center justify-center border-2 border-navy bg-green font-extrabold text-tinta-fija">
         Volver al inicio
       </Link>
     </main>

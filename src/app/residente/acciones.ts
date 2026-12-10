@@ -19,6 +19,16 @@ const MODOS = ["puerta", "vigilancia", "llamar"];
 const PRIORIDADES = ["baja", "media", "alta"];
 
 const texto = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
+const esHora = (h: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(h);
+/** Horario opcional capturado con dos campos de hora («De» y «A»); acepta también el texto libre anterior. */
+function horarioLibre(f: FormData): string | null {
+  const de = texto(f, "horario_de").slice(0, 5);
+  const a = texto(f, "horario_a").slice(0, 5);
+  if (esHora(de) && esHora(a)) return `${de}–${a}`;
+  if (esHora(de)) return `desde ${de}`;
+  if (esHora(a)) return `– ${a}`;
+  return texto(f, "horario").slice(0, 40) || null;
+}
 
 export async function avisarVisita(formData: FormData) {
   const { supabase, user, condominioId, unidad } = await contextoRol(["residente"]);
@@ -33,7 +43,6 @@ export async function avisarVisita(formData: FormData) {
     const hasta = texto(formData, "fecha_hasta");
     const hd = texto(formData, "hora_desde").slice(0, 5);
     const hh = texto(formData, "hora_hasta").slice(0, 5);
-    const esHora = (h: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(h);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(hasta) || !esHora(hd) || !esHora(hh)) fallo("Para una visita recurrente indica el rango de fechas y el horario.");
     if (hasta < fecha) fallo("La fecha final debe ser igual o posterior a la inicial.");
     if ((Date.parse(`${hasta}T12:00:00Z`) - Date.parse(`${fecha}T12:00:00Z`)) / 86400000 > 92) fallo("El rango de una visita recurrente no puede pasar de 3 meses.");
@@ -47,7 +56,7 @@ export async function avisarVisita(formData: FormData) {
     visitante,
     tipo,
     fecha,
-    horario: rango ? `${rango.hora_desde}–${rango.hora_hasta}` : texto(formData, "horario") || null,
+    horario: rango ? `${rango.hora_desde}–${rango.hora_hasta}` : horarioLibre(formData),
     vehiculo: texto(formData, "vehiculo") || null,
     ...(rango ?? {}),
   });
@@ -74,7 +83,8 @@ export async function cancelarVisita(id: string) {
 export async function avisarPaquete(formData: FormData) {
   const { supabase, user, condominioId, unidad } = await contextoRol(["residente"]);
   const modo = texto(formData, "modo");
-  if (!MODOS.includes(modo)) return;
+  const fallo = (m: string): never => redirect(`/residente/visitas?paquete_error=${encodeURIComponent(m)}#paquetes`);
+  if (!MODOS.includes(modo)) fallo("Elige cómo recibes el paquete.");
   const { error } = await supabase.from("paquetes").insert({
     condominio_id: condominioId,
     residente_id: user.id,
@@ -84,7 +94,8 @@ export async function avisarPaquete(formData: FormData) {
     fecha_estimada: texto(formData, "fecha_estimada") || null,
     modo,
   });
-  if (error?.code === "P0001") redirect(`/residente/visitas?bloqueo=${encodeURIComponent(error.message)}#paquetes`);
+  if (error?.code === "P0001") fallo(error.message);
+  if (error) fallo("No se pudo enviar el aviso del paquete. Intenta de nuevo.");
   revalidatePath("/residente/visitas");
   revalidatePath("/residente");
 }
@@ -137,15 +148,19 @@ export async function solicitarReservacion(formData: FormData) {
   const { supabase, user, condominioId } = await contextoRol(["residente"]);
   const area = texto(formData, "area");
   const fecha = texto(formData, "fecha");
-  if (!area || !fecha) return;
+  const fallo = (m: string): never => redirect(`/residente/comunidad?reserva_error=${encodeURIComponent(m)}#reservaciones`);
+  if (!area || !/^\d{4}-\d{2}-\d{2}$/.test(fecha)) fallo("Elige el área y la fecha que quieres apartar.");
+  const de = texto(formData, "horario_de").slice(0, 5);
+  const a = texto(formData, "horario_a").slice(0, 5);
+  if (esHora(de) && esHora(a) && a <= de) fallo("La hora final debe ser posterior a la de inicio.");
   const { data: valida } = await supabase.from("areas_reservables").select("id").eq("condominio_id", condominioId).eq("nombre", area).maybeSingle();
-  if (!valida) return;
+  if (!valida) fallo("Esa área ya no está disponible para reservar.");
   const { error } = await supabase.from("reservaciones").insert({
     condominio_id: condominioId,
     residente_id: user.id,
     area,
     fecha,
-    horario: texto(formData, "horario") || null,
+    horario: horarioLibre(formData),
   });
   revalidatePath("/residente/comunidad");
   revalidatePath("/residente");

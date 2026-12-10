@@ -30,7 +30,7 @@ export function CamposPago({ monto, pagado, recargo }: { monto: number; pagado: 
           type="number"
           min={0.01}
           max={r2(saldo + 0.99)}
-          step="0.01"
+          step="0.01" inputMode="decimal"
           value={tocado ? pago : saldo.toFixed(2)}
           onChange={(e) => {
             setTocado(true);
@@ -47,7 +47,7 @@ export function CamposPago({ monto, pagado, recargo }: { monto: number; pagado: 
           name="recargo_monto"
           type="number"
           min={minimo}
-          step="0.01"
+          step="0.01" inputMode="decimal"
           value={nuevo}
           onChange={(e) => {
             setNuevo(e.target.value);

@@ -41,7 +41,7 @@ export default async function InicioProveedor() {
             {suspendido ? (
               <p role="alert" className="rounded-lg bg-red-soft p-3 text-sm font-semibold text-red">La administración suspendió tu acceso. Comunícate con ella.</p>
             ) : (
-              <div className="flex flex-col items-center gap-2 rounded-xl border border-navy bg-white p-4 text-[#132c4b]">
+              <div className="flex flex-col items-center gap-2 rounded-xl border border-navy bg-white p-4 text-tinta-fija">
                 <QR valor={pase.codigo} tamano={200} />
                 <p className="font-mono text-xl font-extrabold tracking-widest">{pase.codigo}</p>
                 <p className="text-center text-sm font-semibold">
@@ -75,7 +75,7 @@ export default async function InicioProveedor() {
             <p className="text-sm text-mute">En proceso</p>
           </div>
         </div>
-        <Link href="/proveedor/ordenes" className="mt-3 flex min-h-12 w-full items-center justify-center rounded-lg border border-navy bg-green font-extrabold text-[#132c4b] touch-manipulation active:brightness-95">
+        <Link href="/proveedor/ordenes" className="mt-3 flex min-h-12 w-full items-center justify-center rounded-lg border border-navy bg-green font-extrabold text-tinta-fija touch-manipulation active:brightness-95">
           Ver órdenes y subir evidencia
         </Link>
       </Tarjeta>

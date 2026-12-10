@@ -20,7 +20,7 @@ function FormularioPlan({ plan }: { plan?: Plan }) {
       action={guardarPlan.bind(null, plan?.id ?? null)}
       className="grid gap-4 border-2 border-navy bg-surface p-5 md:grid-cols-2"
     >
-      <h2 className="text-xl md:col-span-2">{plan ? plan.nombre : "Nuevo plan"}</h2>
+      <h3 className="text-xl md:col-span-2">{plan ? plan.nombre : "Nuevo plan"}</h3>
       <label className="block text-sm font-semibold">
         Nombre
         <input name="nombre" required defaultValue={plan?.nombre} className={campo} />
@@ -63,6 +63,7 @@ export default async function Planes({ searchParams }: { searchParams: Promise<{
   return (
     <div className="space-y-6">
       <Aviso ok={ok} error={error} />
+      <h2 className="sr-only">Planes</h2>
       <p className="text-sm text-mute">Los cambios se reflejan de inmediato en la landing.</p>
       {(data as Plan[] | null)?.map((p) => <FormularioPlan key={p.id} plan={p} />)}
       <FormularioPlan />

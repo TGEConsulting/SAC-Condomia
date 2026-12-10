@@ -168,7 +168,18 @@ h1, h2, h3 {
 @media print {
   aside, nav, button, .fixed, [aria-label*="modo"] { display: none !important; }
   body { background: #fff; color: #000; }
+  /* En papel siempre los colores claros, aunque la pantalla esté en modo oscuro. */
+  :root, [data-theme="dark"] {
+    color-scheme: light;
+    --navy: #132c4b; --white: #ffffff; --bg: #ffffff; --line: #c9ccd3; --track: #e1e3e8; --mute: #3b4660;
+    --orange-dark: #c2540a; --green-soft: #d3eddf; --blue: #1f6485; --blue-soft: #d6ebf2;
+    --red: #a1260f; --red-soft: #fde3de; --amber: #7a4b00; --amber-soft: #fde9c8;
+  }
 }
+
+/* Controles nativos (listas, selector de hora, botón de archivo, barras) acordes al tema. */
+:root { color-scheme: light; }
+[data-theme="dark"] { color-scheme: dark; }
 
 /*
  * Tema «suave» para los paneles de administración y comité: mantiene los colores de la marca pero con
@@ -181,6 +192,8 @@ h1, h2, h3 {
 .suave .border-navy { border-color: var(--line); }
 .suave .bg-green.border-navy,
 .suave .bg-orange.border-navy { border-color: transparent; }
+/* Botones, enlaces y etiquetas que actúan como control y solo tienen borde: conservan un contorno visible (≥ 3:1). */
+.suave :is(button, a, label, summary).border-navy:not(.bg-green, .bg-orange) { border-color: var(--mute); }
 .suave [class*="shadow-["] { box-shadow: 0 1px 2px rgb(19 44 75 / 0.06), 0 6px 16px rgb(19 44 75 / 0.07); }
 .suave nav a,
 .suave nav button { border-radius: 0.6rem; }
@@ -238,6 +251,11 @@ nav[aria-label="Navegación principal"] { border-top-left-radius: 1rem; border-t
   .tablas-cajas tbody td[data-label=""] { justify-content: flex-end; }
   .tablas-cajas tbody td[colspan] { display: block; text-align: center; }
   .tablas-cajas tbody td[colspan]::before { content: none; }
+  .tablas-cajas tbody td > * { min-width: 0; }
+  /* En las cajas no se muestran las celdas sin dato («—»). */
+  .tablas-cajas tbody td.vacia-en-caja { display: none; }
+  /* Filtros: el cuadro de búsqueda ocupa el renglón completo. */
+  .tablas-cajas form[action^="/admin"] > input[type="search"] { grid-column: 1 / -1; }
 }
 
 /* Tablas angostas que caben en el celular: se quedan como tabla. */
@@ -248,6 +266,7 @@ nav[aria-label="Navegación principal"] { border-top-left-radius: 1rem; border-t
   .tablas-cajas table.sin-cajas tbody tr { display: table-row; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; }
   .tablas-cajas table.sin-cajas tbody td { display: table-cell; padding: 0.25rem 0.5rem; border-bottom: 1px solid var(--line); text-align: left; }
   .tablas-cajas table.sin-cajas tbody td::before { content: none; }
+  .tablas-cajas table.sin-cajas tbody td.vacia-en-caja { display: table-cell; }
 }
 
 /* Renglones plegables: una flecha a la derecha indica que se abren. */

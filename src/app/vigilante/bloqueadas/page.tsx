@@ -14,7 +14,7 @@ export default async function UnidadesBloqueadas() {
       </Link>
       <h1 className="flex items-center justify-between text-2xl">
         Unidades bloqueadas
-        <span className="rounded-full bg-orange px-3 py-1 text-lg text-[#132c4b]">{unidades.length}</span>
+        <span className="rounded-full bg-orange px-3 py-1 text-lg text-tinta-fija">{unidades.length}</span>
       </h1>
       <p className="text-sm text-mute">Estas casas no pueden generar pases de visita ni recibir paquetería. La lista se actualiza sola cuando se ponen al corriente.</p>
       {error ? (

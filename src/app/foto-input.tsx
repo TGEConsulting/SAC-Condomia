@@ -30,12 +30,13 @@ async function subir(blob: Blob, condominioId: string, carpeta: string, ext: "jp
  * Impide enviar el formulario mientras `mensaje` tenga texto (foto subiendo, firma sin guardar):
  * el navegador detiene el envío y muestra el aviso junto al campo.
  */
-function BloqueoEnvio({ mensaje }: { mensaje: string }) {
+function BloqueoEnvio({ mensaje, alDetener }: { mensaje: string; alDetener?: () => void }) {
   const ref = useRef<HTMLInputElement>(null);
   useEffect(() => {
     ref.current?.setCustomValidity(mensaje);
   }, [mensaje]);
-  return <input ref={ref} aria-hidden tabIndex={-1} className="sr-only" defaultValue="" />;
+  // `alDetener` avisa que el navegador detuvo el envío aquí, para dejar el motivo escrito junto al campo (el globo del navegador dura poco).
+  return <input ref={ref} aria-hidden tabIndex={-1} className="sr-only" defaultValue="" onInvalid={alDetener} />;
 }
 
 /** Foto desde cámara o galería, reducida en el dispositivo. Deja la ruta en un input oculto `name`. */
@@ -62,6 +63,7 @@ export function FotoInput({
   const [estado, setEstado] = useState<"" | "subiendo" | "listo" | "error">("");
   const [vista, setVista] = useState("");
   const [detalle, setDetalle] = useState("");
+  const [detenido, setDetenido] = useState(false); // se intentó enviar sin la foto obligatoria
   const oculto = useRef<HTMLInputElement>(null);
 
   // Avisa al formulario cuando la foto ya quedó guardada (lo usa el envío automático de la visita sin QR).
@@ -107,8 +109,12 @@ export function FotoInput({
         />
       </label>
       <input ref={oculto} type="hidden" name={name} value={ruta} />
-      <BloqueoEnvio mensaje={estado === "subiendo" ? "Espera a que termine de subir la foto." : !ruta && obligatoria ? obligatoria : ""} />
-      {estado === "subiendo" && <p role="status" className="text-sm text-mute">Subiendo…</p>}
+      <BloqueoEnvio mensaje={estado === "subiendo" ? "Espera a que termine de subir la foto." : !ruta && obligatoria ? obligatoria : ""} alDetener={() => setDetenido(true)} />
+      {detenido && !ruta && obligatoria && estado !== "subiendo" && estado !== "error" && (
+        <p role="alert" className="text-sm font-semibold text-red">{obligatoria}</p>
+      )}
+      {estado === "subiendo" && <p role="status" className="text-sm font-semibold text-mute">Subiendo la foto… espera antes de enviar.</p>}
+      {estado === "listo" && <p role="status" className="text-sm font-semibold">✓ Foto lista. Para cambiarla, toma otra.</p>}
       {estado === "error" && (
         <p role="alert" className="text-sm font-semibold text-red">
           No se pudo subir la foto. Intenta de nuevo.
@@ -189,6 +195,10 @@ export function FirmaInput({ name, condominioId }: { name: string; condominioId:
   const [ruta, setRuta] = useState("");
   const [estado, setEstado] = useState<"" | "subiendo" | "listo" | "error">("");
   const [trazada, setTrazada] = useState(false);
+  const espera = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const version = useRef(0); // cambia con cada trazo o borrado: descarta un guardado que ya quedó viejo
+
+  useEffect(() => () => clearTimeout(espera.current), []);
 
   function punto(e: React.PointerEvent<HTMLCanvasElement>) {
     const c = lienzo.current!;
@@ -197,6 +207,8 @@ export function FirmaInput({ name, condominioId }: { name: string; condominioId:
   }
 
   function inicio(e: React.PointerEvent<HTMLCanvasElement>) {
+    clearTimeout(espera.current);
+    version.current++;
     dibujando.current = true;
     lienzo.current!.setPointerCapture(e.pointerId);
     const ctx = lienzo.current!.getContext("2d")!;
@@ -219,7 +231,18 @@ export function FirmaInput({ name, condominioId }: { name: string; condominioId:
     ctx.stroke();
   }
 
+  /** Al levantar el dedo se espera un momento (por si sigue otro trazo) y la firma se guarda sola. */
+  function fin() {
+    if (!dibujando.current) return;
+    dibujando.current = false;
+    clearTimeout(espera.current);
+    espera.current = setTimeout(guardar, 900);
+  }
+
   function limpiar() {
+    clearTimeout(espera.current);
+    version.current++;
+    dibujando.current = false;
     const c = lienzo.current!;
     c.getContext("2d")!.clearRect(0, 0, c.width, c.height);
     setRuta("");
@@ -228,14 +251,19 @@ export function FirmaInput({ name, condominioId }: { name: string; condominioId:
   }
 
   async function guardar() {
+    clearTimeout(espera.current);
+    const c = lienzo.current;
+    if (!c) return;
+    const v = version.current;
     setEstado("subiendo");
     try {
-      const c = lienzo.current!;
       const blob = await new Promise<Blob>((ok, fallo) => c.toBlob((b) => (b ? ok(b) : fallo(new Error())), "image/png"));
-      setRuta(await subir(blob, condominioId, "firmas", "png"));
+      const guardada = await subir(blob, condominioId, "firmas", "png");
+      if (v !== version.current) return; // se siguió firmando o se borró mientras subía
+      setRuta(guardada);
       setEstado("listo");
     } catch {
-      setEstado("error");
+      if (v === version.current) setEstado("error");
     }
   }
 
@@ -248,26 +276,29 @@ export function FirmaInput({ name, condominioId }: { name: string; condominioId:
         height={220}
         onPointerDown={inicio}
         onPointerMove={trazo}
-        onPointerUp={() => (dibujando.current = false)}
+        onPointerUp={fin}
+        onPointerCancel={fin}
         aria-label="Área para firmar"
         className="w-full touch-none border-2 border-navy bg-white"
       />
       <div className="flex gap-2">
-        <button type="button" onClick={limpiar} className="min-h-11 border-2 border-navy px-4 text-sm font-extrabold">
-          Borrar
+        <button type="button" onClick={limpiar} className="min-h-11 touch-manipulation border-2 border-navy bg-surface px-4 text-sm font-extrabold">
+          Borrar firma
         </button>
-        <button type="button" onClick={guardar} className="min-h-11 border-2 border-navy bg-surface px-4 text-sm font-extrabold">
-          Guardar firma
-        </button>
+        {estado === "error" && (
+          <button type="button" onClick={guardar} className="min-h-11 touch-manipulation border-2 border-navy bg-surface px-4 text-sm font-extrabold">
+            Reintentar
+          </button>
+        )}
       </div>
       <input type="hidden" name={name} value={ruta} />
       <BloqueoEnvio
-        mensaje={estado === "subiendo" ? "Espera a que se guarde la firma." : trazada && estado !== "listo" ? "Toca «Guardar firma» antes de enviar, o «Borrar» si no vas a firmar." : ""}
+        mensaje={estado === "error" ? "No se pudo guardar la firma. Toca «Reintentar», o «Borrar firma» si no vas a firmar." : trazada && estado !== "listo" ? "Espera a que se guarde la firma." : ""}
       />
-      {trazada && estado === "" && <p className="text-sm text-mute">Cuando termines, toca «Guardar firma».</p>}
-      {estado === "subiendo" && <p role="status" className="text-sm text-mute">Guardando…</p>}
-      {estado === "listo" && <p role="status" className="text-sm font-semibold">Firma guardada.</p>}
-      {estado === "error" && <p role="alert" className="text-sm font-semibold text-red">No se pudo guardar la firma.</p>}
+      {trazada && estado === "" && <p className="text-sm text-mute">La firma se guarda sola al terminar.</p>}
+      {estado === "subiendo" && <p role="status" className="text-sm text-mute">Guardando la firma…</p>}
+      {estado === "listo" && <p role="status" className="text-sm font-semibold">✓ Firma guardada.</p>}
+      {estado === "error" && <p role="alert" className="text-sm font-semibold text-red">No se pudo guardar la firma. Toca «Reintentar».</p>}
     </div>
   );
 }

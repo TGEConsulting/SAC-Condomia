@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { BotonEnvio } from "@/app/admin/componentes";
+import { BotonConfirmar } from "@/app/admin/componentes";
 import { registrarSalida } from "./acciones";
 
 export type VisitaDentro = { id: string; visitante: string; unidad: string | null; entro: string };
@@ -13,7 +13,15 @@ const suscribir = (f: () => void) => {
   oyentes.add(f);
   return () => oyentes.delete(f);
 };
-const leer = () => localStorage.getItem(CLAVE) ?? "{}";
+// Sin almacenamiento (modo privado o bloqueado) se pregunta siempre, en vez de romper la pantalla de Inicio.
+let enMemoria = "{}";
+const leer = () => {
+  try {
+    return localStorage.getItem(CLAVE) ?? "{}";
+  } catch {
+    return enMemoria;
+  }
+};
 
 function posponer(id: string) {
   let mapa: Record<string, number> = {};
@@ -23,11 +31,17 @@ function posponer(id: string) {
   const ahora = Date.now();
   for (const k of Object.keys(mapa)) if (mapa[k] < ahora) delete mapa[k];
   mapa[id] = ahora + POSPONER_MS;
-  localStorage.setItem(CLAVE, JSON.stringify(mapa));
+  enMemoria = JSON.stringify(mapa);
+  try {
+    localStorage.setItem(CLAVE, enMemoria);
+  } catch {}
   oyentes.forEach((f) => f());
 }
 
-/** Pregunta a la caseta si ya salieron las visitas que llevan varias horas dentro, para cerrar su registro. */
+/**
+ * Pregunta a la caseta si ya salieron las visitas que llevan varias horas dentro, para cerrar su registro.
+ * Va debajo de los botones de Inicio: aparece después de cargar la pantalla y no debe moverlos de lugar.
+ */
 export function PreguntaSalida({ visitas }: { visitas: VisitaDentro[] }) {
   const guardado = useSyncExternalStore(suscribir, leer, () => null);
   if (guardado === null) return null; // hasta leer lo pospuesto en este teléfono
@@ -43,16 +57,18 @@ export function PreguntaSalida({ visitas }: { visitas: VisitaDentro[] }) {
     <section aria-label="Visitas que siguen dentro" className="space-y-2">
       {lista.map((v) => (
         <div key={v.id} className="space-y-2 border-2 border-navy bg-amber-soft p-3">
-          <p className="font-extrabold">¿Ya salió {v.visitante}?</p>
+          <p className="break-words font-extrabold">¿Ya salió {v.visitante}?</p>
           <p className="text-sm">
             Unidad {v.unidad ?? "—"} · entró {v.entro}
           </p>
           <div className="grid grid-cols-2 gap-2">
             <form action={registrarSalida.bind(null, v.id)}>
               <input type="hidden" name="volver" value="/vigilante" />
-              <BotonEnvio className="min-h-11 w-full border-2 border-navy bg-green font-extrabold text-[#132c4b]" pendiente="Registrando…">Sí, ya salió</BotonEnvio>
+              <BotonConfirmar mensaje={`¿Registrar la salida de ${v.visitante}?`} etiqueta={`Sí, ya salió ${v.visitante}`} className="min-h-12 w-full touch-manipulation border-2 border-navy bg-green font-extrabold text-tinta-fija">
+                Sí, ya salió
+              </BotonConfirmar>
             </form>
-            <button type="button" onClick={() => posponer(v.id)} className="min-h-11 w-full border-2 border-navy bg-surface font-extrabold">
+            <button type="button" onClick={() => posponer(v.id)} aria-label={`${v.visitante} sigue dentro`} className="min-h-12 w-full touch-manipulation border-2 border-mute bg-surface font-extrabold">
               Sigue dentro
             </button>
           </div>

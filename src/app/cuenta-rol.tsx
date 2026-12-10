@@ -17,9 +17,12 @@ export async function CuentaRol({ supabase, user, condominio, rol }: { supabase:
           {condominio} · {rol}
         </p>
       </Tarjeta>
-      <Tarjeta titulo="Avisos en tu teléfono">
-        <PushBoton />
-      </Tarjeta>
+      {/* La tarjeta se oculta mientras el botón no tenga nada que mostrar (teléfono sin avisos, o app sin instalar en iPhone). */}
+      <div className="[&:not(:has(section>div))]:hidden">
+        <Tarjeta titulo="Avisos en tu teléfono">
+          <PushBoton />
+        </Tarjeta>
+      </div>
       <Tarjeta>
         <div className="flex flex-col gap-1 text-sm font-semibold">
           <Link href="/seleccionar-condominio?cambiar=1" className="flex min-h-11 items-center underline">

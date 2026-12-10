@@ -16,8 +16,11 @@ export default async function Asambleas({ searchParams }: { searchParams: Promis
     <>
       <Titulo>Asambleas y votaciones</Titulo>
       <Aviso ok={ok} error={error} />
-      <form action={crearAsamblea} className="mb-6 grid max-w-4xl gap-3 border-2 border-navy bg-surface p-4 md:grid-cols-2">
-        <h2 className="text-xl md:col-span-2">Nueva asamblea</h2>
+      <details className="mb-6 max-w-4xl border-2 border-navy bg-surface" open={!data?.length}>
+        <summary className="con-flecha flex min-h-11 cursor-pointer items-center px-4 font-extrabold">
+          <h2 className="text-lg">Nueva asamblea</h2>
+        </summary>
+      <form action={crearAsamblea} className="grid gap-3 border-t border-line p-4 md:grid-cols-2">
         <label className="block text-sm font-semibold md:col-span-2">
           Título
           <input name="titulo" required placeholder="Asamblea ordinaria 2026" className={campo} />
@@ -39,7 +42,7 @@ export default async function Asambleas({ searchParams }: { searchParams: Promis
         </label>
         <label className="block text-sm font-semibold">
           Quórum requerido (% de unidades)
-          <input name="quorum" type="number" min={1} max={100} defaultValue={50} className={campo} />
+          <input name="quorum" type="number" inputMode="numeric" min={1} max={100} defaultValue={50} className={campo} />
         </label>
         <label className="block text-sm font-semibold md:col-span-2">
           Descripción (opcional)
@@ -49,12 +52,13 @@ export default async function Asambleas({ searchParams }: { searchParams: Promis
           Crear asamblea
         </BotonEnvio>
       </form>
+      </details>
 
       <Tabla columnas={["Asamblea", "Fecha", "Tipo", "Quórum", "Estado"]} vacio="Aún no hay asambleas.">
         {(data ?? []).map((a) => (
           <tr key={a.id}>
             <td className={celda}>
-              <Link href={`/admin/asambleas/${a.id}`} className="font-semibold underline">
+              <Link href={`/admin/asambleas/${a.id}`} className="inline-flex min-h-11 items-center font-semibold underline">
                 {a.titulo}
               </Link>
             </td>

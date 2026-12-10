@@ -15,7 +15,7 @@ export default async function NuevoProveedor({ searchParams }: { searchParams: P
       {error && <p role="alert" className="rounded-lg bg-red-soft p-3 text-sm font-semibold text-red">{error}</p>}
       <form action={altaProveedorVigilante} className="space-y-4 rounded-xl border border-line bg-surface p-4">
         <CamposProveedor />
-        <BotonEnvio className="min-h-11 w-full rounded-lg border border-navy bg-green font-extrabold text-[#132c4b]" pendiente="Guardando…">
+        <BotonEnvio className="min-h-11 w-full rounded-lg border border-navy bg-green font-extrabold text-tinta-fija" pendiente="Guardando…">
           Dar de alta
         </BotonEnvio>
       </form>

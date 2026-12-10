@@ -24,6 +24,7 @@ export default async function Inscripciones({ searchParams }: { searchParams: Pr
   return (
     <>
     <Aviso ok={ok} error={error} />
+    <h2 className="sr-only">Inscripciones</h2>
     <div className="overflow-x-auto border-2 border-navy bg-surface">
       <table className="w-full min-w-[720px] text-left text-sm">
         <thead className="border-b-2 border-navy bg-track">

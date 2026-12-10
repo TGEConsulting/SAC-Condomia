@@ -29,16 +29,23 @@ export function BotonConfirmar({
   mensaje,
   className = "",
   etiqueta,
+  formAction,
+  formNoValidate,
 }: {
   children: React.ReactNode;
   mensaje: string;
   className?: string;
   etiqueta?: string;
+  /** Acción distinta a la del formulario (segundo botón del mismo formulario). */
+  formAction?: (datos: FormData) => void | Promise<void>;
+  formNoValidate?: boolean;
 }) {
   const { pending } = useFormStatus();
   return (
     <button
       aria-label={etiqueta}
+      formAction={formAction}
+      formNoValidate={formNoValidate}
       disabled={pending}
       className={`${className} disabled:opacity-60`}
       onClick={(e) => {
@@ -78,5 +85,28 @@ export function BuscadorTabla({ tabla, placeholder = "Buscar…" }: { tabla: str
       />
       <span role="status" className="text-sm text-mute">{visibles !== null ? `${visibles} resultados` : ""}</span>
     </div>
+  );
+}
+
+/** Copia un texto (o lo comparte, si el teléfono lo permite). */
+export function BotonCopiar({ texto, children = "Copiar", className = "", titulo }: { texto: string; children?: React.ReactNode; className?: string; titulo?: string }) {
+  const [hecho, setHecho] = useState(false);
+  async function copiar() {
+    try {
+      if (navigator.share && window.matchMedia("(pointer: coarse)").matches) {
+        await navigator.share({ title: titulo, url: texto });
+        return;
+      }
+      await navigator.clipboard.writeText(texto);
+      setHecho(true);
+      setTimeout(() => setHecho(false), 2000);
+    } catch {
+      // El usuario canceló o el navegador no lo permite: no hay nada que avisar.
+    }
+  }
+  return (
+    <button type="button" onClick={copiar} className={className}>
+      <span aria-live="polite">{hecho ? "Copiado" : children}</span>
+    </button>
   );
 }

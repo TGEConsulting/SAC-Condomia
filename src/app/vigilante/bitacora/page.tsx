@@ -77,26 +77,29 @@ export default async function Bitacora({ searchParams }: { searchParams: Promise
   return (
     <>
       <h1 className="text-2xl">Bitácora</h1>
-      <p className="text-sm text-mute">Últimos {DIAS} días. Toca una foto para verla completa.</p>
+      <p className="text-sm text-mute">Últimos {DIAS} días. Toca un día para abrirlo y una foto para verla completa.</p>
       <nav aria-label="Qué mostrar" className="grid grid-cols-3 gap-2">
         {(Object.keys(VISTAS) as Vista[]).map((v) => (
           <Link
             key={v}
             href={v === "todo" ? "/vigilante/bitacora" : `/vigilante/bitacora?ver=${v}`}
             aria-current={vista === v ? "page" : undefined}
-            className={`flex min-h-11 touch-manipulation items-center justify-center border-2 border-navy text-sm font-extrabold ${vista === v ? "bg-green text-[#132c4b]" : "bg-surface active:bg-track"}`}
+            className={`flex min-h-11 touch-manipulation items-center justify-center border-2 border-navy text-sm font-extrabold ${vista === v ? "bg-green text-tinta-fija" : "bg-surface active:bg-track"}`}
           >
             {VISTAS[v]}
           </Link>
         ))}
       </nav>
       {dias.length ? (
-        dias.map((d) => (
-          <section key={d.clave} className="space-y-2">
-            <h2 className="text-base first-letter:uppercase">
-              {d.texto} <span className="font-semibold text-mute">· {d.eventos.length}</span>
-            </h2>
-            <ul className="space-y-2">
+        // Un día por renglón plegable; solo el más reciente llega abierto, así la pantalla no carga cientos de registros y fotos de golpe.
+        dias.map((d, i) => (
+          <details key={d.clave} open={i === 0} className="space-y-2">
+            <summary className="con-flecha flex min-h-12 cursor-pointer touch-manipulation items-center border-2 border-navy bg-surface px-3 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue">
+              <h2 className="text-base first-letter:uppercase">
+                {d.texto} <span className="font-semibold text-mute">· {d.eventos.length}</span>
+              </h2>
+            </summary>
+            <ul className="mt-2 space-y-2">
               {d.eventos.map((e) => (
                 <li key={e.clave} className="break-words border-2 border-navy bg-surface p-3 text-sm">
                   <p className="text-xs font-semibold text-mute">
@@ -109,7 +112,7 @@ export default async function Bitacora({ searchParams }: { searchParams: Promise
                 </li>
               ))}
             </ul>
-          </section>
+          </details>
         ))
       ) : (
         <p className="border-2 border-navy bg-surface p-4 text-mute">No hay registros en los últimos {DIAS} días.</p>

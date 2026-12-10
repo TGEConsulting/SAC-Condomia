@@ -18,20 +18,20 @@ export async function ShellRol({ supabase, userId, rol, condominio, logoUrl, not
         <div className="flex items-center gap-3">
           <Link href={notificaciones} aria-label={`Notificaciones${count ? `, ${count} sin leer` : ""}`} className="relative order-last ml-auto flex size-11 shrink-0 items-center justify-center">
             <Bell size={22} />
-            {!!count && <span className="absolute right-0 top-0 flex min-w-5 items-center justify-center rounded-full bg-orange px-1 text-xs font-extrabold text-[#132c4b]">{count > 9 ? "9+" : count}</span>}
+            {!!count && <span className="absolute right-0 top-0 flex min-w-5 items-center justify-center rounded-full bg-orange px-1 text-xs font-extrabold text-tinta-fija">{count > 9 ? "9+" : count}</span>}
           </Link>
           <LogoCondominio url={logoUrl} navidad={logoNavideno(condominio)} className="h-10 w-10 shrink-0 rounded bg-white object-contain p-0.5" claseArbol="h-11 w-11 shrink-0 rounded-xl ring-1 ring-white/40" />
           <MarcaSAC ancho={30} fondo />
-          <div>
-            <p className="text-xs font-semibold opacity-80">SAC Condomia · {rol}</p>
-            <p className="font-extrabold">{condominio}</p>
+          <div className="min-w-0">
+            <p className="truncate text-xs font-semibold opacity-80">SAC Condomia · {rol}</p>
+            <p className="line-clamp-2 break-words font-extrabold leading-tight">{condominio}</p>
           </div>
         </div>
       </header>
-      <div className="space-y-4 p-4">
+      <main className="space-y-4 p-4">
         <AvisoApp />
         {children}
-      </div>
+      </main>
       <NavRol items={items} />
     </div>
   );

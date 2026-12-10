@@ -4,6 +4,7 @@ import { fechaCorta, fechaHora } from "@/lib/fechas";
 import { urlsFirmadas } from "@/lib/fotos";
 import { Miniatura } from "@/app/miniatura";
 import { botonSecundario, celda, Etiqueta, Tabla, Titulo } from "../ui";
+import { Paginacion } from "./paginacion";
 
 const TONO: Record<string, string> = { pendiente: "ambar", ingreso: "verde", vencida: "gris", cancelada: "rojo" };
 const TIPO: Record<string, string> = { unica: "Visita única", recurrente: "Recurrente", proveedor: "Proveedor" };
@@ -94,11 +95,12 @@ export default async function Visitas({ searchParams }: { searchParams: Promise<
       <p className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm" role="status">
         <span className="font-semibold">{total ? `Mostrando ${primera}–${ultima} de ${total} visitas` : "0 visitas"}</span>
         {hayFiltro && (
-          <Link href="/admin/visitas" className="font-semibold underline">
+          <Link href="/admin/visitas" className="inline-flex min-h-11 items-center font-semibold underline">
             Quitar filtros
           </Link>
         )}
       </p>
+      <Paginacion pagina={pagina} paginas={paginas} enlace={enlace} etiqueta="Páginas de la bitácora (arriba)" className="mb-3" />
       <Tabla columnas={["Visitante", "Unidad", "Tipo", "Fecha", "Código", "Estado", "Ingreso", "Salida", "Permanencia", "Placa", "INE"]} vacio={hayFiltro ? "Ninguna visita coincide con los filtros." : "Aún no hay visitas."}>
         {(data ?? []).map((v) => (
           <tr key={v.id}>
@@ -111,30 +113,14 @@ export default async function Visitas({ searchParams }: { searchParams: Promise<
               <Etiqueta tono={TONO[v.estado]}>{v.estado}</Etiqueta>
             </td>
             <td className={celda}>{v.ingreso_en ? fechaHora(v.ingreso_en) : "—"}</td>
-            <td className={celda}>{v.salida_en ? (v.salida_automatica ? <span className="text-xs text-mute">Cierre automático</span> : <>{fechaHora(v.salida_en)}{v.salida_por_residente && <span className="block text-xs text-mute">Confirmada por el residente</span>}</>) : v.ingreso_en ? <span className="text-xs text-mute">Sin salida registrada</span> : "—"}</td>
+            <td className={celda}><div>{v.salida_en ? (v.salida_automatica ? <span className="text-xs text-mute">Cierre automático</span> : <>{fechaHora(v.salida_en)}{v.salida_por_residente && <span className="block text-xs text-mute">Confirmada por el residente</span>}</>) : v.ingreso_en ? <span className="text-xs text-mute">Sin salida registrada</span> : "—"}</div></td>
             <td className={celda}>{v.ingreso_en && v.salida_en && !v.salida_automatica ? permanencia(v.ingreso_en, v.salida_en) : "—"}</td>
             <td className={celda}>{placas.get(v.foto_placa ?? "") ? <Miniatura url={placas.get(v.foto_placa ?? "")} alt={`Placa de ${v.visitante}`} /> : "—"}</td>
             <td className={celda}>{placas.get(v.foto_ine ?? "") ? <Miniatura url={placas.get(v.foto_ine ?? "")} alt={`INE de ${v.visitante}`} /> : "—"}</td>
           </tr>
         ))}
       </Tabla>
-      {paginas > 1 && (
-        <nav aria-label="Páginas de la bitácora" className="mt-4 flex flex-wrap items-center gap-3">
-          {pagina > 1 && (
-            <Link href={enlace(Math.min(pagina, paginas + 1) - 1)} className={`${botonSecundario} inline-flex items-center`}>
-              Anterior
-            </Link>
-          )}
-          <span className="text-sm font-semibold">
-            Página {pagina} de {paginas}
-          </span>
-          {pagina < paginas && (
-            <Link href={enlace(pagina + 1)} className={`${botonSecundario} inline-flex items-center`}>
-              Siguiente
-            </Link>
-          )}
-        </nav>
-      )}
+      <Paginacion pagina={pagina} paginas={paginas} enlace={enlace} etiqueta="Páginas de la bitácora" className="mt-4" />
     </>
   );
 }

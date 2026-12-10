@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useState, useTransition, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowUpDown, Bug, CalendarCheck, CalendarDays, ChevronLeft, ChevronRight, ClipboardCheck, Droplets, Gavel, Hammer, PaintRoller, PartyPopper, Pencil, Plus, Search, ShieldCheck, Sparkles, Trash2, Trees, Users, Waves, Wrench, X, Zap } from "lucide-react";
 import { infoServicio, RESERVACION, SERVICIOS, type EventoServicio, type RespuestaServicio } from "@/lib/servicios";
@@ -130,6 +130,17 @@ export function CalendarioServicios({ titulo, eventos, hoy, guardar, eliminar }:
     });
   }
 
+  // Escape cierra el diálogo de programar o editar.
+  const abierto = !!forma;
+  useEffect(() => {
+    if (!abierto) return;
+    const alTeclear = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setForma(null);
+    };
+    document.addEventListener("keydown", alTeclear);
+    return () => document.removeEventListener("keydown", alTeclear);
+  }, [abierto]);
+
   // La categoría de reservaciones solo se ofrece si hay alguna que mostrar.
   const categorias = eventos.some((e) => e.servicio === RESERVACION.clave) ? [...SERVICIOS, RESERVACION] : SERVICIOS;
 
@@ -149,7 +160,7 @@ export function CalendarioServicios({ titulo, eventos, hoy, guardar, eliminar }:
           </p>
           {ev.proveedor && <p className="text-xs text-mute">Proveedor: {ev.proveedor}</p>}
           {ev.descripcion && <p className="mt-1 whitespace-pre-line">{ev.descripcion}</p>}
-          <span className="mt-1 inline-block rounded-md px-2 py-0.5 text-xs font-bold" style={{ background: ev.estado === "programado" ? "#e0f2fe" : ev.estado === "realizado" ? "#dcfce7" : "#fee2e2" }}>
+          <span className={`mt-1 inline-block rounded-md px-2 py-0.5 text-xs font-bold ${ev.estado === "programado" ? "bg-blue-soft text-blue" : ev.estado === "realizado" ? "bg-green-soft" : "bg-red-soft text-red"}`}>
             {reserva ? "Reservado" : ev.estado === "programado" ? "Programado" : ev.estado === "realizado" ? "Realizado" : "Cancelado"}
           </span>
         </div>
@@ -166,7 +177,7 @@ export function CalendarioServicios({ titulo, eventos, hoy, guardar, eliminar }:
     <>
       <div className="mb-3 flex items-baseline justify-between gap-3">
         {titulo ? <h1 className="text-2xl sm:text-3xl">{titulo}</h1> : <span />}
-        <h3 className="shrink-0 text-base font-extrabold first-letter:uppercase sm:text-lg">{nombreMes}</h3>
+        <h2 className="shrink-0 text-base font-extrabold first-letter:uppercase sm:text-lg">{nombreMes}</h2>
       </div>
       <section className="border-2 border-navy bg-surface p-4 shadow-[6px_6px_0_var(--navy)] sm:p-5">
     <div className="space-y-3" data-no-swipe>
@@ -193,7 +204,7 @@ export function CalendarioServicios({ titulo, eventos, hoy, guardar, eliminar }:
           ))}
         </select>
         {editable && (
-          <button type="button" onClick={() => setForma({ fecha: sel })} className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg border-2 border-navy bg-green px-3 text-sm font-extrabold text-[#132c4b]">
+          <button type="button" onClick={() => setForma({ fecha: sel })} className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg border-2 border-navy bg-green px-3 text-sm font-extrabold text-tinta-fija">
             <Plus size={16} /> Programar
           </button>
         )}
@@ -214,7 +225,7 @@ export function CalendarioServicios({ titulo, eventos, hoy, guardar, eliminar }:
         <span className="flex-1" />
         <div className="flex shrink-0 gap-2 text-xs font-bold sm:text-sm">
           {(["mes", "agenda"] as const).map((v) => (
-            <button key={v} type="button" onClick={() => setVista(v)} aria-pressed={vista === v} className={`min-h-11 rounded-full border-2 border-navy px-2 sm:px-3 ${vista === v ? "bg-green text-[#132c4b]" : "bg-surface"}`}>
+            <button key={v} type="button" onClick={() => setVista(v)} aria-pressed={vista === v} className={`min-h-11 rounded-full border-2 border-navy px-2 sm:px-3 ${vista === v ? "bg-green text-tinta-fija" : "bg-surface"}`}>
               {v === "mes" ? "Mes" : "Agenda"}
             </button>
           ))}
@@ -283,7 +294,7 @@ export function CalendarioServicios({ titulo, eventos, hoy, guardar, eliminar }:
 
       {vista === "mes" && (
         <section aria-live="polite" className="space-y-2">
-          <h4 className="font-extrabold first-letter:uppercase">{fechaLarga(sel)}</h4>
+          <h3 className="font-extrabold first-letter:uppercase">{fechaLarga(sel)}</h3>
           {delDia.length ? <ul className="space-y-2">{delDia.map(tarjetaEvento)}</ul> : <p className="text-sm text-mute">Sin servicios este día.</p>}
         </section>
       )}
@@ -300,8 +311,8 @@ export function CalendarioServicios({ titulo, eventos, hoy, guardar, eliminar }:
         <div role="dialog" aria-modal="true" aria-label={forma.evento ? "Editar servicio" : "Programar servicio"} className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 sm:items-center sm:p-4">
           <form key={forma.evento?.id ?? "nuevo"} onSubmit={enviar} className="max-h-[92vh] w-full max-w-lg space-y-3 overflow-y-auto rounded-t-2xl border-2 border-navy bg-surface p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:rounded-2xl sm:pb-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-lg font-extrabold">{forma.evento ? "Editar servicio" : "Programar servicio"}</h3>
-              <button type="button" onClick={() => setForma(null)} aria-label="Cerrar" className="grid size-11 place-items-center">
+              <h2 className="text-lg font-extrabold">{forma.evento ? "Editar servicio" : "Programar servicio"}</h2>
+              <button type="button" autoFocus onClick={() => setForma(null)} aria-label="Cerrar" className="grid size-11 place-items-center">
                 <X size={20} />
               </button>
             </div>
@@ -370,7 +381,7 @@ export function CalendarioServicios({ titulo, eventos, hoy, guardar, eliminar }:
                 </label>
                 <label className="block text-sm font-semibold">
                   Veces (total)
-                  <input name="veces" type="number" min={2} max={26} defaultValue={4} className={campo} />
+                  <input name="veces" type="number" inputMode="numeric" min={2} max={26} defaultValue={4} className={campo} />
                 </label>
               </div>
             )}
@@ -386,11 +397,11 @@ export function CalendarioServicios({ titulo, eventos, hoy, guardar, eliminar }:
               </label>
             )}
             <label className="flex min-h-11 items-center gap-3 text-sm font-semibold">
-              <input type="checkbox" name="avisar" defaultChecked={forma.evento?.avisar_residentes ?? true} className="size-5 accent-[#8cc56f]" />
+              <input type="checkbox" name="avisar" defaultChecked={forma.evento?.avisar_residentes ?? true} className="size-5 accent-green" />
               Avisar a los residentes (notificación y recordatorio el día anterior)
             </label>
             <div className="flex flex-wrap gap-2">
-              <button disabled={pendiente} className="min-h-11 flex-1 rounded-lg border-2 border-navy bg-green px-4 font-extrabold text-[#132c4b] disabled:opacity-60">
+              <button disabled={pendiente} className="min-h-11 flex-1 rounded-lg border-2 border-navy bg-green px-4 font-extrabold text-tinta-fija disabled:opacity-60">
                 {pendiente ? "Guardando…" : "Guardar"}
               </button>
               {forma.evento && (

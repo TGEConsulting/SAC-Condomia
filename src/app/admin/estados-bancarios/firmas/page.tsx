@@ -27,11 +27,11 @@ export default async function ConstanciasFirmadas({ searchParams }: { searchPara
 
   return (
     <div className="mx-auto max-w-3xl">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 print:hidden">
+      <div className="mb-4 print:hidden">
         <a href="/admin/estados-bancarios" className="inline-flex min-h-11 items-center text-sm underline">
           ← Estados de cuenta del banco
         </a>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center justify-between gap-3">
           <p className="text-sm text-mute">{firmas.length} constancia(s). Elige «Guardar como PDF» al imprimir.</p>
           <BotonImprimir>Imprimir / guardar PDF</BotonImprimir>
         </div>

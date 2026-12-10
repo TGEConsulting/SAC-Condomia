@@ -15,7 +15,10 @@ export function SubirEstados() {
 
   async function subir() {
     const lista = Array.from(archivos.current?.files ?? []);
-    if (!lista.length) return;
+    if (!lista.length) {
+      setResultados([{ ok: false, mensaje: "Elige al menos un archivo PDF." }]);
+      return;
+    }
     setTrabajando(true);
     setResultados([]);
     for (const f of lista) {

@@ -46,10 +46,10 @@ export default async function Avisos({ searchParams }: { searchParams: Promise<{
       <Titulo>Avisos de pago de los residentes</Titulo>
       <Aviso ok={ok} error={error} />
       <nav className="mb-4 flex gap-2" aria-label="Estado">
-        <Link href="/admin/cobranza/avisos" className={`flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold ${!resueltos ? "bg-green text-[#132c4b]" : "bg-surface"}`}>
+        <Link href="/admin/cobranza/avisos" aria-current={!resueltos ? "page" : undefined} className={`flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold ${!resueltos ? "bg-green text-tinta-fija" : "bg-surface"}`}>
           Pendientes
         </Link>
-        <Link href="/admin/cobranza/avisos?ver=resueltos" className={`flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold ${resueltos ? "bg-green text-[#132c4b]" : "bg-surface"}`}>
+        <Link href="/admin/cobranza/avisos?ver=resueltos" aria-current={resueltos ? "page" : undefined} className={`flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold ${resueltos ? "bg-green text-tinta-fija" : "bg-surface"}`}>
           Resueltos
         </Link>
       </nav>
@@ -75,7 +75,7 @@ export default async function Avisos({ searchParams }: { searchParams: Promise<{
                   </p>
                   {a.nota && <p className="mt-1 text-sm">«{a.nota}»</p>}
                   {enlaces.get(a.id) ? (
-                    <a href={enlaces.get(a.id)} target="_blank" rel="noreferrer" className="mt-1 inline-block text-sm font-semibold underline">
+                    <a href={enlaces.get(a.id)} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center text-sm font-semibold underline">
                       Ver comprobante
                     </a>
                   ) : (
@@ -130,17 +130,17 @@ export default async function Avisos({ searchParams }: { searchParams: Promise<{
                         ))}
                       </select>
                     </label>
-                    <BotonEnvio className="min-h-11 rounded-lg border border-navy bg-green px-4 font-extrabold text-[#132c4b]" pendiente="Registrando…">
+                    <BotonEnvio className="min-h-11 rounded-lg border border-navy bg-green px-4 font-extrabold text-tinta-fija" pendiente="Registrando…">
                       Confirmar y registrar
                     </BotonEnvio>
-                    <button
+                    <BotonConfirmar
                       formAction={confirmarAvisoSinAbonar.bind(null, a.id)}
                       formNoValidate
-                      className="min-h-11 rounded-lg border border-navy bg-surface px-4 font-extrabold sm:col-span-3"
-                      title="Da la cuota por pagada y genera el recibo, pero no lo cuenta como ingreso: úsalo cuando el pago ya está registrado en otra parte"
+                      className="mt-3 min-h-11 rounded-lg border border-navy bg-surface px-4 font-extrabold sm:col-span-3 sm:mt-0"
+                      mensaje={`¿Confirmar sin abonar el aviso de la unidad ${a.unidad}? Se da la cuota por pagada y se genera el recibo, pero no se cuenta como ingreso.`}
                     >
                       Confirmar sin abonar
-                    </button>
+                    </BotonConfirmar>
                   </form>
                   <form action={rechazarAviso.bind(null, a.id)} className="space-y-2">
                     <label className="block text-sm font-semibold">

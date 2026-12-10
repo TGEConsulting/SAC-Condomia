@@ -1,16 +1,25 @@
 "use client";
 
-import { useRef } from "react";
+import { useOptimistic, useTransition } from "react";
 import { alternarConvenio } from "../../bloqueo-acciones";
 
 /** Casilla de convenio de pago: al marcarla o quitarla se guarda al instante. */
 export function CheckConvenio({ unidad, activo, tipo = "morosidad" }: { unidad: string; activo: boolean; tipo?: "morosidad" | "fondo" }) {
-  const form = useRef<HTMLFormElement>(null);
+  const [guardando, iniciar] = useTransition();
+  // La casilla cambia al tocarla, sin esperar la respuesta del servidor.
+  const [marcada, setMarcada] = useOptimistic(activo);
+  const concepto = tipo === "fondo" ? "fondo de reserva" : "morosidad";
+  function alternar() {
+    // Quitar un convenio vuelve a bloquear la unidad: se confirma, porque la casilla queda donde pasa el pulgar.
+    if (activo && !window.confirm(`¿Quitar el convenio de ${concepto} de la unidad ${unidad}? Vuelve a aplicar el bloqueo.`)) return;
+    iniciar(async () => {
+      setMarcada(!activo);
+      await alternarConvenio(unidad, tipo, !activo);
+    });
+  }
   return (
-    <form ref={form} action={alternarConvenio.bind(null, unidad, tipo, !activo)}>
-      <label className="flex min-h-11 min-w-11 cursor-pointer items-center justify-center">
-        <input type="checkbox" checked={activo} onChange={() => form.current?.requestSubmit()} aria-label={`Convenio de ${tipo === "fondo" ? "fondo de reserva" : "morosidad"}, unidad ${unidad}`} className="size-6 accent-[#8cc56f]" />
-      </label>
-    </form>
+    <label className={`flex min-h-11 min-w-11 cursor-pointer items-center justify-center ${guardando ? "opacity-60" : ""}`}>
+      <input type="checkbox" checked={marcada} disabled={guardando} aria-busy={guardando} onChange={alternar} aria-label={`Convenio de ${concepto}, unidad ${unidad}`} className="size-6 accent-green" />
+    </label>
   );
 }

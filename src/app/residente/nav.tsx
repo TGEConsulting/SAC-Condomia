@@ -14,6 +14,17 @@ const ITEMS = [
   { href: "/residente/perfil", etiqueta: "Cuenta", icono: User },
 ];
 
+/** Pantallas secundarias: marcan como activa la pestaña desde la que se llega a ellas. */
+const MADRE: [string, string][] = [
+  ["/residente/asambleas", "/residente/comunidad"],
+  ["/residente/documentos", "/residente/comunidad"],
+  ["/residente/cuestionario", "/residente/comunidad"],
+  ["/residente/aviso", "/residente/perfil"],
+  ["/residente/estados-bancarios", "/residente/perfil"],
+  ["/residente/recibo", "/residente/perfil"],
+  ["/residente/comite", "/residente"],
+];
+
 export function NavInferior({ apagados = [] }: { apagados?: string[] }) {
   const ruta = usePathname();
   const items = ITEMS.filter((i) => {
@@ -21,7 +32,9 @@ export function NavInferior({ apagados = [] }: { apagados?: string[] }) {
     return !m || !apagados.includes(m);
   });
   const indiceActivo = items.findIndex((i) => (i.href === "/residente" ? ruta === i.href : ruta.startsWith(i.href)));
+  // El gesto de deslizar solo aplica en las pestañas mismas, no en sus pantallas secundarias.
   useDeslizarPestanas(items.map((i) => i.href), indiceActivo);
+  const madre = indiceActivo < 0 ? MADRE.find(([prefijo]) => ruta.startsWith(prefijo))?.[1] : undefined;
   return (
     <nav
       aria-label="Navegación principal"
@@ -29,19 +42,21 @@ export function NavInferior({ apagados = [] }: { apagados?: string[] }) {
       className="fixed bottom-0 left-1/2 z-40 grid w-full max-w-[420px] -translate-x-1/2 border-t-2 border-navy bg-surface pb-[env(safe-area-inset-bottom)]"
     >
       {items.map(({ href, etiqueta, icono: Icono }, i) => {
-        const activo = href === "/residente" ? ruta === href : ruta.startsWith(href);
+        const activo = madre ? href === madre : href === "/residente" ? ruta === href : ruta.startsWith(href);
         return (
           <Link
             key={href}
             href={href}
             transitionTypes={tipoPestana(i, indiceActivo)}
-            aria-current={activo ? "page" : undefined}
-            className={`flex min-h-14 flex-col items-center justify-center gap-0.5 touch-manipulation text-xs font-semibold focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-blue ${
-              activo ? "bg-green text-[#132c4b]" : "active:bg-track"
+            aria-current={activo ? (madre ? "true" : "page") : undefined}
+            className={`flex min-h-14 flex-col items-center justify-center gap-0.5 touch-manipulation text-xs focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-blue ${
+              activo ? "bg-green font-extrabold text-tinta-fija" : "font-semibold active:bg-track"
             }`}
           >
             <Icono size={20} />
             {etiqueta}
+            {/* La pestaña activa no depende solo del color: lleva una barra y letra más gruesa. */}
+            <span aria-hidden className={`h-1 w-8 rounded-full ${activo ? "bg-tinta-fija" : "bg-transparent"}`} />
           </Link>
         );
       })}

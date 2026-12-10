@@ -126,7 +126,7 @@ export default async function Resumen() {
             {pasos.map((p) => (
               <li key={p.texto}>
                 <Link href={p.href} className="flex min-h-11 items-center gap-3 rounded-lg px-2 hover:bg-track">
-                  <span aria-hidden="true" className={`flex size-6 shrink-0 items-center justify-center rounded-full text-sm font-extrabold ${p.ok ? "bg-green text-[#132c4b]" : "border border-line"}`}>
+                  <span aria-hidden="true" className={`flex size-6 shrink-0 items-center justify-center rounded-full text-sm font-extrabold ${p.ok ? "bg-green text-tinta-fija" : "border border-line"}`}>
                     {p.ok ? "✓" : ""}
                   </span>
                   <span className={p.ok ? "text-mute line-through" : "font-semibold"}>{p.texto}</span>

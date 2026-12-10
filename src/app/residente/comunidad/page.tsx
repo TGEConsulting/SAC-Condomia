@@ -14,9 +14,10 @@ import { Tarjeta } from "../tarjeta";
 import { ImagenAmpliable } from "@/components/ImagenAmpliable";
 import { urlImagenComunicado } from "@/lib/fotos";
 import { IncidenciasSeccion } from "../incidencias-seccion";
+import { estadoReserva } from "../estados";
 
-const TONO: Record<string, string> = { solicitada: "ambar", aprobada: "verde", rechazada: "rojo", cancelada: "gris" };
-const NOMBRE: Record<string, string> = { solicitada: "apartado", aprobada: "reservado" };
+const ANCLA = "inline-flex min-h-11 touch-manipulation items-center rounded-lg border border-mute bg-surface px-3 text-sm font-extrabold active:bg-track";
+const SALTO = "scroll-mt-[calc(6rem+env(safe-area-inset-top))]";
 
 export default async function Comunidad({ searchParams }: { searchParams: Promise<{ reserva_ok?: string; reserva_error?: string; cuestionario_ok?: string; inc_ok?: string; inc_error?: string; error?: string }> }) {
   const { reserva_ok, reserva_error, cuestionario_ok, inc_ok, inc_error, error } = await searchParams;
@@ -47,6 +48,13 @@ export default async function Comunidad({ searchParams }: { searchParams: Promis
   return (
     <>
       <h1 className="sr-only">Comunidad</h1>
+      {/* La pantalla es larga: estos accesos llevan directo a cada sección. */}
+      <nav aria-label="Secciones de esta pantalla" className="flex flex-wrap gap-2">
+        {on("comunicados") && <a href="#comunicados" className={ANCLA}>Comunicados</a>}
+        {on("encuestas") && !!encuestas?.length && <a href="#encuestas" className={ANCLA}>Encuestas</a>}
+        {on("reservaciones") && <a href="#reservaciones" className={ANCLA}>Reservaciones</a>}
+        {on("incidencias") && <a href="#incidencias" className={ANCLA}>Incidencias</a>}
+      </nav>
       {error && <p role="alert" className="rounded-lg bg-red-soft p-3 text-sm font-semibold text-red">{error}</p>}
       {cuestionario_ok && (
         <p role="status" className="rounded-lg bg-green-soft p-3 text-sm font-semibold">
@@ -75,40 +83,59 @@ export default async function Comunidad({ searchParams }: { searchParams: Promis
         <Tarjeta key={c.id} titulo="Encuesta para residentes">
           <p className="font-extrabold">{c.titulo}</p>
           <p className="text-xs text-mute">Tiempo estimado: {(c.estructura as { minutos?: number } | null)?.minutos ?? 7} minutos{c.cierra_en ? ` · cierra el ${fechaCorta(`${c.cierra_en}T12:00:00`)}` : ""}</p>
-          <Link href={`/residente/cuestionario/${c.id}`} className="mt-3 flex min-h-11 items-center justify-center border-2 border-navy bg-green font-extrabold text-[#132c4b]">
+          <Link href={`/residente/cuestionario/${c.id}`} className="mt-3 flex min-h-11 items-center justify-center border-2 border-navy bg-green font-extrabold text-tinta-fija">
             Responder encuesta
           </Link>
         </Tarjeta>
       ))}
-      {on("comunicados") && <h2 className="text-2xl">Comunicados</h2>}
+      {on("comunicados") && <h2 id="comunicados" className={`${SALTO} text-2xl`}>Comunicados</h2>}
       {!on("comunicados") ? null : coms?.length ? (
-        coms.map((c) => (
-          <Tarjeta key={c.id}>
-            <p className="font-extrabold">{c.titulo}</p>
-            <p className="text-xs text-mute">{fechaCorta(c.creado_en)}</p>
-            {c.cuerpo && <p className="mt-2 whitespace-pre-line text-sm">{c.cuerpo}</p>}
-            {c.imagen_ruta && <ImagenAmpliable url={urlImagenComunicado(c.imagen_ruta)!} alt={c.titulo} className="mt-2" />}
-            {c.confirmar_lectura &&
-              (ya.has(c.id) ? (
-                <div className="mt-3">
-                  <Etiqueta tono="verde">Lectura confirmada</Etiqueta>
-                </div>
+        coms.map((c, n) => {
+          const porConfirmar = c.confirmar_lectura && !ya.has(c.id);
+          const plegable = !!(c.cuerpo || c.imagen_ruta || c.confirmar_lectura);
+          const encabezado = (
+            <span className="block min-w-0">
+              <span className="block font-extrabold [overflow-wrap:anywhere]">{c.titulo}</span>
+              <span className="block text-xs font-normal text-mute">
+                {fechaCorta(c.creado_en)}
+                {porConfirmar ? " · Falta confirmar lectura" : ""}
+              </span>
+            </span>
+          );
+          return (
+            <Tarjeta key={c.id}>
+              {plegable ? (
+                // Plegados para que la pantalla no crezca sin fin: abierto el más reciente y los que piden confirmar lectura.
+                <details open={n === 0 || porConfirmar}>
+                  <summary className="con-flecha flex min-h-11 cursor-pointer touch-manipulation items-center gap-2">{encabezado}</summary>
+                  {c.cuerpo && <p className="mt-2 whitespace-pre-line text-sm [overflow-wrap:anywhere]">{c.cuerpo}</p>}
+                  {c.imagen_ruta && <ImagenAmpliable url={urlImagenComunicado(c.imagen_ruta)!} alt={c.titulo} className="mt-2" />}
+                  {c.confirmar_lectura &&
+                    (ya.has(c.id) ? (
+                      <div className="mt-3">
+                        <Etiqueta tono="verde">Lectura confirmada</Etiqueta>
+                      </div>
+                    ) : (
+                      <form action={confirmarLectura.bind(null, c.id)}>
+                        <BotonEnvio className="mt-3 min-h-11 w-full border-2 border-navy bg-green font-extrabold text-tinta-fija" pendiente="Confirmando…">
+                          Confirmar lectura
+                        </BotonEnvio>
+                      </form>
+                    ))}
+                </details>
               ) : (
-                <form action={confirmarLectura.bind(null, c.id)}>
-                  <BotonEnvio className="mt-3 min-h-11 w-full border-2 border-navy bg-green font-extrabold text-[#132c4b]" pendiente="Confirmando…">
-                    Confirmar lectura
-                  </BotonEnvio>
-                </form>
-              ))}
-          </Tarjeta>
-        ))
+                encabezado
+              )}
+            </Tarjeta>
+          );
+        })
       ) : (
         <Tarjeta>
           <p className="text-mute">Aún no hay comunicados.</p>
         </Tarjeta>
       )}
 
-      {on("encuestas") && !!encuestas?.length && <h2 id="encuestas" className="scroll-mt-[calc(6rem+env(safe-area-inset-top))] pt-2 text-2xl">Encuestas</h2>}
+      {on("encuestas") && !!encuestas?.length && <h2 id="encuestas" className={`${SALTO} pt-2 text-2xl`}>Encuestas</h2>}
       {(on("encuestas") ? encuestas : [])?.map((e) => (
         <Tarjeta key={e.id} titulo={e.pregunta}>
           {votadas.has(e.id) || !e.abierta ? (
@@ -128,14 +155,14 @@ export default async function Comunidad({ searchParams }: { searchParams: Promis
       ))}
 
       {on("reservaciones") && (<>
-      <h2 id="reservaciones" className="scroll-mt-[calc(6rem+env(safe-area-inset-top))] pt-2 text-2xl">Reservaciones</h2>
+      <h2 id="reservaciones" className={`${SALTO} pt-2 text-2xl`}>Reservaciones</h2>
       <CalendarioReservas reservas={ocupadas} hoy={hoy} />
       <Tarjeta titulo="Solicitar un área común">
         {reserva_ok && <p role="status" className="mb-3 rounded-lg bg-green-soft p-3 text-sm font-semibold">{reserva_ok === "apartado" ? "Tu apartado fue cancelado." : reserva_ok === "cancelacion" ? "Solicitud de cancelación enviada. Tu administrador la revisará." : reserva_ok === "entrega" ? "Entrega reportada. Tu administrador la revisará para autorizar tu reembolso." : conCuota ? "Tu fecha quedó apartada y se generó la cuota de reservación en tu estado de cuenta. En cuanto se registre tu pago, queda reservada." : "Tu fecha quedó apartada. Para que quede formalmente reservada, deposita la cuota correspondiente 5 días antes del evento."}</p>}
         {reserva_error && <p role="alert" className="mb-3 rounded-lg bg-red-soft p-3 text-sm font-semibold text-red">{reserva_error}</p>}
         {bloqueada && <p role="alert" className="mb-3 rounded-lg bg-red-soft p-3 text-sm font-semibold text-red">Las reservaciones están bloqueadas mientras tu unidad tenga cuotas vencidas. Regulariza tu adeudo para reservar.</p>}
         <form action={solicitarReservacion} className="space-y-3">
-          <fieldset disabled={!!bloqueada} className="space-y-3 disabled:opacity-50">
+          <fieldset disabled={!!bloqueada || !(areas ?? []).length} className="space-y-3 disabled:opacity-50">
           <label className="block text-sm font-semibold">
             Área
             <select name="area" className={campo}>
@@ -144,14 +171,18 @@ export default async function Comunidad({ searchParams }: { searchParams: Promis
               ))}
             </select>
           </label>
+          <label className="block text-sm font-semibold">
+            Fecha <span aria-hidden>*</span>
+            <input name="fecha" type="date" min={hoy} required className={campo} />
+          </label>
           <div className="grid grid-cols-2 gap-3">
             <label className="block text-sm font-semibold">
-              Fecha
-              <input name="fecha" type="date" min={hoy} required className={campo} />
+              De las (opcional)
+              <input name="horario_de" type="time" className={campo} />
             </label>
             <label className="block text-sm font-semibold">
-              Horario
-              <input name="horario" placeholder="14:00–18:00" className={campo} />
+              A las (opcional)
+              <input name="horario_a" type="time" className={campo} />
             </label>
           </div>
           {(areas ?? []).length === 0 && <p className="text-xs font-semibold text-red">Tu administrador aún no configura los lugares que se pueden reservar.</p>}
@@ -173,10 +204,10 @@ export default async function Comunidad({ searchParams }: { searchParams: Promis
       {reservas?.map((r) => (
         <Tarjeta key={r.id}>
           <div className="flex items-center justify-between gap-2">
-            <span className="font-semibold">
+            <span className="min-w-0 font-semibold [overflow-wrap:anywhere]">
               {r.area} · {fechaCorta(`${r.fecha}T12:00:00`)}
             </span>
-            <Etiqueta tono={TONO[r.estado]}>{NOMBRE[r.estado] ?? r.estado}</Etiqueta>
+            <Etiqueta tono={estadoReserva(r.estado).tono}>{estadoReserva(r.estado).texto}</Etiqueta>
           </div>
           {r.estado === "solicitada" && r.fecha >= hoy && (() => {
             const c = r.cuota_id ? cuotaDe.get(r.cuota_id) : null;
@@ -189,7 +220,7 @@ export default async function Comunidad({ searchParams }: { searchParams: Promis
                   Cuota de reservación: {mxn(Number(c.monto))}{Number(c.monto_pagado) > 0 ? ` · te faltan ${mxn(saldo)}` : ""}. Págala a más tardar el {limite}; al registrarse tu pago queda reservada.
                 </p>
                 {Number(r.reembolso) > 0 && <p className="text-mute">Se te reembolsan {mxn(Number(r.reembolso))} al entregar el área.</p>}
-                <Link href="/residente/perfil" className="flex min-h-11 items-center justify-center border-2 border-navy bg-green font-extrabold text-[#132c4b]">Ver y pagar la cuota</Link>
+                <Link href="/residente/perfil" className="flex min-h-11 items-center justify-center border-2 border-navy bg-green font-extrabold text-tinta-fija">Ver y pagar la cuota</Link>
               </div>
             );
           })()}
@@ -214,7 +245,7 @@ export default async function Comunidad({ searchParams }: { searchParams: Promis
                   Comentario (opcional)
                   <input name="nota" maxLength={300} placeholder="Ej. Entregué limpio y con llaves a vigilancia" className={campo} />
                 </label>
-                <BotonConfirmar mensaje={`¿Confirmas que ya entregaste ${r.area}?`} className="min-h-11 w-full border-2 border-navy bg-green font-extrabold text-[#132c4b]">
+                <BotonConfirmar mensaje={`¿Confirmas que ya entregaste ${r.area}?`} className="min-h-11 w-full border-2 border-navy bg-green font-extrabold text-tinta-fija">
                   Ya entregué el área
                 </BotonConfirmar>
               </form>
@@ -224,7 +255,7 @@ export default async function Comunidad({ searchParams }: { searchParams: Promis
             r.fecha >= hoy &&
             (r.estado === "solicitada" ? (
               <form action={cancelarApartado.bind(null, r.id)} className="mt-2">
-                <BotonConfirmar mensaje={`¿Cancelar tu apartado de ${r.area} del ${fechaCorta(`${r.fecha}T12:00:00`)}?`} className="min-h-11 w-full border-2 border-red font-extrabold text-red">
+                <BotonConfirmar mensaje={`¿Cancelar tu apartado de ${r.area} del ${fechaCorta(`${r.fecha}T12:00:00`)}?`} className="min-h-11 w-full border-2 border-red bg-surface font-extrabold text-red">
                   Cancelar apartado
                 </BotonConfirmar>
               </form>
@@ -232,13 +263,13 @@ export default async function Comunidad({ searchParams }: { searchParams: Promis
               <p className="mt-2 text-sm font-semibold text-mute">Cancelación solicitada. Pendiente de tu administrador.</p>
             ) : (
               <details className="mt-2">
-                <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold underline">Solicitar cancelación</summary>
+                <summary className="con-flecha flex min-h-11 cursor-pointer touch-manipulation items-center text-sm font-semibold"><span className="underline">Solicitar cancelación</span></summary>
                 <form action={solicitarCancelacion.bind(null, r.id)} className="space-y-2">
                   <label className="block text-sm font-semibold">
                     Motivo (opcional)
                     <input name="motivo" maxLength={300} className={campo} />
                   </label>
-                  <BotonEnvio className="min-h-11 w-full border-2 border-navy font-extrabold" pendiente="Enviando…">Enviar solicitud de cancelación</BotonEnvio>
+                  <BotonEnvio className="min-h-11 w-full rounded-lg border border-mute bg-surface font-extrabold" pendiente="Enviando…">Enviar solicitud de cancelación</BotonEnvio>
                 </form>
               </details>
             ))}

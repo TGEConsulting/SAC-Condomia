@@ -51,7 +51,7 @@ export default async function Presupuesto({
               {(categorias ?? []).filter((c) => c.tipo === tipo).map((c) => (
                 <label key={c.id} className="block text-sm font-semibold">
                   {c.nombre}
-                  <input name={`cat_${c.id}`} type="number" min={0} step="0.01" defaultValue={monto.get(c.id) ?? 0} className={campo} />
+                  <input name={`cat_${c.id}`} type="number" min={0} step="0.01" inputMode="decimal" defaultValue={monto.get(c.id) ?? 0} className={campo} />
                 </label>
               ))}
               {!(categorias ?? []).some((c) => c.tipo === tipo) && <p className="text-sm text-mute">Sin categorías activas.</p>}

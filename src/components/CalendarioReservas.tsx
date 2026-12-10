@@ -30,7 +30,9 @@ export function CalendarioReservas({ reservas, hoy }: { reservas: FechaReservada
     setSel(null);
   };
   const fechaLarga = (f: string) => new Date(`${f}T12:00:00Z`).toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
-  const color = (lista: FechaReservada[]) => (lista.some((r) => r.estado === "aprobada") ? "bg-[#b45309] text-white" : "bg-[#fde68a] text-[#132c4b]");
+  // Reservado: relleno naranja; apartado: fondo ámbar suave con borde punteado (no se distinguen solo por el color).
+  const aprobada = (lista: FechaReservada[]) => lista.some((r) => r.estado === "aprobada");
+  const color = (lista: FechaReservada[]) => (aprobada(lista) ? "bg-orange text-tinta-fija" : "bg-amber-soft text-amber outline-2 -outline-offset-2 outline-dashed outline-amber");
 
   return (
     <section aria-label="Calendario de fechas reservadas" data-no-swipe className="space-y-2 border-2 border-navy bg-surface p-3">
@@ -38,7 +40,7 @@ export function CalendarioReservas({ reservas, hoy }: { reservas: FechaReservada
         <button type="button" onClick={() => irMes(-1)} aria-label="Mes anterior" className="grid size-11 place-items-center rounded-full border-2 border-navy">
           <ChevronLeft size={18} />
         </button>
-        <h3 aria-live="polite" className="font-extrabold first-letter:uppercase">{nombreMes}</h3>
+        <h2 aria-live="polite" className="text-base font-extrabold first-letter:uppercase">{nombreMes}</h2>
         <button type="button" onClick={() => irMes(1)} aria-label="Mes siguiente" className="grid size-11 place-items-center rounded-full border-2 border-navy">
           <ChevronRight size={18} />
         </button>
@@ -67,9 +69,10 @@ export function CalendarioReservas({ reservas, hoy }: { reservas: FechaReservada
                 onClick={() => setSel(c.iso)}
                 aria-pressed={sel === c.iso}
                 aria-label={`${fechaLarga(c.iso)}: ${lista.map((r) => `${r.area} ${r.estado === "aprobada" ? "reservado" : "por aprobar"}`).join(", ")}`}
-                className={`${clase} ${color(lista)} ${sel === c.iso ? "outline-3 -outline-offset-3 outline-navy" : ""}`}
+                className={`${clase} ${sel === c.iso ? `${aprobada(lista) ? "bg-orange text-tinta-fija" : "bg-amber-soft text-amber"} outline-3 -outline-offset-3 outline-navy` : color(lista)}`}
               >
                 {numero}
+                <span aria-hidden className="block text-xs font-extrabold leading-none sm:hidden">{aprobada(lista) ? "●" : "○"}</span>
                 <span className="hidden sm:block">
                   {lista.map((r, i) => (
                     <span key={i} className="block truncate text-xs font-semibold">{r.area}</span>
@@ -82,8 +85,8 @@ export function CalendarioReservas({ reservas, hoy }: { reservas: FechaReservada
       </div>
 
       <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-mute" aria-label="Leyenda">
-        <li className="flex items-center gap-1"><span aria-hidden className="size-3 rounded-sm bg-[#b45309]" /> Reservado</li>
-        <li className="flex items-center gap-1"><span aria-hidden className="size-3 rounded-sm bg-[#fde68a]" /> Apartado (por aprobar)</li>
+        <li className="flex items-center gap-1"><span aria-hidden className="grid size-4 place-items-center rounded-sm bg-orange text-xs leading-none text-tinta-fija">●</span> Reservado</li>
+        <li className="flex items-center gap-1"><span aria-hidden className="grid size-4 place-items-center rounded-sm bg-amber-soft text-xs leading-none text-amber outline-1 -outline-offset-1 outline-dashed outline-amber">○</span> Apartado (por aprobar)</li>
       </ul>
 
       {sel && porDia.get(sel) && (

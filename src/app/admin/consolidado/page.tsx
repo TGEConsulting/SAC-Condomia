@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { contextoAdmin } from "@/lib/contexto";
 import { mxn } from "@/lib/finanzas";
-import { celda, Etiqueta, Tabla, Titulo } from "../ui";
+import { celda, Datos, enlaceTactil, Etiqueta, Tabla, Titulo } from "../ui";
 
 export default async function Consolidado() {
   const { supabase, condominioId } = await contextoAdmin();
@@ -13,20 +13,15 @@ export default async function Consolidado() {
     <>
       <Titulo>Todos mis condominios</Titulo>
       <p className="mb-4 max-w-3xl text-sm text-mute">Vista de una administradora con varios condominios: lo que hay que atender en cada uno. Entra a cualquiera para trabajar en él.</p>
-      <div className="mb-6 grid gap-4 sm:grid-cols-3">
-        <div className="border-2 border-navy bg-surface p-4">
-          <p className="text-sm font-semibold text-mute">Condominios</p>
-          <p className="text-3xl font-extrabold">{filas.length}</p>
-        </div>
-        <div className="border-2 border-navy bg-surface p-4">
-          <p className="text-sm font-semibold text-mute">Cobrado este mes</p>
-          <p className="text-3xl font-extrabold">{mxn(total("cobrado_mes"))}</p>
-        </div>
-        <div className="border-2 border-navy bg-surface p-4">
-          <p className="text-sm font-semibold text-mute">Vencido por cobrar</p>
-          <p className="text-3xl font-extrabold">{mxn(total("vencido"))}</p>
-        </div>
-      </div>
+      <Datos
+        className="sm:grid-cols-3"
+        sombra={false}
+        datos={[
+          ["Condominios", filas.length],
+          ["Cobrado este mes", mxn(total("cobrado_mes"))],
+          ["Vencido por cobrar", mxn(total("vencido")), total("vencido") > 0 ? "text-red" : ""],
+        ]}
+      />
       <Tabla columnas={["Condominio", "Unidades", "Cobrado del mes", "Vencido", "Por atender", ""]} vacio="No administras otros condominios.">
         {filas.map((f) => {
           const pendientes = Number(f.avisos_pendientes) + Number(f.gastos_pendientes) + Number(f.incidencias_abiertas);
@@ -59,7 +54,7 @@ export default async function Consolidado() {
         })}
       </Tabla>
       <p className="mt-4 text-sm">
-        <Link href="/seleccionar-condominio?cambiar=1" className="underline">
+        <Link href="/seleccionar-condominio?cambiar=1" className={enlaceTactil}>
           Cambiar de condominio o de rol
         </Link>
       </p>

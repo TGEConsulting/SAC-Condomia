@@ -11,6 +11,7 @@ import { Miniatura } from "@/app/miniatura";
 import { urlsFirmadas } from "@/lib/fotos";
 import { AvisoBloqueo, cargarBloqueo, estaBloqueada } from "../bloqueo";
 import { Actualizar } from "@/app/actualizar";
+import { estadoPaquete } from "../estados";
 
 const TONO: Record<string, string> = { pendiente: "ambar", ingreso: "verde", vencida: "gris", cancelada: "rojo" };
 
@@ -19,10 +20,14 @@ const periodo = (v: Periodo) => (v.fecha_hasta ? `del ${fechaCorta(`${v.fecha}T1
 /** Un pase recurrente deja de servir al pasar su último día. */
 const vencido = (v: Periodo, hoy: string) => v.estado === "pendiente" && !!v.fecha_hasta && v.fecha_hasta < hoy;
 
-const TONO_PAQUETE: Record<string, string> = { esperado: "ambar", recibido: "azul", entregado: "verde", no_recibido: "rojo" };
+const ESTADO_VISITA: Record<string, string> = { pendiente: "Pendiente", ingreso: "Ya ingresó", vencida: "Vencida", cancelada: "Cancelada" };
+/** Texto del estado de un pase, con la misma forma en toda la pantalla. */
+const textoVisita = (v: Periodo & { salida_en?: string | null }, hoy: string) =>
+  v.estado === "ingreso" ? (v.salida_en ? "Se retiró" : "Ya ingresó") : vencido(v, hoy) ? "Vencido" : v.estado === "pendiente" && v.fecha_hasta ? "Recurrente" : (ESTADO_VISITA[v.estado] ?? v.estado);
+const ANCLA = "inline-flex min-h-11 touch-manipulation items-center rounded-lg border border-mute bg-surface px-3 text-sm font-extrabold active:bg-track";
 
-export default async function Visitas({ searchParams }: { searchParams: Promise<{ bloqueo?: string }> }) {
-  const { bloqueo: mensajeBloqueo } = await searchParams;
+export default async function Visitas({ searchParams }: { searchParams: Promise<{ bloqueo?: string; paquete_error?: string }> }) {
+  const { bloqueo: mensajeBloqueo, paquete_error } = await searchParams;
   const { supabase, user, unidad, condominioId } = await contextoRol(["residente"]);
   const bloqueo = await cargarBloqueo(supabase, condominioId, unidad);
   const hoy = hoyISO();
@@ -39,6 +44,11 @@ export default async function Visitas({ searchParams }: { searchParams: Promise<
       <h1 className="sr-only">Visitas y paquetes</h1>
       {/* Mientras haya un pase pendiente, la pantalla se actualiza sola para retirar el QR cuando la visita ingresa. */}
       {visitas?.some((v) => v.estado === "pendiente") && <Actualizar />}
+      <nav aria-label="Secciones de esta pantalla" className="flex flex-wrap gap-2">
+        <a href="#visitas" className={ANCLA}>Visitas</a>
+        <a href="#paquetes" className={ANCLA}>Paquetería</a>
+      </nav>
+      <span id="visitas" className="block scroll-mt-[calc(6rem+env(safe-area-inset-top))]" />
       <AvisoBloqueo b={bloqueo} />
       {mensajeBloqueo && !estaBloqueada(bloqueo) && <p role="alert" className="rounded-lg bg-red-soft p-3 text-sm font-semibold text-red">{mensajeBloqueo}</p>}
       {!estaBloqueada(bloqueo) && (
@@ -58,14 +68,14 @@ export default async function Visitas({ searchParams }: { searchParams: Promise<
                 {v.horario ? ` · ${v.horario}` : ""}
               </p>
             </div>
-            <Etiqueta tono={vencido(v, hoy) ? "gris" : TONO[v.estado]}>{v.estado === "ingreso" ? (v.salida_en ? "Se retiró" : "Ya ingresó") : vencido(v, hoy) ? "vencido" : v.fecha_hasta ? "recurrente" : v.estado}</Etiqueta>
+            <Etiqueta tono={vencido(v, hoy) ? "gris" : TONO[v.estado]}>{textoVisita(v, hoy)}</Etiqueta>
           </div>
           {v.estado === "pendiente" && !vencido(v, hoy) && (
             <div className="mt-3 space-y-3">
               <PaseQR codigo={v.codigo} recurrente={!!v.fecha_hasta} />
               <CompartirPase codigo={v.codigo} visitante={v.visitante} fecha={periodo(v)} />
               <form action={cancelarVisita.bind(null, v.id)}>
-                <BotonConfirmar mensaje={`¿Cancelar el pase de ${v.visitante}? El QR dejará de funcionar.`} className="min-h-11 w-full border-2 border-navy text-sm font-extrabold">Cancelar pase</BotonConfirmar>
+                <BotonConfirmar mensaje={`¿Cancelar el pase de ${v.visitante}? El QR dejará de funcionar.`} className="min-h-11 w-full border-2 border-red bg-surface text-sm font-extrabold text-red">Cancelar pase</BotonConfirmar>
               </form>
             </div>
           )}
@@ -75,15 +85,16 @@ export default async function Visitas({ searchParams }: { searchParams: Promise<
       <span id="paquetes" className="block scroll-mt-[calc(6rem+env(safe-area-inset-top))]" />
       {!estaBloqueada(bloqueo) && (
       <Tarjeta titulo="Avisar un paquete">
+        {paquete_error && <p role="alert" className="mb-3 rounded-lg bg-red-soft p-3 text-sm font-semibold text-red">{paquete_error}</p>}
         <form action={avisarPaquete} className="space-y-3">
           <div className="grid grid-cols-2 gap-3">
             <label className="block text-sm font-semibold">
               Mensajería
-              <input name="mensajeria" placeholder="DHL, Estafeta…" className={campo} />
+              <input name="mensajeria" placeholder="DHL, Estafeta…" maxLength={60} className={campo} />
             </label>
             <label className="block text-sm font-semibold">
               Guía
-              <input name="guia" className={campo} />
+              <input name="guia" maxLength={60} autoComplete="off" autoCapitalize="characters" className={campo} />
             </label>
           </div>
           <label className="block text-sm font-semibold">
@@ -97,8 +108,8 @@ export default async function Visitas({ searchParams }: { searchParams: Promise<
               ["vigilancia", "Atenderé a la paquetería en vigilancia (vigilancia no recibe el paquete)"],
               ["llamar", "Llamar cuando llegue. Si no contestas, el paquete no se recibe"],
             ].map(([v, t], i) => (
-              <label key={v} className="flex min-h-11 items-start gap-3 border-2 border-navy p-2 text-sm">
-                <input type="radio" name="modo" value={v} defaultChecked={i === 0} className="mt-1 size-4 accent-[#8cc56f]" />
+              <label key={v} className="flex min-h-11 items-start gap-3 rounded-lg border border-mute bg-surface p-2 text-sm has-[:checked]:bg-green-soft has-[:checked]:font-semibold">
+                <input type="radio" name="modo" value={v} defaultChecked={i === 0} className="mt-1 size-4 shrink-0 accent-green" />
                 {t}
               </label>
             ))}
@@ -116,8 +127,8 @@ export default async function Visitas({ searchParams }: { searchParams: Promise<
               <p className="font-extrabold">{p.mensajeria ?? "Paquete"}</p>
               <p className="font-mono text-sm text-mute">{p.guia ?? "Sin guía"}</p>
             </div>
-            <Etiqueta tono={TONO_PAQUETE[p.estado]}>
-              {p.cierre_automatico ? "venció sin llegar" : p.estado.replace("_", " ")}
+            <Etiqueta tono={estadoPaquete(p.estado).tono}>
+              {p.cierre_automatico ? "Venció sin llegar" : estadoPaquete(p.estado).texto}
             </Etiqueta>
           </div>
           <Miniatura url={fotos.get(p.foto_url ?? "")} alt="Foto de tu paquete a su llegada" />

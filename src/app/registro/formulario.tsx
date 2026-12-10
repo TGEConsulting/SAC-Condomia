@@ -83,7 +83,11 @@ export function FormularioRegistro({ codigoInicial }: { codigoInicial: string })
             required
             value={codigo}
             onChange={(e) => setCodigo(e.target.value.toUpperCase())}
+            maxLength={24}
             autoComplete="off"
+            autoCapitalize="characters"
+            autoCorrect="off"
+            spellCheck={false}
             className={`${campo} font-mono tracking-widest`}
           />
         </label>
@@ -93,7 +97,7 @@ export function FormularioRegistro({ codigoInicial }: { codigoInicial: string })
         </label>
         <label className="block text-sm font-semibold">
           Correo
-          <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" className={campo} />
+          <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} className={campo} />
         </label>
         <div>
           <label htmlFor="contrasena" className="text-sm font-semibold">
@@ -108,6 +112,8 @@ export function FormularioRegistro({ codigoInicial }: { codigoInicial: string })
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               autoComplete="new-password"
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? "error-registro" : undefined}
               className={`${campo} pr-12`}
             />
             <button
@@ -122,13 +128,13 @@ export function FormularioRegistro({ codigoInicial }: { codigoInicial: string })
           </div>
         </div>
         {error && (
-          <p role="alert" className="bg-red-soft p-3 text-sm font-semibold text-red">
+          <p id="error-registro" role="alert" className="bg-red-soft p-3 text-sm font-semibold text-red">
             {error}
           </p>
         )}
         <button
           disabled={cargando}
-          className="min-h-11 w-full border-2 border-navy bg-green px-6 py-3 font-extrabold text-[#132c4b] shadow-[6px_6px_0_var(--navy)] disabled:opacity-60"
+          className="min-h-11 w-full border-2 border-navy bg-green px-6 py-3 font-extrabold text-tinta-fija shadow-[6px_6px_0_var(--navy)] disabled:opacity-60"
         >
           {cargando ? "Creando…" : "Crear cuenta"}
         </button>
@@ -138,7 +144,7 @@ export function FormularioRegistro({ codigoInicial }: { codigoInicial: string })
             Inicia sesión
           </Link>
         </p>
-        <p className="text-xs text-mute">
+        <p className="text-sm text-mute">
           Al crear tu cuenta aceptas los <Link href="/terminos" className="underline">términos y condiciones</Link> y el <Link href="/privacidad" className="underline">aviso de privacidad</Link>.
         </p>
       </form>

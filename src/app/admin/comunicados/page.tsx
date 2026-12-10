@@ -5,7 +5,7 @@ import { FotoInput } from "@/app/foto-input";
 import { ImagenAmpliable } from "@/components/ImagenAmpliable";
 import { enviarComunicadoPorCorreo, publicarComunicado } from "../acciones";
 import { Aviso, botonPrimario, campo, Etiqueta, Titulo } from "../ui";
-import { BotonConfirmar, BotonEnvio } from "../componentes";
+import { BotonConfirmar } from "../componentes";
 
 export default async function Comunicados({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { ok, error } = await searchParams;
@@ -34,9 +34,12 @@ export default async function Comunicados({ searchParams }: { searchParams: Prom
     <>
       <Titulo>Comunicados</Titulo>
       <Aviso ok={ok} error={error} />
-      <div className="grid gap-6 lg:grid-cols-[1fr_1.2fr]">
-        <form key={data?.length ?? 0} action={publicarComunicado} className="space-y-4 border-2 border-navy bg-surface p-5">
-          <h2 className="text-xl">Nuevo comunicado</h2>
+      <div className="grid max-w-3xl gap-6">
+        <details className="self-start border-2 border-navy bg-surface" open={!data?.length}>
+          <summary className="con-flecha flex min-h-11 cursor-pointer items-center px-4 font-extrabold">
+            <h2 className="text-lg">Nuevo comunicado</h2>
+          </summary>
+        <form key={data?.length ?? 0} action={publicarComunicado} className="space-y-4 border-t border-line p-4">
           <label className="block">
             <span className="text-sm font-semibold">Título</span>
             <input name="titulo" required className={campo} />
@@ -47,11 +50,12 @@ export default async function Comunicados({ searchParams }: { searchParams: Prom
           </label>
           <FotoInput name="imagen" condominioId={condominioId} carpeta="comunicados" bucket="comunicados" camara={false} etiqueta="Imagen (opcional, se verá en la app y en el correo)" />
           <label className="flex min-h-11 items-center gap-3 font-semibold">
-            <input type="checkbox" name="confirmar" className="size-5 accent-[#8cc56f]" />
+            <input type="checkbox" name="confirmar" className="size-5 accent-green" />
             Solicitar confirmación de lectura
           </label>
-          <BotonEnvio className={botonPrimario} pendiente="Publicando…">Publicar</BotonEnvio>
+          <BotonConfirmar className={botonPrimario} mensaje="¿Publicar el comunicado? Los residentes lo verán de inmediato en la app.">Publicar</BotonConfirmar>
         </form>
+        </details>
 
         <ul className="space-y-3">
           {data?.length ? (
@@ -75,10 +79,12 @@ export default async function Comunicados({ searchParams }: { searchParams: Prom
                   const faltan = ids.filter((u) => !quienes.has(u));
                   return (
                     <details className="mt-2">
-                      <summary className="cursor-pointer py-2.5 text-sm font-semibold">
-                        <Etiqueta tono="azul">
-                          Confirmaron {leyeron.length} de {ids.length} residentes
-                        </Etiqueta>
+                      <summary className="con-flecha flex min-h-11 cursor-pointer items-center text-sm font-semibold">
+                        <span>
+                          <Etiqueta tono="azul">
+                            Confirmaron {leyeron.length} de {ids.length} residentes
+                          </Etiqueta>
+                        </span>
                       </summary>
                       <div className="mt-2 grid gap-3 text-sm sm:grid-cols-2">
                         <div>

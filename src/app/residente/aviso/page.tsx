@@ -5,6 +5,7 @@ import { BotonEnvio } from "@/app/admin/componentes";
 import { Tarjeta } from "../tarjeta";
 import { firmarAviso } from "../aviso-firma-acciones";
 import { FirmaCanvas } from "./firma-canvas";
+import { Regreso } from "../regreso";
 
 export default async function AvisoDelCondominio({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { ok, error } = await searchParams;
@@ -12,9 +13,12 @@ export default async function AvisoDelCondominio({ searchParams }: { searchParam
   const { data: aviso } = await supabase.from("avisos_condominio").select("id, titulo, contenido, archivo_url").eq("condominio_id", condominioId).eq("vigente", true).maybeSingle();
   if (!aviso) {
     return (
-      <Tarjeta titulo="Aviso de privacidad">
-        <p className="text-mute">{condominio.nombre} aún no ha publicado un aviso para firmar.</p>
-      </Tarjeta>
+      <>
+        <Regreso href="/residente/perfil">Cuenta</Regreso>
+        <Tarjeta titulo="Aviso de privacidad" principal>
+          <p className="text-mute">{condominio.nombre} aún no ha publicado un aviso para firmar.</p>
+        </Tarjeta>
+      </>
     );
   }
   const [{ data: firma }, { data: perfil }, { data: contacto }] = await Promise.all([
@@ -26,6 +30,8 @@ export default async function AvisoDelCondominio({ searchParams }: { searchParam
 
   return (
     <>
+      <Regreso href="/residente/perfil">Cuenta</Regreso>
+      <h1 className="sr-only">Aviso de privacidad</h1>
       {ok && <p role="status" className="rounded-lg bg-green-soft p-3 text-sm font-semibold">{ok}</p>}
       {error && <p role="alert" className="rounded-lg bg-red-soft p-3 text-sm font-semibold text-red">{error}</p>}
 
@@ -58,17 +64,17 @@ export default async function AvisoDelCondominio({ searchParams }: { searchParam
             </div>
             <label className="block font-semibold">
               Teléfono de contacto
-              <input name="telefono" type="tel" inputMode="tel" maxLength={25} defaultValue={c?.celular ?? c?.telefono ?? ""} className="mt-1 min-h-11 w-full rounded-lg border border-line bg-bg px-3" />
+              <input name="telefono" type="tel" inputMode="tel" autoComplete="tel" maxLength={25} defaultValue={c?.celular ?? c?.telefono ?? ""} className="mt-1 min-h-11 w-full rounded-lg border border-line bg-bg px-3" />
             </label>
             <div>
               <p className="mb-1 font-semibold">Tu firma</p>
               <FirmaCanvas />
             </div>
             <label className="flex items-start gap-3 font-semibold">
-              <input type="checkbox" name="acepto" className="mt-0.5 size-5 shrink-0 accent-[#8cc56f]" />
+              <input type="checkbox" name="acepto" required className="mt-0.5 size-5 shrink-0 accent-green" />
               Declaro que leí y entendí este aviso, otorgo mi consentimiento y autorizo la entrega de mi estado de cuenta mensual exclusivamente a mi persona.
             </label>
-            <BotonEnvio className="min-h-11 w-full rounded-lg border border-navy bg-green font-extrabold text-[#132c4b]" pendiente="Firmando…">
+            <BotonEnvio className="min-h-11 w-full rounded-lg border border-navy bg-green font-extrabold text-tinta-fija" pendiente="Firmando…">
               Firmar aviso
             </BotonEnvio>
           </form>

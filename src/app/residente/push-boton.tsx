@@ -17,6 +17,7 @@ export type EstadoPush = "cargando" | "no_disponible" | "inactivo" | "activo" | 
 export function PushBoton({ soloActivar = false, alCambiar }: { soloActivar?: boolean; alCambiar?: (estado: EstadoPush) => void }) {
   const [estado, setEstado] = useState<EstadoPush>("cargando");
   const [msg, setMsg] = useState("");
+  const [ocupado, setOcupado] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -39,6 +40,7 @@ export function PushBoton({ soloActivar = false, alCambiar }: { soloActivar?: bo
 
   async function activar() {
     setMsg("");
+    setOcupado(true);
     try {
       const permiso = await Notification.requestPermission();
       if (permiso !== "granted") return setEstado(permiso === "denied" ? "bloqueado" : "inactivo");
@@ -49,11 +51,14 @@ export function PushBoton({ soloActivar = false, alCambiar }: { soloActivar?: bo
       else setMsg("No se pudo guardar la suscripción. Inténtalo de nuevo.");
     } catch {
       setMsg("No se pudo activar. En iPhone, primero agrega la app a la pantalla de inicio.");
+    } finally {
+      setOcupado(false);
     }
   }
 
   async function desactivar() {
     setMsg("");
+    setOcupado(true);
     try {
       const reg = await navigator.serviceWorker.ready;
       const sub = await reg.pushManager.getSubscription();
@@ -64,6 +69,8 @@ export function PushBoton({ soloActivar = false, alCambiar }: { soloActivar?: bo
       setEstado("inactivo");
     } catch {
       setMsg("No se pudo desactivar. Inténtalo de nuevo.");
+    } finally {
+      setOcupado(false);
     }
   }
 
@@ -73,15 +80,15 @@ export function PushBoton({ soloActivar = false, alCambiar }: { soloActivar?: bo
     <div className="space-y-2 text-sm">
       {estado === "bloqueado" && <p className="text-mute">Los avisos están bloqueados en este navegador. Actívalos en los permisos del sitio.</p>}
       {estado === "inactivo" && (
-        <button type="button" onClick={activar} className="min-h-11 w-full border-2 border-navy bg-green font-extrabold text-[#132c4b]">
-          Activar avisos en este teléfono
+        <button type="button" onClick={activar} disabled={ocupado} aria-busy={ocupado} className="min-h-11 w-full touch-manipulation border-2 border-navy bg-green font-extrabold text-tinta-fija disabled:opacity-60">
+          {ocupado ? "Activando…" : "Activar avisos en este teléfono"}
         </button>
       )}
       {estado === "activo" && (
         <>
           <p className="font-semibold">Los avisos están activos en este teléfono.</p>
-          <button type="button" onClick={desactivar} className="min-h-11 w-full border-2 border-navy bg-surface font-extrabold">
-            Desactivar
+          <button type="button" onClick={desactivar} disabled={ocupado} aria-busy={ocupado} className="min-h-11 w-full touch-manipulation rounded-lg border border-mute bg-surface font-extrabold disabled:opacity-60">
+            {ocupado ? "Desactivando…" : "Desactivar"}
           </button>
         </>
       )}

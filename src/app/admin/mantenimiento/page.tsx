@@ -43,9 +43,9 @@ export default async function Mantenimiento({ searchParams }: { searchParams: Pr
     <>
       <Titulo>Mantenimiento</Titulo>
       <Aviso ok={ok} error={error} />
-      <nav className="mb-4 flex flex-wrap gap-2" aria-label="Secciones">
+      <nav className="mb-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap" aria-label="Secciones">
         {VISTAS.map(([k, t]) => (
-          <Link key={k} href={`/admin/mantenimiento?vista=${k}`} className={`flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold ${vista === k ? "bg-green text-[#132c4b]" : "bg-surface"}`}>
+          <Link key={k} href={`/admin/mantenimiento?vista=${k}`} aria-current={vista === k ? "page" : undefined} className={`flex min-h-11 items-center justify-center rounded-lg border border-line px-3 text-sm font-semibold ${vista === k ? "bg-green text-tinta-fija" : "bg-surface"}`}>
             {t}
             {k === "ordenes" && abiertas.length > 0 ? ` (${abiertas.length})` : ""}
           </Link>
@@ -54,7 +54,7 @@ export default async function Mantenimiento({ searchParams }: { searchParams: Pr
 
       {vista === "ordenes" && (
         <>
-          <div className="mb-4 grid gap-4 sm:grid-cols-3">
+          <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
             <div className="border-2 border-navy bg-surface p-4">
               <p className="text-sm font-semibold text-mute">Órdenes abiertas</p>
               <p className="text-3xl font-extrabold">{abiertas.length}</p>
@@ -63,14 +63,16 @@ export default async function Mantenimiento({ searchParams }: { searchParams: Pr
               <p className="text-sm font-semibold text-mute">Vencidas (pasó su fecha)</p>
               <p className={`text-3xl font-extrabold ${vencidas ? "text-red" : ""}`}>{vencidas}</p>
             </div>
-            <div className="border-2 border-navy bg-surface p-4">
+            <div className="col-span-2 border-2 border-navy bg-surface p-4 sm:col-span-1">
               <p className="text-sm font-semibold text-mute">Costo estimado abierto</p>
               <p className="text-3xl font-extrabold">{mxn(abiertas.reduce((s, o) => s + Number(o.costo_estimado ?? 0), 0))}</p>
             </div>
           </div>
 
           <details className="mb-6 border-2 border-navy bg-surface" open={abiertas.length === 0}>
-            <summary className="flex min-h-11 cursor-pointer items-center px-4 font-extrabold">Nueva orden de trabajo</summary>
+            <summary className="con-flecha flex min-h-11 cursor-pointer items-center px-4 font-extrabold">
+              <span>Nueva orden de trabajo</span>
+            </summary>
             <form action={crearOrden} className="grid gap-3 border-t border-line p-4 md:grid-cols-3">
               <label className="block text-sm font-semibold md:col-span-2">
                 ¿Qué hay que hacer?
@@ -105,7 +107,7 @@ export default async function Mantenimiento({ searchParams }: { searchParams: Pr
               </label>
               <label className="block text-sm font-semibold">
                 Costo estimado
-                <input name="costo_estimado" type="number" min={0} step="0.01" className={campo} />
+                <input name="costo_estimado" type="number" inputMode="decimal" min={0} step="0.01" className={campo} />
               </label>
               <label className="block text-sm font-semibold">
                 Incidencia relacionada
@@ -129,10 +131,10 @@ export default async function Mantenimiento({ searchParams }: { searchParams: Pr
           </details>
 
           <nav className="mb-3 flex gap-2" aria-label="Estado">
-            <Link href="/admin/mantenimiento?vista=ordenes" className={`flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold ${!historial ? "bg-green text-[#132c4b]" : "bg-surface"}`}>
+            <Link href="/admin/mantenimiento?vista=ordenes" className={`flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold ${!historial ? "bg-green text-tinta-fija" : "bg-surface"}`}>
               Abiertas
             </Link>
-            <Link href="/admin/mantenimiento?vista=ordenes&ver=historial" className={`flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold ${historial ? "bg-green text-[#132c4b]" : "bg-surface"}`}>
+            <Link href="/admin/mantenimiento?vista=ordenes&ver=historial" className={`flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold ${historial ? "bg-green text-tinta-fija" : "bg-surface"}`}>
               Historial
             </Link>
           </nav>
@@ -181,11 +183,13 @@ export default async function Mantenimiento({ searchParams }: { searchParams: Pr
                       </BotonConfirmar>
                     </form>
                     <details className="flex-1 basis-full">
-                      <summary className="flex min-h-11 cursor-pointer items-center font-semibold underline">Cerrar orden…</summary>
+                      <summary className="con-flecha flex min-h-11 cursor-pointer items-center font-semibold">
+                        <span>Cerrar orden…</span>
+                      </summary>
                       <form action={cerrarOrden.bind(null, o.id)} className="mt-2 grid gap-3 sm:grid-cols-4 sm:items-end">
                         <label className="block text-sm font-semibold">
                           Costo real
-                          <input name="costo_real" type="number" min={0} step="0.01" defaultValue={o.costo_estimado ?? ""} className={campo} />
+                          <input name="costo_real" type="number" inputMode="decimal" min={0} step="0.01" defaultValue={o.costo_estimado ?? ""} className={campo} />
                         </label>
                         <label className="block text-sm font-semibold">
                           Calificación del proveedor
@@ -203,7 +207,7 @@ export default async function Mantenimiento({ searchParams }: { searchParams: Pr
                           <input name="comentario" className={campo} />
                         </label>
                         <label className="flex min-h-11 items-center gap-2 text-sm font-semibold sm:col-span-3">
-                          <input type="checkbox" name="gasto" className="size-5 accent-[#8cc56f]" />
+                          <input type="checkbox" name="gasto" className="size-5 accent-green" />
                           Registrar el gasto (queda pendiente de aprobación del Presidente)
                         </label>
                         <BotonEnvio className={botonPrimario} pendiente="Cerrando…">
@@ -222,14 +226,18 @@ export default async function Mantenimiento({ searchParams }: { searchParams: Pr
       {vista === "programados" && (
         <>
           <p className="mb-4 max-w-3xl text-sm text-mute">Mantenimientos que se repiten (fumigación, limpieza de cisterna, revisión de elevador). Cuando se acerca la fecha, el sistema crea solo la orden de trabajo y programa la siguiente.</p>
-          <form action={crearProgramado} className="mb-6 grid gap-3 border-2 border-navy bg-surface p-4 md:grid-cols-3">
+          <details className="mb-6 border-2 border-navy bg-surface" open={(programados ?? []).length === 0}>
+            <summary className="con-flecha flex min-h-11 cursor-pointer items-center px-4 font-extrabold">
+              <span>Nuevo mantenimiento programado</span>
+            </summary>
+          <form action={crearProgramado} className="grid gap-3 border-t border-line p-4 md:grid-cols-3">
             <label className="block text-sm font-semibold md:col-span-2">
               Mantenimiento
               <input name="titulo" required placeholder="Limpieza de cisterna" className={campo} />
             </label>
             <label className="block text-sm font-semibold">
               Se repite cada (días)
-              <input name="cada_dias" type="number" min={1} max={1095} required defaultValue={180} className={campo} />
+              <input name="cada_dias" type="number" inputMode="numeric" min={1} max={1095} required defaultValue={180} className={campo} />
             </label>
             <label className="block text-sm font-semibold">
               Próxima fecha
@@ -258,21 +266,25 @@ export default async function Mantenimiento({ searchParams }: { searchParams: Pr
               Programar
             </BotonEnvio>
           </form>
+          </details>
           <Tabla columnas={["Mantenimiento", "Cada", "Próxima", "Proveedor", "Estado"]} vacio="Aún no hay mantenimientos programados.">
             {(programados ?? []).map((p) => (
               <tr key={p.id}>
                 <td className={celda}>
-                  <strong>{p.titulo}</strong>
-                  {p.activo_id && <span className="block text-xs text-mute">{nombreActivo.get(p.activo_id)}</span>}
+                  <div>
+                    <strong>{p.titulo}</strong>
+                    {p.activo_id && <span className="block text-xs text-mute">{nombreActivo.get(p.activo_id)}</span>}
+                  </div>
                 </td>
                 <td className={celda}>{p.cada_dias} días</td>
                 <td className={celda}>{fechaCorta(`${p.proxima}T12:00:00`)}</td>
                 <td className={celda}>{p.proveedor ?? "—"}</td>
                 <td className={celda}>
-                  <form action={alternarProgramado.bind(null, p.id, !p.activo)}>
-                    <button className="min-h-11 text-left">
-                      <Etiqueta tono={p.activo ? "verde" : "gris"}>{p.activo ? "Activo" : "Pausado"}</Etiqueta>
-                    </button>
+                  <form action={alternarProgramado.bind(null, p.id, !p.activo)} className="flex items-center justify-end gap-2 md:justify-start">
+                    <Etiqueta tono={p.activo ? "verde" : "gris"}>{p.activo ? "Activo" : "Pausado"}</Etiqueta>
+                    <BotonEnvio className="min-h-11 rounded-lg border border-line px-3 text-sm font-semibold" pendiente="…">
+                      {p.activo ? "Pausar" : "Reanudar"}
+                    </BotonEnvio>
                   </form>
                 </td>
               </tr>
@@ -283,7 +295,11 @@ export default async function Mantenimiento({ searchParams }: { searchParams: Pr
 
       {vista === "activos" && (
         <>
-          <form action={crearActivo} className="mb-6 grid gap-3 border-2 border-navy bg-surface p-4 md:grid-cols-4 md:items-end">
+          <details className="mb-6 border-2 border-navy bg-surface" open={(activos ?? []).length === 0}>
+            <summary className="con-flecha flex min-h-11 cursor-pointer items-center px-4 font-extrabold">
+              <span>Nuevo activo</span>
+            </summary>
+          <form action={crearActivo} className="grid gap-3 border-t border-line p-4 md:grid-cols-4 md:items-end">
             <label className="block text-sm font-semibold md:col-span-2">
               Nombre
               <input name="nombre" required placeholder="Bomba de la cisterna" className={campo} />
@@ -318,14 +334,17 @@ export default async function Mantenimiento({ searchParams }: { searchParams: Pr
               Agregar activo
             </BotonEnvio>
           </form>
+          </details>
           <Tabla columnas={["Activo", "Tipo", "Ubicación", "Proveedor", "Órdenes", ""]} vacio="Aún no hay activos. Agrega la alberca, el elevador, las bombas…">
             {(activos ?? []).map((a) => {
               const os = todas.filter((o) => o.activo_id === a.id);
               return (
                 <tr key={a.id} className={a.activo ? "" : "opacity-60"}>
                   <td className={celda}>
-                    <strong>{a.nombre}</strong>
-                    {a.notas && <span className="block text-xs text-mute">{a.notas}</span>}
+                    <div>
+                      <strong>{a.nombre}</strong>
+                      {a.notas && <span className="block text-xs text-mute">{a.notas}</span>}
+                    </div>
                   </td>
                   <td className={celda}>{CATEGORIAS[a.categoria] ?? a.categoria}</td>
                   <td className={celda}>{a.ubicacion ?? "—"}</td>
@@ -333,7 +352,15 @@ export default async function Mantenimiento({ searchParams }: { searchParams: Pr
                   <td className={celda}>{os.length} ({os.filter((o) => o.estado === "hecha").length} cerradas)</td>
                   <td className={celda}>
                     <form action={alternarActivo.bind(null, a.id, !a.activo)}>
-                      <button className="min-h-11 rounded-lg border border-line px-3 text-sm font-semibold">{a.activo ? "Dar de baja" : "Reactivar"}</button>
+                      {a.activo ? (
+                        <BotonConfirmar className="min-h-11 rounded-lg border border-line px-3 text-sm font-semibold" mensaje={`¿Dar de baja «${a.nombre}»? Dejará de ofrecerse en órdenes y mantenimientos nuevos; puedes reactivarlo después.`}>
+                          Dar de baja
+                        </BotonConfirmar>
+                      ) : (
+                        <BotonEnvio className="min-h-11 rounded-lg border border-line px-3 text-sm font-semibold" pendiente="…">
+                          Reactivar
+                        </BotonEnvio>
+                      )}
                     </form>
                   </td>
                 </tr>

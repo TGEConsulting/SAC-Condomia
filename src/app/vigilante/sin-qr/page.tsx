@@ -6,6 +6,7 @@ import { visitaSinQr } from "../acciones";
 import { EnvioAlCompletarFotos } from "./envio-automatico";
 import { CampoPlaca } from "./campo-placa";
 import { CampoUnidad } from "./campo-unidad";
+import { Regreso } from "../regreso";
 
 export default async function SinQr({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { ok, error } = await searchParams;
@@ -14,6 +15,7 @@ export default async function SinQr({ searchParams }: { searchParams: Promise<{ 
   const validas = ((unidades ?? []) as string[]).map(String);
   return (
     <>
+      <Regreso />
       <h1 className="text-2xl">Visita sin QR</h1>
       {ok && <p role="status" className="rounded-lg bg-green-soft p-3 font-semibold">Entrada registrada en la bitácora.</p>}
       {error && <p role="alert" className="rounded-lg bg-red-soft p-3 font-semibold text-red">{error}</p>}

@@ -1,9 +1,9 @@
 import { contextoRol } from "@/lib/contexto";
 import { fechaCorta } from "@/lib/fechas";
-import { campo, Etiqueta } from "@/app/admin/ui";
-import { FotoInput } from "@/app/foto-input";
+import { Etiqueta } from "@/app/admin/ui";
 import { BotonEnvio } from "@/app/admin/componentes";
 import { aceptarOrden, completarOrden } from "../acciones";
+import { FormularioCompletar } from "./formulario-completar";
 
 const PRIORIDAD: Record<string, string> = { baja: "gris", media: "ambar", alta: "rojo" };
 const HECHO: Record<string, string> = { aceptada: "Orden aceptada. Ya está en proceso.", completada: "Orden completada. La administración verá tu evidencia." };
@@ -34,8 +34,8 @@ export default async function Proveedor({ searchParams }: { searchParams: Promis
           activas.map((o) => (
             <section key={o.id} className="space-y-3 border-2 border-navy bg-surface p-4 shadow-[6px_6px_0_var(--navy)]">
               <div className="flex items-start justify-between gap-2">
-                <div>
-                  <p className="font-extrabold">{o.categoria}</p>
+                <div className="min-w-0">
+                  <p className="break-words font-extrabold">{o.categoria}</p>
                   <p className="text-sm text-mute">
                     {o.ubicacion ?? "Sin ubicación"} · {fechaCorta(o.creado_en)}
                   </p>
@@ -46,33 +46,18 @@ export default async function Proveedor({ searchParams }: { searchParams: Promis
 
               {o.estado === "asignada" ? (
                 <form action={aceptarOrden.bind(null, o.id)}>
-                  <BotonEnvio className="min-h-12 w-full border-2 border-navy bg-green font-extrabold text-[#132c4b]" pendiente="Aceptando…">
+                  <BotonEnvio className="min-h-12 w-full border-2 border-navy bg-green font-extrabold text-tinta-fija" pendiente="Aceptando…">
                     Aceptar y comenzar
                   </BotonEnvio>
                 </form>
               ) : (
-                <form action={completarOrden.bind(null, o.id)} className="space-y-2">
-                  <Etiqueta tono="azul">En proceso</Etiqueta>
-                  <p className="text-sm text-mute">Para reportar tu trabajo describe lo realizado, sube fotos o ambas cosas.</p>
-                  <label className="block text-sm font-semibold">
-                    Descripción del trabajo
-                    <textarea name="evidencia" rows={3} maxLength={2000} placeholder="Describe lo realizado" className={`${campo} py-2`} />
-                  </label>
-                  <FotoInput name="foto" condominioId={condominioId} carpeta="evidencias" etiqueta="Foto de evidencia 1" />
-                  <FotoInput name="foto2" condominioId={condominioId} carpeta="evidencias" etiqueta="Foto de evidencia 2 (opcional)" />
-                  <FotoInput name="foto3" condominioId={condominioId} carpeta="evidencias" etiqueta="Foto de evidencia 3 (opcional)" />
-                  <BotonEnvio className="min-h-12 w-full border-2 border-navy bg-green font-extrabold text-[#132c4b]" pendiente="Guardando…">
-                    Subir evidencia y completar
-                  </BotonEnvio>
-                </form>
+                <FormularioCompletar accion={completarOrden.bind(null, o.id)} condominioId={condominioId} />
               )}
             </section>
           ))
         ) : (
           <p className="border-2 border-navy bg-surface p-4 text-mute">No tienes órdenes pendientes.</p>
         )}
-
-
     </>
   );
 }

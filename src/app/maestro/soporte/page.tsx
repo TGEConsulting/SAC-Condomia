@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { Aviso } from "@/app/admin/ui";
 import { cambiarTicket } from "../acciones";
+import { BotonEstado } from "../controles";
 
 const ESTADOS = [
   { v: "abierto", etiqueta: "Abierto" },
@@ -22,29 +23,23 @@ export default async function Soporte({ searchParams }: { searchParams: Promise<
   return (
     <>
     <Aviso error={error} />
+    <h2 className="sr-only">Tickets de soporte</h2>
     <ul className="space-y-3">
       {data.map((t) => (
         <li key={t.id} className="border-2 border-navy bg-surface p-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
+            <div className="min-w-0">
               <p className="text-sm text-mute">
                 {(t.condominios as unknown as { nombre: string } | null)?.nombre} ·{" "}
                 {new Date(t.creado_en).toLocaleDateString("es-MX", { timeZone: "America/Mexico_City", day: "2-digit", month: "2-digit", year: "numeric" })}
               </p>
-              <p className="font-extrabold">{t.asunto}</p>
-              {t.descripcion && <p className="text-sm">{t.descripcion}</p>}
+              <p className="break-words font-extrabold">{t.asunto}</p>
+              {t.descripcion && <p className="break-words text-sm">{t.descripcion}</p>}
             </div>
             <div className="flex gap-2">
               {ESTADOS.map((e) => (
                 <form key={e.v} action={cambiarTicket.bind(null, t.id, e.v)}>
-                  <button
-                    aria-pressed={t.estado === e.v}
-                    className={`min-h-11 border-2 border-navy px-3 text-sm font-extrabold ${
-                      t.estado === e.v ? "bg-green text-[#132c4b]" : "bg-bg"
-                    }`}
-                  >
-                    {e.etiqueta}
-                  </button>
+                  <BotonEstado activo={t.estado === e.v}>{e.etiqueta}</BotonEstado>
                 </form>
               ))}
             </div>

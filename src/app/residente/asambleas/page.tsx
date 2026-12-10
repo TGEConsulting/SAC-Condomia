@@ -5,6 +5,7 @@ import { Etiqueta } from "@/app/admin/ui";
 import { BotonEnvio } from "@/app/admin/componentes";
 import { Tarjeta } from "../tarjeta";
 import { confirmarAsistencia, votarPunto } from "../asambleas-acciones";
+import { Regreso } from "../regreso";
 
 const ESTADO: Record<string, [string, string]> = { programada: ["Programada", "ambar"], en_curso: ["En curso", "verde"], cerrada: ["Cerrada", "gris"], cancelada: ["Cancelada", "rojo"] };
 
@@ -16,6 +17,8 @@ export default async function Asambleas({ searchParams }: { searchParams: Promis
 
   if (!actual) {
     return (
+      <>
+      <Regreso href="/residente/comunidad">Comunidad</Regreso>
       <Tarjeta titulo="Asambleas" principal>
         {(lista ?? []).length === 0 ? (
           <p className="text-mute">Aún no hay asambleas convocadas.</p>
@@ -23,7 +26,7 @@ export default async function Asambleas({ searchParams }: { searchParams: Promis
           <ul className="space-y-3">
             {(lista ?? []).map((a) => (
               <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
-                <div>
+                <div className="min-w-0 [overflow-wrap:anywhere]">
                   <Link href={`/residente/asambleas?id=${a.id}`} className="inline-flex min-h-11 items-center font-extrabold underline">
                     {a.titulo}
                   </Link>
@@ -35,6 +38,7 @@ export default async function Asambleas({ searchParams }: { searchParams: Promis
           </ul>
         )}
       </Tarjeta>
+      </>
     );
   }
 
@@ -63,12 +67,10 @@ export default async function Asambleas({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <Link href="/residente/asambleas" className="inline-flex min-h-11 items-center text-sm underline">
-        ← Asambleas
-      </Link>
+      <Regreso href="/residente/asambleas">Asambleas</Regreso>
       {ok && <p role="status" className="rounded-lg bg-green-soft p-3 text-sm font-semibold">{ok}</p>}
       {error && <p role="alert" className="rounded-lg bg-red-soft p-3 text-sm font-semibold text-red">{error}</p>}
-      <Tarjeta titulo={actual.titulo}>
+      <Tarjeta titulo={actual.titulo} principal>
         <p className="text-sm text-mute">
           {fechaHora(actual.fecha)} · {actual.tipo}
           {det?.lugar ? ` · ${det.lugar}` : ""}
@@ -82,9 +84,9 @@ export default async function Asambleas({ searchParams }: { searchParams: Promis
             <form action={confirmarAsistencia.bind(null, actual.id)} className="space-y-2 text-sm">
               <label className="block font-semibold">
                 Quién asistirá por tu unidad
-                <input name="asistente" defaultValue={perfil?.nombre ?? ""} maxLength={80} className="mt-1 min-h-11 w-full rounded-lg border border-line bg-bg px-3" />
+                <input name="asistente" defaultValue={perfil?.nombre ?? ""} maxLength={80} autoComplete="name" className="mt-1 min-h-11 w-full rounded-lg border border-line bg-bg px-3" />
               </label>
-              <BotonEnvio className="min-h-11 w-full rounded-lg border border-navy bg-green font-extrabold text-[#132c4b]" pendiente="Confirmando…">
+              <BotonEnvio className="min-h-11 w-full rounded-lg border border-navy bg-green font-extrabold text-tinta-fija" pendiente="Confirmando…">
                 Confirmar asistencia
               </BotonEnvio>
             </form>
@@ -124,8 +126,9 @@ export default async function Asambleas({ searchParams }: { searchParams: Promis
                   <div className="grid grid-cols-3 gap-2">
                     {([["favor", "A favor"], ["contra", "En contra"], ["abstencion", "Abstención"]] as const).map(([k, v]) => (
                       <form key={k} action={votarPunto.bind(null, actual.id, p.id, k)}>
-                        <BotonEnvio className={`min-h-11 w-full rounded-lg border border-navy font-extrabold ${mio === k ? "bg-green text-[#132c4b]" : "bg-surface"}`} pendiente="…">
-                          {v}
+                        {/* Letra chica para que «Abstención» quepa en un tercio del ancho; el voto elegido lleva marca, no solo color. */}
+                        <BotonEnvio className={`min-h-11 w-full rounded-lg border px-1 text-sm font-extrabold ${mio === k ? "border-tinta-fija bg-green text-tinta-fija outline-2 -outline-offset-2 outline-tinta-fija" : "border-mute bg-surface"}`} pendiente="…">
+                          {mio === k ? `✓ ${v}` : v}
                         </BotonEnvio>
                       </form>
                     ))}

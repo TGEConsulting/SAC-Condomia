@@ -16,6 +16,7 @@ export default async function Respaldos({ searchParams }: { searchParams: Promis
   return (
     <div className="space-y-6">
       <Aviso ok={ok} error={error} />
+      <h2 className="sr-only">Respaldos</h2>
       <div className="space-y-2 border-2 border-navy bg-surface p-4 text-sm">
         <p>
           Cada <strong>domingo</strong> se genera un respaldo de todas las tablas de la aplicación y se conservan los últimos 12. Descarga uno cada semana y guárdalo fuera de Supabase (por ejemplo, en OneDrive).
@@ -31,7 +32,7 @@ export default async function Respaldos({ searchParams }: { searchParams: Promis
       <Tabla columnas={["Respaldo", "Fecha", "Tamaño", ""]} vacio="Aún no hay respaldos.">
         {lista.map((f) => (
           <tr key={f.name}>
-            <td className={celda}>{f.name}</td>
+            <td className={`${celda} break-all`}>{f.name}</td>
             <td className={celda}>{f.created_at ? fechaHora(f.created_at) : "—"}</td>
             <td className={celda}>{f.metadata?.size ? `${Math.round(Number(f.metadata.size) / 1024)} KB` : "—"}</td>
             <td className={celda}>

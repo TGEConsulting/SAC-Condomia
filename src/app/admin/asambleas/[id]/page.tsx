@@ -86,7 +86,9 @@ export default async function Asamblea({ params, searchParams }: { params: Promi
 
       {a.estado !== "cerrada" && a.estado !== "cancelada" && (
         <details className="mb-6 border-2 border-navy bg-surface p-4">
-          <summary className="cursor-pointer py-2.5 font-extrabold">Editar datos de la asamblea</summary>
+          <summary className="con-flecha flex min-h-11 cursor-pointer items-center font-extrabold">
+            <span>Editar datos de la asamblea</span>
+          </summary>
           <form action={editarAsamblea.bind(null, id)} className="mt-3 grid gap-3 md:grid-cols-2">
             <label className="block text-sm font-semibold">
               Título
@@ -102,7 +104,7 @@ export default async function Asamblea({ params, searchParams }: { params: Promi
             </label>
             <label className="block text-sm font-semibold">
               Quórum requerido (%)
-              <input name="quorum" type="number" min={1} max={100} defaultValue={Number(a.quorum_pct)} className={campo} />
+              <input name="quorum" type="number" inputMode="numeric" min={1} max={100} defaultValue={Number(a.quorum_pct)} className={campo} />
             </label>
             <label className="block text-sm font-semibold md:col-span-2">
               Descripción
@@ -117,7 +119,7 @@ export default async function Asamblea({ params, searchParams }: { params: Promi
         </details>
       )}
 
-      <div className="mb-6 grid gap-4 sm:grid-cols-3">
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
         <div className="border-2 border-navy bg-surface p-4">
           <p className="text-sm font-semibold text-mute">Unidades presentes</p>
           <p className="text-3xl font-extrabold">
@@ -128,7 +130,7 @@ export default async function Asamblea({ params, searchParams }: { params: Promi
           <p className="text-sm font-semibold text-mute">Quórum alcanzado</p>
           <p className="text-3xl font-extrabold">{quorum} %</p>
         </div>
-        <div className="border-2 border-navy bg-surface p-4">
+        <div className="col-span-2 border-2 border-navy bg-surface p-4 sm:col-span-1">
           <p className="text-sm font-semibold text-mute">Requerido: {Number(a.quorum_pct)} %</p>
           <p className="mt-1">
             <Etiqueta tono={hayQuorum ? "verde" : "ambar"}>{hayQuorum ? "Hay quórum" : "Falta quórum"}</Etiqueta>
@@ -159,7 +161,7 @@ export default async function Asamblea({ params, searchParams }: { params: Promi
                     )}
                     {p.votacion && !p.abierta && !p.cerrado && a.estado !== "cerrada" && (
                       <form action={abrirVotacion.bind(null, id, p.id)}>
-                        <BotonEnvio className="min-h-11 rounded-lg border border-navy bg-green px-3 font-extrabold text-[#132c4b]" pendiente="…">
+                        <BotonEnvio className="min-h-11 rounded-lg border border-navy bg-green px-3 font-extrabold text-tinta-fija" pendiente="…">
                           Abrir votación
                         </BotonEnvio>
                       </form>
@@ -228,7 +230,7 @@ export default async function Asamblea({ params, searchParams }: { params: Promi
               <input name="descripcion" className={campo} />
             </label>
             <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
-              <input type="checkbox" name="votacion" className="size-5 accent-[#8cc56f]" />
+              <input type="checkbox" name="votacion" className="size-5 accent-green" />
               Se vota
             </label>
             <BotonEnvio className={botonPrimario} pendiente="…">
@@ -276,9 +278,9 @@ export default async function Asamblea({ params, searchParams }: { params: Promi
               </span>
               {a.estado !== "cerrada" && (
                 <form action={quitarAsistencia.bind(null, id, x.unidad)}>
-                  <button className="min-h-11 px-2 text-xs underline" aria-label={`Quitar asistencia de la unidad ${x.unidad}`}>
+                  <BotonConfirmar className="min-h-11 min-w-11 px-2 text-sm underline" etiqueta={`Quitar asistencia de la unidad ${x.unidad}`} mensaje={`¿Quitar la asistencia de la unidad ${x.unidad}? Deja de contar para el quórum.`}>
                     Quitar
-                  </button>
+                  </BotonConfirmar>
                 </form>
               )}
             </li>
@@ -289,7 +291,7 @@ export default async function Asamblea({ params, searchParams }: { params: Promi
 
       <section className="border-2 border-navy bg-surface p-5">
         <h2 className="mb-3 text-xl">Acta</h2>
-        <form action={vincularActa.bind(null, id)} className="flex flex-wrap items-end gap-3">
+        <form action={vincularActa.bind(null, id)} className="grid gap-3 sm:flex sm:flex-wrap sm:items-end">
           <label className="block text-sm font-semibold">
             Documento del acta
             <select name="documento" defaultValue={a.acta_documento ?? ""} className={campo}>
@@ -306,7 +308,7 @@ export default async function Asamblea({ params, searchParams }: { params: Promi
           <BotonEnvio className="min-h-11 rounded-lg border border-line px-4 font-semibold" pendiente="…">
             Vincular
           </BotonEnvio>
-          <Link href="/admin/documentos" className="min-h-11 py-3 text-sm underline">
+          <Link href="/admin/documentos" className="inline-flex min-h-11 items-center text-sm underline">
             Subir el acta en Documentos
           </Link>
         </form>

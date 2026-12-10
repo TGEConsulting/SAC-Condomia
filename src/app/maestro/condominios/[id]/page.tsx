@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { BotonConfirmar, BotonEnvio } from "@/app/admin/componentes";
 import { Aviso } from "@/app/admin/ui";
 import { alternarModulo, cambiarPlan, crearInvitacion } from "../../acciones";
+import { CopiarEnlace } from "../../controles";
 
 import { MODULOS, moduloActivo } from "@/lib/modulos";
 
@@ -49,7 +50,7 @@ export default async function Detalle({ params, searchParams }: { params: Promis
         <Link href="/maestro" className="inline-flex min-h-11 items-center text-sm underline">
           ← Condominios
         </Link>
-        <h2 className="mt-2 text-3xl">{c.nombre}</h2>
+        <h2 className="mt-2 break-words text-3xl">{c.nombre}</h2>
         <p className="text-mute capitalize">
           Plan {c.plan} · {c.unidades} unidades · {c.estatus}
         </p>
@@ -78,12 +79,21 @@ export default async function Detalle({ params, searchParams }: { params: Promis
             {MODULOS.map(({ clave: k, etiqueta }) => (
               <li key={k}>
                 <form action={alternarModulo.bind(null, id, k, !moduloActivo(modulos, k))}>
-                  <button className="flex min-h-11 w-full touch-manipulation items-center justify-between border-2 border-navy px-3 text-left font-semibold active:brightness-95">
-                    {etiqueta}
-                    <span className={`px-2 py-0.5 text-sm font-extrabold ${moduloActivo(modulos, k) ? "bg-green text-[#132c4b]" : "bg-track"}`}>
-                      {moduloActivo(modulos, k) ? "Activo" : "Inactivo"}
-                    </span>
-                  </button>
+                  {/* Apagar un módulo bloquea sus pantallas a todo el condominio: se confirma. Encenderlo no. */}
+                  {moduloActivo(modulos, k) ? (
+                    <BotonConfirmar
+                      mensaje={`¿Apagar «${etiqueta}» en ${c.nombre}? Sus pantallas dejarán de estar disponibles para todo el condominio hasta que lo enciendas de nuevo.`}
+                      className="flex min-h-11 w-full touch-manipulation items-center justify-between gap-3 border-2 border-navy px-3 text-left font-semibold active:brightness-95"
+                    >
+                      {etiqueta}
+                      <span className="shrink-0 bg-green px-2 py-0.5 text-sm font-extrabold text-tinta-fija">Activo</span>
+                    </BotonConfirmar>
+                  ) : (
+                    <BotonEnvio className="flex min-h-11 w-full touch-manipulation items-center justify-between gap-3 border-2 border-navy px-3 text-left font-semibold active:brightness-95" pendiente="Encendiendo…">
+                      {etiqueta}
+                      <span className="shrink-0 bg-track px-2 py-0.5 text-sm font-extrabold">Inactivo</span>
+                    </BotonEnvio>
+                  )}
                 </form>
               </li>
             ))}
@@ -123,7 +133,7 @@ export default async function Detalle({ params, searchParams }: { params: Promis
             <span className="text-sm font-semibold">Unidad (opcional)</span>
             <input name="unidad" className="mt-1 min-h-11 w-full border-2 border-navy bg-bg px-3" />
           </label>
-          <BotonEnvio className="min-h-11 border-2 border-navy bg-green px-6 font-extrabold text-[#132c4b] shadow-[4px_4px_0_var(--navy)]" pendiente="Generando…">
+          <BotonEnvio className="min-h-11 border-2 border-navy bg-green px-6 font-extrabold text-tinta-fija shadow-[4px_4px_0_var(--navy)]" pendiente="Generando…">
             Generar código
           </BotonEnvio>
         </form>
@@ -148,7 +158,12 @@ export default async function Detalle({ params, searchParams }: { params: Promis
                 return (
                   <tr key={i.id} className="border-b border-line">
                     <td className="p-2 font-mono font-extrabold tracking-widest">{i.codigo}</td>
-                    <td className="p-2 break-all text-xs">{`${origen}/registro?codigo=${i.codigo}`}</td>
+                    <td className="p-2 text-xs">
+                      <div className="flex flex-col items-end gap-1 md:items-start">
+                        <span className="break-all">{`${origen}/registro?codigo=${i.codigo}`}</span>
+                        {!i.usada_por && new Date(i.expira_en).getTime() >= ahora && <CopiarEnlace url={`${origen}/registro?codigo=${i.codigo}`} />}
+                      </div>
+                    </td>
                     <td className="p-2">{ROLES[i.rol]}</td>
                     <td className="p-2">{i.unidad ?? "—"}</td>
                     <td className="p-2">{estado}</td>

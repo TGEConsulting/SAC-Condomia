@@ -1,6 +1,7 @@
 import { fechaCorta } from "@/lib/fechas";
 import { mxn } from "@/lib/finanzas";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { BotonImprimir } from "@/app/admin/qr";
 
 const METODOS: Record<string, string> = { efectivo: "Efectivo", transferencia: "Transferencia", cheque: "Cheque", tarjeta: "Tarjeta", en_linea: "En línea", otro: "Otro" };
 
@@ -37,7 +38,7 @@ export async function Recibo({
         <a href={volver.href} className="inline-flex min-h-11 items-center text-sm underline">
           ← {volver.texto}
         </a>
-        <p className="text-sm text-mute">Para imprimir o guardar como PDF usa Imprimir del navegador (Ctrl + P).</p>
+        <BotonImprimir className="min-h-11 touch-manipulation border-2 border-navy bg-surface px-4 text-sm font-extrabold active:brightness-95" />
       </div>
       <article className="border-2 border-navy bg-surface p-6">
         <header className="mb-4 flex items-start justify-between gap-4 border-b border-line pb-4">
@@ -65,7 +66,7 @@ export async function Recibo({
             </>
           )}
           <dt className="font-semibold text-mute">Concepto</dt>
-          <dd>{cuota?.concepto}</dd>
+          <dd className="break-words">{cuota?.concepto}</dd>
           <dt className="font-semibold text-mute">Forma de pago</dt>
           <dd>
             {METODOS[abono.metodo] ?? abono.metodo}

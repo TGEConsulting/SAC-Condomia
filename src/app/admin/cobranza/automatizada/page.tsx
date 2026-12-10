@@ -4,7 +4,7 @@ import { correoConfigurado } from "@/lib/envio";
 import { fechaCorta, fechaHora } from "@/lib/fechas";
 import { ejecutarCobranza, guardarReglas } from "../../acciones";
 import { aplicarRecargos, ejecutarAutomatizacion } from "../../finanzas-acciones";
-import { BotonEnvio } from "../../componentes";
+import { BotonConfirmar, BotonEnvio } from "../../componentes";
 import { Aviso, botonPrimario, campo, celda, Etiqueta, Tabla, Titulo } from "../../ui";
 
 const CANALES = [
@@ -40,7 +40,7 @@ export default async function Automatizada({ searchParams }: { searchParams: Pro
 
       <p className="mb-6 border-2 border-navy bg-amber-soft p-3 text-sm font-semibold text-amber">
         {correoConfigurado()
-          ? "Envío por correo activo. Las notificaciones en la app llegan a los residentes con cuenta. WhatsApp se envía solo cuando está conectado con la API oficial (ver docs/NOTIFICACIONES.md)."
+          ? "Envío por correo activo. Las notificaciones en la app llegan a los residentes con cuenta. WhatsApp se envía solo cuando está conectado con la API oficial; pídelo a soporte."
           : "El envío de correo aún no está configurado en el servidor. Los recordatorios se generan y quedan pendientes de envío."}
       </p>
 
@@ -48,7 +48,7 @@ export default async function Automatizada({ searchParams }: { searchParams: Pro
         <form action={guardarReglas} className="space-y-4 border-2 border-navy bg-surface p-5">
           <h2 className="text-xl">Reglas de recordatorio</h2>
           <label className="flex min-h-11 items-center gap-3 font-semibold">
-            <input type="checkbox" name="activa" defaultChecked={r.activa} className="size-5 accent-[#8cc56f]" />
+            <input type="checkbox" name="activa" defaultChecked={r.activa} className="size-5 accent-green" />
             Cobranza automatizada activa
           </label>
           <label className="block">
@@ -63,7 +63,7 @@ export default async function Automatizada({ searchParams }: { searchParams: Pro
                   type="checkbox"
                   name={`canal_${k}`}
                   defaultChecked={r.canales.includes(k)}
-                  className="size-5 accent-[#8cc56f]"
+                  className="size-5 accent-green"
                 />
                 {etiqueta}
               </label>
@@ -86,7 +86,7 @@ export default async function Automatizada({ searchParams }: { searchParams: Pro
             </label>
             <label className="block text-sm font-semibold">
               Valor (% o pesos, según el tipo)
-              <input name="recargo_valor" type="number" min={0} step="0.01" defaultValue={Number(r.recargo_valor)} className={campo} />
+              <input name="recargo_valor" type="number" min={0} step="0.01" inputMode="decimal" defaultValue={Number(r.recargo_valor)} className={campo} />
             </label>
             <label className="block text-sm font-semibold">
               Días de gracia (en «una sola vez»: días de atraso en que se cobra)
@@ -100,7 +100,7 @@ export default async function Automatizada({ searchParams }: { searchParams: Pro
             <legend className="text-lg font-extrabold">Automatización diaria</legend>
             <p className="text-xs text-mute">Cada día a las 6:00 (hora de México) el sistema hace lo que actives aquí. Todo es idempotente: nunca duplica cuotas, recargos ni recordatorios.</p>
             <label className="flex min-h-11 items-center gap-3 font-semibold">
-              <input type="checkbox" name="auto_generar_cuotas" defaultChecked={r.auto_generar_cuotas} className="size-5 accent-[#8cc56f]" />
+              <input type="checkbox" name="auto_generar_cuotas" defaultChecked={r.auto_generar_cuotas} className="size-5 accent-green" />
               Generar las cuotas del mes automáticamente
             </label>
             <div className="grid grid-cols-2 gap-3">
@@ -114,7 +114,7 @@ export default async function Automatizada({ searchParams }: { searchParams: Pro
               </label>
             </div>
             <label className="flex min-h-11 items-center gap-3 font-semibold">
-              <input type="checkbox" name="auto_recargos" defaultChecked={r.auto_recargos} className="size-5 accent-[#8cc56f]" />
+              <input type="checkbox" name="auto_recargos" defaultChecked={r.auto_recargos} className="size-5 accent-green" />
               Aplicar los recargos por mora
             </label>
           </fieldset>
@@ -122,7 +122,7 @@ export default async function Automatizada({ searchParams }: { searchParams: Pro
             <legend className="text-lg font-extrabold">Recordatorios automáticos</legend>
             <p className="text-xs text-mute">Envíos mensuales a los vecinos, a las 9:00 (hora de México). Cada uno sale una sola vez al mes y la administración recibe un resumen de lo enviado.</p>
             <label className="flex min-h-11 items-start gap-3 py-2">
-              <input type="checkbox" name="envio_comunicado" defaultChecked={r.envio_comunicado} className="mt-0.5 size-5 shrink-0 accent-[#8cc56f]" />
+              <input type="checkbox" name="envio_comunicado" defaultChecked={r.envio_comunicado} className="mt-0.5 size-5 shrink-0 accent-green" />
               <span>
                 <span className="font-semibold">Día 1 · Comunicado a todos</span>
                 <span className="block text-xs text-mute">Por correo a las cuentas activas y a los correos del directorio, y como notificación en la aplicación.</span>
@@ -140,21 +140,21 @@ export default async function Automatizada({ searchParams }: { searchParams: Pro
               </select>
             </label>
             <label className="flex min-h-11 items-start gap-3 py-2">
-              <input type="checkbox" name="envio_estado_cuenta" defaultChecked={r.envio_estado_cuenta} className="mt-0.5 size-5 shrink-0 accent-[#8cc56f]" />
+              <input type="checkbox" name="envio_estado_cuenta" defaultChecked={r.envio_estado_cuenta} className="mt-0.5 size-5 shrink-0 accent-green" />
               <span>
                 <span className="font-semibold">Día 10 · Estado de cuenta de la unidad</span>
                 <span className="block text-xs text-mute">Solo a las unidades que deben 2 o más cuotas ordinarias o extraordinarias vencidas.</span>
               </span>
             </label>
             <label className="flex min-h-11 items-start gap-3 py-2">
-              <input type="checkbox" name="envio_estado_banco" defaultChecked={r.envio_estado_banco} className="mt-0.5 size-5 shrink-0 accent-[#8cc56f]" />
+              <input type="checkbox" name="envio_estado_banco" defaultChecked={r.envio_estado_banco} className="mt-0.5 size-5 shrink-0 accent-green" />
               <span>
                 <span className="font-semibold">Día 10 · Estado de cuenta del banco</span>
                 <span className="block text-xs text-mute">A quienes firmaron el aviso de privacidad y están al corriente con sus pagos.</span>
               </span>
             </label>
             <label className="flex min-h-11 items-start gap-3 py-2">
-              <input type="checkbox" name="envio_firma_aviso" defaultChecked={r.envio_firma_aviso} className="mt-0.5 size-5 shrink-0 accent-[#8cc56f]" />
+              <input type="checkbox" name="envio_firma_aviso" defaultChecked={r.envio_firma_aviso} className="mt-0.5 size-5 shrink-0 accent-green" />
               <span>
                 <span className="font-semibold">Día 15 · Recordatorio de firma del aviso de privacidad</span>
                 <span className="block text-xs text-mute">A los propietarios de las unidades que aún no lo firman.</span>
@@ -170,14 +170,14 @@ export default async function Automatizada({ searchParams }: { searchParams: Pro
             Genera los recordatorios que corresponden hoy según las reglas. No duplica los que ya existen.
           </p>
           <form action={ejecutarCobranza}>
-            <BotonEnvio className={botonPrimario}>Ejecutar ahora</BotonEnvio>
+            <BotonConfirmar className={botonPrimario} mensaje="¿Generar ahora los recordatorios de hoy? Se envían a los residentes por los canales activos.">Generar recordatorios ahora</BotonConfirmar>
           </form>
           <p className="text-sm text-mute">{pendientes} recordatorios pendientes de envío.</p>
           <div className="space-y-2 border-t-2 border-navy pt-4">
             <h3 className="text-lg">Automatización completa</h3>
             <p className="text-sm">Corre ahora la tarea diaria (cuotas del mes y recargos) según lo que tengas activado.</p>
             <form action={ejecutarAutomatizacion}>
-              <BotonEnvio className={botonPrimario}>Ejecutar automatización ahora</BotonEnvio>
+              <BotonConfirmar className={botonPrimario} mensaje="¿Correr ahora la tarea diaria? Según lo que tengas activado, genera las cuotas del mes y aplica recargos a todas las unidades.">Ejecutar automatización ahora</BotonConfirmar>
             </form>
             <ul className="space-y-1 text-sm">
               {(bitacora ?? []).length === 0 && <li className="text-mute">Aún no se ha ejecutado.</li>}
@@ -199,7 +199,7 @@ export default async function Automatizada({ searchParams }: { searchParams: Pro
               Calcula el recargo acumulado de todas las cuotas vencidas según la regla guardada. Los pagos posteriores se abonan primero al saldo con recargo.
             </p>
             <form action={aplicarRecargos}>
-              <BotonEnvio className={botonPrimario}>Aplicar recargos ahora</BotonEnvio>
+              <BotonConfirmar className={botonPrimario} mensaje="¿Aplicar recargos a todas las cuotas vencidas según la regla guardada?">Aplicar recargos ahora</BotonConfirmar>
             </form>
           </div>
         </div>

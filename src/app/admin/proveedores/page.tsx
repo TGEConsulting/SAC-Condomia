@@ -42,7 +42,7 @@ export default async function Proveedores({ searchParams }: { searchParams: Prom
       {pendientes > 0 && <p className="mb-4 rounded-lg bg-amber-soft p-3 text-sm font-semibold text-amber">{pendientes} proveedor(es) dados de alta por vigilancia esperan tu aprobación.</p>}
 
       <details className="mb-6 border-2 border-navy bg-surface" open={lista.length === 0}>
-        <summary className="flex min-h-11 cursor-pointer items-center px-4 font-extrabold">Dar de alta un proveedor</summary>
+        <summary className="con-flecha flex min-h-11 cursor-pointer items-center px-4 font-extrabold"><span>Dar de alta un proveedor</span></summary>
         <form action={crearProveedor} className="space-y-3 border-t border-line p-4">
           <CamposProveedor />
           <CamposFiscales condominioId={condominioId} />
@@ -93,7 +93,7 @@ export default async function Proveedores({ searchParams }: { searchParams: Prom
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 {p.estado !== "autorizado" && (
                   <form action={cambiarEstadoProveedor.bind(null, p.id, "autorizado")}>
-                    <BotonEnvio className="min-h-11 rounded-lg border border-navy bg-green px-4 font-extrabold text-[#132c4b]" pendiente="…">
+                    <BotonEnvio className="min-h-11 rounded-lg border border-navy bg-green px-4 font-extrabold text-tinta-fija" pendiente="…">
                       {p.estado === "pendiente" ? "Aprobar" : "Reactivar"}
                     </BotonEnvio>
                   </form>
@@ -113,10 +113,10 @@ export default async function Proveedores({ searchParams }: { searchParams: Prom
               </div>
               {p.estado === "autorizado" && (
                 <details className="mt-2" open={!!p.codigo_qr}>
-                  <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold underline">QR de acceso{p.codigo_qr ? "" : " (sin asignar)"}</summary>
+                  <summary className="con-flecha flex min-h-11 cursor-pointer items-center text-sm font-semibold"><span>QR de acceso{p.codigo_qr ? "" : " (sin asignar)"}</span></summary>
                   <div className="flex flex-wrap items-start gap-4 pt-2">
                     {p.codigo_qr && (
-                      <div className="flex flex-col items-center gap-1 rounded-lg border border-line bg-white p-3 text-[#132c4b]">
+                      <div className="flex flex-col items-center gap-1 rounded-lg border border-line bg-white p-3 text-tinta-fija">
                         <QR valor={p.codigo_qr} tamano={132} />
                         <p className="font-mono text-sm font-extrabold tracking-widest">{p.codigo_qr}</p>
                       </div>
@@ -142,11 +142,11 @@ export default async function Proveedores({ searchParams }: { searchParams: Prom
                           </select>
                         </label>
                         {p.codigo_qr ? (
-                          <BotonConfirmar className="min-h-11 rounded-lg border border-navy bg-green px-4 font-extrabold text-[#132c4b]" mensaje="¿Generar un QR nuevo? El anterior dejará de servir.">
+                          <BotonConfirmar className="min-h-11 rounded-lg border border-navy bg-green px-4 font-extrabold text-tinta-fija" mensaje="¿Generar un QR nuevo? El anterior dejará de servir.">
                             Guardar y renovar QR
                           </BotonConfirmar>
                         ) : (
-                          <BotonEnvio className="min-h-11 rounded-lg border border-navy bg-green px-4 font-extrabold text-[#132c4b]" pendiente="Asignando…">
+                          <BotonEnvio className="min-h-11 rounded-lg border border-navy bg-green px-4 font-extrabold text-tinta-fija" pendiente="Asignando…">
                             Asignar QR
                           </BotonEnvio>
                         )}
@@ -163,11 +163,11 @@ export default async function Proveedores({ searchParams }: { searchParams: Prom
                 </details>
               )}
               <details className="mt-2">
-                <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold underline">Editar</summary>
+                <summary className="con-flecha flex min-h-11 cursor-pointer items-center text-sm font-semibold"><span>Editar</span></summary>
                 <form action={actualizarProveedor.bind(null, p.id)} className="space-y-3 pt-2">
                   <CamposProveedor v={p} />
                   <CamposFiscales condominioId={condominioId} v={f} urls={documentos} />
-                  <BotonEnvio className="min-h-11 rounded-lg border border-navy bg-green px-4 font-extrabold text-[#132c4b]" pendiente="Guardando…">
+                  <BotonEnvio className="min-h-11 rounded-lg border border-navy bg-green px-4 font-extrabold text-tinta-fija" pendiente="Guardando…">
                     Guardar cambios
                   </BotonEnvio>
                 </form>

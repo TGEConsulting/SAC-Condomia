@@ -1,6 +1,7 @@
 import { contextoRol } from "@/lib/contexto";
 import { fechaCorta } from "@/lib/fechas";
 import { Tarjeta } from "../tarjeta";
+import { Regreso } from "../regreso";
 
 const CATEGORIAS: Record<string, string> = { reglamento: "Reglamento", acta: "Acta", contrato: "Contrato", informe: "Informe", otro: "Otro" };
 
@@ -14,6 +15,8 @@ export default async function DocumentosResidente() {
     if (u?.signedUrl) enlaces.set(d.id, u.signedUrl);
   }
   return (
+    <>
+    <Regreso href="/residente/comunidad">Comunidad</Regreso>
     <Tarjeta titulo="Documentos del condominio" principal>
       {docs.length === 0 ? (
         <p className="text-mute">Aún no hay documentos publicados.</p>
@@ -26,7 +29,7 @@ export default async function DocumentosResidente() {
                   {d.titulo}
                 </a>
               ) : (
-                <span className="font-extrabold">{d.titulo}</span>
+                <span className="font-extrabold">{d.titulo} <span className="font-normal text-mute">(no disponible por ahora)</span></span>
               )}
               <p className="text-sm text-mute">
                 {CATEGORIAS[d.categoria] ?? d.categoria} · {fechaCorta(d.creado_en)}
@@ -36,5 +39,6 @@ export default async function DocumentosResidente() {
         </ul>
       )}
     </Tarjeta>
+    </>
   );
 }

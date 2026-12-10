@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { contextoAdmin } from "@/lib/contexto";
 import { fechaHora } from "@/lib/fechas";
+import { BotonImprimir } from "../../../qr";
 
 /** Resumen imprimible de la asamblea: asistencia, quórum y resultados de cada votación. */
 export default async function ActaResumen({ params }: { params: Promise<{ id: string }> }) {
@@ -26,7 +27,7 @@ export default async function ActaResumen({ params }: { params: Promise<{ id: st
         <Link href={`/admin/asambleas/${id}`} className="inline-flex min-h-11 items-center text-sm underline">
           ← Asamblea
         </Link>
-        <p className="text-sm text-mute">Para imprimir o guardar como PDF usa Imprimir del navegador (Ctrl + P).</p>
+        <BotonImprimir className="min-h-11 border-2 border-navy bg-surface px-3 text-sm font-extrabold" />
       </div>
       {condominio.logo_url && (
         // eslint-disable-next-line @next/next/no-img-element

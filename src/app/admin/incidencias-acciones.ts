@@ -10,7 +10,9 @@ import { adminClient } from "@/lib/supabase/admin";
 const RUTA = "/admin/incidencias";
 const ESTADOS = ["nueva", "asignada", "en_proceso", "resuelta", "cerrada"];
 const PRIORIDADES = ["baja", "media", "alta"];
-const volver = (tipo: "ok" | "error", mensaje: string, extra = ""): never => redirect(`${RUTA}?${tipo}=${encodeURIComponent(mensaje)}${extra}`);
+// Si el ancla apunta a una incidencia (#inc-…), su id viaja también como ?inc= para que la página muestre el aviso dentro de esa tarjeta.
+const volver = (tipo: "ok" | "error", mensaje: string, extra = ""): never =>
+  redirect(`${RUTA}?${tipo}=${encodeURIComponent(mensaje)}${extra.startsWith("#inc-") ? `&inc=${extra.slice(5)}` : ""}${extra}`);
 const texto = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 
 /** Envía la respuesta pública por correo a quien la recibe en la app y deja constancia del resultado. */

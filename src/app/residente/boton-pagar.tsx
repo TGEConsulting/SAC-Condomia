@@ -4,7 +4,7 @@ import { comisionStripe } from "@/lib/stripe";
 import { BotonEnvio } from "@/app/admin/componentes";
 import { iniciarPago } from "./acciones";
 
-const estilo = "mt-2 min-h-11 w-full border-2 border-navy bg-green font-extrabold text-[#132c4b] shadow-[4px_4px_0_var(--navy)] touch-manipulation transition-[translate,box-shadow] duration-100 active:translate-x-0.5 active:translate-y-0.5 active:shadow-[2px_2px_0_var(--navy)] motion-reduce:transition-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue";
+const estilo = "mt-2 min-h-11 w-full border-2 border-navy bg-green font-extrabold text-tinta-fija shadow-[4px_4px_0_var(--navy)] touch-manipulation transition-[translate,box-shadow] duration-100 active:translate-x-0.5 active:translate-y-0.5 active:shadow-[2px_2px_0_var(--navy)] motion-reduce:transition-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue";
 const ETIQUETA: Record<string, string> = {
   mercadopago: "Pagar con Mercado Pago",
   stripe: "Pagar con tarjeta, OXXO o SPEI (Stripe)",

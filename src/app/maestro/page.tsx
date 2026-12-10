@@ -21,6 +21,7 @@ export default async function Condominios({ searchParams }: { searchParams: Prom
   return (
     <div className="space-y-8">
       <Aviso ok={ok} error={error} />
+      <h2 className="sr-only">Condominios</h2>
       <div className="overflow-x-auto border-2 border-navy bg-surface">
         <table className="w-full min-w-[720px] text-left text-sm">
           <thead className="border-b-2 border-navy bg-track">
@@ -36,7 +37,7 @@ export default async function Condominios({ searchParams }: { searchParams: Prom
             {condos?.map((c) => (
               <tr key={c.id} className="border-b border-line">
                 <td className="p-3 font-extrabold">
-                  <Link href={`/maestro/condominios/${c.id}`} className="underline">
+                  <Link href={`/maestro/condominios/${c.id}`} className="inline-flex min-h-11 items-center break-words underline">
                     {c.nombre}
                   </Link>
                 </td>
@@ -117,7 +118,7 @@ export default async function Condominios({ searchParams }: { searchParams: Prom
             className="mt-1 min-h-11 w-full border-2 border-navy bg-bg px-3"
           />
         </label>
-        <BotonEnvio className="min-h-11 border-2 border-navy bg-green px-6 font-extrabold text-[#132c4b] shadow-[4px_4px_0_var(--navy)]" pendiente="Creando…">
+        <BotonEnvio className="min-h-11 border-2 border-navy bg-green px-6 font-extrabold text-tinta-fija shadow-[4px_4px_0_var(--navy)]" pendiente="Creando…">
           Crear
         </BotonEnvio>
       </form>

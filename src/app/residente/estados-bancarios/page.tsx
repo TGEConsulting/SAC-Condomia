@@ -2,15 +2,21 @@ import Link from "next/link";
 import { contextoRol } from "@/lib/contexto";
 import { fechaCorta, hoyISO } from "@/lib/fechas";
 import { Tarjeta } from "../tarjeta";
+import { Regreso } from "../regreso";
+
+const regreso = <Regreso href="/residente/perfil">Cuenta</Regreso>;
 
 export default async function EstadosBancarios() {
   const { supabase, user, condominioId, unidad, condominio } = await contextoRol(["residente"]);
   const { data: contactoFila } = unidad ? await supabase.rpc("mi_contacto", { p_condominio: condominioId, p_unidad: unidad }) : { data: null };
   if (((contactoFila ?? []) as { tipo: string }[])[0]?.tipo !== "propietario") {
     return (
-      <Tarjeta titulo="Estados de cuenta del banco" principal>
-        <p className="text-sm">Los estados de cuenta del banco son solo para los propietarios de la unidad.</p>
-      </Tarjeta>
+      <>
+        {regreso}
+        <Tarjeta titulo="Estados de cuenta del banco" principal>
+          <p className="text-sm">Los estados de cuenta del banco son solo para los propietarios de la unidad.</p>
+        </Tarjeta>
+      </>
     );
   }
   const { data: aviso } = await supabase.from("avisos_condominio").select("id").eq("condominio_id", condominioId).eq("vigente", true).maybeSingle();
@@ -20,16 +26,19 @@ export default async function EstadosBancarios() {
 
   if (!aviso || !firma) {
     return (
+      <>
+      {regreso}
       <Tarjeta titulo="Estados de cuenta del banco" principal>
         <p className="text-sm">
           Para recibir y consultar el estado de cuenta bancario de {condominio.nombre} necesitas firmar primero el aviso de privacidad.
         </p>
         {aviso && (
-          <Link href="/residente/aviso" className="mt-3 flex min-h-11 items-center justify-center rounded-lg border border-navy bg-green font-extrabold text-[#132c4b]">
+          <Link href="/residente/aviso" className="mt-3 flex min-h-11 items-center justify-center rounded-lg border border-navy bg-green font-extrabold text-tinta-fija">
             Leer y firmar el aviso
           </Link>
         )}
       </Tarjeta>
+      </>
     );
   }
 
@@ -45,6 +54,8 @@ export default async function EstadosBancarios() {
   }
 
   return (
+    <>
+    {regreso}
     <Tarjeta titulo="Estados de cuenta del banco" principal>
       {estados.length === 0 ? (
         <p className="text-sm text-mute">
@@ -61,7 +72,7 @@ export default async function EstadosBancarios() {
                   {e.titulo}
                 </a>
               ) : (
-                <span className="font-extrabold">{e.titulo}</span>
+                <span className="font-extrabold">{e.titulo} <span className="font-normal text-mute">(no disponible por ahora)</span></span>
               )}
               <p className="text-sm text-mute">Publicado el {fechaCorta(e.creado_en)}</p>
             </li>
@@ -70,5 +81,6 @@ export default async function EstadosBancarios() {
       )}
       <p className="mt-4 text-xs text-mute">Pueden contener datos de otros condóminos y proveedores: úsalos solo para transparencia, como indica el aviso que firmaste.</p>
     </Tarjeta>
+    </>
   );
 }

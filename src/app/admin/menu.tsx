@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -28,7 +27,6 @@ import {
   Layers,
   ChartColumn,
   ListChecks,
-  Menu as IconoMenu,
 } from "lucide-react";
 
 /** Grupos del menú, según quién usa cada módulo en el día a día. */
@@ -84,26 +82,16 @@ export function Menu({ condominio, varios, apagados = [] }: { condominio: string
     return (!m || !apagados.includes(m)) && enMenu(i.href, apagados);
   });
   const items = varios ? [{ href: "/admin/consolidado", etiqueta: "Mis condominios", icono: Layers, grupo: "General" as Grupo }, ...visibles] : visibles;
-  const [abierto, setAbierto] = useState(false);
   const ruta = usePathname();
 
   return (
     <aside className="hidden border-b-2 border-navy bg-surface md:block md:w-60 md:shrink-0 md:border-b-0 md:border-r-2">
-      <div className="flex items-center justify-between p-4 pr-16 md:block md:pr-4">
-        <div>
-          <p className="mb-0.5 flex items-center gap-1.5 text-xs font-semibold text-orange-dark"><MarcaSAC ancho={20} />SAC Condomia</p>
-          <p className="font-extrabold">{condominio}</p>
-        </div>
-        <button
-          type="button"
-          onClick={() => setAbierto(!abierto)}
-          aria-expanded={abierto}
-          className="flex min-h-11 items-center gap-2 border-2 border-navy px-3 font-extrabold md:hidden"
-        >
-          <IconoMenu size={18} /> Menú
-        </button>
+      {/* En celular este menú no se muestra: la navegación va en la barra inferior. */}
+      <div className="p-4">
+        <p className="mb-0.5 flex items-center gap-1.5 text-xs font-semibold text-orange-dark"><MarcaSAC ancho={20} />SAC Condomia</p>
+        <p className="font-extrabold">{condominio}</p>
       </div>
-      <nav aria-label="Menú de administración" className={`${abierto ? "block" : "hidden"} px-2 pb-4 md:block`}>
+      <nav aria-label="Menú de administración" className="px-2 pb-4">
         {GRUPOS.map((grupo) => {
           const delGrupo = items.filter((i) => i.grupo === grupo);
           if (!delGrupo.length) return null;
@@ -116,9 +104,8 @@ export function Menu({ condominio, varios, apagados = [] }: { condominio: string
                   <Link
                     key={href}
                     href={href}
-                    onClick={() => setAbierto(false)}
                     aria-current={activo ? "page" : undefined}
-                    className={`flex min-h-11 items-center gap-3 px-3 font-semibold ${activo ? "bg-green text-[#132c4b]" : ""}`}
+                    className={`flex min-h-11 items-center gap-3 px-3 font-semibold ${activo ? "bg-green text-tinta-fija" : ""}`}
                   >
                     <Icono size={18} />
                     {etiqueta}

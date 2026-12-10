@@ -6,6 +6,9 @@ import { FormularioCuestionario } from "@/app/cuestionario-form";
 import { responderCuestionario } from "../../acciones";
 import { Tarjeta } from "../../tarjeta";
 import { LimpiarBorradorCuestionario } from "@/app/cuestionario-control";
+import { Regreso } from "../../regreso";
+
+const regreso = <Regreso href="/residente/comunidad">Comunidad</Regreso>;
 
 export default async function Cuestionario({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> }) {
   const { id } = await params;
@@ -15,11 +18,12 @@ export default async function Cuestionario({ params, searchParams }: { params: P
   if (!c)
     return (
       <>
+        {regreso}
         <h1 className="text-2xl">Encuesta complementaria</h1>
         <Tarjeta>
           <p className="font-semibold">Esta encuesta ya se incluye en la Encuesta Principal, no hace falta responderla. ¡Gracias!</p>
           <p className="mt-2 text-sm">Si aún no contestas la Encuesta Principal, la encuentras en Comunidad.</p>
-          <Link href="/residente/comunidad" className="mt-3 flex min-h-11 items-center justify-center border-2 border-navy bg-green font-extrabold text-[#132c4b]">
+          <Link href="/residente/comunidad" className="mt-3 flex min-h-11 items-center justify-center border-2 border-navy bg-green font-extrabold text-tinta-fija">
             Ir a Comunidad
           </Link>
         </Tarjeta>
@@ -32,6 +36,7 @@ export default async function Cuestionario({ params, searchParams }: { params: P
   if (previa || cerrada)
     return (
       <>
+        {regreso}
         <h1 className="text-2xl">{c.titulo}</h1>
         <Tarjeta>
           {previa && <LimpiarBorradorCuestionario />}
@@ -45,6 +50,7 @@ export default async function Cuestionario({ params, searchParams }: { params: P
 
   return (
     <>
+      {regreso}
       <h1 className="text-2xl">{c.titulo}</h1>
       <Tarjeta>
         <p className="text-sm">{e.introduccion}</p>

@@ -49,7 +49,7 @@ export default async function Encuestas({ searchParams }: { searchParams: Promis
           const mias = (conteo ?? []).filter((r) => r.cuestionario_id === c.id);
           const casas = new Set(mias.map((r) => r.unidad).filter(Boolean)).size;
           const enlace = `${URL_SITIO}/encuesta/${c.token}`;
-          const lnk = "inline-flex min-h-11 items-center border-2 border-navy px-3 text-sm font-extrabold";
+          const lnk = "inline-flex min-h-11 items-center justify-center border-2 border-navy px-3 py-1 text-center text-sm font-extrabold";
           if (c.borrador)
             return (
               <div key={c.id} className="border-2 border-dashed border-navy bg-surface p-4">
@@ -61,7 +61,7 @@ export default async function Encuestas({ searchParams }: { searchParams: Promis
                   <Etiqueta tono="ambar">Borrador</Etiqueta>
                 </div>
                 <div className="mt-3 flex flex-wrap items-end gap-2 border-t border-line pt-3">
-                  <a href={`/admin/encuestas/${c.id}/editar`} className={`${lnk} bg-green text-[#132c4b]`}>
+                  <a href={`/admin/encuestas/${c.id}/editar`} className={`${lnk} bg-green text-tinta-fija`}>
                     Editar
                   </a>
                   <a href={`/admin/encuestas/${c.id}/vista-previa`} className={lnk}>
@@ -82,11 +82,11 @@ export default async function Encuestas({ searchParams }: { searchParams: Promis
                     <input name="cierra_en" type="date" defaultValue={c.cierra_en ?? ""} className={campo} />
                   </label>
                   <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold">
-                    <input name="visible" type="checkbox" defaultChecked className="size-4" />
+                    <input name="visible" type="checkbox" defaultChecked className="size-5 accent-green" />
                     Visible en la app y avisar
                   </label>
                   <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold">
-                    <input name="enlace" type="checkbox" defaultChecked className="size-4" />
+                    <input name="enlace" type="checkbox" defaultChecked className="size-5 accent-green" />
                     Enlace y QR activos
                   </label>
                   <BotonConfirmar className={botonPrimario} mensaje="¿Publicar la encuesta? Ya no se podrá editar. Si «Visible en la app y avisar» está marcada, la verán de inmediato y se les avisará.">
@@ -131,14 +131,14 @@ export default async function Encuestas({ searchParams }: { searchParams: Promis
                   <p className="w-full text-xs text-mute">Déjala vacía para quitar la fecha. Pasado ese día la encuesta deja de aceptar respuestas en la app, el enlace y el QR.</p>
                 </form>
               )}
-              <div className="mt-3 flex flex-wrap items-center gap-4 border-t border-line pt-3">
-                <div className="bg-white p-1">
+              <div className="mt-3 flex flex-col gap-4 border-t border-line pt-3 sm:flex-row sm:items-center">
+                <div className="self-start bg-white p-1">
                   <QR valor={enlace} tamano={96} />
                 </div>
                 <div className="min-w-0 flex-1 space-y-2 text-sm">
                   <p className="font-semibold">Enlace público (sin entrar a la app):</p>
                   <p className="break-all rounded bg-track p-2 font-mono text-xs">{enlace}</p>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
                     <a href={`/imprimir/encuesta/${c.id}`} target="_blank" className={lnk}>
                       Formato impreso con QR
                     </a>
@@ -148,7 +148,7 @@ export default async function Encuestas({ searchParams }: { searchParams: Promis
                     <a href={`/admin/encuestas/${c.id}/vista-previa`} className={lnk}>
                       Ver encuesta
                     </a>
-                    <a href={`/admin/encuestas/${c.id}/excel`} className={`${lnk} bg-green text-[#132c4b]`}>
+                    <a href={`/admin/encuestas/${c.id}/excel`} className={`${lnk} bg-green text-tinta-fija`}>
                       Descargar Excel
                     </a>
                   </div>
@@ -160,7 +160,11 @@ export default async function Encuestas({ searchParams }: { searchParams: Promis
       </div>
 
       <h2 className="mb-3 text-lg">Pregunta rápida</h2>
-      <form action={crearEncuestaAdmin} className="mb-8 max-w-xl space-y-3 border-2 border-navy bg-surface p-4">
+      <details className="mb-8 max-w-xl border-2 border-navy bg-surface" open={!data?.length}>
+        <summary className="con-flecha flex min-h-11 cursor-pointer items-center px-4 font-extrabold">
+          <span>Nueva pregunta rápida</span>
+        </summary>
+      <form action={crearEncuestaAdmin} className="space-y-3 border-t border-line p-4">
         <label className="block text-sm font-semibold">
           Pregunta
           <input name="pregunta" required maxLength={300} className={campo} />
@@ -169,11 +173,12 @@ export default async function Encuestas({ searchParams }: { searchParams: Promis
           Opciones (una por línea, de 2 a 6)
           <textarea name="opciones" rows={4} required className={`${campo} py-2`} />
         </label>
-        <BotonEnvio className={botonPrimario} pendiente="Publicando…">
+        <BotonConfirmar className={botonPrimario} mensaje="¿Publicar la pregunta? Los residentes la verán de inmediato en Comunidad.">
           Publicar encuesta
-        </BotonEnvio>
+        </BotonConfirmar>
         <p className="text-xs text-mute">Los residentes la ven en Comunidad y votan una sola vez. Los resultados no muestran quién votó qué.</p>
       </form>
+      </details>
 
       <h2 className="mb-3 text-lg">Encuestas publicadas</h2>
       {!data?.length && <p className="text-mute">Aún no hay encuestas.</p>}

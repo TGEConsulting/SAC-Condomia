@@ -4,5 +4,5 @@ import { Recibo } from "@/app/recibo/vista";
 export default async function ReciboResidente({ params }: { params: Promise<{ folio: string }> }) {
   const { folio } = await params;
   const { supabase, condominioId, condominio } = await contextoRol(["residente"]);
-  return <Recibo supabase={supabase} condominioId={condominioId} condominio={condominio} folio={decodeURIComponent(folio)} volver={{ href: "/residente/perfil", texto: "Mi perfil" }} />;
+  return <Recibo supabase={supabase} condominioId={condominioId} condominio={condominio} folio={decodeURIComponent(folio)} volver={{ href: "/residente/perfil", texto: "Cuenta" }} />;
 }

@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { contextoRol } from "@/lib/contexto";
 
 const RUTA = "/residente/perfil";
-const aviso = (tipo: "ok" | "error", mensaje: string): never => redirect(`${RUTA}?aviso_${tipo}=${encodeURIComponent(mensaje)}`);
+const aviso = (tipo: "ok" | "error", mensaje: string): never => redirect(`${RUTA}?aviso_${tipo}=${encodeURIComponent(mensaje)}#avisar-pago`);
 const TIPOS: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "application/pdf": "pdf" };
 const MAX = 4 * 1024 * 1024;
 
@@ -19,7 +19,7 @@ function firmaValida(b: Uint8Array, tipo: string) {
 /** El residente confirma su teléfono/celular y si es propietario o residente (se guarda en el directorio de su unidad). */
 export async function completarMisDatos(formData: FormData) {
   const { supabase, condominioId, unidad } = await contextoRol(["residente"]);
-  const volver = (tipo: "ok" | "error", m: string): never => redirect(`${RUTA}?datos_${tipo}=${encodeURIComponent(m)}`);
+  const volver = (tipo: "ok" | "error", m: string): never => redirect(`${RUTA}?datos_${tipo}=${encodeURIComponent(m)}#mis-datos`);
   if (!unidad) volver("error", "Tu cuenta no tiene una unidad asignada.");
   const telefono = String(formData.get("telefono") ?? "").trim();
   const celular = String(formData.get("celular") ?? "").trim();

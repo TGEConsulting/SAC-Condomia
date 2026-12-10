@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 export interface UnidadOpcion {
@@ -47,6 +47,12 @@ export function GestionTags({ unidades, residentes, tags }: Props) {
   const [cargando, setCargando] = useState(false);
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [aviso, setAviso] = useState<Aviso>(null);
+  const avisoRef = useRef<HTMLParagraphElement>(null);
+
+  // El aviso está arriba de la lista: tras actuar sobre un tag lejano se trae a la vista.
+  useEffect(() => {
+    if (aviso) avisoRef.current?.scrollIntoView({ block: "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }, [aviso]);
 
   const delaUnidad = useMemo(() => residentes.filter((r) => r.unidad === unidad), [residentes, unidad]);
   const propietario = unidades.find((u) => u.numero === unidad)?.propietario ?? null;
@@ -102,7 +108,7 @@ export function GestionTags({ unidades, residentes, tags }: Props) {
   return (
     <div className="space-y-6">
       {aviso && (
-        <p role={aviso.tipo === "error" ? "alert" : "status"} className={`rounded-lg border-2 p-3 text-sm font-semibold ${aviso.tipo === "ok" ? "border-navy bg-green-soft" : "border-red bg-red-soft text-red"}`}>
+        <p ref={avisoRef} role={aviso.tipo === "error" ? "alert" : "status"} className={`scroll-mt-24 rounded-lg border-2 p-3 text-sm font-semibold ${aviso.tipo === "ok" ? "border-navy bg-green-soft" : "border-red bg-red-soft text-red"}`}>
           {aviso.texto}
         </p>
       )}
@@ -154,7 +160,7 @@ export function GestionTags({ unidades, residentes, tags }: Props) {
           <input value={cardNo} onChange={(e) => setCardNo(e.target.value)} maxLength={20} inputMode="text" autoComplete="off" placeholder="Ej. 0012345678" className={campo} required />
         </label>
         <div className="flex items-end">
-          <button disabled={cargando} className="min-h-11 w-full rounded-lg border border-navy bg-green px-4 font-extrabold text-[#132c4b] disabled:opacity-60">
+          <button disabled={cargando} className="min-h-11 w-full rounded-lg border border-navy bg-green px-4 font-extrabold text-tinta-fija disabled:opacity-60">
             {cargando ? "Registrando…" : "Registrar tag"}
           </button>
         </div>
@@ -165,7 +171,7 @@ export function GestionTags({ unidades, residentes, tags }: Props) {
           <thead>
             <tr className="border-b-2 border-navy">
               {["Unidad", "Residente", "Tipo", "Tag", "Estado", "Controlador", "Acciones"].map((h) => (
-                <th key={h} className="px-3 py-2 font-extrabold">
+                <th key={h} scope="col" className="px-3 py-2 font-extrabold">
                   {h}
                 </th>
               ))}
@@ -182,15 +188,18 @@ export function GestionTags({ unidades, residentes, tags }: Props) {
                   <td className="px-3 py-2">
                     <span className={`rounded-full border px-2 py-0.5 text-xs font-bold ${t.estado === "activo" ? "border-navy bg-green-soft" : "border-red bg-red-soft text-red"}`}>{t.estado === "activo" ? "Activo" : "Suspendido"}</span>
                   </td>
-                  <td className="px-3 py-2" title={t.error_sincronizacion ?? undefined}>
-                    {t.sincronizado_hikvision ? <span className="font-semibold">✓ Sincronizado</span> : <span className="font-semibold text-red">⚠ Pendiente</span>}
+                  <td className="px-3 py-2">
+                    <div>
+                      {t.sincronizado_hikvision ? <span className="font-semibold">✓ Sincronizado</span> : <span className="font-semibold text-red">⚠ Pendiente</span>}
+                      {!t.sincronizado_hikvision && t.error_sincronizacion && <span className="mt-1 block break-words text-xs text-red">{t.error_sincronizacion}</span>}
+                    </div>
                   </td>
                   <td className="px-3 py-2">
-                    <div className="flex flex-wrap gap-3">
-                      <button onClick={() => handleToggleEstado(t)} disabled={ocupado === t.id} className="font-semibold underline disabled:opacity-50">
+                    <div className="flex gap-2">
+                      <button type="button" onClick={() => handleToggleEstado(t)} disabled={ocupado === t.id} aria-busy={ocupado === t.id} className="min-h-11 rounded-lg border border-line px-3 font-semibold disabled:opacity-50">
                         {ocupado === t.id ? "Procesando…" : t.estado === "activo" ? "Suspender" : "Reactivar"}
                       </button>
-                      <button onClick={() => handleEliminarTag(t)} disabled={ocupado === t.id} className="font-semibold text-red underline disabled:opacity-50">
+                      <button type="button" onClick={() => handleEliminarTag(t)} disabled={ocupado === t.id} aria-label={`Eliminar el tag ${t.card_no} de la unidad ${t.unidad}`} className="min-h-11 rounded-lg border border-red px-3 font-semibold text-red disabled:opacity-50">
                         Eliminar
                       </button>
                     </div>

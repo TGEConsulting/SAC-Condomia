@@ -7,7 +7,8 @@ const PREFIJO = "encuesta:";
 /**
  * Control del formulario de la encuesta, dentro del <form>:
  * 1) bloquea las opciones restantes cuando se llega al máximo permitido en una pregunta de varias opciones,
- * 2) guarda las respuestas en este dispositivo mientras se llenan y las recupera si la página se recarga o el envío falla.
+ * 2) marca la opción «Otro» cuando se escribe en su texto,
+ * 3) guarda las respuestas en este dispositivo mientras se llenan y las recupera si la página se recarga o el envío falla.
  */
 export function ControlCuestionario({ clave }: { clave?: string }) {
   useEffect(() => {
@@ -77,12 +78,24 @@ export function ControlCuestionario({ clave }: { clave?: string }) {
       aplicarLimites();
       guardar();
     };
+    // Escribir en «Otro: escríbalo aquí» marca esa opción (si el máximo de la pregunta aún lo permite).
+    const alEscribir = (e: Event) => {
+      const t = e.target;
+      if (t instanceof HTMLInputElement && t.name.endsWith("__otro") && t.value.trim()) {
+        const opcion = form.querySelector<HTMLInputElement>(`input[name="${CSS.escape(t.name.slice(0, -6))}"][value="__otro"]`);
+        if (opcion && !opcion.checked && !opcion.disabled) {
+          opcion.checked = true;
+          aplicarLimites();
+        }
+      }
+      guardar();
+    };
     form.addEventListener("change", alCambiar);
-    form.addEventListener("input", guardar);
+    form.addEventListener("input", alEscribir);
     // Antes de enviar se reactivan las opciones bloqueadas: un campo deshabilitado no se envía y no debe perder lo ya elegido.
     return () => {
       form.removeEventListener("change", alCambiar);
-      form.removeEventListener("input", guardar);
+      form.removeEventListener("input", alEscribir);
     };
   }, [clave]);
 

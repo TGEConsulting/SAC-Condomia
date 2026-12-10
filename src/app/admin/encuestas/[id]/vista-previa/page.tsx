@@ -15,17 +15,17 @@ export default async function VistaPrevia({ params }: { params: Promise<{ id: st
   return (
     <>
       <Titulo>Vista previa de la encuesta</Titulo>
-      <div className="mb-4 flex flex-wrap items-center gap-3 border-2 border-navy bg-amber-soft p-3 text-sm font-semibold">
-        <span>Así la verán los residentes. Es solo lectura: nada se guarda.</span>
+      <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1 border-2 border-navy bg-amber-soft p-3 text-sm font-semibold">
+        <span className="w-full">Así la verán los residentes. Es solo lectura: nada se guarda.</span>
         <Link href={`/imprimir/encuesta/${id}`} target="_blank" className="inline-flex min-h-11 items-center border-2 border-navy bg-surface px-3 font-extrabold">
           Ver formato impreso
         </Link>
         {c.borrador && (
-          <Link href={`/admin/encuestas/${id}/editar`} className="underline">
+          <Link href={`/admin/encuestas/${id}/editar`} className="inline-flex min-h-11 items-center underline">
             Seguir editando
           </Link>
         )}
-        <Link href="/admin/encuestas" className="underline">
+        <Link href="/admin/encuestas" className="inline-flex min-h-11 items-center underline">
           Volver a Encuestas
         </Link>
       </div>

@@ -8,6 +8,8 @@ import { permitidoAhora, resumenHorario } from "@/lib/proveedores";
 import { FotoInput } from "@/app/foto-input";
 import { TarjetaVisita, type Visita } from "../tarjeta-visita";
 import { Escaner } from "./escaner";
+import { Regreso } from "../regreso";
+import { Check, X } from "lucide-react";
 
 export default async function Validar({ searchParams }: { searchParams: Promise<{ codigo?: string; ok?: string; error?: string; pok?: string; perror?: string }> }) {
   const { codigo, ok, error, pok, perror } = await searchParams;
@@ -41,6 +43,7 @@ export default async function Validar({ searchParams }: { searchParams: Promise<
 
   return (
     <>
+      <Regreso />
       <h1 className="text-2xl">Validar QR</h1>
       {ok && <p role="status" className="rounded-lg bg-green-soft p-3 font-semibold">Entrada registrada. El residente verá «Tu visita ya ingresó».</p>}
       {error && <p role="alert" className="rounded-lg bg-red-soft p-3 font-semibold text-red">{error === "1" ? "No se pudo registrar: el pase ya no es válido." : error}</p>}
@@ -73,7 +76,7 @@ export default async function Validar({ searchParams }: { searchParams: Promise<
             <form action={registrarSalida.bind(null, dentro.id)} className="space-y-2">
               <input type="hidden" name="volver" value="/vigilante/validar" />
               <p className="text-sm">Entró a {dentro.unidad ?? "—"} el {fechaCorta(dentro.ingreso_en)}.</p>
-              <BotonEnvio className="min-h-11 w-full rounded-lg border border-navy bg-orange font-extrabold text-[#132c4b]" pendiente="Registrando…">Registrar salida</BotonEnvio>
+              <BotonEnvio className="min-h-11 w-full rounded-lg border border-navy bg-orange font-extrabold text-tinta-fija" pendiente="Registrando…">Registrar salida</BotonEnvio>
             </form>
           ) : (
             <form action={entradaProveedor.bind(null, prov.id)} className="space-y-2">
@@ -93,20 +96,25 @@ export default async function Validar({ searchParams }: { searchParams: Promise<
                 </label>
               )}
               {!provAhora && (
-                <label className="flex items-start gap-2 text-xs font-semibold">
-                  <input type="checkbox" name="excepcion" className="mt-0.5 size-5 shrink-0 accent-[#8cc56f]" />
-                  Excepción: ya confirmé con el residente o la administración que puede entrar ahora.
+                <label className="flex min-h-11 items-center gap-3 rounded-lg bg-amber-soft p-2 text-sm font-semibold text-amber">
+                  {/* Obligatoria fuera de horario: el servidor rechazaría la entrada y se perdería la foto de la placa. */}
+                  <input type="checkbox" name="excepcion" required className="size-6 shrink-0 accent-[#8cc56f]" />
+                  Fuera de horario. Excepción: ya confirmé con el residente o la administración que puede entrar ahora.
                 </label>
               )}
               <FotoInput name="foto_placa" condominioId={condominioId} carpeta="placas" etiqueta="Foto de la placa (opcional)" />
-              <BotonEnvio className="min-h-11 w-full rounded-lg border border-navy bg-green font-extrabold text-[#132c4b]" pendiente="Registrando…">Registrar entrada</BotonEnvio>
+              <BotonEnvio className="min-h-11 w-full rounded-lg border border-navy bg-green font-extrabold text-tinta-fija" pendiente="Registrando…">Registrar entrada</BotonEnvio>
             </form>
           )}
         </section>
       )}
       {buscada && (
         <div className="space-y-2">
-          <Etiqueta tono={motivo ? "rojo" : "verde"}>{motivo ? "No válido" : "Válido"}</Etiqueta>
+          {/* El veredicto en grande y con icono: se lee de un vistazo, de noche o al sol. */}
+          <p role="status" className={`flex min-h-14 items-center justify-center gap-2 rounded-lg p-3 text-2xl font-extrabold ${motivo ? "bg-red-soft text-red" : "bg-green text-tinta-fija"}`}>
+            {motivo ? <X size={28} aria-hidden /> : <Check size={28} aria-hidden />}
+            {motivo ? "No válido" : "Válido"}
+          </p>
           <TarjetaVisita v={buscada as Visita} condominioId={condominioId} volver="/vigilante/validar" motivo={motivo} destacada />
         </div>
       )}
@@ -116,7 +124,7 @@ export default async function Validar({ searchParams }: { searchParams: Promise<
       <form action={buscarCodigo} className="space-y-3 rounded-xl border border-line bg-surface p-4">
         <label className="block text-sm font-semibold">
           Código del pase
-          <input name="codigo" defaultValue={codigo} autoCapitalize="characters" autoComplete="off" placeholder="48K7R2" className={`${campo} font-mono text-xl tracking-widest`} />
+          <input name="codigo" defaultValue={codigo} required autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="search" placeholder="48K7R2" className={`${campo} font-mono text-xl tracking-widest`} />
         </label>
         <BotonEnvio className={`${botonPrimario} w-full`} pendiente="Buscando…">Buscar</BotonEnvio>
         <p className="text-xs text-mute">Si la cámara no funciona, captura el código a mano.</p>

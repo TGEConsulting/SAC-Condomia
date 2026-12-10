@@ -5,12 +5,13 @@ import { contextoRol } from "@/lib/contexto";
 import { moduloActivo } from "@/lib/modulos";
 import { fechaCorta, haceDias, hoyISO } from "@/lib/fechas";
 import { Etiqueta } from "@/app/admin/ui";
-import { BotonEnvio } from "@/app/admin/componentes";
+import { BotonConfirmar } from "@/app/admin/componentes";
 import { confirmarPaquete } from "./acciones";
 import { DatosDePago } from "./datos-pago";
 import { BotonPagar } from "./boton-pagar";
 import { Tarjeta } from "./tarjeta";
 import { AvisoBloqueo, cargarBloqueo } from "./bloqueo";
+import { estadoReserva, mayuscula } from "./estados";
 
 const BOTONES = [
   { href: "/residente/visitas", etiqueta: "Visitas", icono: UserRound, modulo: "visitas" },
@@ -23,7 +24,6 @@ const FOCO = "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visib
 const PRESION = "touch-manipulation transition-[translate,box-shadow] duration-100 active:translate-x-1 active:translate-y-1 active:shadow-[2px_2px_0_var(--navy)] motion-reduce:transition-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue";
 /** Enlace de texto dentro de una tarjeta, con alto suficiente para tocarlo. */
 const ENLACE = "mt-1 inline-flex min-h-11 touch-manipulation items-center text-sm font-semibold underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue";
-const mayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
 const MXN = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
 
@@ -89,9 +89,9 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
               <p className="font-extrabold">{p.mensajeria ?? "Paquete"}</p>
               {p.estado === "recibido" ? (
                 <form action={confirmarPaquete.bind(null, p.id)}>
-                  <BotonEnvio className={`min-h-11 w-full touch-manipulation border-2 border-navy bg-green font-extrabold text-[#132c4b] active:brightness-95 ${FOCO}`} pendiente="Confirmando…">
+                  <BotonConfirmar mensaje="¿Confirmas que ya tienes tu paquete? Quedará como entregado." className={`min-h-11 w-full touch-manipulation border-2 border-navy bg-green font-extrabold text-tinta-fija active:brightness-95 ${FOCO}`}>
                     Confirmar recepción
-                  </BotonEnvio>
+                  </BotonConfirmar>
                 </form>
               ) : (
                 <Etiqueta tono="ambar">Esperado</Etiqueta>
@@ -144,10 +144,10 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
         nodo: (
           <Tarjeta key="reserva" titulo="Reservaciones">
             <div className="flex items-center justify-between gap-2">
-              <span className="font-semibold">
+              <span className="min-w-0 font-semibold [overflow-wrap:anywhere]">
                 {r.area} · {fechaCorta(`${r.fecha}T12:00:00`)}
               </span>
-              <Etiqueta tono={r.estado === "aprobada" ? "verde" : "ambar"}>{mayuscula(r.estado)}</Etiqueta>
+              <Etiqueta tono={estadoReserva(r.estado).tono}>{estadoReserva(r.estado).texto}</Etiqueta>
             </div>
             <Link href="/residente/comunidad#reservaciones" className={ENLACE}>
               Ver o solicitar reservaciones
@@ -165,8 +165,8 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
         nodo: (
           <Tarjeta key="incidencia" titulo="Incidencia activa">
             <div className="flex items-center justify-between gap-2">
-              <span className="font-semibold">{i.categoria}</span>
-              <Etiqueta tono="azul">{mayuscula(i.estado.replace("_", " "))}</Etiqueta>
+              <span className="min-w-0 font-semibold [overflow-wrap:anywhere]">{i.categoria}</span>
+              <Etiqueta tono="azul">{mayuscula(i.estado.replace(/_/g, " "))}</Etiqueta>
             </div>
             <Link href="/residente/comunidad#incidencias" className={ENLACE}>
               Ver mis incidencias
@@ -189,16 +189,18 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
         </Link>
       )}
       {faltanDatos && (
-        <Link href="/residente/perfil" className="block rounded-xl border-2 border-navy bg-amber-soft p-4 text-sm">
+        <Link href="/residente/perfil#mis-datos" className="block rounded-xl border-2 border-navy bg-amber-soft p-4 text-sm">
           <strong>Completa tus datos.</strong> Falta confirmar tu teléfono o celular. <span className="font-semibold underline">Completar ahora</span>
         </Link>
       )}
+      {/* Lo que no puede esperar (pago vencido, paquete por recoger) va antes de los accesos. */}
+      {tarjetas.filter((t) => t.orden <= 1).map((t) => t.nodo)}
       <div className="grid grid-cols-2 gap-3">
         {BOTONES.filter((b) => on(b.modulo)).map(({ href, etiqueta, icono: Icono }) => (
           <Link
             key={href}
             href={href}
-            className={`flex min-h-28 flex-col items-center justify-center gap-2 border-2 border-navy bg-green p-3 text-center text-lg font-extrabold text-[#132c4b] shadow-[6px_6px_0_var(--navy)] ${PRESION}`}
+            className={`flex min-h-24 flex-col items-center justify-center gap-2 border-2 border-navy bg-green p-3 text-center text-lg font-extrabold text-tinta-fija shadow-[6px_6px_0_var(--navy)] ${PRESION}`}
           >
             <Icono size={30} />
             {etiqueta}
@@ -207,7 +209,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
         {!!unidad && (
           <Link
             href="/residente/perfil#avisar-pago"
-            className={`col-span-2 flex min-h-16 items-center justify-center gap-3 border-2 border-navy bg-orange p-3 text-center text-lg font-extrabold text-[#132c4b] shadow-[6px_6px_0_var(--navy)] ${PRESION}`}
+            className={`col-span-2 flex min-h-16 items-center justify-center gap-3 border-2 border-navy bg-orange p-3 text-center text-lg font-extrabold text-tinta-fija shadow-[6px_6px_0_var(--navy)] ${PRESION}`}
           >
             <HandCoins size={28} />
             Avisar mi pago
@@ -226,7 +228,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
         </Link>
       )}
 
-      {tarjetas.map((t) => t.nodo)}
+      {tarjetas.filter((t) => t.orden > 1).map((t) => t.nodo)}
 
       {!!sinNovedad.length && (
         <section aria-label="Sin novedades" className="divide-y divide-line border-2 border-navy bg-surface">

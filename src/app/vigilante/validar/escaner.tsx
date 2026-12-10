@@ -139,7 +139,7 @@ export function Escaner() {
             setError("");
             setActivo(true);
           }}
-          className="min-h-14 w-full touch-manipulation border-2 border-navy bg-green text-lg font-extrabold text-[#132c4b] shadow-[6px_6px_0_var(--navy)] active:brightness-95"
+          className="min-h-14 w-full touch-manipulation border-2 border-navy bg-green text-lg font-extrabold text-tinta-fija shadow-[6px_6px_0_var(--navy)] active:brightness-95"
         >
           Escanear QR con la cámara
         </button>

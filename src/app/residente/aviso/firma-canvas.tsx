@@ -7,7 +7,14 @@ export function FirmaCanvas({ name = "firma" }: { name?: string }) {
   const lienzo = useRef<HTMLCanvasElement>(null);
   const campo = useRef<HTMLInputElement>(null);
   const dibujando = useRef(false);
+  const guardia = useRef<HTMLInputElement>(null);
   const [vacia, setVacia] = useState(true);
+  const [falta, setFalta] = useState(false);
+
+  // Sin firma el formulario no se envía: el aviso sale junto al recuadro en vez de perderse lo capturado.
+  useEffect(() => {
+    guardia.current?.setCustomValidity(vacia ? "Dibuja tu firma en el recuadro." : "");
+  }, [vacia]);
 
   const limpiar = () => {
     const c = lienzo.current;
@@ -36,7 +43,7 @@ export function FirmaCanvas({ name = "firma" }: { name?: string }) {
       <canvas
         ref={lienzo}
         width={560}
-        height={200}
+        height={240}
         aria-label="Espacio para tu firma"
         className="block w-full touch-none border-2 border-navy bg-white"
         onPointerDown={(e) => {
@@ -61,15 +68,21 @@ export function FirmaCanvas({ name = "firma" }: { name?: string }) {
           dibujando.current = false;
           if (campo.current) campo.current.value = lienzo.current!.toDataURL("image/png");
           setVacia(false);
+          setFalta(false);
         }}
         onPointerCancel={() => {
           dibujando.current = false;
         }}
       />
       <input ref={campo} type="hidden" name={name} />
-      <div className="mt-2 flex items-center justify-between text-xs text-mute">
-        <span>{vacia ? "Firma dentro del recuadro." : "Firma lista."}</span>
-        <button type="button" onClick={limpiar} className="min-h-11 px-3 font-semibold underline">
+      <input ref={guardia} aria-hidden tabIndex={-1} className="sr-only" defaultValue="" onInvalid={() => setFalta(true)} />
+      <div className="mt-2 flex items-center justify-between gap-2 text-xs text-mute">
+        {falta && vacia ? (
+          <span role="alert" className="text-sm font-semibold text-red">Falta tu firma: dibújala en el recuadro.</span>
+        ) : (
+          <span>{vacia ? "Firma dentro del recuadro." : "Firma lista."}</span>
+        )}
+        <button type="button" onClick={limpiar} className="min-h-11 shrink-0 px-3 font-semibold underline">
           Borrar y repetir
         </button>
       </div>

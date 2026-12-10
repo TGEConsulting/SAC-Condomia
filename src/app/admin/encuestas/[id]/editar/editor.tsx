@@ -1,11 +1,11 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import type { Estructura, Pregunta, Seccion } from "@/lib/cuestionarios";
 import { guardarBorrador } from "../../../cuestionarios-acciones";
 
 const campo = "mt-1 min-h-11 w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm";
-const boton = "min-h-9 border-2 border-navy bg-surface px-2 text-xs font-extrabold disabled:opacity-40";
+const boton = "min-h-11 min-w-11 border-2 border-navy bg-surface px-2 text-sm font-extrabold disabled:opacity-40";
 
 const TIPOS: { valor: Pregunta["tipo"]; etiqueta: string }[] = [
   { valor: "texto", etiqueta: "Texto libre" },
@@ -108,6 +108,30 @@ export function Editor({ id, titulo: tituloInicial, estructura }: { id: string; 
   const [msg, setMsg] = useState<{ ok?: string; error?: string } | null>(null);
   const [pendiente, empezar] = useTransition();
 
+  // Cambios sin guardar: se compara lo que hay en pantalla con lo último que se guardó.
+  const actual = JSON.stringify({ titulo, g, secs });
+  const [guardado, setGuardado] = useState(actual);
+  const sucio = actual !== guardado;
+  useEffect(() => {
+    if (!sucio) return;
+    const alSalir = (e: BeforeUnloadEvent) => e.preventDefault();
+    // Los enlaces de la app no recargan la página: se pregunta antes de seguirlos.
+    const alTocarEnlace = (e: MouseEvent) => {
+      const enlace = (e.target as Element | null)?.closest?.("a[href]");
+      if (!enlace || enlace.getAttribute("target") === "_blank") return;
+      if (!window.confirm("Hay cambios sin guardar en la encuesta. ¿Salir sin guardarlos?")) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+    window.addEventListener("beforeunload", alSalir);
+    document.addEventListener("click", alTocarEnlace, true);
+    return () => {
+      window.removeEventListener("beforeunload", alSalir);
+      document.removeEventListener("click", alTocarEnlace, true);
+    };
+  }, [sucio]);
+
   const setSec = (i: number, cambio: Partial<S>) => setSecs((l) => l.map((s, k) => (k === i ? { ...s, ...cambio } : s)));
   const setPreg = (si: number, pi: number, cambio: Partial<P>) =>
     setSecs((l) => l.map((s, k) => (k === si ? { ...s, preguntas: s.preguntas.map((p, m) => (m === pi ? { ...p, ...cambio } : p)) } : s)));
@@ -135,7 +159,12 @@ export function Editor({ id, titulo: tituloInicial, estructura }: { id: string; 
       cierre: g.cierre,
       secciones: secs.map<Seccion>((s) => ({ titulo: s.titulo, instruccion: s.instruccion || undefined, preguntas: s.preguntas.map(dePregunta) })),
     };
-    empezar(async () => setMsg(await guardarBorrador(id, titulo, JSON.stringify(e))));
+    const alGuardar = actual;
+    empezar(async () => {
+      const r = await guardarBorrador(id, titulo, JSON.stringify(e));
+      setMsg(r);
+      if (r?.ok) setGuardado(alGuardar);
+    });
   }
 
   const total = secs.reduce((n, s) => n + s.preguntas.filter((p) => !p.sinNumero).length, 0);
@@ -179,17 +208,17 @@ export function Editor({ id, titulo: tituloInicial, estructura }: { id: string; 
           <div className="flex flex-wrap items-center gap-2">
             <p className="text-sm font-extrabold">Sección {si + 1}</p>
             <span className="flex-1" />
-            <button type="button" className={boton} disabled={si <= 1} onClick={() => setSecs((l) => mover(l, si, -1))}>
+            <button type="button" className={boton} aria-label={`Subir la sección ${si + 1}`} disabled={si <= 1} onClick={() => setSecs((l) => mover(l, si, -1))}>
               ↑
             </button>
-            <button type="button" className={boton} disabled={si === 0 || si === secs.length - 1} onClick={() => setSecs((l) => mover(l, si, 1))}>
+            <button type="button" className={boton} aria-label={`Bajar la sección ${si + 1}`} disabled={si === 0 || si === secs.length - 1} onClick={() => setSecs((l) => mover(l, si, 1))}>
               ↓
             </button>
             <button
               type="button"
-              className={boton}
+              className={`${boton} px-3`}
               disabled={si === 0}
-              onClick={() => confirm("¿Eliminar esta sección y sus preguntas?") && setSecs((l) => l.filter((_, k) => k !== si))}
+              onClick={() => window.confirm("¿Eliminar esta sección y sus preguntas?") && setSecs((l) => l.filter((_, k) => k !== si))}
             >
               Eliminar sección
             </button>
@@ -212,13 +241,13 @@ export function Editor({ id, titulo: tituloInicial, estructura }: { id: string; 
                   <span className="flex-1" />
                   {!fija && (
                     <>
-                      <button type="button" className={boton} disabled={pi === 0 || (si === 0 && pi === 1)} onClick={() => setSec(si, { preguntas: mover(s.preguntas, pi, -1) })}>
+                      <button type="button" className={boton} aria-label="Subir la pregunta" disabled={pi === 0 || (si === 0 && pi === 1)} onClick={() => setSec(si, { preguntas: mover(s.preguntas, pi, -1) })}>
                         ↑
                       </button>
-                      <button type="button" className={boton} disabled={pi === s.preguntas.length - 1} onClick={() => setSec(si, { preguntas: mover(s.preguntas, pi, 1) })}>
+                      <button type="button" className={boton} aria-label="Bajar la pregunta" disabled={pi === s.preguntas.length - 1} onClick={() => setSec(si, { preguntas: mover(s.preguntas, pi, 1) })}>
                         ↓
                       </button>
-                      <button type="button" className={boton} onClick={() => window.confirm("¿Quitar esta pregunta?") && setSec(si, { preguntas: s.preguntas.filter((_, k) => k !== pi) })}>
+                      <button type="button" className={`${boton} px-3`} onClick={() => window.confirm("¿Quitar esta pregunta?") && setSec(si, { preguntas: s.preguntas.filter((_, k) => k !== pi) })}>
                         Quitar
                       </button>
                     </>
@@ -243,7 +272,7 @@ export function Editor({ id, titulo: tituloInicial, estructura }: { id: string; 
                       </label>
                       {p.tipo !== "tabla" && p.tipo !== "multiple" && (
                         <label className="flex min-h-11 items-center gap-2 self-end text-sm font-semibold">
-                          <input type="checkbox" checked={p.obligatoria} onChange={(e) => setPreg(si, pi, { obligatoria: e.target.checked })} className="size-4" />
+                          <input type="checkbox" checked={p.obligatoria} onChange={(e) => setPreg(si, pi, { obligatoria: e.target.checked })} className="size-5 accent-green" />
                           Obligatoria
                         </label>
                       )}
@@ -255,19 +284,19 @@ export function Editor({ id, titulo: tituloInicial, estructura }: { id: string; 
                           <textarea value={p.opciones} onChange={(e) => setPreg(si, pi, { opciones: e.target.value })} rows={5} className={campo} />
                         </label>
                         <div className="flex flex-wrap items-center gap-4">
-                          <label className="flex items-center gap-2 text-sm font-semibold">
-                            <input type="checkbox" checked={p.otro} onChange={(e) => setPreg(si, pi, { otro: e.target.checked })} className="size-4" />
+                          <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
+                            <input type="checkbox" checked={p.otro} onChange={(e) => setPreg(si, pi, { otro: e.target.checked })} className="size-5 accent-green" />
                             Permitir «Otro» con texto libre
                           </label>
                           {p.tipo === "multiple" && (
-                            <label className="flex items-center gap-2 text-sm font-semibold">
+                            <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
                               Máximo a elegir
                               <input
                                 value={p.max}
                                 onChange={(e) => setPreg(si, pi, { max: e.target.value })}
                                 inputMode="numeric"
                                 placeholder="sin límite"
-                                className="min-h-9 w-24 rounded-lg border border-line bg-bg px-2"
+                                className="min-h-11 w-24 rounded-lg border border-line bg-bg px-2"
                               />
                             </label>
                           )}
@@ -303,21 +332,27 @@ export function Editor({ id, titulo: tituloInicial, estructura }: { id: string; 
               </div>
             );
           })}
-          <button type="button" className={`${boton} min-h-11 px-3 text-sm`} onClick={() => nuevaPregunta(si)}>
+          <button type="button" className={`${boton} px-3`} onClick={() => nuevaPregunta(si)}>
             + Agregar pregunta
           </button>
         </section>
       ))}
 
-      <button type="button" className={`${boton} min-h-11 px-3 text-sm`} onClick={() => setSecs((l) => [...l, { titulo: "", instruccion: "", preguntas: [] }])}>
+      <button type="button" className={`${boton} px-3`} onClick={() => setSecs((l) => [...l, { titulo: "", instruccion: "", preguntas: [] }])}>
         + Agregar sección
       </button>
 
-      <div className="sticky bottom-0 -mx-1 flex flex-wrap items-center gap-3 border-t-2 border-navy bg-bg p-3">
-        <button type="button" onClick={guardar} disabled={pendiente} className="min-h-11 border-2 border-navy bg-green px-4 font-extrabold text-[#132c4b] disabled:opacity-60">
+      {/* En celular queda justo encima de la barra inferior fija (56 px + borde + zona segura). */}
+      <div className="sticky bottom-[calc(3.625rem+env(safe-area-inset-bottom))] z-30 -mx-1 flex items-center gap-3 border-t-2 border-navy bg-bg p-3 md:bottom-0">
+        <button type="button" onClick={guardar} disabled={pendiente} aria-busy={pendiente} className="min-h-11 shrink-0 border-2 border-navy bg-green px-4 font-extrabold text-tinta-fija disabled:opacity-60">
           {pendiente ? "Guardando…" : "Guardar borrador"}
         </button>
-        {msg?.ok && (
+        {sucio && !pendiente && (
+          <span role="status" className="text-sm font-semibold text-amber">
+            Hay cambios sin guardar
+          </span>
+        )}
+        {msg?.ok && !sucio && (
           <span role="status" className="text-sm font-semibold">
             {msg.ok}
           </span>

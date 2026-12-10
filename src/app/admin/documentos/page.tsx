@@ -24,7 +24,11 @@ export default async function Documentos({ searchParams }: { searchParams: Promi
       <p className="mb-4 max-w-3xl text-sm text-mute">
         Reglamento, actas, contratos e informes en un solo lugar. Los marcados como visibles los ven los residentes en su app; los demás solo la administración.
       </p>
-      <form action={subirDocumento} className="mb-6 grid max-w-4xl gap-3 border-2 border-navy bg-surface p-4 md:grid-cols-[2fr_1fr_2fr_auto] md:items-end">
+      <details className="mb-6 max-w-4xl border-2 border-navy bg-surface" open={!docs.length}>
+        <summary className="con-flecha flex min-h-11 cursor-pointer items-center px-4 font-extrabold">
+          <span>Subir un documento</span>
+        </summary>
+      <form action={subirDocumento} className="grid gap-3 border-t border-line p-4 md:grid-cols-[2fr_1fr_2fr_auto] md:items-end">
         <label className="block text-sm font-semibold">
           Nombre
           <input name="titulo" required placeholder="Reglamento interno 2026" className={campo} />
@@ -47,17 +51,18 @@ export default async function Documentos({ searchParams }: { searchParams: Promi
           Subir
         </BotonEnvio>
         <label className="flex min-h-11 items-center gap-3 text-sm font-semibold md:col-span-4">
-          <input type="checkbox" name="visible" defaultChecked className="size-5 accent-[#8cc56f]" />
+          <input type="checkbox" name="visible" defaultChecked className="size-5 accent-green" />
           Visible para los residentes
         </label>
       </form>
+      </details>
 
       <Tabla columnas={["Documento", "Tipo", "Subido", "Visibilidad", ""]} vacio="Aún no hay documentos. Sube el reglamento para empezar.">
         {docs.map((d) => (
           <tr key={d.id}>
             <td className={celda}>
               {enlaces.get(d.id) ? (
-                <a href={enlaces.get(d.id)} target="_blank" rel="noreferrer" className="font-semibold underline">
+                <a href={enlaces.get(d.id)} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center break-words font-semibold underline">
                   {d.titulo}
                 </a>
               ) : (
@@ -67,10 +72,11 @@ export default async function Documentos({ searchParams }: { searchParams: Promi
             <td className={celda}>{CATEGORIAS[d.categoria] ?? d.categoria}</td>
             <td className={celda}>{fechaCorta(d.creado_en)}</td>
             <td className={celda}>
-              <form action={alternarVisible.bind(null, d.id, !d.visible_residentes)}>
-                <button className="min-h-11 text-left">
-                  <Etiqueta tono={d.visible_residentes ? "verde" : "gris"}>{d.visible_residentes ? "Residentes lo ven" : "Solo administración"}</Etiqueta>
-                </button>
+              <form action={alternarVisible.bind(null, d.id, !d.visible_residentes)} className="flex flex-col items-end gap-1 md:items-start">
+                <Etiqueta tono={d.visible_residentes ? "verde" : "gris"}>{d.visible_residentes ? "Residentes lo ven" : "Solo administración"}</Etiqueta>
+                <BotonEnvio className="min-h-11 rounded-lg border border-line px-3 text-sm font-semibold" pendiente="Guardando…">
+                  {d.visible_residentes ? "Ocultar a residentes" : "Mostrar a residentes"}
+                </BotonEnvio>
               </form>
             </td>
             <td className={celda}>

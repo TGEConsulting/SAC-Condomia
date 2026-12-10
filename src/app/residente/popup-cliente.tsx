@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { X } from "lucide-react";
 import { BotonEnvio } from "@/app/admin/componentes";
 import { firmarAviso } from "./aviso-firma-acciones";
 import { FirmaCanvas } from "./aviso/firma-canvas";
@@ -28,6 +31,8 @@ export function PopupAviso({ clave, avisoId, titulo, nombre, unidad, correo, tel
   const [abierto, setAbierto] = useState(false);
   const [ocultos, setOcultos] = useState<string[]>([]);
   const caja = useRef<HTMLDivElement>(null);
+  // En la pantalla del aviso está el mismo formulario y ahí se ven sus mensajes (también el error al firmar): la ventana no la tapa.
+  const enAviso = usePathname().startsWith("/residente/aviso");
 
   useEffect(() => {
     try {
@@ -41,10 +46,18 @@ export function PopupAviso({ clave, avisoId, titulo, nombre, unidad, correo, tel
     } catch {}
   }, [clave]);
 
-  // Al abrirse, el foco entra a la ventana y Escape la cierra (igual que «Firmar más tarde»).
+  const debe = cuotasVencidas > 0.009 || fondoVencido > 0.009;
+  const claveAdeudo = `adeudo:${cuotasVencidas}:${fondoVencido}`;
+  const claves = [...(debe ? [claveAdeudo] : []), ...encuestas.map((e) => "enc:" + e.href), ...comunicados.map((x) => "com:" + x.titulo)];
+  const visibles = claves.filter((k) => !ocultos.includes(k));
+  const mostrado = abierto && !enAviso && (!!avisoId || visibles.length > 0);
+
+  // Al abrirse, el foco entra a la ventana, el fondo deja de desplazarse y Escape la cierra (igual que «Cerrar»).
   useEffect(() => {
-    if (!abierto) return;
+    if (!mostrado) return;
     caja.current?.focus();
+    const previo = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const tecla = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       try {
@@ -53,14 +66,13 @@ export function PopupAviso({ clave, avisoId, titulo, nombre, unidad, correo, tel
       setAbierto(false);
     };
     document.addEventListener("keydown", tecla);
-    return () => document.removeEventListener("keydown", tecla);
-  }, [abierto, clave]);
+    return () => {
+      document.removeEventListener("keydown", tecla);
+      document.body.style.overflow = previo;
+    };
+  }, [mostrado, clave]);
 
-  const debe = cuotasVencidas > 0.009 || fondoVencido > 0.009;
-  const claveAdeudo = `adeudo:${cuotasVencidas}:${fondoVencido}`;
-  const claves = [...(debe ? [claveAdeudo] : []), ...encuestas.map((e) => "enc:" + e.href), ...comunicados.map((x) => "com:" + x.titulo)];
-  const visibles = claves.filter((k) => !ocultos.includes(k));
-  if (!abierto || (!avisoId && !visibles.length)) return null;
+  if (!mostrado) return null;
   const cerrar = () => {
     try {
       sessionStorage.setItem(clave, "1");
@@ -75,7 +87,7 @@ export function PopupAviso({ clave, avisoId, titulo, nombre, unidad, correo, tel
     } catch {}
   };
   const boton = (k: string) => (
-    <button type="button" onClick={() => entendido(k)} className="mt-3 min-h-11 w-full rounded-lg border border-navy bg-green font-extrabold text-[#132c4b]">
+    <button type="button" onClick={() => entendido(k)} className="mt-3 min-h-11 w-full rounded-lg border border-navy bg-green font-extrabold text-tinta-fija">
       Entendido
     </button>
   );
@@ -83,12 +95,13 @@ export function PopupAviso({ clave, avisoId, titulo, nombre, unidad, correo, tel
   return (
     <div role="dialog" aria-modal="true" aria-label={titulo} className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-0 sm:items-center sm:p-4">
       <div ref={caja} tabIndex={-1} className="max-h-[92dvh] w-full max-w-[420px] overflow-y-auto outline-none rounded-t-2xl border-2 border-navy bg-bg p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:rounded-2xl sm:pb-4">
-        {avisoId && (
-          <>
-            <h2 className="text-lg font-extrabold">Firma el aviso de privacidad</h2>
-            <p className="mt-1 text-sm text-mute">Con tu firma recibirás cada mes por correo el estado de cuenta del banco y podrás consultar los anteriores.</p>
-          </>
-        )}
+        <div className="flex items-start justify-between gap-3">
+          <h2 className="min-w-0 pt-2 text-lg font-extrabold">{avisoId ? "Firma el aviso de privacidad" : "Avisos de la administración"}</h2>
+          <button type="button" onClick={cerrar} aria-label="Cerrar" className="-mr-2 -mt-1 grid size-11 shrink-0 touch-manipulation place-items-center rounded-full active:bg-track">
+            <X size={22} aria-hidden />
+          </button>
+        </div>
+        {avisoId && <p className="mt-1 text-sm text-mute">Con tu firma recibirás cada mes por correo el estado de cuenta del banco y podrás consultar los anteriores.</p>}
 
         {debe && !ocultos.includes(claveAdeudo) && (
           <div role="status" className="mt-3 rounded-xl border-2 border-red bg-red-soft p-3 text-sm">
@@ -116,9 +129,10 @@ export function PopupAviso({ clave, avisoId, titulo, nombre, unidad, correo, tel
             <div key={e.href} role="status" className="mt-3 rounded-xl border-2 border-navy bg-green-soft p-3 text-sm">
               <p className="font-extrabold">Tienes una encuesta por contestar</p>
               <p className="mt-1">{e.titulo}</p>
-              <a href={e.href} className="mt-2 inline-flex min-h-11 w-full items-center justify-center border-2 border-navy bg-green px-3 font-extrabold text-[#132c4b]">
+              {/* Al ir a contestar, la ventana se cierra y no vuelve a salir encima de la encuesta. */}
+              <Link href={e.href} onClick={cerrar} className="mt-2 inline-flex min-h-11 w-full items-center justify-center border-2 border-navy bg-green px-3 font-extrabold text-tinta-fija">
                 Contestar
-              </a>
+              </Link>
               <p className="mt-2 text-xs">Este aviso aparecerá cada vez que inicies sesión hasta que la contestes.</p>
               {boton("enc:" + e.href)}
             </div>
@@ -138,7 +152,7 @@ export function PopupAviso({ clave, avisoId, titulo, nombre, unidad, correo, tel
         {avisoId && (
         <>
         <details className="mt-3 rounded-xl border border-line bg-surface p-3">
-          <summary className="cursor-pointer text-sm font-semibold">Leer el aviso completo</summary>
+          <summary className="con-flecha flex min-h-11 cursor-pointer items-center text-sm font-semibold"><span>Leer el aviso completo</span></summary>
           <div className="mt-3 max-h-64 overflow-y-auto pr-1">{children}</div>
         </details>
 
@@ -160,17 +174,17 @@ export function PopupAviso({ clave, avisoId, titulo, nombre, unidad, correo, tel
           </div>
           <label className="block font-semibold">
             Teléfono de contacto
-            <input name="telefono" type="tel" inputMode="tel" maxLength={25} defaultValue={telefono} className="mt-1 min-h-11 w-full rounded-lg border border-line bg-bg px-3" />
+            <input name="telefono" type="tel" inputMode="tel" autoComplete="tel" maxLength={25} defaultValue={telefono} className="mt-1 min-h-11 w-full rounded-lg border border-line bg-bg px-3" />
           </label>
           <div>
             <p className="mb-1 font-semibold">Tu firma</p>
             <FirmaCanvas />
           </div>
           <label className="flex items-start gap-3 font-semibold">
-            <input type="checkbox" name="acepto" className="mt-0.5 size-5 shrink-0 accent-[#8cc56f]" />
+            <input type="checkbox" name="acepto" required className="mt-0.5 size-5 shrink-0 accent-green" />
             Declaro que leí y entendí este aviso, otorgo mi consentimiento y autorizo la entrega de mi estado de cuenta mensual exclusivamente a mi persona.
           </label>
-          <BotonEnvio className="min-h-11 w-full rounded-lg border border-navy bg-green font-extrabold text-[#132c4b]" pendiente="Firmando…">Firmar aviso</BotonEnvio>
+          <BotonEnvio className="min-h-11 w-full rounded-lg border border-navy bg-green font-extrabold text-tinta-fija" pendiente="Firmando…">Firmar aviso</BotonEnvio>
         </form>
         <button type="button" onClick={cerrar} className="mt-2 min-h-11 w-full text-sm font-semibold underline">
           Firmar más tarde

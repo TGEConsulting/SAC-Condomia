@@ -1,10 +1,11 @@
 import { headers } from "next/headers";
+import Link from "next/link";
 import { contextoAdmin } from "@/lib/contexto";
 import { fechaCorta, hoyISO } from "@/lib/fechas";
 import { invitarUsuario } from "../acciones";
 import { alternarComite, alternarPresidente, reactivarAcceso, revocarAcceso, revocarInvitacion } from "../usuarios-acciones";
-import { BotonConfirmar, BotonEnvio } from "../componentes";
-import { Aviso, botonPrimario, botonSecundario, campo, celda, Etiqueta, Tabla, Titulo } from "../ui";
+import { BotonConfirmar, BotonCopiar, BotonEnvio } from "../componentes";
+import { Aviso, botonPrimario, botonSecundario, campo, celda, Etiqueta, paginar, Paginas, Tabla, Titulo } from "../ui";
 
 const ROLES: Record<string, string> = {
   administrador: "Administrador",
@@ -15,8 +16,9 @@ const ROLES: Record<string, string> = {
   proveedor: "Proveedor",
 };
 
-export default async function Usuarios({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
-  const { ok, error } = await searchParams;
+export default async function Usuarios({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; q?: string; pagina?: string; pinv?: string }> }) {
+  const { ok, error, q: qCruda, pagina, pinv } = await searchParams;
+  const q = (qCruda ?? "").trim().toLowerCase().slice(0, 60);
   const { supabase, user, condominioId } = await contextoAdmin();
   const [{ data: ins }, { data: invs }] = await Promise.all([
     supabase.from("inscripciones").select("id, user_id, rol, unidad, estado, presidente, comite").eq("condominio_id", condominioId).order("creado_en"),
@@ -35,9 +37,26 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
   const hoy = hoyISO();
   const h = await headers();
   const origen = `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}`;
+  const encontrados = q ? (ins ?? []).filter((i) => `${nombres.get(i.user_id) ?? ""} ${i.unidad ?? ""} ${ROLES[i.rol] ?? ""} ${i.estado}`.toLowerCase().includes(q)) : (ins ?? []);
+  const p = paginar(encontrados, pagina, 30);
+  const pi = paginar(invs ?? [], pinv, 30);
+  // Cada tabla tiene su propia página; el enlace conserva la búsqueda y la página de la otra.
+  const enlace = (inscripciones: number, invitaciones: number, ancla: string) => {
+    const sp = new URLSearchParams();
+    if (q) sp.set("q", q);
+    if (inscripciones > 1) sp.set("pagina", String(inscripciones));
+    if (invitaciones > 1) sp.set("pinv", String(invitaciones));
+    const cadena = sp.toString();
+    return `/admin/usuarios${cadena ? `?${cadena}` : ""}#${ancla}`;
+  };
+  const enlaceIns = (n: number) => enlace(n, pi.pagina, "inscripciones");
+  const enlaceInv = (n: number) => enlace(p.pagina, n, "invitaciones");
 
   return (
     <>
+      <Link href="/admin/directorio" className="inline-flex min-h-11 items-center text-sm underline">
+        ← Directorio
+      </Link>
       <Titulo>Usuarios</Titulo>
       <Aviso ok={ok} error={error} />
 
@@ -66,9 +85,22 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
         <BotonEnvio className={botonPrimario} pendiente="Generando…">Generar código</BotonEnvio>
       </form>
 
-      <h2 className="mb-3 text-xl">Inscripciones</h2>
+      <h2 id="inscripciones" className="mb-3 scroll-mt-24 text-xl">Inscripciones</h2>
+      <form action="/admin/usuarios" className="mb-3 flex flex-wrap items-center gap-2">
+        <input name="q" type="search" defaultValue={q} placeholder="Buscar por nombre, unidad o rol…" aria-label="Buscar usuario" className="min-h-11 w-full max-w-sm border-2 border-navy bg-bg px-3" />
+        <button className={botonSecundario}>Buscar</button>
+      </form>
+      {q && (
+        <p role="status" className="mb-3 text-sm text-mute">
+          {encontrados.length} resultados de «{q}».{" "}
+          <Link href="/admin/usuarios" className="inline-flex min-h-11 items-center font-semibold underline">
+            Ver todos
+          </Link>
+        </p>
+      )}
+      <Paginas p={p} enlace={enlaceIns} etiqueta="Páginas de inscripciones (arriba)" className="mb-3" />
       <Tabla columnas={["Usuario", "Rol", "Unidad", "Estado", ""]} vacio="Sin usuarios.">
-        {(ins ?? []).map((i) => (
+        {p.filas.map((i) => (
           <tr key={i.id}>
             <td className={`${celda} font-semibold`}>{nombres.get(i.user_id) ?? "—"}</td>
             <td className={celda}>
@@ -109,13 +141,24 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
           </tr>
         ))}
       </Tabla>
+      <Paginas p={p} enlace={enlaceIns} etiqueta="Páginas de inscripciones" className="mt-4" />
 
-      <h2 className="mb-3 mt-8 text-xl">Invitaciones</h2>
+      <h2 id="invitaciones" className="mb-3 mt-8 scroll-mt-24 text-xl">Invitaciones</h2>
+      <Paginas p={pi} enlace={enlaceInv} etiqueta="Páginas de invitaciones (arriba)" className="mb-3" />
       <Tabla columnas={["Código", "Enlace de registro", "Rol", "Unidad", "Estado", ""]} vacio="Sin invitaciones.">
-        {(invs ?? []).map((i) => (
+        {pi.filas.map((i) => (
           <tr key={i.id}>
             <td className={`${celda} font-mono font-extrabold tracking-widest`}>{i.codigo}</td>
-            <td className={`${celda} break-all text-xs`}>{`${origen}/registro?codigo=${i.codigo}`}</td>
+            <td className={`${celda} break-all text-xs`}>
+              <div className="min-w-0">
+              {`${origen}/registro?codigo=${i.codigo}`}
+              {!i.usada_por && i.expira_en.slice(0, 10) >= hoy && (
+                <BotonCopiar texto={`${origen}/registro?codigo=${i.codigo}`} titulo="Invitación a SAC Condomia" className={`${botonSecundario} mt-1 block`}>
+                  Copiar o compartir
+                </BotonCopiar>
+              )}
+              </div>
+            </td>
             <td className={celda}>{ROLES[i.rol]}</td>
             <td className={celda}>{i.unidad ?? "—"}</td>
             <td className={celda}>
@@ -139,6 +182,7 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
           </tr>
         ))}
       </Tabla>
+      <Paginas p={pi} enlace={enlaceInv} etiqueta="Páginas de invitaciones" className="mt-4" />
     </>
   );
 }

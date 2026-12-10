@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import { Eye, EyeOff } from "lucide-react";
+import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
 
 export default function Login() {
@@ -16,6 +17,8 @@ export default function Login() {
   const [cargando, setCargando] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [ver, setVer] = useState(false);
+  const [sinConfirmar, setSinConfirmar] = useState(false);
+  const [reenviando, setReenviando] = useState(false);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- lee la URL del navegador tras montar
@@ -26,23 +29,53 @@ export default function Login() {
     e.preventDefault();
     setError("");
     setAviso("");
+    setSinConfirmar(false);
     setCargando(true);
-    const { error } = await createClient().auth.signInWithPassword({
-      email,
-      password,
-    });
+    let error;
+    try {
+      ({ error } = await createClient().auth.signInWithPassword({ email, password }));
+    } catch (e) {
+      error = e;
+    }
     setCargando(false);
     if (error) {
-      setError("Correo o contraseña incorrectos.");
+      const codigo = typeof error === "object" && error && "code" in error ? (error as { code?: string }).code : undefined;
+      if (codigo === "email_not_confirmed") {
+        setSinConfirmar(true);
+        setError("Tu correo aún no está confirmado. Abre el enlace que te enviamos al crear tu cuenta o pide uno nuevo.");
+      } else if (codigo === "invalid_credentials") {
+        setError("Correo o contraseña incorrectos.");
+      } else if (codigo === "over_request_rate_limit") {
+        setError("Demasiados intentos. Espera unos minutos e inténtalo de nuevo.");
+      } else if (isAuthRetryableFetchError(error) || !navigator.onLine) {
+        setError("No hay conexión con el servidor. Revisa tu internet e inténtalo de nuevo.");
+      } else {
+        setError("No se pudo iniciar sesión. Revisa tu correo y contraseña e inténtalo de nuevo.");
+      }
       return;
     }
     router.push("/seleccionar-condominio");
     router.refresh();
   }
 
+  async function reenviarConfirmacion() {
+    if (reenviando || !email) return;
+    setReenviando(true);
+    const { error } = await createClient().auth.resend({ type: "signup", email, options: { emailRedirectTo: `${location.origin}/login` } });
+    setReenviando(false);
+    setSinConfirmar(false);
+    if (error) {
+      setError(error.code === "over_email_send_rate_limit" ? "Se alcanzó el límite de correos. Espera unos minutos e inténtalo de nuevo." : "No se pudo reenviar el correo de confirmación. Intenta de nuevo.");
+    } else {
+      setError("");
+      setAviso("Te enviamos de nuevo el correo de confirmación. Abre el enlace y después inicia sesión.");
+    }
+  }
+
   async function recuperar() {
     setError("");
     setAviso("");
+    setSinConfirmar(false);
     if (!email) {
       setError("Escribe tu correo para enviarte el enlace.");
       return;
@@ -58,33 +91,40 @@ export default function Login() {
   }
 
   return (
-    <main className="grid min-h-dvh md:grid-cols-2">
-      <section className="flex flex-col justify-between bg-[#132c4b] p-10 text-white">
+    <main className="grid min-h-dvh grid-rows-[auto_1fr] md:grid-cols-2 md:grid-rows-1">
+      {/* En celular la marca es una franja compacta para que el formulario quede a la vista; en computadora ocupa media pantalla. */}
+      <section className="flex flex-col justify-between gap-2 bg-[#132c4b] px-6 pb-4 pt-[calc(1rem+env(safe-area-inset-top))] pr-20 text-white md:gap-0 md:p-10">
         <div className="flex items-center gap-3">
-          <span className="flex size-16 items-center justify-center rounded-2xl bg-white p-1.5">
-            <Image src="/logo.png" alt="" width={48} height={58} priority />
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white p-1 md:size-16 md:rounded-2xl md:p-1.5">
+            <Image src="/logo.png" alt="" width={48} height={58} priority className="h-full w-auto" />
           </span>
           <p className="text-xl font-extrabold">SAC Condomia</p>
         </div>
         <div>
-          <h1 className="text-4xl md:text-5xl">Tu condominio, bajo control.</h1>
-          <p className="mt-4 max-w-md text-[#a9b6c9]">
+          <p className="text-sm font-semibold text-[#a9b6c9] md:text-5xl md:font-extrabold md:tracking-tight md:text-white">Tu condominio, bajo control.</p>
+          <p className="mt-4 hidden max-w-md text-[#a9b6c9] md:block">
             Visitas, paquetería, incidencias y cobranza en un solo lugar.
           </p>
         </div>
-        <p className="text-sm text-[#a9b6c9]">Una solución de TGE Consulting</p>
+        <p className="hidden text-sm text-[#a9b6c9] md:block">Una solución de TGE Consulting</p>
       </section>
 
-      <section className="flex items-center justify-center p-6">
+      <section className="flex items-start justify-center p-6 md:items-center">
         <form onSubmit={entrar} className="w-full max-w-sm space-y-5">
-          <h2 className="text-3xl">Iniciar sesión</h2>
+          <h1 className="text-3xl">Iniciar sesión</h1>
 
           <label className="block">
             <span className="text-sm font-semibold">Correo</span>
             <input
               type="email"
               required
-              autoComplete="email"
+              autoComplete="username"
+              inputMode="email"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? "error-acceso" : undefined}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="mt-1 min-h-11 w-full border-2 border-navy bg-surface px-3"
@@ -101,6 +141,8 @@ export default function Login() {
                 type={ver ? "text" : "password"}
                 required
                 autoComplete="current-password"
+                aria-invalid={error ? true : undefined}
+                aria-describedby={error ? "error-acceso" : undefined}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className="min-h-11 w-full border-2 border-navy bg-surface pl-3 pr-12"
@@ -118,9 +160,14 @@ export default function Login() {
           </div>
 
           {error && (
-            <p role="alert" className="bg-red-soft p-3 text-sm font-semibold text-red">
-              {error}
-            </p>
+            <div id="error-acceso" role="alert" className="bg-red-soft p-3 text-sm font-semibold text-red">
+              <p>{error}</p>
+              {sinConfirmar && (
+                <button type="button" onClick={reenviarConfirmacion} disabled={reenviando} className="mt-1 inline-flex min-h-11 items-center text-left underline disabled:opacity-60">
+                  {reenviando ? "Enviando…" : "Reenviar el correo de confirmación"}
+                </button>
+              )}
+            </div>
           )}
           {aviso && (
             <p role="status" className="bg-green-soft p-3 text-sm font-semibold">
@@ -130,7 +177,7 @@ export default function Login() {
 
           <button
             disabled={cargando}
-            className="min-h-11 w-full border-2 border-navy bg-green px-6 py-3 font-extrabold text-[#132c4b] shadow-[6px_6px_0_var(--navy)] disabled:opacity-60"
+            className="min-h-11 w-full border-2 border-navy bg-green px-6 py-3 font-extrabold text-tinta-fija shadow-[6px_6px_0_var(--navy)] disabled:opacity-60"
           >
             {cargando ? "Entrando…" : "Entrar"}
           </button>

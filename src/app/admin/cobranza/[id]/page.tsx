@@ -5,7 +5,7 @@ import { fechaCorta, hoyISO } from "@/lib/fechas";
 import { mxn } from "@/lib/finanzas";
 import { aplicarSaldoFavor, cancelarCuota, confirmarSinAbonar, editarCuota, registrarPago } from "../../finanzas-acciones";
 import { BotonConfirmar, BotonEnvio } from "../../componentes";
-import { Aviso, botonPrimario, campo, celda, Etiqueta, Tabla, Titulo } from "../../ui";
+import { Aviso, botonPrimario, campo, celda, Datos, enlaceTactil, Etiqueta, Tabla, Titulo } from "../../ui";
 import { CamposPago } from "./campos-pago";
 
 const METODOS: Record<string, string> = {
@@ -72,19 +72,15 @@ export default async function DetalleCuota({
       </div>
       <Aviso ok={ok} error={error} />
 
-      <div className="mb-6 grid gap-4 sm:grid-cols-4">
-        {[
+      <Datos
+        className="sm:grid-cols-4"
+        datos={[
           ["Monto", mxn(Number(c.monto))],
           ["Recargo", mxn(Number(c.recargo))],
           ["Pagado", mxn(Number(c.monto_pagado))],
           ["Saldo", mxn(saldo)],
-        ].map(([e, v]) => (
-          <div key={e} className="border-2 border-navy bg-surface p-4 shadow-[6px_6px_0_var(--navy)]">
-            <p className="text-sm font-semibold text-mute">{e}</p>
-            <p className="text-2xl font-extrabold">{v}</p>
-          </div>
-        ))}
-      </div>
+        ]}
+      />
       <p className="mb-6 text-sm text-mute">
         Vence el {fechaCorta(`${c.vence}T12:00:00`)}
         {c.periodo ? ` · Periodo ${c.periodo.slice(0, 7)}` : ""}
@@ -176,7 +172,7 @@ export default async function DetalleCuota({
           </div>
           <label className="block text-sm font-semibold">
             Monto (máximo {mxn(saldo)})
-            <input name="monto" type="number" min={0.01} max={saldo} step="0.01" defaultValue={saldo.toFixed(2)} required className={campo} />
+            <input name="monto" type="number" min={0.01} max={saldo} step="0.01" inputMode="decimal" defaultValue={saldo.toFixed(2)} required className={campo} />
           </label>
           <BotonConfirmar className="min-h-11 rounded-lg border-2 border-navy bg-surface px-4 font-extrabold" mensaje="¿Confirmar este pago sin abonar? Se genera el recibo, pero no se cuenta como ingreso.">
             Confirmar sin abonar
@@ -189,7 +185,7 @@ export default async function DetalleCuota({
         {(abonos ?? []).map((a) => (
           <tr key={a.id}>
             <td className={`${celda} font-mono font-extrabold`}>
-              <Link href={`/admin/cobranza/recibo/${encodeURIComponent(a.folio)}`} className="underline">
+              <Link href={`/admin/cobranza/recibo/${encodeURIComponent(a.folio)}`} className={enlaceTactil}>
                 {a.folio}
               </Link>
             </td>
@@ -216,7 +212,7 @@ export default async function DetalleCuota({
             </label>
             <label className="block text-sm font-semibold">
               Monto {conPagos && <span className="font-normal text-mute">(no se cambia: ya tiene pagos)</span>}
-              <input name="monto" type="number" min={0.01} step="0.01" required defaultValue={Number(c.monto)} readOnly={conPagos} className={`${campo} ${conPagos ? "opacity-60" : ""}`} />
+              <input name="monto" type="number" min={0.01} step="0.01" inputMode="decimal" required defaultValue={Number(c.monto)} readOnly={conPagos} className={`${campo} ${conPagos ? "opacity-60" : ""}`} />
             </label>
             <label className="block text-sm font-semibold">
               Vencimiento

@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -13,9 +14,16 @@ const TABS = [
   { href: "/maestro/respaldos", etiqueta: "Respaldos" },
 ];
 
-/** Pestañas del panel maestro, con la sección actual marcada. */
+/** Pestañas del panel maestro, con la sección actual marcada. En celular forman una tira y la actual queda a la vista. */
 export function PestanasMaestro() {
   const ruta = usePathname();
+  const actual = useRef<HTMLAnchorElement>(null);
+  useEffect(() => {
+    const el = actual.current;
+    const tira = el?.parentElement;
+    // Solo se mueve la tira (no la página) y solo cuando de verdad se desplaza de lado.
+    if (el && tira && tira.scrollWidth > tira.clientWidth) tira.scrollLeft = el.offsetLeft - tira.offsetLeft - (tira.clientWidth - el.offsetWidth) / 2;
+  }, [ruta]);
   return (
     <>
       {TABS.map((t) => {
@@ -24,9 +32,10 @@ export function PestanasMaestro() {
         return (
           <Link
             key={t.href}
+            ref={activo ? actual : undefined}
             href={t.href}
             aria-current={activo ? "page" : undefined}
-            className={`inline-flex min-h-11 items-center border-2 border-navy px-4 font-extrabold ${activo ? "bg-green text-[#132c4b]" : "bg-surface"}`}
+            className={`inline-flex min-h-11 shrink-0 touch-manipulation items-center whitespace-nowrap border-2 border-navy px-4 font-extrabold ${activo ? "bg-green text-tinta-fija" : "bg-surface"}`}
           >
             {t.etiqueta}
           </Link>

@@ -36,8 +36,41 @@ export default async function DividirGasto({
   const grupos: Record<string, string> = { fijo: "Gastos fijos", variable: "Gastos variables", otro: "Otros egresos" };
   const puedeEditar = gasto.estado !== "rechazado" && (presidente || gasto.estado === "pendiente");
   const pedidas = Number(filas) | 0;
-  const n = Math.min(20, Math.max(partidas.length + 2, 4, pedidas));
-  const renglones: (Partida | null)[] = Array.from({ length: n }, (_, i) => partidas[i] ?? null);
+  const MAXIMO = 20;
+  // A la vista van las partidas guardadas y dos renglones libres; el resto (hasta 20) queda plegado, sin recargar la página.
+  const n = Math.min(MAXIMO, Math.max(partidas.length + 2, 4, pedidas));
+  const renglones: (Partida | null)[] = Array.from({ length: MAXIMO }, (_, i) => partidas[i] ?? null);
+  const renglon = (p: Partida | null, i: number) => (
+    <li key={i} className="grid gap-3 border-2 border-navy bg-surface p-4 md:grid-cols-[2fr_1fr_1.5fr_1.5fr]">
+      <label className="block text-sm font-semibold">
+        Partida {i + 1}: concepto
+        <input name={`concepto_${i}`} defaultValue={p?.concepto ?? ""} maxLength={120} placeholder="Refacciones, mano de obra…" className={control} />
+      </label>
+      <label className="block text-sm font-semibold">
+        Monto
+        <input name={`monto_${i}`} type="number" min={0.01} step="0.01" inputMode="decimal" defaultValue={p ? Number(p.monto) : ""} className={control} />
+      </label>
+      <label className="block text-sm font-semibold">
+        Categoría
+        <select name={`categoria_${i}`} defaultValue={p?.categoria_id ?? ""} className={control}>
+          <option value="">Sin categoría</option>
+          {Object.entries(grupos).map(([tipo, titulo]) => (
+            <optgroup key={tipo} label={titulo}>
+              {(categorias ?? []).filter((c) => c.tipo === tipo).map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.nombre}
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
+      </label>
+      <label className="block text-sm font-semibold">
+        Fondo que lo paga
+        <SelectorFondo name={`fondo_${i}`} proyectos={proyectos} automatico="Automático: fijo → ordinaria, variable → reserva" valor={p ? valorFondo(p) : ""} className={control} />
+      </label>
+    </li>
+  );
   const formId = "form-partidas";
 
   return (
@@ -66,48 +99,24 @@ export default async function DividirGasto({
         </p>
       ) : (
         <form id={formId} action={dividirGasto.bind(null, gasto.id)} className="space-y-4">
-          <input type="hidden" name="filas" value={n} />
-          <ol className="space-y-3">
-            {renglones.map((p, i) => (
-              <li key={i} className="grid gap-3 border-2 border-navy bg-surface p-4 md:grid-cols-[2fr_1fr_1.5fr_1.5fr]">
-                <label className="block text-sm font-semibold">
-                  Partida {i + 1}: concepto
-                  <input name={`concepto_${i}`} defaultValue={p?.concepto ?? ""} maxLength={120} placeholder="Refacciones, mano de obra…" className={control} />
-                </label>
-                <label className="block text-sm font-semibold">
-                  Monto
-                  <input name={`monto_${i}`} type="number" min={0.01} step="0.01" defaultValue={p ? Number(p.monto) : ""} className={control} />
-                </label>
-                <label className="block text-sm font-semibold">
-                  Categoría
-                  <select name={`categoria_${i}`} defaultValue={p?.categoria_id ?? ""} className={control}>
-                    <option value="">Sin categoría</option>
-                    {Object.entries(grupos).map(([tipo, titulo]) => (
-                      <optgroup key={tipo} label={titulo}>
-                        {(categorias ?? []).filter((c) => c.tipo === tipo).map((c) => (
-                          <option key={c.id} value={c.id}>
-                            {c.nombre}
-                          </option>
-                        ))}
-                      </optgroup>
-                    ))}
-                  </select>
-                </label>
-                <label className="block text-sm font-semibold">
-                  Fondo que lo paga
-                  <SelectorFondo name={`fondo_${i}`} proyectos={proyectos} automatico="Automático: fijo → ordinaria, variable → reserva" valor={p ? valorFondo(p) : ""} className={control} />
-                </label>
-              </li>
-            ))}
-          </ol>
+          <input type="hidden" name="filas" value={MAXIMO} />
+          <ol className="space-y-3">{renglones.slice(0, n).map(renglon)}</ol>
           <p className="text-sm text-mute">Deja vacíos los renglones que no uses.</p>
-          {n < 20 && (
-            <Link href={`/admin/gastos/${gasto.id}/dividir?filas=${Math.min(20, n + 4)}`} className="inline-flex min-h-11 items-center text-sm underline">
-              Agregar más renglones (hazlo antes de capturar: se recarga la página)
-            </Link>
+          {n < MAXIMO && (
+            <details>
+              <summary className="con-flecha flex min-h-11 cursor-pointer items-center text-sm font-semibold underline">
+                <span>Agregar más renglones (hasta {MAXIMO})</span>
+              </summary>
+              <ol start={n + 1} className="mt-2 space-y-3">
+                {renglones.slice(n).map((p, i) => renglon(p, n + i))}
+              </ol>
+            </details>
           )}
-          <SumaPartidas formId={formId} total={Number(gasto.monto)} />
-          <BotonEnvio className={botonPrimario} pendiente="Guardando…">Guardar división</BotonEnvio>
+          {/* En celular la suma y el botón se quedan a la vista, sobre la barra inferior, mientras se capturan las partidas. */}
+          <div className="space-y-2 max-md:sticky max-md:bottom-[calc(4.5rem+env(safe-area-inset-bottom))] max-md:z-10 max-md:rounded-xl max-md:border max-md:border-line max-md:bg-surface max-md:p-3">
+            <SumaPartidas formId={formId} total={Number(gasto.monto)} />
+            <BotonEnvio className={botonPrimario} pendiente="Guardando…">Guardar división</BotonEnvio>
+          </div>
         </form>
       )}
 

@@ -6,7 +6,7 @@ import { mxn } from "@/lib/finanzas";
 import { crearCuota } from "../acciones";
 import { BotonConfirmar, BotonEnvio } from "../componentes";
 import { cobrarTags, generarCuotasMes, generarExtraordinaria, registrarPagoAnticipado } from "../finanzas-acciones";
-import { Aviso, botonPrimario, campo, celda, Etiqueta, Tabla, Titulo } from "../ui";
+import { Aviso, botonPrimario, campo, celda, Datos, Etiqueta, paginar, Paginas, Tabla, Titulo } from "../ui";
 
 type Cuota = {
   id: string;
@@ -26,9 +26,9 @@ const TIPO: Record<string, string> = { ordinaria: "Cuota ordinaria", extraordina
 export default async function Cobranza({
   searchParams,
 }: {
-  searchParams: Promise<{ ok?: string; error?: string; estado?: string; mes?: string; unidad?: string; orden?: string }>;
+  searchParams: Promise<{ ok?: string; error?: string; estado?: string; mes?: string; unidad?: string; orden?: string; pagina?: string }>;
 }) {
-  const { ok, error, estado = "abiertas", mes, unidad, orden = "vence" } = await searchParams;
+  const { ok, error, estado = "abiertas", mes, unidad, orden = "vence", pagina } = await searchParams;
   const { supabase, condominioId } = await contextoAdmin();
   const hoy = hoyISO();
 
@@ -58,6 +58,10 @@ export default async function Cobranza({
     return c.estado !== "cancelada" && !pagada(c); // abiertas
   });
 
+  const p = paginar(visibles, pagina, 50);
+  const enlacePagina = (n: number) =>
+    `/admin/cobranza?estado=${encodeURIComponent(estado)}${mes ? `&mes=${mes}` : ""}${unidad ? `&unidad=${encodeURIComponent(unidad)}` : ""}${orden === "unidad" ? "&orden=unidad" : ""}${n > 1 ? `&pagina=${n}` : ""}`;
+
   const vigentes = todas.filter((c) => c.estado !== "cancelada");
   const porCobrar = vigentes.reduce((s, c) => s + saldo(c), 0);
   const cobrado = vigentes.reduce((s, c) => s + Number(c.monto_pagado), 0);
@@ -74,7 +78,7 @@ export default async function Cobranza({
     <Link
       href={`/admin/cobranza?estado=${e}${mes ? `&mes=${mes}` : ""}${unidad ? `&unidad=${encodeURIComponent(unidad)}` : ""}${orden === "unidad" ? "&orden=unidad" : ""}`}
       aria-current={estado === e ? "page" : undefined}
-      className={`flex min-h-11 items-center border-2 border-navy px-3 text-sm font-extrabold ${estado === e ? "bg-green text-[#132c4b]" : "bg-surface"}`}
+      className={`flex min-h-11 items-center border-2 border-navy px-3 text-sm font-extrabold ${estado === e ? "bg-green text-tinta-fija" : "bg-surface"}`}
     >
       {texto}
     </Link>
@@ -107,9 +111,11 @@ export default async function Cobranza({
       </div>
       <Aviso ok={ok} error={error} />
 
-      <div className="mb-6 grid gap-6 lg:grid-cols-3">
-        <form action={generarCuotasMes} className="grid gap-3 border-2 border-navy bg-surface p-5 sm:grid-cols-2 sm:items-end">
-          <h2 className="text-xl sm:col-span-2">Generar las cuotas de un mes</h2>
+      {/* Los formularios de alta van plegados para que las cuotas queden a la vista; se abren si hubo un error. */}
+      <div className="mb-3 grid gap-3 lg:grid-cols-3 lg:items-start">
+        <details className="border-2 border-navy bg-surface" open={!!error}>
+        <summary className="con-flecha flex min-h-11 cursor-pointer items-center px-5 py-2 text-lg font-extrabold"><span>Generar las cuotas de un mes</span></summary>
+        <form action={generarCuotasMes} className="grid gap-3 border-t border-line p-5 sm:grid-cols-2 sm:items-end">
           <p className="text-sm text-mute sm:col-span-2">
             Crea la cuota de todas las unidades activas con su cuota mensual. Si una unidad ya la tiene, se omite.
           </p>
@@ -134,13 +140,15 @@ export default async function Cobranza({
           </label>
           <label className="block text-sm font-semibold sm:col-span-2">
             Monto por unidad (opcional)
-            <input name="monto" type="number" min={0.01} step="0.01" placeholder="Vacío: la cuota mensual de cada unidad" className={campo} />
+            <input name="monto" type="number" min={0.01} step="0.01" inputMode="decimal" placeholder="Vacío: la cuota mensual de cada unidad" className={campo} />
           </label>
           <BotonConfirmar className={`${botonPrimario} sm:col-span-2`} mensaje="¿Generar las cuotas del mes para todas las unidades?">Generar cuotas</BotonConfirmar>
         </form>
+        </details>
 
-        <form action={generarExtraordinaria} className="grid gap-3 border-2 border-navy bg-surface p-5 sm:grid-cols-2 sm:items-end">
-          <h2 className="text-xl sm:col-span-2">Cuota extraordinaria</h2>
+        <details className="border-2 border-navy bg-surface" open={!!error}>
+        <summary className="con-flecha flex min-h-11 cursor-pointer items-center px-5 py-2 text-lg font-extrabold"><span>Cuota extraordinaria</span></summary>
+        <form action={generarExtraordinaria} className="grid gap-3 border-t border-line p-5 sm:grid-cols-2 sm:items-end">
           <label className="block text-sm font-semibold sm:col-span-2">
             Concepto
             <input name="concepto" required placeholder="Reparación de bomba" className={campo} />
@@ -154,7 +162,7 @@ export default async function Cobranza({
           </label>
           <label className="block text-sm font-semibold">
             Monto
-            <input name="monto" type="number" min={0.01} step="0.01" required className={campo} />
+            <input name="monto" type="number" min={0.01} step="0.01" inputMode="decimal" required className={campo} />
           </label>
           <label className="block text-sm font-semibold">
             Vence
@@ -174,9 +182,11 @@ export default async function Cobranza({
           </label>
           <BotonConfirmar className={botonPrimario} mensaje="¿Generar esta cuota extraordinaria para todas las unidades?">Generar</BotonConfirmar>
         </form>
+        </details>
 
-        <form action={registrarPagoAnticipado} className="grid gap-3 border-2 border-navy bg-surface p-5 sm:grid-cols-2 sm:items-end">
-          <h2 className="text-xl sm:col-span-2">Registrar pago anticipado</h2>
+        <details className="border-2 border-navy bg-surface" open={!!error}>
+        <summary className="con-flecha flex min-h-11 cursor-pointer items-center px-5 py-2 text-lg font-extrabold"><span>Registrar pago anticipado</span></summary>
+        <form action={registrarPagoAnticipado} className="grid gap-3 border-t border-line p-5 sm:grid-cols-2 sm:items-end">
           <p className="text-sm text-mute sm:col-span-2">
             Para un depósito que aún no corresponde a una cuota. Entra al banco como ingreso y queda como saldo a favor de la unidad; al aplicarlo a sus cuotas el recibo se genera sin ingreso.
           </p>
@@ -186,7 +196,7 @@ export default async function Cobranza({
           </label>
           <label className="block text-sm font-semibold">
             Monto
-            <input name="monto" type="number" min={0.01} step="0.01" required className={campo} />
+            <input name="monto" type="number" min={0.01} step="0.01" inputMode="decimal" required className={campo} />
           </label>
           <label className="block text-sm font-semibold">
             Fecha del depósito
@@ -210,11 +220,12 @@ export default async function Cobranza({
             Registrar pago anticipado
           </BotonEnvio>
         </form>
+        </details>
       </div>
 
-      <details className="mb-6 border-2 border-navy bg-surface p-5">
-        <summary className="cursor-pointer py-2 text-lg font-extrabold">Cobro de tags (vehiculares o peatonales)</summary>
-        <form action={cobrarTags} className="mt-4 grid gap-4 md:grid-cols-4 md:items-end">
+      <details className="mb-3 border-2 border-navy bg-surface px-5 py-1">
+        <summary className="con-flecha flex min-h-11 cursor-pointer items-center text-lg font-extrabold"><span>Cobro de tags (vehiculares o peatonales)</span></summary>
+        <form action={cobrarTags} className="mb-4 mt-2 grid gap-4 md:grid-cols-4 md:items-end">
           <label className="block text-sm font-semibold">
             Tipo de tag
             <select name="clase" className={campo}>
@@ -224,7 +235,7 @@ export default async function Cobranza({
           </label>
           <label className="block text-sm font-semibold">
             Precio por tag (MXN)
-            <input name="precio" type="number" min={1} step="0.01" required className={campo} />
+            <input name="precio" type="number" min={1} step="0.01" inputMode="decimal" required className={campo} />
           </label>
           <label className="block text-sm font-semibold">
             Cantidad por unidad
@@ -242,9 +253,9 @@ export default async function Cobranza({
         </form>
       </details>
 
-      <details className="mb-6 border-2 border-navy bg-surface p-5">
-        <summary className="cursor-pointer py-2 text-lg font-extrabold">Nueva cuota individual</summary>
-        <form action={crearCuota} className="mt-4 grid gap-4 md:grid-cols-[1fr_2fr_1.2fr_1fr_1fr_auto] md:items-end">
+      <details className="mb-6 border-2 border-navy bg-surface px-5 py-1">
+        <summary className="con-flecha flex min-h-11 cursor-pointer items-center text-lg font-extrabold"><span>Nueva cuota individual</span></summary>
+        <form action={crearCuota} className="mb-4 mt-2 grid gap-4 md:grid-cols-[1fr_2fr_1.2fr_1fr_1fr_auto] md:items-end">
           <label className="block text-sm font-semibold">
             Unidad
             <input name="unidad" required className={campo} />
@@ -263,7 +274,7 @@ export default async function Cobranza({
           </label>
           <label className="block text-sm font-semibold">
             Monto (MXN)
-            <input name="monto" type="number" min={1} step="0.01" required className={campo} />
+            <input name="monto" type="number" min={1} step="0.01" inputMode="decimal" required className={campo} />
           </label>
           <label className="block text-sm font-semibold">
             Vence
@@ -273,24 +284,19 @@ export default async function Cobranza({
         </form>
       </details>
 
-      <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {[
-          ["Por cobrar", porCobrar],
-          ["Cobrado", cobrado],
-          ["En mora", enMora],
-          ["Saldo a favor", aFavor],
-        ].map(([e, v]) => (
-          <div key={e as string} className="border-2 border-navy bg-surface p-4 shadow-[6px_6px_0_var(--navy)]">
-            <p className="text-sm font-semibold text-mute">{e}</p>
-            <p className="text-3xl font-extrabold">{mxn(v as number)}</p>
-          </div>
-        ))}
-      </div>
+      <Datos
+        datos={[
+          ["Por cobrar", mxn(porCobrar)],
+          ["Cobrado", mxn(cobrado)],
+          ["En mora", mxn(enMora), enMora > 0.009 ? "text-red" : ""],
+          ["Saldo a favor", mxn(aFavor)],
+        ]}
+      />
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
         {filtro("abiertas", "Con saldo")}
         {filtro("vencidas", "Vencidas")}
-        {filtro("pagadas", "Pagadas (incluye parciales)")}
+        {filtro("pagadas", "Pagadas y parciales")}
         {filtro("canceladas", "Canceladas")}
         {filtro("todas", "Todas")}
         <form action="/admin/cobranza" className="ml-auto flex flex-wrap items-center gap-2">
@@ -305,11 +311,12 @@ export default async function Cobranza({
         </form>
       </div>
 
+      <Paginas p={p} enlace={enlacePagina} etiqueta="Páginas de cuotas (arriba)" className="mb-3" />
       <Tabla
         columnas={["Unidad", "Concepto", "Vence", "Monto", "Recargo", "Pagado", "Saldo", "Estado", ""]}
         vacio="No hay cuotas con este filtro."
       >
-        {visibles.map((c) => (
+        {p.filas.map((c) => (
           <tr key={c.id}>
             <td className={`${celda} font-extrabold`}>
               <Link href={`/admin/cobranza/unidad/${encodeURIComponent(c.unidad)}`} className="inline-flex min-h-11 min-w-11 items-center underline">
@@ -322,8 +329,8 @@ export default async function Cobranza({
             </td>
             <td className={celda}>{fechaCorta(`${c.vence}T12:00:00`)}</td>
             <td className={celda}>{mxn(Number(c.monto))}</td>
-            <td className={celda}>{Number(c.recargo) ? mxn(Number(c.recargo)) : "—"}</td>
-            <td className={celda}>{Number(c.monto_pagado) ? mxn(Number(c.monto_pagado)) : "—"}</td>
+            <td className={`${celda} ${Number(c.recargo) ? "" : "vacia-en-caja"}`}>{Number(c.recargo) ? mxn(Number(c.recargo)) : "—"}</td>
+            <td className={`${celda} ${Number(c.monto_pagado) ? "" : "vacia-en-caja"}`}>{Number(c.monto_pagado) ? mxn(Number(c.monto_pagado)) : "—"}</td>
             <td className={`${celda} font-extrabold`}>{mxn(saldo(c))}</td>
             <td className={celda}>
               {c.estado === "cancelada" ? (
@@ -346,6 +353,7 @@ export default async function Cobranza({
           </tr>
         ))}
       </Tabla>
+      <Paginas p={p} enlace={enlacePagina} etiqueta="Páginas de cuotas" className="mt-4" />
       {todas.length >= 2000 && <p className="mt-2 text-xs text-mute">Se muestran las 2,000 cuotas más recientes. Usa los filtros para acotar.</p>}
     </>
   );

@@ -24,6 +24,7 @@ export default async function Retencion({ searchParams }: { searchParams: Promis
   return (
     <div className="space-y-6">
       <Aviso ok={ok} error={error} />
+      <h2 className="sr-only">Políticas de retención</h2>
       <div className="space-y-2 border-2 border-navy bg-amber-soft p-4 text-sm font-semibold text-amber">
         <p>El borrado es <strong>permanente</strong> y no se puede deshacer. Todas las políticas están desactivadas hasta que TGE confirme los plazos con su asesor legal.</p>
         <p>
@@ -35,7 +36,7 @@ export default async function Retencion({ searchParams }: { searchParams: Promis
       {filas.map((f) => (
         <form key={f.clave} action={guardarPolitica.bind(null, f.clave)} className="grid gap-4 border-2 border-navy bg-surface p-5 md:grid-cols-[2fr_1fr_1fr]">
           <div>
-            <h2 className="text-xl capitalize">{f.clave}</h2>
+            <h3 className="text-xl capitalize">{f.clave}</h3>
             <p className="text-sm text-mute">{f.descripcion}</p>
             <p className="mt-2 text-sm">
               Vista previa: <strong>{f.a_borrar}</strong> registro(s) ya superan este plazo.
@@ -54,8 +55,8 @@ export default async function Retencion({ searchParams }: { searchParams: Promis
               <input type="checkbox" name="activa" defaultChecked={f.activa} className="size-5 accent-[#8cc56f]" />
               Activar borrado automático
             </label>
-            <label className="flex items-start gap-3 text-xs">
-              <input type="checkbox" name="confirmo" className="mt-0.5 size-4 accent-[#8cc56f]" />
+            <label className="flex min-h-11 items-center gap-3 text-sm">
+              <input type="checkbox" name="confirmo" className="size-5 shrink-0 accent-[#8cc56f]" />
               Entiendo que el borrado es permanente (necesario para activar)
             </label>
             <BotonEnvio className={botonPrimario}>Guardar</BotonEnvio>

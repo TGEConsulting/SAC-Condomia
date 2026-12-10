@@ -21,18 +21,18 @@ export default async function VigilanteLayout({ children }: { children: React.Re
   return (
     <div className="mx-auto min-h-dvh w-full max-w-[420px] bg-bg pb-[calc(6rem+env(safe-area-inset-bottom))]">
       <FondoTemporada />
-      <header style={{ viewTransitionName: "cabecera" }} className="sticky top-0 z-30 flex items-center justify-between rounded-b-2xl border-b-2 border-navy bg-navy px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] pr-16 text-surface">
-        <div className="flex items-center gap-3">
+      <header style={{ viewTransitionName: "cabecera" }} className="sticky top-0 z-30 flex items-center justify-between rounded-b-2xl border-b-2 border-navy bg-navy px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] pr-[4.75rem] text-surface">
+        <div className="flex min-w-0 items-center gap-3">
           <MarcaSAC ancho={30} fondo />
-          <div>
-            <p className="text-xs font-semibold opacity-80">SAC Condomia · Vigilancia</p>
-            <p className="font-extrabold">{condominio.nombre}</p>
+          <div className="min-w-0">
+            <p className="truncate text-xs font-semibold opacity-80">SAC Condomia · Vigilancia</p>
+            <p className="truncate font-extrabold" title={condominio.nombre}>{condominio.nombre}</p>
           </div>
         </div>
-        <div className="flex items-center">
+        <div className="flex shrink-0 items-center">
           <Link href="/vigilante/notificaciones" aria-label={`Notificaciones${count ? `, ${count} sin leer` : ""}`} className="relative flex size-11 shrink-0 items-center justify-center">
             <Bell size={22} />
-            {!!count && <span className="absolute right-0 top-0 flex min-w-5 items-center justify-center rounded-full bg-orange px-1 text-xs font-extrabold text-[#132c4b]">{count > 9 ? "9+" : count}</span>}
+            {!!count && <span className="absolute right-0 top-0 flex min-w-5 items-center justify-center rounded-full bg-orange px-1 text-xs font-extrabold text-tinta-fija">{count > 9 ? "9+" : count}</span>}
           </Link>
         </div>
       </header>

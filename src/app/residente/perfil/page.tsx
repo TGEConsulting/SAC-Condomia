@@ -12,6 +12,7 @@ import { DatosDePago } from "../datos-pago";
 import { Tarjeta } from "../tarjeta";
 import { avisarPago, completarMisDatos } from "../avisos-acciones";
 import { BotonEnvio } from "@/app/admin/componentes";
+import { ComprobanteInput } from "../comprobante-input";
 
 const MXN = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
 
@@ -66,7 +67,7 @@ export default async function Perfil({
     <>
       <h1 className="sr-only">Cuenta</h1>
       {aviso && (
-        <p role={pago === "error" || pago === "invalida" ? "alert" : "status"} className={`p-3 text-sm font-semibold ${aviso.tono}`}>
+        <p role={pago === "error" || pago === "invalida" ? "alert" : "status"} className={`rounded-lg p-3 text-sm font-semibold ${aviso.tono}`}>
           {aviso.texto}
         </p>
       )}
@@ -92,7 +93,7 @@ export default async function Perfil({
           <ul className="space-y-2">
             {cuotas.map((c) => (
               <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2 text-sm">
-                <div>
+                <div className="min-w-0">
                   <p className="font-semibold">{c.concepto}</p>
                   <p className="text-mute">
                     {fechaCorta(`${c.vence}T12:00:00`)}
@@ -112,8 +113,8 @@ export default async function Perfil({
                   {Number(c.monto_pagado) > 0 && c.estado !== "pagada" && (
                     <p className="text-xs">pagado {MXN.format(Number(c.monto_pagado))} · saldo {MXN.format(Number(c.monto) + Number(c.recargo) - Number(c.monto_pagado))}</p>
                   )}
-                  <Etiqueta tono={c.estado === "pagada" ? "verde" : Number(c.monto_pagado) > 0 ? "azul" : "ambar"}>
-                    {c.estado === "pagada" ? "pagada" : Number(c.monto_pagado) > 0 ? "parcial" : "pendiente"}
+                  <Etiqueta tono={c.estado === "pagada" ? "verde" : c.vence < hoyMx ? "rojo" : Number(c.monto_pagado) > 0 ? "azul" : "ambar"}>
+                    {c.estado === "pagada" ? "Pagada" : c.vence < hoyMx ? (Number(c.monto_pagado) > 0 ? "Vencida · pago parcial" : "Vencida") : Number(c.monto_pagado) > 0 ? "Pago parcial" : "Pendiente"}
                   </Etiqueta>
                 </div>
                 {c.estado !== "pagada" && <div className="basis-full"><BotonPagar cuotaId={c.id} saldo={Number(c.monto) + Number(c.recargo) - Number(c.monto_pagado)} /></div>}
@@ -129,7 +130,7 @@ export default async function Perfil({
       {veEstadosBanco && (
         <Tarjeta titulo="Estados de cuenta del banco">
           <p className="text-sm text-mute">Consulta los estados de cuenta mensuales del condominio.</p>
-          <Link href="/residente/estados-bancarios" className="mt-3 flex min-h-11 items-center justify-center border-2 border-navy bg-green font-extrabold text-[#132c4b]">
+          <Link href="/residente/estados-bancarios" className="mt-3 flex min-h-11 items-center justify-center border-2 border-navy bg-green font-extrabold text-tinta-fija">
             Ver estados de cuenta del banco
           </Link>
         </Tarjeta>
@@ -137,7 +138,7 @@ export default async function Perfil({
 
 
       {(datos_ok || datos_error || (unidad && !contacto?.confirmado)) && (
-        <Tarjeta titulo="Completa tus datos">
+        <Tarjeta titulo="Completa tus datos" id="mis-datos">
           {datos_ok && <p role="status" className="mb-3 rounded-lg bg-green-soft p-3 text-sm font-semibold">{datos_ok}</p>}
           {datos_error && <p role="alert" className="mb-3 rounded-lg bg-red-soft p-3 text-sm font-semibold text-red">{datos_error}</p>}
           {!contacto?.confirmado && (
@@ -152,11 +153,11 @@ export default async function Perfil({
                   </label>
                   <label className="block font-semibold">
                     Teléfono
-                    <input name="telefono" type="tel" inputMode="tel" maxLength={25} defaultValue={contacto?.telefono ?? ""} className="mt-1 min-h-11 w-full rounded-lg border border-line bg-bg px-3" />
+                    <input name="telefono" type="tel" inputMode="tel" autoComplete="tel" maxLength={25} defaultValue={contacto?.telefono ?? ""} className="mt-1 min-h-11 w-full rounded-lg border border-line bg-bg px-3" />
                   </label>
                 </div>
                 <p className="text-xs text-mute">Basta con uno de los dos.</p>
-                <BotonEnvio className="min-h-11 w-full rounded-lg border border-navy bg-green font-extrabold text-[#132c4b]" pendiente="Guardando…">
+                <BotonEnvio className="min-h-11 w-full rounded-lg border border-navy bg-green font-extrabold text-tinta-fija" pendiente="Guardando…">
                   Guardar mis datos
                 </BotonEnvio>
               </form>
@@ -177,6 +178,7 @@ export default async function Perfil({
         {aviso_ok && <p role="status" className="mt-2 rounded-lg bg-green-soft p-3 text-sm font-semibold">{aviso_ok}</p>}
         {aviso_error && <p role="alert" className="mt-2 rounded-lg bg-red-soft p-3 text-sm font-semibold text-red">{aviso_error}</p>}
         <form action={avisarPago} className="mt-3 space-y-3 text-sm">
+          <p className="text-xs text-mute">Los campos con <span aria-hidden>*</span><span className="sr-only">asterisco</span> son obligatorios.</p>
           <label className="block font-semibold">
             Cuota que pagaste
             <select name="cuota" className="mt-1 min-h-11 w-full rounded-lg border border-line bg-bg px-3">
@@ -190,27 +192,24 @@ export default async function Perfil({
           </label>
           <div className="grid grid-cols-2 gap-3">
             <label className="block font-semibold">
-              Monto
-              <input name="monto" type="number" min={1} step="0.01" required className="mt-1 min-h-11 w-full rounded-lg border border-line bg-bg px-3" />
+              Monto <span aria-hidden>*</span>
+              <input name="monto" type="number" inputMode="decimal" min={1} max={1000000} step="0.01" required placeholder="0.00" className="mt-1 min-h-11 w-full rounded-lg border border-line bg-bg px-3" />
             </label>
             <label className="block font-semibold">
-              Fecha
+              Fecha <span aria-hidden>*</span>
               <input name="fecha" type="date" max={hoyMx} defaultValue={hoyMx} required className="mt-1 min-h-11 w-full rounded-lg border border-line bg-bg px-3" />
             </label>
           </div>
           <label className="block font-semibold">
-            Clave de rastreo o referencia
-            <input name="referencia" maxLength={80} className="mt-1 min-h-11 w-full rounded-lg border border-line bg-bg px-3" />
+            Clave de rastreo o referencia (opcional)
+            <input name="referencia" maxLength={80} autoComplete="off" className="mt-1 min-h-11 w-full rounded-lg border border-line bg-bg px-3" />
           </label>
-          <label className="block font-semibold">
-            Comprobante de pago (obligatorio; foto o PDF, máx. 4 MB)
-            <input name="comprobante" type="file" required accept="image/png,image/jpeg,image/webp,application/pdf" className="mt-1 block min-h-11 w-full border-2 border-navy bg-surface p-2 text-sm" />
-          </label>
+          <ComprobanteInput />
           <label className="block font-semibold">
             Nota (opcional)
             <input name="nota" maxLength={300} className="mt-1 min-h-11 w-full rounded-lg border border-line bg-bg px-3" />
           </label>
-          <BotonEnvio className="min-h-11 w-full rounded-lg border border-navy bg-green font-extrabold text-[#132c4b]" pendiente="Enviando…">
+          <BotonEnvio className="min-h-11 w-full rounded-lg border border-navy bg-green font-extrabold text-tinta-fija" pendiente="Enviando…">
             Enviar aviso
           </BotonEnvio>
         </form>
@@ -218,13 +217,13 @@ export default async function Perfil({
           <ul className="mt-4 space-y-2 border-t border-line pt-3 text-sm">
             {(avisosPago ?? []).map((a) => (
               <li key={a.id} className="flex flex-wrap items-center justify-between gap-2">
-                <span>
+                <span className="min-w-0 [overflow-wrap:anywhere]">
                   {MXN.format(Number(a.monto))} · {fechaCorta(`${a.fecha}T12:00:00`)}
                   {a.abono_folio ? ` · folio ${a.abono_folio}` : ""}
                   {a.estado === "rechazado" && a.motivo ? ` · ${a.motivo}` : ""}
                 </span>
                 <Etiqueta tono={a.estado === "aprobado" ? "verde" : a.estado === "rechazado" ? "rojo" : "ambar"}>
-                  {a.estado === "aprobado" ? "registrado" : a.estado === "rechazado" ? "no confirmado" : "en revisión"}
+                  {a.estado === "aprobado" ? "Registrado" : a.estado === "rechazado" ? "No confirmado" : "En revisión"}
                 </Etiqueta>
               </li>
             ))}
@@ -238,7 +237,7 @@ export default async function Perfil({
           Cambiar condominio
         </Link>
         <form action={cerrarSesion}>
-          <button className="min-h-11 w-full border-2 border-navy bg-surface font-extrabold">Cerrar sesión</button>
+          <BotonEnvio className="min-h-11 w-full border-2 border-navy bg-surface font-extrabold" pendiente="Cerrando sesión…">Cerrar sesión</BotonEnvio>
         </form>
       </div>
     </>

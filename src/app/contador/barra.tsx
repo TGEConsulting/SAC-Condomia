@@ -123,7 +123,7 @@ export function BarraContador({ condominio, logo, navidad, nombre, esSuperadmin 
               href={href}
               transitionTypes={tipoPestana(i, indiceActivo)}
               aria-current={activo ? "page" : undefined}
-              className={`flex min-h-14 touch-manipulation flex-col items-center justify-center gap-0.5 text-xs font-semibold focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-blue ${activo ? "bg-green text-[#132c4b]" : "active:bg-track"}`}
+              className={`flex min-h-14 touch-manipulation flex-col items-center justify-center gap-0.5 text-xs font-semibold focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-blue ${activo ? "bg-green text-tinta-fija" : "active:bg-track"}`}
             >
               <Icono size={20} aria-hidden />
               {etiqueta}

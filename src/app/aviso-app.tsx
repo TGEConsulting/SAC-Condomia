@@ -93,7 +93,7 @@ export function AvisoApp() {
           <p className="font-extrabold">Instala Condomia en tu teléfono</p>
           <p className="mt-1">Entra con un toque y recibe avisos de visitas, paquetes, cuotas y comunicados.</p>
           <div className="mt-3 flex gap-2">
-            <button type="button" onClick={instalar} className="min-h-11 flex-1 border-2 border-navy bg-green font-extrabold text-[#132c4b]">
+            <button type="button" onClick={instalar} className="min-h-11 flex-1 border-2 border-navy bg-green font-extrabold text-tinta-fija">
               Instalar
             </button>
             <button type="button" onClick={descartar} className="min-h-11 border-2 border-navy bg-surface px-3 font-extrabold">

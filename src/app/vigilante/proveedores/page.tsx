@@ -5,6 +5,7 @@ import { Etiqueta } from "@/app/admin/ui";
 import { BotonEnvio, BuscadorTabla } from "@/app/admin/componentes";
 import { FotoInput } from "@/app/foto-input";
 import { entradaProveedor } from "../proveedores-acciones";
+import { Regreso } from "../regreso";
 
 export default async function ProveedoresVigilante({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { ok, error } = await searchParams;
@@ -14,9 +15,10 @@ export default async function ProveedoresVigilante({ searchParams }: { searchPar
 
   return (
     <>
+      <Regreso />
       <div className="flex items-center justify-between gap-2">
         <h1 className="text-2xl">Proveedores</h1>
-        <Link href="/vigilante/proveedores/nuevo" className="flex min-h-11 items-center rounded-lg border border-navy bg-orange px-4 font-extrabold text-[#132c4b]">
+        <Link href="/vigilante/proveedores/nuevo" className="flex min-h-11 items-center rounded-lg border border-navy bg-orange px-4 font-extrabold text-tinta-fija">
           Dar de alta
         </Link>
       </div>
@@ -31,7 +33,7 @@ export default async function ProveedoresVigilante({ searchParams }: { searchPar
           return (
             <li key={p.id} data-fila className="space-y-2 rounded-xl border border-line bg-surface p-4">
               <div className="flex flex-wrap items-start justify-between gap-2">
-                <div>
+                <div className="min-w-0 break-words">
                   <p className="font-extrabold">{p.nombre}</p>
                   <p className="text-sm text-mute">
                     {[p.empresa, p.servicio].filter(Boolean).join(" · ") || "Sin empresa"}
@@ -61,14 +63,15 @@ export default async function ProveedoresVigilante({ searchParams }: { searchPar
                     </label>
                   )}
                   {!ahora && (
-                    <label className="flex items-start gap-2 text-xs font-semibold">
-                      <input type="checkbox" name="excepcion" className="mt-0.5 size-5 shrink-0 accent-[#8cc56f]" />
-                      Excepción: ya confirmé con el residente o la administración que puede entrar ahora.
+                    <label className="flex min-h-11 items-center gap-3 rounded-lg bg-amber-soft p-2 text-sm font-semibold text-amber">
+                      {/* Obligatoria fuera de horario: el servidor rechazaría la entrada y se perdería la foto de la placa. */}
+                      <input type="checkbox" name="excepcion" required className="size-6 shrink-0 accent-[#8cc56f]" />
+                      Fuera de horario. Excepción: ya confirmé con el residente o la administración que puede entrar ahora.
                     </label>
                   )}
                   <FotoInput name="foto_placa" condominioId={condominioId} carpeta="placas" etiqueta="Foto de la placa (opcional)" />
-                  <BotonEnvio className="min-h-11 w-full rounded-lg border border-navy bg-green font-extrabold text-[#132c4b]" pendiente="Registrando…">
-                    Registrar entrada
+                  <BotonEnvio className="min-h-12 w-full touch-manipulation rounded-lg border border-navy bg-green font-extrabold text-tinta-fija" pendiente="Registrando…">
+                    Registrar entrada<span className="sr-only"> de {p.nombre}</span>
                   </BotonEnvio>
                 </form>
               )}

@@ -1,8 +1,9 @@
 import { contextoRol } from "@/lib/contexto";
 import { botonPrimario, campo } from "@/app/admin/ui";
-import { BotonEnvio } from "@/app/admin/componentes";
+import { BotonConfirmar, BotonEnvio } from "@/app/admin/componentes";
 import { FirmaInput, FotoInput } from "@/app/foto-input";
-import { alternarPunto, cerrarRonda, iniciarRonda } from "../acciones";
+import { cerrarRonda, iniciarRonda, marcarPunto } from "../acciones";
+import { BotonPunto } from "./boton-punto";
 
 export default async function Ronda({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { error } = await searchParams;
@@ -22,7 +23,7 @@ export default async function Ronda({ searchParams }: { searchParams: Promise<{ 
       <>
         <h1 className="text-2xl">Ronda de vigilancia</h1>
         {fallo}
-        <form action={iniciarRonda}>
+        <form action={iniciarRonda.bind(null, !!error)}>
           <BotonEnvio className={`${botonPrimario} min-h-16 w-full text-lg`} pendiente="Iniciando…">Iniciar ronda</BotonEnvio>
         </form>
       </>
@@ -31,6 +32,7 @@ export default async function Ronda({ searchParams }: { searchParams: Promise<{ 
 
   const puntos = ronda.puntos as { nombre: string; ok: boolean }[];
   const hechos = puntos.filter((p) => p.ok).length;
+  const faltan = puntos.length - hechos;
 
   return (
     <>
@@ -48,22 +50,15 @@ export default async function Ronda({ searchParams }: { searchParams: Promise<{ 
       <ul className="space-y-2">
         {puntos.map((p, i) => (
           <li key={p.nombre}>
-            <form action={alternarPunto.bind(null, ronda.id, i)}>
-              <button
-                aria-pressed={p.ok}
-                className={`flex min-h-14 w-full touch-manipulation items-center justify-between border-2 border-navy px-4 text-left font-extrabold active:brightness-95 ${
-                  p.ok ? "bg-green text-[#132c4b]" : "bg-surface"
-                }`}
-              >
-                {p.nombre}
-                <span>{p.ok ? "✓" : "Pendiente"}</span>
-              </button>
+            <form action={marcarPunto.bind(null, ronda.id, i, !p.ok, !!error)}>
+              <BotonPunto nombre={p.nombre} ok={p.ok} />
             </form>
           </li>
         ))}
       </ul>
 
-      <form action={cerrarRonda.bind(null, ronda.id)} className="space-y-3 border-2 border-navy bg-surface p-4">
+      {/* data-no-swipe: deslizar sobre el formulario no cambia de pestaña (se perderían la novedad, las fotos y la firma). */}
+      <form data-no-swipe action={cerrarRonda.bind(null, ronda.id)} className="space-y-3 border-2 border-navy bg-surface p-4">
         <label className="block text-sm font-semibold">
           Novedad (opcional)
           <textarea name="novedad" rows={3} className={`${campo} py-2`} />
@@ -71,7 +66,18 @@ export default async function Ronda({ searchParams }: { searchParams: Promise<{ 
         <FotoInput name="foto1" condominioId={condominioId} carpeta="rondas" etiqueta="Foto 1 (opcional)" />
         <FotoInput name="foto2" condominioId={condominioId} carpeta="rondas" etiqueta="Foto 2 (opcional)" />
         <FirmaInput name="firma" condominioId={condominioId} />
-        <BotonEnvio className={`${botonPrimario} w-full`} pendiente="Cerrando ronda…">Cerrar ronda</BotonEnvio>
+        {faltan > 0 ? (
+          <>
+            <p className="text-sm font-semibold text-amber">
+              {faltan === 1 ? "Falta 1 punto por revisar." : `Faltan ${faltan} puntos por revisar.`} Si cierras la ronda así, ya no podrás marcarlos.
+            </p>
+            <BotonConfirmar mensaje={`${faltan === 1 ? "Falta 1 punto" : `Faltan ${faltan} puntos`} por revisar. ¿Cerrar la ronda de todos modos? No se puede deshacer.`} className={`${botonPrimario} w-full`}>
+              Cerrar ronda
+            </BotonConfirmar>
+          </>
+        ) : (
+          <BotonEnvio className={`${botonPrimario} w-full`} pendiente="Cerrando ronda…">Cerrar ronda</BotonEnvio>
+        )}
       </form>
     </>
   );

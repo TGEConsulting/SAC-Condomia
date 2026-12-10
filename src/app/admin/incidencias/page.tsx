@@ -6,10 +6,11 @@ import { moduloActivo } from "@/lib/modulos";
 import { urlsFirmadas } from "@/lib/fotos";
 import { Miniatura } from "@/app/miniatura";
 import { FotoInput } from "@/app/foto-input";
-import { BotonEnvio } from "../componentes";
+import { BotonConfirmar, BotonEnvio } from "../componentes";
 import { asignarProveedor } from "../acciones";
 import { cambiarEstadoIncidencia, cambiarPrioridadIncidencia, comentarIncidencia, crearIncidenciaAdmin, multarIncidencia, ordenDesdeIncidencia, reenviarRespuesta } from "../incidencias-acciones";
 import { Aviso, botonPrimario, botonSecundario, campo, Etiqueta, Titulo } from "../ui";
+import { Paginacion } from "../visitas/paginacion";
 
 const ESTADOS = ["nueva", "asignada", "en_proceso", "resuelta", "cerrada"];
 const ETIQUETA: Record<string, string> = { nueva: "Nueva", asignada: "Asignada", en_proceso: "En proceso", resuelta: "Resuelta", cerrada: "Cerrada" };
@@ -21,11 +22,33 @@ const FILTROS: { clave: string; etiqueta: string }[] = [
   { clave: "todas", etiqueta: "Todas" },
 ];
 
+const POR_PAGINA = 20;
+
+/** En escritorio el contenido va a la vista; en celular, plegado bajo su título para que cada incidencia ocupe poco. */
+function Plegable({ titulo, abierto, children }: { titulo: string; abierto?: boolean; children: React.ReactNode }) {
+  return (
+    <>
+      <div className="hidden md:block">{children}</div>
+      <details open={abierto} className="md:hidden">
+        <summary className="con-flecha flex min-h-11 cursor-pointer items-center text-sm font-extrabold">
+          <span>{titulo}</span>
+        </summary>
+        {children}
+      </details>
+    </>
+  );
+}
+
 const dias = (desde: string, hasta: number) => Math.max(0, Math.floor((hasta - Date.parse(desde)) / 86400000));
 const edad = (n: number) => (n === 0 ? "hoy" : n === 1 ? "hace 1 día" : `hace ${n} días`);
 
-export default async function Incidencias({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; ver?: string }> }) {
-  const { ok, error, ver = "abiertas" } = await searchParams;
+export default async function Incidencias({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; ver?: string; pagina?: string; inc?: string }> }) {
+  const sp = await searchParams;
+  const { ok, error } = sp;
+  const ver = FILTROS.some((f) => f.clave === sp.ver) ? (sp.ver as string) : "abiertas";
+  const pagina = Math.max(1, Number.parseInt(sp.pagina ?? "1", 10) || 1);
+  // Incidencia sobre la que se acaba de actuar: su tarjeta muestra el aviso y se abre.
+  const inc = sp.inc && /^[0-9a-f-]{36}$/i.test(sp.inc) ? sp.inc : "";
   const { supabase, condominioId, condominio } = await contextoAdmin();
   const ahora = ahoraMs();
   const conMultas = moduloActivo(condominio.modulos, "cobranza");
@@ -33,14 +56,32 @@ export default async function Incidencias({ searchParams }: { searchParams: Prom
   const venceSugerido = new Date(Date.parse(`${hoyISO()}T12:00:00Z`) + 15 * 86400000).toISOString().slice(0, 10);
   const ESTADO_ORDEN: Record<string, string> = { abierta: "abierta", en_proceso: "en proceso", hecha: "hecha", cancelada: "cancelada" };
 
-  const [{ data: todas }, { data: provs }] = await Promise.all([
-    supabase.from("incidencias").select("*").eq("condominio_id", condominioId).order("creado_en", { ascending: false }).limit(300),
+  const cuenta = () => supabase.from("incidencias").select("id", { count: "exact", head: true }).eq("condominio_id", condominioId);
+  let consulta = supabase.from("incidencias").select("*", { count: "exact" }).eq("condominio_id", condominioId);
+  if (ver === "resueltas") consulta = consulta.eq("estado", "resuelta");
+  else if (ver === "cerradas") consulta = consulta.eq("estado", "cerrada");
+  else if (ver === "abiertas") consulta = consulta.not("estado", "in", "(resuelta,cerrada)");
+  const [{ data: deLaPagina, count }, { data: provs }, { count: nAbiertas }, { count: nNuevas }, { count: nSinAtender }, { count: nAtencion }] = await Promise.all([
+    consulta
+      .order("creado_en", { ascending: false })
+      .order("id")
+      .range((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA - 1),
     supabase.from("inscripciones").select("user_id").eq("condominio_id", condominioId).eq("rol", "proveedor").eq("estado", "activo"),
+    cuenta().not("estado", "in", "(resuelta,cerrada)"),
+    cuenta().eq("estado", "nueva"),
+    cuenta().eq("estado", "nueva").lte("creado_en", new Date(ahora - 3 * 86400000).toISOString()),
+    cuenta().in("estado", ["en_proceso", "asignada"]),
   ]);
-  const lista = todas ?? [];
-  const abiertas = lista.filter((i) => i.estado !== "resuelta" && i.estado !== "cerrada");
-  const sinAtender = abiertas.filter((i) => i.estado === "nueva" && dias(i.creado_en, ahora) >= 3).length;
-  const visibles = lista.filter((i) => (ver === "todas" ? true : ver === "resueltas" ? i.estado === "resuelta" : ver === "cerradas" ? i.estado === "cerrada" : i.estado !== "resuelta" && i.estado !== "cerrada"));
+  const visibles = deLaPagina ?? [];
+  // Si la incidencia recién atendida no cae en esta página (cambió de estado o está más atrás), se muestra al principio.
+  if (inc && !visibles.some((i) => i.id === inc)) {
+    const { data: reciente } = await supabase.from("incidencias").select("*").eq("condominio_id", condominioId).eq("id", inc).maybeSingle();
+    if (reciente) visibles.unshift(reciente);
+  }
+  const avisoEnTarjeta = !!inc && visibles.some((i) => i.id === inc);
+  const total = count ?? 0;
+  const paginas = Math.max(1, Math.ceil(total / POR_PAGINA));
+  const enlace = (n: number) => `/admin/incidencias?ver=${ver}${n > 1 ? `&pagina=${n}` : ""}`;
 
   const ids = visibles.map((i) => i.id);
   const [{ data: comentarios }, { data: unidadesRep }] = await Promise.all([
@@ -70,14 +111,14 @@ export default async function Incidencias({ searchParams }: { searchParams: Prom
   return (
     <>
       <Titulo>Incidencias · Mesa de ayuda</Titulo>
-      <Aviso ok={ok} error={error} />
+      {!avisoEnTarjeta && <Aviso ok={ok} error={error} />}
 
-      <div className="mb-6 grid max-w-4xl gap-3 sm:grid-cols-4">
+      <div className="mb-6 grid max-w-4xl grid-cols-2 gap-3 sm:grid-cols-4">
         {[
-          { n: abiertas.length, t: "abiertas" },
-          { n: lista.filter((i) => i.estado === "nueva").length, t: "nuevas" },
-          { n: sinAtender, t: "nuevas con 3 días o más" },
-          { n: lista.filter((i) => i.estado === "en_proceso" || i.estado === "asignada").length, t: "en atención" },
+          { n: nAbiertas ?? 0, t: "abiertas" },
+          { n: nNuevas ?? 0, t: "nuevas" },
+          { n: nSinAtender ?? 0, t: "nuevas con 3 días o más" },
+          { n: nAtencion ?? 0, t: "en atención" },
         ].map((c) => (
           <div key={c.t} className="border-2 border-navy bg-surface p-3">
             <p className="text-2xl font-extrabold">{c.n}</p>
@@ -87,7 +128,9 @@ export default async function Incidencias({ searchParams }: { searchParams: Prom
       </div>
 
       <details className="mb-6 max-w-4xl border-2 border-navy bg-surface p-4">
-        <summary className="cursor-pointer py-2.5 font-extrabold">+ Levantar una incidencia</summary>
+        <summary className="con-flecha flex min-h-11 cursor-pointer items-center font-extrabold">
+          <span>Levantar una incidencia</span>
+        </summary>
         <form action={crearIncidenciaAdmin} className="mt-3 grid gap-3 sm:grid-cols-2">
           <label className="block text-sm font-semibold">
             Categoría
@@ -128,15 +171,23 @@ export default async function Incidencias({ searchParams }: { searchParams: Prom
         </form>
       </details>
 
-      <nav aria-label="Filtro" className="mb-4 flex flex-wrap gap-2">
+      <nav aria-label="Filtro" className="mb-4 grid max-w-4xl grid-cols-2 gap-2 sm:flex">
         {FILTROS.map((f) => (
-          <Link key={f.clave} href={`/admin/incidencias?ver=${f.clave}`} aria-current={ver === f.clave ? "page" : undefined} className={`min-h-11 border-2 border-navy px-3 py-2.5 text-sm font-extrabold ${ver === f.clave ? "bg-green text-[#132c4b]" : "bg-surface"}`}>
+          <Link key={f.clave} href={`/admin/incidencias?ver=${f.clave}`} aria-current={ver === f.clave ? "page" : undefined} className={`flex min-h-11 items-center justify-center border-2 border-navy px-3 text-sm font-extrabold ${ver === f.clave ? "bg-green text-tinta-fija" : "bg-surface"}`}>
             {f.etiqueta}
           </Link>
         ))}
       </nav>
 
       {!visibles.length && <p className="text-mute">No hay incidencias en esta vista.</p>}
+      <div className="max-w-4xl">
+        {total > 0 && (
+          <p className="mb-3 text-sm font-semibold" role="status">
+            Mostrando {Math.min((pagina - 1) * POR_PAGINA + 1, total)}–{Math.min(pagina * POR_PAGINA, total)} de {total}
+          </p>
+        )}
+        <Paginacion pagina={pagina} paginas={paginas} enlace={enlace} etiqueta="Páginas de incidencias (arriba)" className="mb-4" />
+      </div>
       <div className="grid max-w-4xl gap-4">
         {visibles.map((i) => {
           const hilo = porIncidencia.get(i.id) ?? [];
@@ -145,6 +196,7 @@ export default async function Incidencias({ searchParams }: { searchParams: Prom
           const unidadRep = i.unidad ?? (i.origen === "residente" ? unidadDe.get(i.reportada_por) : null);
           return (
             <article key={i.id} id={`inc-${i.id}`} className="scroll-mt-24 border-2 border-navy bg-surface p-4">
+              {inc === i.id && <Aviso ok={ok} error={error} />}
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <p className="text-xs font-semibold text-mute">
@@ -174,7 +226,9 @@ export default async function Incidencias({ searchParams }: { searchParams: Prom
               )}
               {(i.evidencia_fotos?.length ? i.evidencia_fotos : i.evidencia_foto ? [i.evidencia_foto] : []).map((r: string, n: number) => <Miniatura key={r} url={fotos.get(r)} alt={`Foto de evidencia del proveedor ${n + 1}`} />)}
 
-              <div className="mt-3 flex flex-wrap items-end gap-3 border-t border-line pt-3">
+              <div className="mt-3 border-t border-line pt-1 md:pt-3">
+              <Plegable titulo="Estado, prioridad y proveedor" abierto={inc === i.id}>
+              <div className="flex flex-wrap items-end gap-3">
                 <form action={cambiarEstadoIncidencia.bind(null, i.id)} className="flex items-end gap-2">
                   <label className="block text-xs font-semibold">
                     Estado
@@ -186,7 +240,7 @@ export default async function Incidencias({ searchParams }: { searchParams: Prom
                       ))}
                     </select>
                   </label>
-                  <BotonEnvio className={botonSecundario}>Guardar</BotonEnvio>
+                  <BotonEnvio className={botonSecundario}>Guardar estado</BotonEnvio>
                 </form>
                 <form action={cambiarPrioridadIncidencia.bind(null, i.id)} className="flex items-end gap-2">
                   <label className="block text-xs font-semibold">
@@ -197,7 +251,7 @@ export default async function Incidencias({ searchParams }: { searchParams: Prom
                       <option value="alta">Alta</option>
                     </select>
                   </label>
-                  <BotonEnvio className={botonSecundario}>Guardar</BotonEnvio>
+                  <BotonEnvio className={botonSecundario}>Guardar prioridad</BotonEnvio>
                 </form>
                 <div className="text-sm">
                   {i.proveedor_id && <p className="font-semibold">Proveedor: {nombres.get(i.proveedor_id) ?? "Asignado"}</p>}
@@ -214,6 +268,8 @@ export default async function Incidencias({ searchParams }: { searchParams: Prom
                     </form>
                   )}
                 </div>
+              </div>
+              </Plegable>
               </div>
 
               {(conMultas || conOrdenes) &&
@@ -234,7 +290,7 @@ export default async function Incidencias({ searchParams }: { searchParams: Prom
                         {susMultas.map((m) => (
                           <li key={m.id}>
                             <strong>Multa:</strong> {mxn(Number(m.monto))} a la unidad {m.unidad} · {m.estado === "pagada" ? "pagada" : m.estado === "cancelada" ? "cancelada" : `por pagar, vence el ${fechaCorta(`${m.vence}T12:00:00`)}`} ·{" "}
-                            <Link href={`/admin/cobranza?unidad=${encodeURIComponent(m.unidad)}`} className="font-semibold underline">
+                            <Link href={`/admin/cobranza?unidad=${encodeURIComponent(m.unidad)}`} className="inline-flex min-h-11 items-center font-semibold underline">
                               Ver en Cobranza
                             </Link>
                           </li>
@@ -243,7 +299,7 @@ export default async function Incidencias({ searchParams }: { searchParams: Prom
                           <li key={o.id}>
                             <strong>Orden de trabajo:</strong> {o.titulo} · {ESTADO_ORDEN[o.estado] ?? o.estado}
                             {o.fecha_programada ? ` · programada el ${fechaCorta(`${o.fecha_programada}T12:00:00`)}` : ""} ·{" "}
-                            <Link href="/admin/mantenimiento?vista=ordenes" className="font-semibold underline">
+                            <Link href="/admin/mantenimiento?vista=ordenes" className="inline-flex min-h-11 items-center font-semibold underline">
                               Ver en Mantenimiento
                             </Link>
                           </li>
@@ -253,7 +309,9 @@ export default async function Incidencias({ searchParams }: { searchParams: Prom
                         <div className="grid gap-2 sm:grid-cols-2">
                           {conMultas && (
                             <details className="border-2 border-navy bg-bg p-3">
-                              <summary className="flex min-h-11 cursor-pointer items-center font-extrabold">Aplicar multa</summary>
+                              <summary className="con-flecha flex min-h-11 cursor-pointer items-center font-extrabold">
+                                <span>Aplicar multa</span>
+                              </summary>
                               <form action={multarIncidencia.bind(null, i.id)} className="mt-2 grid gap-2">
                                 <label className="block text-sm font-semibold">
                                   Unidad a la que se multa
@@ -261,7 +319,7 @@ export default async function Incidencias({ searchParams }: { searchParams: Prom
                                 </label>
                                 <label className="block text-sm font-semibold">
                                   Monto (MXN)
-                                  <input name="monto" type="number" min={0.01} step="0.01" required className={campo} />
+                                  <input name="monto" type="number" inputMode="decimal" min={0.01} step="0.01" required className={campo} />
                                 </label>
                                 <label className="block text-sm font-semibold">
                                   Fecha límite de pago
@@ -272,15 +330,17 @@ export default async function Incidencias({ searchParams }: { searchParams: Prom
                                   <textarea name="motivo" required minLength={10} maxLength={1000} rows={5} placeholder="Describe qué pasó, cuándo y qué artículo del reglamento se incumplió." className={`${campo} py-2`} />
                                   <span className="mt-1 block text-xs font-normal text-mute">Este texto le llega a la unidad multada: aviso en la app y correo con la notificación en PDF; la administración recibe copia del correo. La primera línea aparece en su estado de cuenta.</span>
                                 </label>
-                                <BotonEnvio className={botonSecundario} pendiente="Cargando multa…">
+                                <BotonConfirmar className={botonSecundario} mensaje="¿Cargar esta multa a la unidad? Se crea la cuota y se le avisa por la app y por correo con la notificación en PDF.">
                                   Cargar multa a la unidad
-                                </BotonEnvio>
+                                </BotonConfirmar>
                               </form>
                             </details>
                           )}
                           {conOrdenes && (
                             <details className="border-2 border-navy bg-bg p-3">
-                              <summary className="flex min-h-11 cursor-pointer items-center font-extrabold">Generar orden de trabajo</summary>
+                              <summary className="con-flecha flex min-h-11 cursor-pointer items-center font-extrabold">
+                                <span>Generar orden de trabajo</span>
+                              </summary>
                               <form action={ordenDesdeIncidencia.bind(null, i.id)} className="mt-2 grid gap-2">
                                 <label className="block text-sm font-semibold">
                                   Qué hay que hacer
@@ -296,7 +356,7 @@ export default async function Incidencias({ searchParams }: { searchParams: Prom
                                 </label>
                                 <label className="block text-sm font-semibold">
                                   Costo estimado (opcional)
-                                  <input name="costo_estimado" type="number" min={0} step="0.01" className={campo} />
+                                  <input name="costo_estimado" type="number" inputMode="decimal" min={0} step="0.01" className={campo} />
                                 </label>
                                 <BotonEnvio className={botonSecundario} pendiente="Creando orden…">
                                   Crear orden de trabajo
@@ -310,8 +370,9 @@ export default async function Incidencias({ searchParams }: { searchParams: Prom
                   );
                 })()}
 
-              <div className="mt-3 border-t border-line pt-3">
-                <p className="mb-2 text-sm font-extrabold">Seguimiento ({hilo.length})</p>
+              <div className="mt-3 border-t border-line pt-1 md:pt-3">
+              <Plegable titulo={`Seguimiento (${hilo.length})`} abierto={inc === i.id}>
+                <p className="mb-2 hidden text-sm font-extrabold md:block">Seguimiento ({hilo.length})</p>
                 {hilo.length > 0 && (
                   <ul className="mb-3 space-y-2">
                     {hilo.map((c) => (
@@ -342,7 +403,7 @@ export default async function Incidencias({ searchParams }: { searchParams: Prom
                   <textarea name="cuerpo" rows={2} maxLength={2000} required aria-label="Comentario" placeholder="Responder a quien reportó o dejar una nota…" className={`${campo} py-2`} />
                   <div className="flex flex-wrap items-center gap-3">
                     <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
-                      <input type="checkbox" name="interno" className="size-5 accent-[#8cc56f]" />
+                      <input type="checkbox" name="interno" className="size-5 accent-green" />
                       Nota interna (solo administración y comité)
                     </label>
                     <BotonEnvio className={botonSecundario} pendiente="Guardando…">
@@ -350,10 +411,14 @@ export default async function Incidencias({ searchParams }: { searchParams: Prom
                     </BotonEnvio>
                   </div>
                 </form>
+              </Plegable>
               </div>
             </article>
           );
         })}
+      </div>
+      <div className="max-w-4xl">
+        <Paginacion pagina={pagina} paginas={paginas} enlace={enlace} etiqueta="Páginas de incidencias" className="mt-4" />
       </div>
     </>
   );

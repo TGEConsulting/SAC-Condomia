@@ -26,9 +26,10 @@ export default async function IncidenciasVigilante({ searchParams }: { searchPar
     <>
       <h1 className="text-2xl">Incidencias</h1>
       {ok && <p role="status" className="rounded-lg bg-green-soft p-3 font-semibold">Incidencia enviada a la administración.</p>}
-      {error && <p role="alert" className="rounded-lg bg-red-soft p-3 font-semibold text-red">No se pudo enviar la incidencia. Revisa los datos e intenta de nuevo.</p>}
+      {error && <p role="alert" className="rounded-lg bg-red-soft p-3 font-semibold text-red">No se pudo enviar la incidencia. Escribe qué pasó y vuelve a enviarla; si sigue fallando, revisa la señal del teléfono.</p>}
 
-      <form action={reportarIncidenciaVigilante} className="space-y-3 rounded-xl border border-line bg-surface p-4">
+      {/* data-no-swipe: deslizar sobre el formulario no cambia de pestaña (se perdería lo escrito y la foto). */}
+      <form data-no-swipe action={reportarIncidenciaVigilante} className="space-y-3 rounded-xl border border-line bg-surface p-4">
         <p className="font-extrabold">Reportar a la administración</p>
         <label className="block text-sm font-semibold">
           Tipo
@@ -44,7 +45,7 @@ export default async function IncidenciasVigilante({ searchParams }: { searchPar
         </label>
         <label className="block text-sm font-semibold">
           ¿Qué pasó?
-          <textarea name="descripcion" required maxLength={2000} rows={4} className={campo} />
+          <textarea name="descripcion" required maxLength={2000} rows={4} className={`${campo} py-2`} />
         </label>
         <label className="block text-sm font-semibold">
           Urgencia
@@ -63,7 +64,7 @@ export default async function IncidenciasVigilante({ searchParams }: { searchPar
       {mias?.length ? (
         <ul className="space-y-2">
           {mias.map((i) => (
-            <li key={i.id} className="space-y-1 rounded-xl border border-line bg-surface p-3 text-sm">
+            <li key={i.id} className="space-y-1 break-words rounded-xl border border-line bg-surface p-3 text-sm">
               <div className="flex items-start justify-between gap-2">
                 <strong>
                   #{i.numero} · {i.categoria}

@@ -43,12 +43,12 @@ export async function IncidenciasSeccion({ supabase, user, condominioId, ok, err
             </select>
           </label>
           <label className="block text-sm font-semibold">
-            Ubicación
-            <input name="ubicacion" placeholder="Torre, piso, área…" className={campo} />
+            Ubicación (opcional)
+            <input name="ubicacion" placeholder="Torre, piso, área…" maxLength={120} className={campo} />
           </label>
           <label className="block text-sm font-semibold">
-            Descripción
-            <textarea name="descripcion" rows={3} className={`${campo} py-2`} />
+            Descripción (opcional)
+            <textarea name="descripcion" rows={3} maxLength={2000} className={`${campo} py-2`} />
           </label>
           <label className="block text-sm font-semibold">
             Prioridad
@@ -58,7 +58,7 @@ export async function IncidenciasSeccion({ supabase, user, condominioId, ok, err
               <option value="alta">Alta</option>
             </select>
           </label>
-          <FotoInput name="foto" condominioId={condominioId} carpeta="incidencias" etiqueta="Foto (opcional)" />
+          <FotoInput name="foto" condominioId={condominioId} carpeta="incidencias" etiqueta="Foto (opcional)" camara={false} />
           <BotonEnvio className={`${botonPrimario} w-full`} pendiente="Enviando…">Enviar reporte</BotonEnvio>
         </form>
       </Tarjeta>
@@ -69,7 +69,7 @@ export async function IncidenciasSeccion({ supabase, user, condominioId, ok, err
         return (
           <Tarjeta key={i.id}>
             <div className="flex items-start justify-between gap-2">
-              <div>
+              <div className="min-w-0 [overflow-wrap:anywhere]">
                 <p className="font-extrabold">
                   {i.numero ? `#${i.numero} · ` : ""}
                   {i.categoria}
@@ -86,9 +86,11 @@ export async function IncidenciasSeccion({ supabase, user, condominioId, ok, err
             {(i.evidencia_fotos?.length ? i.evidencia_fotos : i.evidencia_foto ? [i.evidencia_foto] : []).map((r: string, n: number) => <Miniatura key={r} url={fotos.get(r)} alt={`Evidencia del trabajo ${n + 1}`} />)}
             <ol className="mt-3 grid grid-cols-5 gap-1" aria-label="Seguimiento">
               {ETIQUETA.map((e, n) => (
-                <li key={e} className="text-center text-xs leading-tight font-semibold">
+                // El paso actual no depende solo del color: va en negrita, subrayado y marcado para lectores de pantalla.
+                <li key={e} aria-current={n === paso ? "step" : undefined} className={`text-center text-xs leading-tight ${n === paso ? "font-extrabold underline underline-offset-2" : n < paso ? "font-semibold" : "font-semibold text-mute"}`}>
                   <div className={`mb-1 h-2 ${n <= paso ? "bg-green" : "bg-track"}`} />
                   {e}
+                  {n < paso && <span className="sr-only"> (completado)</span>}
                 </li>
               ))}
             </ol>
@@ -102,8 +104,8 @@ export async function IncidenciasSeccion({ supabase, user, condominioId, ok, err
                 </p>
               ))}
               <form action={responderIncidencia.bind(null, i.id)} className="flex gap-2">
-                <input name="cuerpo" required maxLength={2000} aria-label="Escribe un mensaje" placeholder="Escribe un mensaje…" className={`${campo} mt-0 flex-1`} />
-                <BotonEnvio className="min-h-11 border-2 border-navy bg-surface px-3 text-sm font-extrabold" pendiente="…">Enviar</BotonEnvio>
+                <input name="cuerpo" required maxLength={2000} aria-label="Escribe un mensaje" placeholder="Escribe un mensaje…" className={`${campo} mt-0 min-w-0 flex-1`} />
+                <BotonEnvio className="min-h-11 shrink-0 rounded-lg border border-mute bg-surface px-3 text-sm font-extrabold" pendiente="…">Enviar</BotonEnvio>
               </form>
             </div>
           </Tarjeta>

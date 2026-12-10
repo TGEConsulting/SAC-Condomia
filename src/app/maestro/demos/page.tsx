@@ -12,12 +12,13 @@ export default async function Demos({ searchParams }: { searchParams: Promise<{ 
   return (
     <>
     <Aviso error={error} />
+    <h2 className="sr-only">Solicitudes de demostración</h2>
     <Tabla columnas={["Fecha", "Nombre", "Correo", "Condominio", "Unidades", "Estado"]} vacio="Aún no hay solicitudes de demostración.">
       {(data ?? []).map((d) => (
         <tr key={d.id}>
           <td className={celda}>{fechaHora(d.creado_en)}</td>
           <td className={`${celda} font-extrabold`}>{d.nombre}</td>
-          <td className={celda}>{d.correo}</td>
+          <td className={`${celda} break-all`}>{d.correo}</td>
           <td className={celda}>{d.condominio}</td>
           <td className={celda}>{d.unidades ?? "—"}</td>
           <td className={celda}>

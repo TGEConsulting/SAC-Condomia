@@ -46,7 +46,7 @@ export default async function Panel() {
       {perfil?.es_superadmin && (
         <Link
           href="/maestro"
-          className="inline-block min-h-11 border-2 border-navy bg-orange px-6 py-2.5 font-extrabold text-[#132c4b] shadow-[4px_4px_0_var(--navy)]"
+          className="inline-block min-h-11 border-2 border-navy bg-orange px-6 py-2.5 font-extrabold text-tinta-fija shadow-[4px_4px_0_var(--navy)]"
         >
           Ir al panel maestro
         </Link>

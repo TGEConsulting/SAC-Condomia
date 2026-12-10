@@ -46,7 +46,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
   const nBloqueadas = Array.isArray(bloqueadas) ? bloqueadas.length : null;
   const filaLista = "flex min-h-14 touch-manipulation items-center justify-between gap-3 border-2 border-navy bg-surface px-4 font-extrabold active:bg-track focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue";
   const contador = (n: number | null | undefined) => (
-    <span className={`flex h-9 min-w-9 shrink-0 items-center justify-center rounded-full border-2 px-2 ${n ? "border-navy bg-orange text-[#132c4b]" : "border-line bg-track text-mute"}`}>{n ?? 0}</span>
+    <span className={`flex h-9 min-w-9 shrink-0 items-center justify-center rounded-full border-2 px-2 ${n ? "border-navy bg-orange text-tinta-fija" : "border-line bg-track text-mute"}`}>{n ?? 0}</span>
   );
 
   // Visitas que llevan varias horas dentro: se pregunta a la caseta si ya salieron.
@@ -111,7 +111,6 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
       {salida === "error" && <p role="alert" className="rounded-lg bg-red-soft p-3 font-semibold text-red">No se pudo registrar la salida. Intenta de nuevo.</p>}
       {salida && salida !== "error" && <p role="status" className="rounded-lg bg-green-soft p-3 font-semibold">Salida registrada.</p>}
       {ronda && <p role="status" className="rounded-lg bg-green-soft p-3 font-semibold">Ronda cerrada. Quedó en la bitácora.</p>}
-      {!!muchoTiempo?.length && <PreguntaSalida visitas={muchoTiempo.map((v) => ({ id: v.id, visitante: v.visitante, unidad: v.unidad, entro: entro(v.ingreso_en as string) }))} />}
 
       <div className="grid grid-cols-2 gap-3">
         {BOTONES.filter((b) => on(b.modulo)).map(({ href, etiqueta, icono: Icono }) => {
@@ -121,12 +120,12 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
             key={href}
             href={href}
             aria-label={pendientes ? `${etiqueta}, ${textoBurbuja[href]}: ${pendientes}` : undefined}
-            className="relative flex min-h-32 flex-col items-center justify-center gap-2 border-2 border-navy bg-green p-3 text-center text-lg font-extrabold text-[#132c4b] shadow-[6px_6px_0_var(--navy)] touch-manipulation transition-[translate,box-shadow] duration-100 active:translate-x-1 active:translate-y-1 active:shadow-[2px_2px_0_var(--navy)] motion-reduce:transition-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue"
+            className="relative flex min-h-32 flex-col items-center justify-center gap-2 border-2 border-navy bg-green p-3 text-center text-lg font-extrabold text-tinta-fija shadow-[6px_6px_0_var(--navy)] touch-manipulation transition-[translate,box-shadow] duration-100 active:translate-x-1 active:translate-y-1 active:shadow-[2px_2px_0_var(--navy)] motion-reduce:transition-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue"
           >
             <Icono size={32} />
             {etiqueta}
             {pendientes > 0 && (
-              <span aria-hidden className="absolute -right-2 -top-2 flex h-9 min-w-9 items-center justify-center rounded-full border-2 border-navy bg-orange px-2 text-base font-extrabold text-[#132c4b]">
+              <span aria-hidden className="absolute -right-2 -top-2 flex h-9 min-w-9 items-center justify-center rounded-full border-2 border-navy bg-orange px-2 text-base font-extrabold text-tinta-fija">
                 {pendientes > 99 ? "99+" : pendientes}
               </span>
             )}
@@ -134,6 +133,9 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
           );
         })}
       </div>
+
+      {/* Debajo de los botones: aparece después de cargar y no debe empujarlos justo cuando se van a tocar. */}
+      {!!muchoTiempo?.length && <PreguntaSalida visitas={muchoTiempo.map((v) => ({ id: v.id, visitante: v.visitante, unidad: v.unidad, entro: entro(v.ingreso_en as string) }))} />}
 
       {on("visitas") && (
         <>

@@ -17,9 +17,12 @@ export default async function Soporte() {
   return (
     <>
       <Titulo>Soporte</Titulo>
-      <div className="grid gap-6 lg:grid-cols-[1fr_1.2fr]">
-        <form action={crearTicket} className="space-y-4 border-2 border-navy bg-surface p-5">
-          <h2 className="text-xl">Nuevo ticket para TGE</h2>
+      <div className="grid max-w-3xl gap-6">
+        <details className="self-start border-2 border-navy bg-surface" open={!data?.length}>
+          <summary className="con-flecha flex min-h-11 cursor-pointer items-center px-4 font-extrabold">
+            <h2 className="text-lg">Nuevo ticket para TGE</h2>
+          </summary>
+        <form action={crearTicket} className="space-y-4 border-t border-line p-4">
           <label className="block">
             <span className="text-sm font-semibold">Asunto</span>
             <input name="asunto" required className={campo} />
@@ -28,8 +31,9 @@ export default async function Soporte() {
             <span className="text-sm font-semibold">Descripción</span>
             <textarea name="descripcion" rows={4} className={`${campo} py-2`} />
           </label>
-          <BotonEnvio className={botonPrimario}>Enviar</BotonEnvio>
+          <BotonEnvio className={botonPrimario} pendiente="Enviando…">Enviar</BotonEnvio>
         </form>
+        </details>
         <ul className="space-y-3">
           {data?.length ? (
             data.map((t) => (

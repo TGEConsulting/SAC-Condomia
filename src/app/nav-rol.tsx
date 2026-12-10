@@ -24,9 +24,11 @@ export function NavRol({ items }: { items: ItemNav[] }) {
         const Icono = ICONOS[icono];
         const activo = i === 0 ? ruta === href : ruta.startsWith(href);
         return (
-          <Link key={href} href={href} transitionTypes={tipoPestana(i, indiceActivo)} aria-current={activo ? "page" : undefined} className={`flex min-h-14 flex-col items-center justify-center gap-0.5 touch-manipulation text-xs font-semibold focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-blue ${activo ? "bg-green text-[#132c4b]" : "active:bg-track"}`}>
+          <Link key={href} href={href} transitionTypes={tipoPestana(i, indiceActivo)} aria-current={activo ? "page" : undefined} className={`flex min-h-14 flex-col items-center justify-center gap-0.5 touch-manipulation text-xs focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-blue ${activo ? "bg-green font-extrabold text-tinta-fija" : "font-semibold active:bg-track"}`}>
             <Icono size={20} />
             {etiqueta}
+            {/* La pestaña activa no se distingue solo por el color: lleva una barra debajo. */}
+            <span aria-hidden className={`h-1 w-8 rounded-full ${activo ? "bg-tinta-fija" : "bg-transparent"}`} />
           </Link>
         );
       })}

@@ -30,7 +30,8 @@ export default async function UnidadesBloqueadas({ searchParams }: { searchParam
   const chip = (clave: string, texto: string) => (
     <Link
       href={clave === "todas" ? "/admin/cobranza/bloqueadas" : `/admin/cobranza/bloqueadas?motivo=${clave}`}
-      className={`flex min-h-11 items-center border-2 border-navy px-4 text-sm font-extrabold ${filtro === clave ? "bg-green text-[#132c4b]" : "bg-surface"}`}
+      aria-current={filtro === clave ? "page" : undefined}
+      className={`flex min-h-11 items-center border-2 border-navy px-4 text-sm font-extrabold ${filtro === clave ? "bg-green text-tinta-fija" : "bg-surface"}`}
     >
       {texto}
     </Link>
@@ -56,32 +57,39 @@ export default async function UnidadesBloqueadas({ searchParams }: { searchParam
         </div>
       </div>
       <Aviso ok={ok} error={error} />
-      <form action={enviarRecordatorioPago} className="mb-4 max-w-4xl space-y-3 border-2 border-navy bg-surface p-4">
+      {/* Recordatorio y fechas van plegados para que la lista quede a la vista; se abren si hubo un error. */}
+      <details className="mb-3 max-w-4xl border-2 border-navy bg-surface" open={!!error}>
+      <summary className="con-flecha flex min-h-11 cursor-pointer items-center px-4 py-2 text-lg font-extrabold"><span>Enviar recordatorio de pago</span></summary>
+      <form action={enviarRecordatorioPago} className="space-y-3 border-t border-line p-4">
         <div className="text-sm">
-          <p className="font-extrabold">Recordatorio de pago</p>
           <p>Llega por correo y como notificación en la app, con el desglose por concepto, e indica cómo evitar (o revertir) el bloqueo. No se repite a quien se avisó en los últimos 7 días por ese concepto. Las unidades con convenio se omiten.</p>
         </div>
         <div className="flex flex-wrap gap-x-6 gap-y-1">
           {([["ord", "Cuota ordinaria vencida", recordatorio.ord], ["ext", "Cuota extraordinaria vencida", recordatorio.ext], ["fondo", "Fondo de reserva", recordatorio.fondo]] as const).map(([k, t, n]) => (
             <label key={k} className="flex min-h-11 items-center gap-2 text-sm font-semibold">
-              <input type="checkbox" name={k} defaultChecked={k === "fondo"} className="size-5 accent-[#8cc56f]" />
+              <input type="checkbox" name={k} defaultChecked={k === "fondo"} className="size-5 accent-green" />
               {t} ({n.total} unidades, {n.pendientes} por avisar)
             </label>
           ))}
         </div>
-        <label className="flex items-center gap-2 text-xs font-semibold">
-          <input type="checkbox" name="confirmo" className="size-5 accent-[#8cc56f]" />
+        <label className="flex min-h-11 items-center gap-3 text-sm font-semibold">
+          <input type="checkbox" name="confirmo" required className="size-5 accent-green" />
           Confirmo el envío (hasta 25 unidades por vez)
         </label>
-        <BotonEnvio className="min-h-11 border-2 border-navy bg-green px-4 font-extrabold text-[#132c4b]" pendiente="Enviando…">
+        <BotonEnvio className="min-h-11 border-2 border-navy bg-green px-4 font-extrabold text-tinta-fija" pendiente="Enviando…">
           Enviar recordatorio
         </BotonEnvio>
       </form>
-      <p className="mb-4 max-w-3xl text-sm text-mute">
+      </details>
+      <details className="mb-3 max-w-4xl border-2 border-navy bg-surface">
+      <summary className="con-flecha flex min-h-11 cursor-pointer items-center px-4 py-2 text-lg font-extrabold"><span>Cómo funciona el bloqueo</span></summary>
+      <p className="max-w-3xl border-t border-line p-4 text-sm text-mute">
         Se calcula sola con las cuotas de hoy. Bloquear significa que la unidad no puede hacer reservaciones, generar pases de visita ni recibir paquetería (la caseta no la registra y el residente no puede avisar paquetes); al pagar, sale de la lista. Los pases ya generados siguen vigentes. Marca <strong>Convenio</strong> (morosidad o fondo de reserva) en las unidades con pago a plazos de ese saldo: se desbloquean por ese concepto hasta que quites la marca.
       </p>
-      <form action={guardarFechasBloqueo} className="mb-6 max-w-4xl space-y-3 border-2 border-navy bg-surface p-4">
-        <h2 className="text-xl">Fechas de inicio del bloqueo</h2>
+      </details>
+      <details className="mb-6 max-w-4xl border-2 border-navy bg-surface" open={!!error}>
+      <summary className="con-flecha flex min-h-11 cursor-pointer items-center px-4 py-2 text-lg font-extrabold"><span>Fechas de inicio del bloqueo</span></summary>
+      <form action={guardarFechasBloqueo} className="space-y-3 border-t border-line p-4">
         <p className="text-sm text-mute">Desde cada fecha se bloquean las unidades con adeudo vencido de ese tipo de cuota. Deja una fecha vacía para no bloquear por ese concepto.</p>
         <div className="grid gap-3 md:grid-cols-2">
           <label className="block text-sm font-semibold">
@@ -107,19 +115,20 @@ export default async function UnidadesBloqueadas({ searchParams }: { searchParam
           </label>
           <label className="block text-sm font-semibold">
             Monto de la segunda mitad del fondo ($)
-            <input name="umbral" type="number" min={0} step="0.01" required defaultValue={Number(reglas?.bloqueo_fondo_umbral ?? 1000)} className={campo} />
+            <input name="umbral" type="number" min={0} step="0.01" inputMode="decimal" required defaultValue={Number(reglas?.bloqueo_fondo_umbral ?? 1000)} className={campo} />
           </label>
         </div>
         <BotonEnvio className={botonPrimario} pendiente="Guardando…">
           Guardar fechas
         </BotonEnvio>
       </form>
+      </details>
       <div className="mb-4 flex flex-wrap gap-2">
         {chip("todas", `Bloqueadas hoy (${todas.filter((f) => f.por_morosidad || f.por_fondo).length})`)}
         {chip("morosidad", `Por morosidad (${nMor})`)}
         {chip("fondo", `Por fondo de reserva (${nFon})`)}
         {chip("convenio", `Con convenio (${nConv})`)}
-        {chip("proximas", `Fondo: se bloquean pronto (${nProx})`)}
+        {chip("proximas", `Próximas por fondo (${nProx})`)}
       </div>
       <BuscadorTabla tabla="tabla-bloqueadas" placeholder="Buscar unidad o propietario…" />
       <div id="tabla-bloqueadas">

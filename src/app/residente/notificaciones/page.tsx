@@ -4,6 +4,7 @@ import { contextoRol } from "@/lib/contexto";
 import { Tarjeta } from "../tarjeta";
 import { marcarLeidas } from "../push-acciones";
 import { PushBoton } from "../push-boton";
+import { Regreso } from "../regreso";
 
 export default async function Notificaciones() {
   const { supabase, user } = await contextoRol(["residente"]);
@@ -17,6 +18,7 @@ export default async function Notificaciones() {
 
   return (
     <>
+      <Regreso href="/residente">Inicio</Regreso>
       <h1 className="sr-only">Notificaciones</h1>
       <Tarjeta titulo="Avisos en tu teléfono">
         <PushBoton />
@@ -26,6 +28,11 @@ export default async function Notificaciones() {
           <p className="text-mute">Aún no tienes notificaciones.</p>
         ) : (
           <>
+            {sinLeer > 0 && (
+              <form action={marcarLeidas} className="mb-3">
+                <BotonEnvio className="min-h-11 w-full rounded-lg border border-mute bg-surface font-extrabold" pendiente="Marcando…">Marcar todas como leídas ({sinLeer})</BotonEnvio>
+              </form>
+            )}
             <ul className="space-y-3">
               {(data ?? []).map((n) => (
                 <li key={n.id} className={`border-b border-line pb-3 text-sm ${n.leida_en ? "" : "font-semibold"}`}>
@@ -37,18 +44,13 @@ export default async function Notificaciones() {
                   {n.cuerpo && <p>{n.cuerpo}</p>}
                   <p className="text-xs text-mute">{new Date(n.creado_en).toLocaleString("es-MX", { timeZone: "America/Mexico_City", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false })}</p>
                   {n.url && (
-                    <Link href={n.url} className="inline-flex min-h-11 items-center text-sm underline">
+                    <Link href={n.url} aria-label={`Abrir: ${n.titulo}`} className="inline-flex min-h-11 touch-manipulation items-center text-sm font-semibold underline">
                       Abrir
                     </Link>
                   )}
                 </li>
               ))}
             </ul>
-            {sinLeer > 0 && (
-              <form action={marcarLeidas} className="mt-3">
-                <BotonEnvio className="min-h-11 w-full border-2 border-navy bg-surface font-extrabold" pendiente="Marcando…">Marcar todas como leídas</BotonEnvio>
-              </form>
-            )}
           </>
         )}
       </Tarjeta>

@@ -27,7 +27,7 @@ export default async function Reportes({ searchParams }: { searchParams: Promise
       {!correoConfigurado() && <p className="mb-4 rounded-lg bg-amber-soft p-3 text-sm font-semibold text-amber">El envío de correo no está configurado en el servidor.</p>}
       <form action={guardarReporte} className="mb-6 max-w-2xl space-y-3 border-2 border-navy bg-surface p-4">
         <label className="flex min-h-11 items-center gap-3 font-semibold">
-          <input type="checkbox" name="activo" defaultChecked={r?.activo ?? false} className="size-5 accent-[#8cc56f]" />
+          <input type="checkbox" name="activo" defaultChecked={r?.activo ?? false} className="size-5 accent-green" />
           Enviar el resumen cada mes
         </label>
         <label className="block text-sm font-semibold">
@@ -42,7 +42,7 @@ export default async function Reportes({ searchParams }: { searchParams: Promise
       <form method="get" className="mb-6 max-w-2xl border-2 border-navy bg-surface p-4">
         <h2 className="mb-1 text-xl">Reportes de incidencias (Word)</h2>
         <p className="mb-3 text-sm text-mute">
-          Cada mes se generan tres reportes del mes anterior: incidencias de residentes, de la administración y del comité. Se adjuntan al correo mensual de arriba y puedes descargarlos de cualquier mes aquí.
+          Cada mes se genera un reporte del mes anterior por cada origen: incidencias de residentes, de la administración, del comité y de vigilancia. Se adjuntan al correo mensual de arriba y puedes descargarlos de cualquier mes aquí.
         </p>
         <label className="mb-3 block text-sm font-semibold">
           Mes
@@ -54,9 +54,9 @@ export default async function Reportes({ searchParams }: { searchParams: Promise
             ))}
           </select>
         </label>
-        <div className="flex flex-wrap gap-2">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
           {REPORTES_INCIDENCIAS.map((r) => (
-            <button key={r.origen} formAction={`/admin/reportes/incidencias/${r.origen}`} className="min-h-11 border-2 border-navy bg-surface px-3 text-sm font-extrabold">
+            <button key={r.origen} formAction={`/admin/reportes/incidencias/${r.origen}`} className="min-h-11 border-2 border-navy bg-surface px-3 py-1 text-sm font-extrabold">
               {r.titulo}
             </button>
           ))}

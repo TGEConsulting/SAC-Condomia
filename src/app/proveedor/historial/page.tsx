@@ -23,8 +23,8 @@ export default async function Historial() {
       {(data ?? []).map((o) => (
         <Tarjeta key={o.id}>
           <div className="flex items-start justify-between gap-2">
-            <div>
-              <p className="font-extrabold">
+            <div className="min-w-0">
+              <p className="break-words font-extrabold">
                 {o.numero ? `#${o.numero} · ` : ""}
                 {o.categoria}
               </p>
@@ -35,7 +35,9 @@ export default async function Historial() {
             <Etiqueta tono="verde">{ESTADO[o.estado] ?? o.estado}</Etiqueta>
           </div>
           {o.evidencia && <p className="mt-2 break-words text-sm">{o.evidencia}</p>}
-          {fotosDe(o).map((r: string, n: number) => <Miniatura key={r} url={fotos.get(r)} alt={`Foto de evidencia ${n + 1}`} />)}
+          <div className="flex flex-wrap gap-2">
+            {fotosDe(o).map((r: string, n: number) => <Miniatura key={r} url={fotos.get(r)} alt={`Foto de evidencia ${n + 1}`} />)}
+          </div>
         </Tarjeta>
       ))}
     </>

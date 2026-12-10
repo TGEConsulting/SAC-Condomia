@@ -23,11 +23,11 @@ export default async function EncuestaPublica({ params, searchParams }: { params
 
   return (
     <main className="mx-auto w-full max-w-xl space-y-4 p-4 pb-12">
-      <header className="flex items-center gap-3 pt-2">
+      <header className="flex items-center gap-3 pr-14 pt-2">
         <MarcaSAC ancho={36} />
-        <div>
+        <div className="min-w-0">
           <p className="text-xs font-semibold text-mute">{condominio}</p>
-          <h1 className="text-2xl">{c.titulo}</h1>
+          <h1 className="break-words text-2xl">{c.titulo}</h1>
         </div>
       </header>
       {gracias ? (

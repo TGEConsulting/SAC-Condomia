@@ -127,7 +127,7 @@ export function AvisosVisita({ userId, condominioId }: { userId: string; condomi
               {i.cuerpo && <p className="text-sm">{i.cuerpo}</p>}
             </div>
           ))}
-          <button type="button" onClick={entendido} disabled={ocupado === "ingresos"} className={`${boton} bg-green text-[#132c4b]`}>
+          <button type="button" onClick={entendido} disabled={ocupado === "ingresos"} className={`${boton} bg-green text-tinta-fija`}>
             {ocupado === "ingresos" ? "Cerrando…" : "Entendido"}
           </button>
         </div>
@@ -140,7 +140,7 @@ export function AvisosVisita({ userId, condominioId }: { userId: string; condomi
             Entró {haceCuanto(v.ingreso_en)} a la unidad {v.unidad ?? "—"} y la caseta no ha registrado su salida.
           </p>
           <div className="grid grid-cols-2 gap-2">
-            <button type="button" onClick={() => yaSalio(v.id)} disabled={ocupado === v.id} className={`${boton} bg-green text-[#132c4b]`}>
+            <button type="button" onClick={() => yaSalio(v.id)} disabled={ocupado === v.id} className={`${boton} bg-green text-tinta-fija`}>
               {ocupado === v.id ? "Registrando…" : "Sí, ya salió"}
             </button>
             <button type="button" onClick={() => sigueAqui(v.id)} disabled={ocupado === v.id} className={`${boton} bg-surface`}>

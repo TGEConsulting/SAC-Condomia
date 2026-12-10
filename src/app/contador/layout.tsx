@@ -10,7 +10,7 @@ export default async function ContadorLayout({ children }: { children: React.Rea
     <div className="suave tablas-cajas min-h-dvh pt-[calc(4rem+env(safe-area-inset-top))]">
       <BarraContador condominio={condominio.nombre} logo={condominio.logo_url} navidad={logoNavideno(condominio.nombre)} nombre={perfil?.nombre ?? ""} esSuperadmin={!!perfil?.es_superadmin} />
       <TablasCajas />
-      <div className="mx-auto w-full max-w-[1360px] p-6 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-6">{children}</div>
+      <main className="mx-auto w-full max-w-[1360px] p-6 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-6">{children}</main>
     </div>
   );
 }

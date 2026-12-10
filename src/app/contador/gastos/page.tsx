@@ -72,12 +72,13 @@ export default async function GastosContador({
         ))}
       </div>
 
-      <form action="/contador/gastos" className="flex flex-wrap items-center gap-2">
-        <label className="text-sm font-semibold">
+      {/* En celular los filtros van en rejilla de 2 columnas a todo el ancho; en computadora, en un renglón. */}
+      <form action="/contador/gastos" className="grid grid-cols-2 gap-2 md:flex md:flex-wrap md:items-center">
+        <label className="flex items-center gap-2 text-sm font-semibold">
           Año
-          <input name="anio" type="number" min={2020} max={2100} defaultValue={a} className="ml-2 min-h-11 w-24 border-2 border-navy bg-bg px-2" />
+          <input name="anio" type="number" inputMode="numeric" min={2020} max={2100} defaultValue={a} className="min-h-11 w-full min-w-0 flex-1 border-2 border-navy bg-bg px-2 md:w-24 md:flex-none" />
         </label>
-        <select name="mes" defaultValue={m || ""} aria-label="Mes" className="min-h-11 border-2 border-navy bg-bg px-2">
+        <select name="mes" defaultValue={m || ""} aria-label="Mes" className="min-h-11 min-w-0 border-2 border-navy bg-bg px-2">
           <option value="">Todo el año</option>
           {MESES_LARGO.map((n, i) => (
             <option key={n} value={i + 1}>
@@ -85,13 +86,13 @@ export default async function GastosContador({
             </option>
           ))}
         </select>
-        <select name="estado" defaultValue={estado ?? ""} aria-label="Estado" className="min-h-11 border-2 border-navy bg-bg px-2">
+        <select name="estado" defaultValue={estado ?? ""} aria-label="Estado" className="col-span-2 min-h-11 min-w-0 border-2 border-navy bg-bg px-2 md:col-auto">
           <option value="">Todos los estados</option>
           <option value="pendiente">Pendientes</option>
           <option value="aprobado">Aprobados</option>
           <option value="rechazado">Rechazados</option>
         </select>
-        <button className="min-h-11 border-2 border-navy bg-surface px-4 font-extrabold">Filtrar</button>
+        <button className="col-span-2 min-h-11 touch-manipulation border-2 border-navy bg-surface px-4 font-extrabold md:col-auto">Filtrar</button>
       </form>
 
       <Tabla columnas={["Fecha", "Concepto", "Categoría", "Monto", "Estado", "Pago", "Comprobante"]} vacio="No hay gastos con este filtro.">

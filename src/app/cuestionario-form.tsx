@@ -19,7 +19,7 @@ function Escala({ p }: { p: Pregunta }) {
     <div>
       <div className="grid grid-cols-5 gap-2">
         {[1, 2, 3, 4, 5].map((n) => (
-          <label key={n} className="flex min-h-11 cursor-pointer items-center justify-center border-2 border-navy bg-surface font-extrabold has-[:checked]:bg-green has-[:checked]:text-[#132c4b]">
+          <label key={n} className="flex min-h-11 cursor-pointer items-center justify-center border-2 border-navy bg-surface font-extrabold touch-manipulation has-[:checked]:bg-green has-[:checked]:text-tinta-fija has-[:checked]:ring-2 has-[:checked]:ring-navy has-[:checked]:ring-inset has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-blue">
             <input type="radio" name={p.id} value={n}  className="sr-only" />
             {n}
           </label>
@@ -57,10 +57,11 @@ function Campo({ p, unidad }: { p: Pregunta; unidad: string | null }) {
           </label>
         ))}
         {p.otro && (
-          <div className="flex min-h-11 items-center gap-3 border border-line bg-surface px-3 py-2 text-sm has-[:checked]:border-navy has-[:checked]:bg-green-soft">
+          <label className="flex min-h-11 cursor-pointer items-center gap-3 border border-line bg-surface px-3 py-2 text-sm has-[:checked]:border-navy has-[:checked]:bg-green-soft">
+            {/* Al escribir en el texto, ControlCuestionario marca esta opción. */}
             <input type={tipo} name={p.id} value="__otro" data-max={p.tipo === "multiple" ? p.max : undefined} className="size-4 shrink-0" aria-label="Otro" />
-            <input name={`${p.id}__otro`} maxLength={200} placeholder="Otro: escríbalo aquí" aria-label="Otro: escríbalo aquí" className="min-h-11 min-w-0 flex-1 bg-transparent outline-none" />
-          </div>
+            <input name={`${p.id}__otro`} maxLength={200} placeholder="Otro: escríbalo aquí" aria-label="Otro: escríbalo aquí" className="min-h-11 min-w-0 flex-1 border-b border-mute bg-transparent" />
+          </label>
         )}
       </div>
     );
@@ -80,7 +81,7 @@ function Campo({ p, unidad }: { p: Pregunta; unidad: string | null }) {
                 {p.columnas!.length > 1 && <p className="mb-1 text-xs text-mute">{col}</p>}
                 <div className="grid grid-cols-5 gap-2">
                   {[1, 2, 3, 4, 5].map((n) => (
-                    <label key={n} className="flex min-h-11 cursor-pointer items-center justify-center border border-navy font-bold has-[:checked]:bg-green has-[:checked]:text-[#132c4b]">
+                    <label key={n} className="flex min-h-11 cursor-pointer items-center justify-center border border-navy font-bold touch-manipulation has-[:checked]:bg-green has-[:checked]:font-extrabold has-[:checked]:text-tinta-fija has-[:checked]:ring-2 has-[:checked]:ring-navy has-[:checked]:ring-inset has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-blue">
                       <input type="radio" name={`${p.id}__${i}_${j}`} value={n} className="sr-only" />
                       {n}
                     </label>

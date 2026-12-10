@@ -14,14 +14,14 @@ export default async function Editar({ params }: { params: Promise<{ id: string 
   return (
     <>
       <Titulo>Editar encuesta</Titulo>
-      <div className="mb-4 flex flex-wrap gap-4 text-sm font-semibold">
-        <Link href="/admin/encuestas" className="underline">
+      <div className="mb-4 flex flex-wrap gap-x-4 text-sm font-semibold">
+        <Link href="/admin/encuestas" className="inline-flex min-h-11 items-center underline">
           Volver a Encuestas
         </Link>
-        <Link href={`/admin/encuestas/${id}/vista-previa`} className="underline">
-          Vista previa (guarda antes)
+        <Link href={`/admin/encuestas/${id}/vista-previa`} className="inline-flex min-h-11 items-center underline">
+          Vista previa
         </Link>
-        <Link href={`/imprimir/encuesta/${id}`} target="_blank" className="underline">
+        <Link href={`/imprimir/encuesta/${id}`} target="_blank" className="inline-flex min-h-11 items-center underline">
           Formato impreso
         </Link>
       </div>

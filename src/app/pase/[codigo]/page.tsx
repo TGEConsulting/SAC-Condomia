@@ -13,7 +13,7 @@ export default async function Pase({ params }: { params: Promise<{ codigo: strin
   const pase = (data as { condominio: string; visitante: string; fecha: string; horario: string | null; tipo: string; estado: string; fecha_hasta: string | null }[] | null)?.[0];
 
   return (
-    <main className="suave mx-auto flex min-h-screen w-full max-w-sm flex-col justify-center gap-4 p-6">
+    <main className="suave mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center gap-4 p-6">
       {pase ? (
         <>
           <div className="text-center">
@@ -35,7 +35,7 @@ export default async function Pase({ params }: { params: Promise<{ codigo: strin
           ) : (
             <>
               <Actualizar />
-              <PaseQR codigo={limpio} />
+              <PaseQR codigo={limpio} paraVisita />
               <p className="text-center text-xs text-mute">{pase.fecha_hasta ? "Muestra este código en la caseta de vigilancia. Sirve todos los días del rango, dentro del horario indicado." : "Muestra este código en la caseta de vigilancia. Es de un solo uso y válido solo para la fecha indicada."}</p>
             </>
           )}

@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { hoyISO } from "@/lib/fechas";
 import { registrarSalida } from "./acciones";
-import { BotonConfirmar } from "@/app/admin/componentes";
+import { BotonConfirmar, BuscadorTabla } from "@/app/admin/componentes";
 import { TIPO_VISITA } from "./tarjeta-visita";
 
 /** Lista de visitas que están dentro del condominio; la caseta registra aquí su salida. `volver` es la pantalla a la que regresa. */
@@ -27,16 +27,17 @@ export async function VisitasDentro({ supabase, condominioId, volver, nivel = "h
 
   return (
     <>
-      <Encabezado className="flex items-center justify-between text-2xl">
+      <Encabezado id="dentro" className="flex scroll-mt-[calc(6rem+env(safe-area-inset-top))] items-center justify-between gap-2 text-2xl">
         Visitas dentro del condominio
-        <span className="rounded-full bg-orange px-3 py-1 text-lg text-[#132c4b]">{dentro?.length ?? 0}</span>
+        <span className="shrink-0 rounded-full bg-orange px-3 py-1 text-lg text-tinta-fija">{dentro?.length ?? 0}</span>
       </Encabezado>
       <p className="text-sm text-mute">Toca «Se retiró» cuando la visita salga.</p>
+      {(dentro?.length ?? 0) > 5 && <BuscadorTabla tabla="lista-dentro" placeholder="Buscar nombre, unidad o placa…" />}
       {dentro?.length ? (
-        <ul className="space-y-2">
+        <ul id="lista-dentro" className="space-y-2">
           {dentro.map((v) => (
-            <li key={v.id} className="flex items-center justify-between gap-2 rounded-xl border border-line bg-surface p-3">
-              <span>
+            <li key={v.id} data-fila className="flex items-center justify-between gap-2 rounded-xl border border-line bg-surface p-3">
+              <span className="min-w-0 break-words">
                 <strong className="text-lg">{v.visitante}</strong>
                 <span className="block text-sm text-mute">
                   Unidad {v.unidad ?? "—"} · {TIPO_VISITA[v.tipo] ?? v.tipo} · entró {hora(v.ingreso_en as string)}
@@ -45,7 +46,7 @@ export async function VisitasDentro({ supabase, condominioId, volver, nivel = "h
               </span>
               <form action={registrarSalida.bind(null, v.id)}>
                 <input type="hidden" name="volver" value={volver} />
-                <BotonConfirmar mensaje={`¿Registrar la salida de ${v.visitante}?`} className="min-h-11 shrink-0 rounded-lg border border-navy bg-green px-3 font-extrabold text-[#132c4b]">Se retiró</BotonConfirmar>
+                <BotonConfirmar mensaje={`¿Registrar la salida de ${v.visitante}?`} etiqueta={`Se retiró ${v.visitante}`} className="min-h-12 shrink-0 touch-manipulation rounded-lg border border-navy bg-green px-3 font-extrabold text-tinta-fija">Se retiró</BotonConfirmar>
               </form>
             </li>
           ))}
