@@ -4,6 +4,7 @@ import { Etiqueta } from "@/app/admin/ui";
 import { BotonConfirmar, BotonEnvio } from "@/app/admin/componentes";
 import { noContesto, registrarLlegada } from "../acciones";
 import { SelectorUnidades } from "../selector-unidades";
+import { DatosRepartidor } from "../datos-repartidor";
 
 const MODO: Record<string, string> = {
   puerta: "Autorizó entrega en su puerta",
@@ -51,6 +52,7 @@ export default async function PaquetesEsperados({ searchParams }: { searchParams
                   <SelectorUnidades validas={validas} name="unidades" />
                 </div>
               </details>
+              <DatosRepartidor condominioId={condominioId} />
               <BotonEnvio className="min-h-11 w-full rounded-lg border border-navy bg-green font-extrabold text-[#132c4b]" pendiente="Registrando…">Registrar llegada</BotonEnvio>
             </form>
             {p.modo === "llamar" && (

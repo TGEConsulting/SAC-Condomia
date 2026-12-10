@@ -118,6 +118,19 @@ export async function visitaSinQr(formData: FormData) {
   redirect("/vigilante/sin-qr?ok=1");
 }
 
+/** Placa e identificación de quien entrega un paquete. Devuelve el mensaje de error si falta algo obligatorio. */
+function datosRepartidor(formData: FormData, condominioId: string) {
+  const aPie = formData.get("a_pie") === "on";
+  const placa = String(formData.get("vehiculo") ?? "").trim().toUpperCase().replace(/\s+/g, " ");
+  const ine = rutaValida(String(formData.get("foto_ine") ?? ""), condominioId);
+  const falta = !aPie && !/^[A-Z0-9\- ]{5,10}$/.test(placa)
+    ? "Falta el número de placa del repartidor. Si llega a pie, márcalo en el formulario."
+    : !ine
+      ? "Falta la foto de la INE del repartidor. Tómala antes de registrar el paquete."
+      : null;
+  return { falta, p_placa: aPie ? "A pie" : placa, p_foto_placa: rutaValida(String(formData.get("foto_placa") ?? ""), condominioId), p_foto_ine: ine };
+}
+
 function resumenAviso(r: { avisados?: number; extra?: { avisados?: number; sin_residente?: string[] } } | null) {
   const total = (r?.avisados ?? 0) + (r?.extra?.avisados ?? 0);
   const sin = r?.extra?.sin_residente ?? [];
@@ -125,9 +138,11 @@ function resumenAviso(r: { avisados?: number; extra?: { avisados?: number; sin_r
 }
 
 export async function registrarLlegada(id: string, formData: FormData) {
-  const { supabase } = await contextoRol([...POR_VIGILANTE]);
+  const { supabase, condominioId } = await contextoRol([...POR_VIGILANTE]);
   const extra = formData.getAll("unidades").map(String).filter(Boolean);
-  const { data, error } = await supabase.rpc("paquete_llegada", { p_paquete: id, p_extra: extra });
+  const { falta, ...repartidor } = datosRepartidor(formData, condominioId);
+  if (falta) redirect("/vigilante/paquetes-esperados?error=" + encodeURIComponent(falta));
+  const { data, error } = await supabase.rpc("paquete_llegada", { p_paquete: id, p_extra: extra, ...repartidor });
   await despacharPush().catch(() => 0);
   revalidatePath("/vigilante/paquetes-esperados");
   revalidatePath("/vigilante");
@@ -139,12 +154,15 @@ export async function registrarPaqueteCaseta(formData: FormData) {
   const { supabase, condominioId } = await contextoRol([...POR_VIGILANTE]);
   const unidades = [...new Set(formData.getAll("unidades").map(String).filter(Boolean))];
   if (!unidades.length) redirect("/vigilante/paquetes?error=" + encodeURIComponent("Agrega al menos una unidad."));
+  const { falta, ...repartidor } = datosRepartidor(formData, condominioId);
+  if (falta) redirect("/vigilante/paquetes?error=" + encodeURIComponent(falta));
   const { data, error } = await supabase.rpc("registrar_paquete_caseta", {
     p_condominio: condominioId,
     p_unidades: unidades,
     p_mensajeria: String(formData.get("mensajeria") ?? "").trim() || null,
     p_guia: String(formData.get("guia") ?? "").trim() || null,
     p_nota: String(formData.get("nota") ?? "").trim() || null,
+    ...repartidor,
   });
   await despacharPush().catch(() => 0);
   revalidatePath("/vigilante/paquetes");
