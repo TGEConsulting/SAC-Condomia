@@ -179,17 +179,23 @@ export default async function Perfil({
         {aviso_error && <p role="alert" className="mt-2 rounded-lg bg-red-soft p-3 text-sm font-semibold text-red">{aviso_error}</p>}
         <form action={avisarPago} className="mt-3 space-y-3 text-sm">
           <p className="text-xs text-mute">Los campos con <span aria-hidden>*</span><span className="sr-only">asterisco</span> son obligatorios.</p>
-          <label className="block font-semibold">
-            Cuota que pagaste
-            <select name="cuota" className="mt-1 min-h-11 w-full rounded-lg border border-line bg-bg px-3">
-              <option value="">Varias o no estoy seguro</option>
-              {abiertas.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.concepto} · {MXN.format(Math.max(0, Number(c.monto) + Number(c.recargo) - Number(c.monto_pagado)))}
-                </option>
-              ))}
-            </select>
-          </label>
+          {abiertas.length > 0 && (
+            <fieldset>
+              <legend className="font-semibold">Cuotas que pagaste</legend>
+              <p className="text-xs text-mute">Marca todas las que cubre tu transferencia. Si no estás seguro, déjalas sin marcar.</p>
+              <ul className="mt-1 space-y-1">
+                {abiertas.map((c) => (
+                  <li key={c.id}>
+                    <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-line bg-bg px-3 py-1.5 has-[:checked]:border-mute has-[:checked]:bg-green-soft">
+                      <input type="checkbox" name="cuota" value={c.id} className="size-5 shrink-0 accent-green" />
+                      <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{c.concepto}</span>
+                      <span className="shrink-0 font-semibold tabular-nums">{MXN.format(Math.max(0, Number(c.monto) + Number(c.recargo) - Number(c.monto_pagado)))}</span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            </fieldset>
+          )}
           <div className="grid grid-cols-2 gap-3">
             <label className="block font-semibold">
               Monto <span aria-hidden>*</span>

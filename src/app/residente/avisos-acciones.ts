@@ -38,16 +38,17 @@ export async function avisarPago(formData: FormData) {
   if (!unidad) aviso("error", "Tu cuenta no tiene una unidad asignada.");
   const monto = Math.round(Number(String(formData.get("monto") ?? "").replace(/[$,\s]/g, "")) * 100) / 100;
   const fecha = String(formData.get("fecha") ?? "");
-  const cuotaId = String(formData.get("cuota") ?? "") || null;
+  const cuotaIds = [...new Set(formData.getAll("cuota").map(String).filter((x) => /^[0-9a-f-]{36}$/i.test(x)))].slice(0, 60);
   const referencia = String(formData.get("referencia") ?? "").trim().slice(0, 80) || null;
   const nota = String(formData.get("nota") ?? "").trim().slice(0, 300) || null;
   if (!(monto > 0) || monto > 1000000) aviso("error", "Escribe el monto que transferiste.");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha) || Number.isNaN(Date.parse(fecha)) || fecha > new Date().toLocaleDateString("en-CA", { timeZone: "America/Mexico_City" })) aviso("error", "Revisa la fecha de la transferencia.");
 
-  let cuota: string | null = null;
-  if (cuotaId) {
-    const { data } = await supabase.from("cuotas").select("id").eq("id", cuotaId).eq("condominio_id", condominioId).eq("unidad", unidad ?? "").maybeSingle();
-    cuota = data?.id ?? null;
+  // Un pago puede cubrir varias cuotas: se guardan las que marcó (solo las de su unidad).
+  let cuotas: string[] = [];
+  if (cuotaIds.length) {
+    const { data } = await supabase.from("cuotas").select("id").in("id", cuotaIds).eq("condominio_id", condominioId).eq("unidad", unidad ?? "").order("vence");
+    cuotas = (data ?? []).map((c) => c.id as string);
   }
 
   let ruta: string | null = null;
@@ -64,7 +65,7 @@ export async function avisarPago(formData: FormData) {
     if (error) aviso("error", "No se pudo subir el comprobante. Inténtalo de nuevo.");
   }
 
-  const { error } = await supabase.from("avisos_pago").insert({ condominio_id: condominioId, unidad, user_id: user.id, cuota_id: cuota, monto, fecha, referencia, nota, comprobante: ruta });
+  const { error } = await supabase.from("avisos_pago").insert({ condominio_id: condominioId, unidad, user_id: user.id, cuota_id: cuotas.length === 1 ? cuotas[0] : null, cuotas: cuotas.length ? cuotas : null, monto, fecha, referencia, nota, comprobante: ruta });
   if (error) {
     if (ruta) await supabase.storage.from("evidencias").remove([ruta]);
     aviso("error", "No se pudo enviar el aviso.");

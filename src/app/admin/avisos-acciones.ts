@@ -8,6 +8,7 @@ const RUTA = "/admin/cobranza/avisos";
 const aviso = (tipo: "ok" | "error", mensaje: string): never => redirect(`${RUTA}?${tipo}=${encodeURIComponent(mensaje)}`);
 const mensajeDe = (e: { code?: string; message: string } | null) => (e && e.code === "P0001" ? e.message : "No se pudo completar la operación.");
 const texto = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
+const cuotasDe = (f: FormData) => [...new Set(f.getAll("cuota").map(String).filter(Boolean))];
 const fechaPago = (f: FormData) => {
   const v = texto(f, "fecha");
   return /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) ? v : null;
@@ -21,36 +22,45 @@ export async function aprobarAviso(id: string, formData: FormData) {
   if (avisado && monto > Number(avisado.monto) + 0.009 && formData.get("acepto_exceso") !== "on") {
     aviso("error", "El monto a registrar es mayor al que avisó el residente: confirma y acepta la casilla antes de registrar.");
   }
-  const { data, error } = await supabase.rpc("resolver_aviso_pago", {
-    p_aviso: id,
-    p_aprobar: true,
-    p_motivo: null,
-    p_cuota: texto(formData, "cuota") || null,
-    p_monto: monto > 0 ? monto : null,
-    p_cuenta: texto(formData, "cuenta") || null,
-    p_fecha: fechaPago(formData),
-  });
+  const cuotas = cuotasDe(formData);
+  // Una cuota: el flujo de siempre. Varias: el pago se reparte entre ellas, de la que vence primero a la última.
+  const { data, error } =
+    cuotas.length > 1
+      ? await supabase.rpc("resolver_aviso_pago_varias", { p_aviso: id, p_cuotas: cuotas, p_monto: monto > 0 ? monto : null, p_cuenta: texto(formData, "cuenta") || null, p_sin_abono: false, p_fecha: fechaPago(formData) })
+      : await supabase.rpc("resolver_aviso_pago", {
+          p_aviso: id,
+          p_aprobar: true,
+          p_motivo: null,
+          p_cuota: cuotas[0] ?? null,
+          p_monto: monto > 0 ? monto : null,
+          p_cuenta: texto(formData, "cuenta") || null,
+          p_fecha: fechaPago(formData),
+        });
   revalidatePath(RUTA);
   revalidatePath("/admin/cobranza");
   if (error) aviso("error", mensajeDe(error));
   const { data: favor } = await supabase.from("saldos_favor").select("monto").eq("aviso_id", id).maybeSingle();
   const resto = favor ? ` El excedente de ${Number(favor.monto).toLocaleString("es-MX", { style: "currency", currency: "MXN" })} quedó como saldo a favor de la unidad; aplícalo desde la cuota que quieras cubrir.` : "";
-  aviso("ok", `Pago registrado con folio ${data}. Se avisó al residente.${resto}`);
+  aviso("ok", `Pago registrado con ${cuotas.length > 1 ? "folios" : "folio"} ${data}. Se avisó al residente.${resto}`);
 }
 
 /** Confirma el aviso y genera el recibo con folio, pero SIN contarlo como ingreso (el dinero ya está registrado en otra parte). */
 export async function confirmarAvisoSinAbonar(id: string, formData: FormData) {
   const { supabase } = await contextoAdmin();
   const monto = Number(texto(formData, "monto"));
-  const { data, error } = await supabase.rpc("resolver_aviso_pago", {
-    p_aviso: id,
-    p_aprobar: true,
-    p_motivo: null,
-    p_cuota: texto(formData, "cuota") || null,
-    p_monto: monto > 0 ? monto : null,
-    p_sin_abono: true,
-    p_fecha: fechaPago(formData),
-  });
+  const cuotas = cuotasDe(formData);
+  const { data, error } =
+    cuotas.length > 1
+      ? await supabase.rpc("resolver_aviso_pago_varias", { p_aviso: id, p_cuotas: cuotas, p_monto: monto > 0 ? monto : null, p_cuenta: null, p_sin_abono: true, p_fecha: fechaPago(formData) })
+      : await supabase.rpc("resolver_aviso_pago", {
+          p_aviso: id,
+          p_aprobar: true,
+          p_motivo: null,
+          p_cuota: cuotas[0] ?? null,
+          p_monto: monto > 0 ? monto : null,
+          p_sin_abono: true,
+          p_fecha: fechaPago(formData),
+        });
   revalidatePath(RUTA);
   revalidatePath("/admin/cobranza");
   if (error) aviso("error", mensajeDe(error));

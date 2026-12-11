@@ -4,7 +4,7 @@ import { fechaCorta, hoyISO } from "@/lib/fechas";
 import { mxn } from "@/lib/finanzas";
 import { aprobarAviso, cancelarResolucion, confirmarAvisoSinAbonar, rechazarAviso } from "../../avisos-acciones";
 import { BotonConfirmar, BotonEnvio } from "../../componentes";
-import { MontoAviso } from "./monto-aviso";
+import { CamposAviso } from "./monto-aviso";
 import { Aviso, campo, Etiqueta, Titulo } from "../../ui";
 
 export default async function Avisos({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; ver?: string }> }) {
@@ -14,7 +14,7 @@ export default async function Avisos({ searchParams }: { searchParams: Promise<{
   const [{ data: avisos }, { data: cuentas }] = await Promise.all([
     supabase
       .from("avisos_pago")
-      .select("id, unidad, cuota_id, monto, fecha, referencia, nota, comprobante, estado, motivo, abono_folio, aplicado_sin_abono, creado_en")
+      .select("id, unidad, cuota_id, cuotas, monto, fecha, referencia, nota, comprobante, estado, motivo, abono_folio, aplicado_sin_abono, creado_en")
       .eq("condominio_id", condominioId)
       .in("estado", resueltos ? ["aprobado", "rechazado"] : ["pendiente"])
       .order("creado_en", { ascending: !resueltos })
@@ -29,6 +29,10 @@ export default async function Avisos({ searchParams }: { searchParams: Promise<{
       : Promise.resolve({ data: [] }),
     unidades.length ? supabase.from("unidades").select("numero, propietario").eq("condominio_id", condominioId).in("numero", unidades) : Promise.resolve({ data: [] }),
   ]);
+  // Avisos repartidos entre varias cuotas: todos sus folios
+  const { data: aplicaciones } = resueltos && lista.length ? await supabase.from("avisos_pago_aplicaciones").select("aviso_id, folio").in("aviso_id", lista.map((a) => a.id)).order("creado_en") : { data: [] };
+  const foliosDe = new Map<string, string[]>();
+  for (const x of aplicaciones ?? []) foliosDe.set(x.aviso_id, [...(foliosDe.get(x.aviso_id) ?? []), x.folio]);
   const duenio = new Map((propietarios ?? []).map((u) => [u.numero as string, u.propietario as string | null]));
   // Comprobantes: enlaces temporales de 1 hora
   const enlaces = new Map<string, string>();
@@ -61,7 +65,10 @@ export default async function Avisos({ searchParams }: { searchParams: Promise<{
 
       <ul className="space-y-4">
         {lista.map((a) => {
-          const suyas = (cuotas ?? []).filter((c) => c.unidad === a.unidad);
+          const suyas = (cuotas ?? []).filter((c) => c.unidad === a.unidad).map((c) => ({ id: c.id as string, concepto: c.concepto as string, saldo: Math.max(0, Number(c.monto) + Number(c.recargo) - Number(c.monto_pagado)) }));
+          const marcadas = ((a.cuotas as string[] | null)?.length ? (a.cuotas as string[]) : a.cuota_id ? [a.cuota_id as string] : []);
+          const varios = foliosDe.get(a.id) ?? [];
+          const folios = varios.length > 1 ? `folios ${varios.join(", ")}` : `folio ${a.abono_folio}`;
           return (
             <li key={a.id} className="border-2 border-navy bg-surface p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
@@ -85,12 +92,12 @@ export default async function Avisos({ searchParams }: { searchParams: Promise<{
                 {a.estado !== "pendiente" && (
                   <div className="flex flex-col items-end gap-2">
                     <Etiqueta tono={a.estado === "aprobado" ? "verde" : "rojo"}>
-                      {a.estado === "aprobado" ? (a.abono_folio ? (a.aplicado_sin_abono ? `Recibo sin ingreso · folio ${a.abono_folio}` : `Registrado · folio ${a.abono_folio}`) : "Confirmado sin abonar") : `Rechazado${a.motivo ? ` · ${a.motivo}` : ""}`}
+                      {a.estado === "aprobado" ? (a.abono_folio ? (a.aplicado_sin_abono ? `Recibo sin ingreso · ${folios}` : `Registrado · ${folios}`) : "Confirmado sin abonar") : `Rechazado${a.motivo ? ` · ${a.motivo}` : ""}`}
                     </Etiqueta>
                     <form action={cancelarResolucion.bind(null, a.id)}>
                       <BotonConfirmar
                         className="min-h-11 rounded-lg border border-navy bg-surface px-3 text-sm font-extrabold text-red"
-                        mensaje={a.estado === "aprobado" ? (a.abono_folio ? `¿Cancelar este aviso? Se borra el pago con folio ${a.abono_folio}, la cuota recupera su saldo y el aviso vuelve a pendientes.` : "¿Cancelar este aviso? La cuota recupera su saldo y el aviso vuelve a pendientes.") : "¿Cancelar el rechazo? El aviso vuelve a pendientes."}
+                        mensaje={a.estado === "aprobado" ? (a.abono_folio ? `¿Cancelar este aviso? Se borra el pago (${folios}), cada cuota recupera su saldo y el aviso vuelve a pendientes.` : "¿Cancelar este aviso? La cuota recupera su saldo y el aviso vuelve a pendientes.") : "¿Cancelar el rechazo? El aviso vuelve a pendientes."}
                       >
                         Cancelar
                       </BotonConfirmar>
@@ -102,20 +109,7 @@ export default async function Avisos({ searchParams }: { searchParams: Promise<{
               {a.estado === "pendiente" && (
                 <div className="mt-4 grid gap-4 lg:grid-cols-[2fr_1fr]">
                   <form action={aprobarAviso.bind(null, a.id)} className="grid gap-3 sm:grid-cols-3 sm:items-end">
-                    <label className="block text-sm font-semibold sm:col-span-3">
-                      Aplicar a la cuota
-                      <select name="cuota" defaultValue={a.cuota_id ?? ""} required className={campo}>
-                        <option value="" disabled>
-                          Elige la cuota…
-                        </option>
-                        {suyas.map((c) => (
-                          <option key={c.id} value={c.id}>
-                            {c.concepto} · saldo {mxn(Math.max(0, Number(c.monto) + Number(c.recargo) - Number(c.monto_pagado)))}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <MontoAviso avisado={Number(a.monto)} className={campo} />
+                    <CamposAviso cuotas={suyas} marcadas={marcadas} avisado={Number(a.monto)} className={campo} />
                     <label className="block text-sm font-semibold">
                       Fecha en que se hizo el pago
                       <input name="fecha" type="date" defaultValue={a.fecha} max={hoyISO()} required className={campo} />
@@ -137,7 +131,7 @@ export default async function Avisos({ searchParams }: { searchParams: Promise<{
                       formAction={confirmarAvisoSinAbonar.bind(null, a.id)}
                       formNoValidate
                       className="mt-3 min-h-11 rounded-lg border border-navy bg-surface px-4 font-extrabold sm:col-span-3 sm:mt-0"
-                      mensaje={`¿Confirmar sin abonar el aviso de la unidad ${a.unidad}? Se da la cuota por pagada y se genera el recibo, pero no se cuenta como ingreso.`}
+                      mensaje={`¿Confirmar sin abonar el aviso de la unidad ${a.unidad}? Se dan por pagadas las cuotas marcadas y se genera el recibo, pero no se cuenta como ingreso.`}
                     >
                       Confirmar sin abonar
                     </BotonConfirmar>
