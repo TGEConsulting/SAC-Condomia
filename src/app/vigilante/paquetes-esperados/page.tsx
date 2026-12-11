@@ -48,7 +48,7 @@ export default async function PaquetesEsperados({ searchParams }: { searchParams
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <h2 className="text-lg">Unidad {p.unidad ?? "—"}</h2>
-                <p className="break-words text-sm">{p.mensajeria ?? "Mensajería sin indicar"}</p>
+                <p className="break-words text-sm">{p.mensajeria ?? "Empresa sin indicar"}</p>
                 <p className="break-all font-mono text-xs text-mute">{p.guia ?? "Sin guía"}</p>
               </div>
               {p.fecha_estimada && <span className="shrink-0 text-xs text-mute">Estimado {fechaCorta(`${p.fecha_estimada}T12:00:00`)}</span>}
@@ -98,7 +98,7 @@ export default async function PaquetesEsperados({ searchParams }: { searchParams
             {recientes.map((p) => (
               <li key={p.id} className="flex items-center justify-between gap-2 rounded-xl border border-line bg-surface p-3 text-sm">
                 <span className="min-w-0 break-words">
-                  Unidad {p.unidad ?? "—"} · {p.mensajeria ?? "Paquete"}
+                  Unidad {p.unidad ?? "—"} · {p.mensajeria ?? "Entrega"}
                   {p.llegada_en && <span className="block text-xs text-mute">{fechaHora(p.llegada_en)}</span>}
                 </span>
                 <Etiqueta tono={TONO[p.estado]}>{p.cierre_automatico ? "venció sin llegar" : p.estado.replace("_", " ")}</Etiqueta>

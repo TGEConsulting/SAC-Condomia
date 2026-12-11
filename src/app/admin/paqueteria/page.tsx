@@ -38,6 +38,7 @@ export default async function Paqueteria({ searchParams }: { searchParams: Promi
   return (
     <>
       <Titulo>Paquetería</Titulo>
+      <p className="-mt-4 mb-3 text-sm text-mute">Paquetes, comida a domicilio y proveedores de servicio que llegan a la caseta.</p>
       <p className="mb-3 text-sm font-semibold" role="status">
         {total ? `Mostrando ${primera}–${ultima} de ${total} paquetes` : "0 paquetes"}
       </p>
@@ -54,7 +55,7 @@ export default async function Paqueteria({ searchParams }: { searchParams: Promi
                 {estado(p)}
               </div>
               <p className="mt-1 text-sm">
-                {p.mensajeria ?? "Sin mensajería"}
+                {p.mensajeria ?? "Empresa sin indicar"}
                 {p.guia ? <span className="font-mono"> · {p.guia}</span> : ""}
               </p>
               <p className="text-sm text-mute">
@@ -86,7 +87,7 @@ export default async function Paqueteria({ searchParams }: { searchParams: Promi
       </ul>
 
       <div className="hidden md:block">
-        <Tabla columnas={["Unidad", "Mensajería", "Guía", "Modo", "Estado", "Llegada", "Repartidor", "Placa", "Foto placa", "INE", "Foto"]} vacio="Aún no hay paquetes.">
+        <Tabla columnas={["Unidad", "Empresa", "Guía", "Modo", "Estado", "Llegada", "Repartidor", "Placa", "Foto placa", "INE", "Foto"]} vacio="Aún no hay paquetes.">
           {paquetes.map((p) => (
             <tr key={p.id}>
               <td className={`${celda} font-extrabold`}>{p.unidad ?? "—"}</td>

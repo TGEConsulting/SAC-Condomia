@@ -84,16 +84,17 @@ export default async function Visitas({ searchParams }: { searchParams: Promise<
 
       <span id="paquetes" className="block scroll-mt-[calc(6rem+env(safe-area-inset-top))]" />
       {!estaBloqueada(bloqueo) && (
-      <Tarjeta titulo="Avisar un paquete">
+      <Tarjeta titulo="Avisar una entrega">
         {paquete_error && <p role="alert" className="mb-3 rounded-lg bg-red-soft p-3 text-sm font-semibold text-red">{paquete_error}</p>}
+        <p className="mb-3 text-sm text-mute">Paquetería, comida a domicilio o un proveedor de servicio (gas, agua, internet…).</p>
         <form action={avisarPaquete} className="space-y-3">
           <div className="grid grid-cols-2 gap-3">
             <label className="block text-sm font-semibold">
-              Mensajería
-              <input name="mensajeria" placeholder="DHL, Estafeta…" maxLength={60} className={campo} />
+              Empresa
+              <input name="mensajeria" placeholder="DHL, Uber Eats, gas, internet…" maxLength={60} className={campo} />
             </label>
             <label className="block text-sm font-semibold">
-              Guía
+              Guía (si aplica)
               <input name="guia" maxLength={60} autoComplete="off" autoCapitalize="characters" className={campo} />
             </label>
           </div>
@@ -105,8 +106,8 @@ export default async function Visitas({ searchParams }: { searchParams: Promise<
             <legend className="text-sm font-semibold">¿Cómo lo recibes?</legend>
             {[
               ["puerta", "Autorizo acceso y entrega en la puerta de mi casa"],
-              ["vigilancia", "Atenderé a la paquetería en vigilancia (vigilancia no recibe el paquete)"],
-              ["llamar", "Llamar cuando llegue. Si no contestas, el paquete no se recibe"],
+              ["vigilancia", "Atenderé al repartidor en vigilancia (vigilancia no recibe la entrega)"],
+              ["llamar", "Llamar cuando llegue. Si no contestas, no se recibe"],
             ].map(([v, t], i) => (
               <label key={v} className="flex min-h-11 items-start gap-3 rounded-lg border border-mute bg-surface p-2 text-sm has-[:checked]:bg-green-soft has-[:checked]:font-semibold">
                 <input type="radio" name="modo" value={v} defaultChecked={i === 0} className="mt-1 size-4 shrink-0 accent-green" />
@@ -119,19 +120,19 @@ export default async function Visitas({ searchParams }: { searchParams: Promise<
       </Tarjeta>
       )}
 
-      {!paquetes?.length && <p className="text-sm text-mute">Aún no tienes paquetes registrados.</p>}
+      {!paquetes?.length && <p className="text-sm text-mute">Aún no tienes entregas registradas.</p>}
       {paquetes?.map((p) => (
         <Tarjeta key={p.id}>
           <div className="flex items-center justify-between gap-2">
             <div>
-              <p className="font-extrabold">{p.mensajeria ?? "Paquete"}</p>
+              <p className="font-extrabold">{p.mensajeria ?? "Entrega"}</p>
               <p className="font-mono text-sm text-mute">{p.guia ?? "Sin guía"}</p>
             </div>
             <Etiqueta tono={estadoPaquete(p.estado).tono}>
               {p.cierre_automatico ? "Venció sin llegar" : estadoPaquete(p.estado).texto}
             </Etiqueta>
           </div>
-          <Miniatura url={fotos.get(p.foto_url ?? "")} alt="Foto de tu paquete a su llegada" />
+          <Miniatura url={fotos.get(p.foto_url ?? "")} alt="Foto de tu entrega a su llegada" />
         </Tarjeta>
       ))}
     </>

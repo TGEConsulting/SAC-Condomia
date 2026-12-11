@@ -86,7 +86,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
         nodo: (
           <Tarjeta key="paquete" titulo={p.estado === "recibido" ? "Tu paquete ya llegó" : "Paquetería"}>
             <div className="space-y-2">
-              <p className="font-extrabold">{p.mensajeria ?? "Paquete"}</p>
+              <p className="font-extrabold">{p.mensajeria ?? "Entrega"}</p>
               {p.estado === "recibido" ? (
                 <form action={confirmarPaquete.bind(null, p.id)}>
                   <BotonConfirmar mensaje="¿Confirmas que ya tienes tu paquete? Quedará como entregado." className={`min-h-11 w-full touch-manipulation border-2 border-navy bg-green font-extrabold text-tinta-fija active:brightness-95 ${FOCO}`}>

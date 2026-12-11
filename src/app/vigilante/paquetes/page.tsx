@@ -29,23 +29,23 @@ export default async function RegistrarPaquete({ searchParams }: { searchParams:
       {error && <p role="alert" className="rounded-lg bg-red-soft p-3 text-sm font-semibold text-red">{error}</p>}
 
       <section className="space-y-3 rounded-xl border border-navy bg-surface p-4">
-        <p className="text-sm text-mute">Registra un paquete que llegó a la caseta para una o más unidades. Se avisa a los residentes de cada unidad.</p>
+        <p className="text-sm text-mute">Registra lo que llegó a la caseta para una o más unidades: un paquete, comida a domicilio o un proveedor de servicio (gas, agua, internet…). Se avisa a los residentes de cada unidad.</p>
         <form action={registrarPaqueteCaseta} className="space-y-3">
           <div>
             <p className="mb-1 text-sm font-semibold">Unidades (obligatorio)</p>
             <SelectorUnidades validas={validas} bloqueadas={bloqueadas} requerida />
           </div>
           <label className="block text-sm font-semibold">
-            Mensajería
-            <input name="mensajeria" maxLength={60} autoComplete="off" placeholder="DHL, Estafeta…" className="mt-1 min-h-11 w-full rounded-lg border border-line bg-bg px-3 font-normal" />
+            Empresa
+            <input name="mensajeria" maxLength={60} autoComplete="off" placeholder="DHL, Uber Eats, gas, internet…" className="mt-1 min-h-11 w-full rounded-lg border border-line bg-bg px-3 font-normal" />
           </label>
           <label className="block text-sm font-semibold">
-            Guía
+            Guía (si aplica)
             <input name="guia" maxLength={60} autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false} className="mt-1 min-h-11 w-full rounded-lg border border-line bg-bg px-3 font-mono font-normal" />
           </label>
           <label className="block text-sm font-semibold">
             Nota (opcional)
-            <input name="nota" maxLength={200} placeholder="Caja grande, a nombre de…" className="mt-1 min-h-11 w-full rounded-lg border border-line bg-bg px-3 font-normal" />
+            <input name="nota" maxLength={200} placeholder="Caja grande, pedido de comida, instalación…" className="mt-1 min-h-11 w-full rounded-lg border border-line bg-bg px-3 font-normal" />
           </label>
           <DatosRepartidor condominioId={condominioId} />
           <BotonEnvio className="min-h-12 w-full touch-manipulation rounded-lg border border-navy bg-green font-extrabold text-tinta-fija" pendiente="Registrando…">Registrar y avisar</BotonEnvio>
