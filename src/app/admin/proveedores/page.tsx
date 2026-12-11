@@ -4,7 +4,7 @@ import { moduloActivo } from "@/lib/modulos";
 import { urlsFirmadas } from "@/lib/fotos";
 import { faltantesFiscales, permitidoAhora, resumenHorario } from "@/lib/proveedores";
 import { CamposProveedor } from "../../proveedores-campos";
-import { actualizarProveedor, asignarQrProveedor, cambiarEstadoProveedor, crearProveedor, eliminarProveedor, quitarQrProveedor } from "../proveedores-acciones";
+import { actualizarProveedor, asignarQrProveedor, cambiarEstadoProveedor, crearProveedor, eliminarProveedor, importarProveedores, quitarQrProveedor } from "../proveedores-acciones";
 import { QR } from "../qr";
 import { CamposFiscales, type Fiscales } from "./campos-fiscales";
 import { BotonConfirmar, BotonEnvio, BuscadorTabla } from "../componentes";
@@ -49,6 +49,24 @@ export default async function Proveedores({ searchParams }: { searchParams: Prom
           <BotonEnvio className={botonPrimario} pendiente="Guardando…">
             Autorizar proveedor
           </BotonEnvio>
+        </form>
+      </details>
+
+      <details className="mb-6 border-2 border-navy bg-surface" open={!!error && /fila|archivo|Excel|importa/i.test(error)}>
+        <summary className="con-flecha flex min-h-11 cursor-pointer items-center px-4 font-extrabold"><span>Importar proveedores desde Excel</span></summary>
+        <form action={importarProveedores} className="space-y-3 border-t border-line p-4">
+          <p className="text-sm text-mute">
+            Descarga la plantilla, llena una fila por proveedor y súbela aquí. Los nuevos se dan de alta autorizados; los que ya están se completan sin borrar lo que tenían. Si una fila trae pago programado, el proveedor se agrega al programa de gastos.
+          </p>
+          <a href="/admin/proveedores/plantilla" className="inline-flex min-h-11 items-center border-2 border-navy bg-surface px-4 font-extrabold">
+            Descargar plantilla (.xlsx)
+          </a>
+          <input type="file" name="archivo" accept=".xlsx" required aria-label="Archivo de proveedores (.xlsx)" className="block min-h-11 w-full border-2 border-navy bg-bg p-2 text-sm" />
+          <label className="flex min-h-11 items-center gap-3 text-sm font-semibold">
+            <input type="checkbox" name="solo_validar" defaultChecked className="size-5 accent-green" />
+            Solo validar (no guardar nada)
+          </label>
+          <BotonEnvio className={botonPrimario} pendiente="Procesando archivo…">Revisar o importar</BotonEnvio>
         </form>
       </details>
 
