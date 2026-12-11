@@ -37,7 +37,7 @@ export default async function Paqueteria({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <Titulo>Paquetería</Titulo>
+      <Titulo>Entregas / Proveedores no registrados</Titulo>
       <p className="-mt-4 mb-3 text-sm text-mute">Paquetes, comida a domicilio y proveedores de servicio que llegan a la caseta.</p>
       <p className="mb-3 text-sm font-semibold" role="status">
         {total ? `Mostrando ${primera}–${ultima} de ${total} paquetes` : "0 paquetes"}
@@ -65,17 +65,17 @@ export default async function Paqueteria({ searchParams }: { searchParams: Promi
               {hayMas && (
                 <details className="mt-1">
                   <summary className="con-flecha flex min-h-11 cursor-pointer items-center text-sm font-semibold">
-                    <span>Repartidor y fotos</span>
+                    <span>Registro de la persona</span>
                   </summary>
                   <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-                    <dt className="font-semibold text-mute">Repartidor</dt>
+                    <dt className="font-semibold text-mute">Nombre</dt>
                     <dd>{p.repartidor ?? "—"}</dd>
                     <dt className="font-semibold text-mute">Placa</dt>
                     <dd>{p.placa ?? "—"}</dd>
                   </dl>
                   <div className="flex flex-wrap gap-3">
-                    {foto(p.foto_placa, `Placa del repartidor, unidad ${p.unidad ?? ""}`)}
-                    {foto(p.foto_ine, `INE del repartidor, unidad ${p.unidad ?? ""}`)}
+                    {foto(p.foto_placa, `Placa de la persona, unidad ${p.unidad ?? ""}`)}
+                    {foto(p.foto_ine, `INE de la persona, unidad ${p.unidad ?? ""}`)}
                     {foto(p.foto_url, `Foto del paquete, unidad ${p.unidad ?? ""}`)}
                   </div>
                 </details>
@@ -87,7 +87,7 @@ export default async function Paqueteria({ searchParams }: { searchParams: Promi
       </ul>
 
       <div className="hidden md:block">
-        <Tabla columnas={["Unidad", "Empresa", "Guía", "Modo", "Estado", "Llegada", "Repartidor", "Placa", "Foto placa", "INE", "Foto"]} vacio="Aún no hay paquetes.">
+        <Tabla columnas={["Unidad", "Empresa", "Guía", "Modo", "Estado", "Llegada", "Persona", "Placa", "Foto placa", "INE", "Foto"]} vacio="Aún no hay paquetes.">
           {paquetes.map((p) => (
             <tr key={p.id}>
               <td className={`${celda} font-extrabold`}>{p.unidad ?? "—"}</td>
@@ -98,8 +98,8 @@ export default async function Paqueteria({ searchParams }: { searchParams: Promi
               <td className={celda}>{p.llegada_en ? fechaHora(p.llegada_en) : "—"}</td>
               <td className={celda}>{p.repartidor ?? "—"}</td>
               <td className={celda}>{p.placa ?? "—"}</td>
-              <td className={celda}>{foto(p.foto_placa, `Placa del repartidor, unidad ${p.unidad ?? ""}`) ?? "—"}</td>
-              <td className={celda}>{foto(p.foto_ine, `INE del repartidor, unidad ${p.unidad ?? ""}`) ?? "—"}</td>
+              <td className={celda}>{foto(p.foto_placa, `Placa de la persona, unidad ${p.unidad ?? ""}`) ?? "—"}</td>
+              <td className={celda}>{foto(p.foto_ine, `INE de la persona, unidad ${p.unidad ?? ""}`) ?? "—"}</td>
               <td className={celda}>{foto(p.foto_url, `Foto del paquete, unidad ${p.unidad ?? ""}`) ?? "—"}</td>
             </tr>
           ))}

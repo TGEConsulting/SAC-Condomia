@@ -7,7 +7,7 @@ import { TIPO_VISITA } from "../tarjeta-visita";
 
 const ZONA = "America/Mexico_City";
 const DIAS = 7;
-const VISTAS = { todo: "Todo", visitas: "Visitas", paquetes: "Paquetería" } as const;
+const VISTAS = { todo: "Todo", visitas: "Visitas", paquetes: "Entregas" } as const;
 type Vista = keyof typeof VISTAS;
 type Evento = { clave: string; cuando: string; clase: "visita" | "paquete" | "ronda" | "sos"; titulo: string; detalle?: string; nota?: string; foto?: { ruta: string | null; alt: string } };
 

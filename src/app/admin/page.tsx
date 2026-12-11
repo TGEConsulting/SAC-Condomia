@@ -58,7 +58,7 @@ export default async function Resumen() {
   ];
   const indicadores = [
     { etiqueta: "Visitas del día", valor: visitas.count ?? 0, href: "/admin/visitas" },
-    { etiqueta: "Paquetería pendiente", valor: paquetes.count ?? 0, href: "/admin/paqueteria" },
+    { etiqueta: "Entregas pendientes", valor: paquetes.count ?? 0, href: "/admin/paqueteria" },
     { etiqueta: "Incidencias abiertas", valor: incidencias.data?.length ?? 0, href: "/admin/incidencias" },
   ];
   const alertas = (incidencias.data ?? []).filter((i) => i.prioridad === "alta");

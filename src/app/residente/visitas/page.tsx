@@ -46,7 +46,7 @@ export default async function Visitas({ searchParams }: { searchParams: Promise<
       {visitas?.some((v) => v.estado === "pendiente") && <Actualizar />}
       <nav aria-label="Secciones de esta pantalla" className="flex flex-wrap gap-2">
         <a href="#visitas" className={ANCLA}>Visitas</a>
-        <a href="#paquetes" className={ANCLA}>Paquetería</a>
+        <a href="#paquetes" className={ANCLA}>Entregas</a>
       </nav>
       <span id="visitas" className="block scroll-mt-[calc(6rem+env(safe-area-inset-top))]" />
       <AvisoBloqueo b={bloqueo} />

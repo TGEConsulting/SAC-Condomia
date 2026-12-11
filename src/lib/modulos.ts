@@ -6,7 +6,7 @@
  */
 export const MODULOS: { clave: string; etiqueta: string; rutas: string[] }[] = [
   { clave: "visitas", etiqueta: "Visitas", rutas: ["/admin/visitas", "/residente/visitas", "/vigilante/visitas", "/vigilante/validar", "/vigilante/sin-qr"] },
-  { clave: "paqueteria", etiqueta: "Paquetería", rutas: ["/admin/paqueteria", "/vigilante/paquetes", "/vigilante/paquetes-esperados"] },
+  { clave: "paqueteria", etiqueta: "Entregas / Proveedores no registrados", rutas: ["/admin/paqueteria", "/vigilante/paquetes", "/vigilante/paquetes-esperados"] },
   { clave: "incidencias", etiqueta: "Incidencias", rutas: ["/admin/incidencias", "/residente/reportar", "/vigilante/incidencias"] },
   { clave: "rondas", etiqueta: "Rondas de vigilancia", rutas: ["/admin/rondas", "/vigilante/ronda"] },
   { clave: "comunicados", etiqueta: "Comunicados", rutas: ["/admin/comunicados"] },
@@ -19,7 +19,7 @@ export const MODULOS: { clave: string; etiqueta: string; rutas: string[] }[] = [
   { clave: "estados_bancarios", etiqueta: "Estados del banco", rutas: ["/admin/estados-bancarios", "/residente/estados-bancarios"] },
   { clave: "reportes", etiqueta: "Reporte mensual", rutas: ["/admin/reportes"] },
   { clave: "directorio", etiqueta: "Directorio y usuarios", rutas: ["/admin/directorio", "/admin/usuarios"] },
-  { clave: "proveedores", etiqueta: "Proveedores", rutas: ["/admin/proveedores", "/vigilante/proveedores"] },
+  { clave: "proveedores", etiqueta: "Proveedores registrados", rutas: ["/admin/proveedores", "/vigilante/proveedores"] },
   { clave: "mantenimiento", etiqueta: "Mantenimiento", rutas: ["/admin/mantenimiento"] },
   { clave: "asambleas", etiqueta: "Asambleas y votaciones", rutas: ["/admin/asambleas", "/residente/asambleas"] },
   { clave: "documentos", etiqueta: "Documentos", rutas: ["/admin/documentos", "/residente/documentos"] },

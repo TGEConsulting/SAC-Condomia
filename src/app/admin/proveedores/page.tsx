@@ -34,7 +34,7 @@ export default async function Proveedores({ searchParams }: { searchParams: Prom
           ← Gastos
         </Link>
       )}
-      <Titulo>Proveedores autorizados</Titulo>
+      <Titulo>Proveedores registrados</Titulo>
       <Aviso ok={ok} error={error} />
       <p className="mb-4 max-w-3xl text-sm text-mute">
         Catálogo de proveedores que pueden entrar al condominio, con sus días, horario y unidades. El vigilante lo consulta en la caseta y registra la entrada con un toque; si llega alguien nuevo, el vigilante lo da de alta y queda <strong>por aprobar</strong> hasta que tú lo autorices.

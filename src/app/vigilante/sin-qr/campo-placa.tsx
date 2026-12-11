@@ -3,8 +3,8 @@
 import { useState } from "react";
 import { campo } from "@/app/admin/ui";
 
-/** Número de placa obligatorio; solo se omite si la caseta marca que la visita llega a pie. */
-export function CampoPlaca({ aPie: textoAPie = "La visita llega a pie (sin vehículo)" }: { aPie?: string }) {
+/** Número de placa obligatorio; solo se omite si la caseta marca que la visita llega a pie (si `aPie` es null, no hay esa opción). */
+export function CampoPlaca({ aPie: textoAPie = "La visita llega a pie (sin vehículo)" }: { aPie?: string | null }) {
   const [aPie, setAPie] = useState(false);
   return (
     <div className="space-y-2">
@@ -24,10 +24,10 @@ export function CampoPlaca({ aPie: textoAPie = "La visita llega a pie (sin vehí
           className={`${campo} uppercase disabled:opacity-60`}
         />
       </label>
-      <label className="flex min-h-11 items-center gap-3 text-sm font-semibold">
+      {textoAPie && <label className="flex min-h-11 items-center gap-3 text-sm font-semibold">
         <input type="checkbox" name="a_pie" checked={aPie} onChange={(e) => setAPie(e.target.checked)} className="size-5 shrink-0 accent-[#8cc56f]" />
         {textoAPie}
-      </label>
+      </label>}
     </div>
   );
 }
