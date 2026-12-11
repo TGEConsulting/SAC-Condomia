@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { autorizacionEntrega } from "@/lib/entregas";
 import { contextoRol } from "@/lib/contexto";
 import { haceDias } from "@/lib/fechas";
 import { urlsFirmadas } from "@/lib/fotos";
@@ -28,7 +29,7 @@ export default async function Bitacora({ searchParams }: { searchParams: Promise
       : supabase.from("visitas").select("id, visitante, unidad, tipo, vehiculo, ingreso_en, salida_en, salida_automatica, foto_placa").eq("condominio_id", condominioId).eq("estado", "ingreso").gte("ingreso_en", desde).order("ingreso_en", { ascending: false }).limit(500),
     vista === "visitas"
       ? { data: null }
-      : supabase.from("paquetes").select("id, unidad, mensajeria, guia, estado, llegada_en, foto_url").eq("condominio_id", condominioId).gte("llegada_en", desde).order("llegada_en", { ascending: false }).limit(300),
+      : supabase.from("paquetes").select("id, unidad, mensajeria, guia, estado, llegada_en, foto_url, origen, modo").eq("condominio_id", condominioId).gte("llegada_en", desde).order("llegada_en", { ascending: false }).limit(300),
     vista === "todo"
       ? supabase.from("rondas").select("id, puntos, novedad, cerrada_en").eq("condominio_id", condominioId).gte("cerrada_en", desde).order("cerrada_en", { ascending: false }).limit(60)
       : { data: null },
@@ -51,8 +52,8 @@ export default async function Bitacora({ searchParams }: { searchParams: Promise
       clave: `p${p.id}`,
       cuando: p.llegada_en!,
       clase: "paquete",
-      titulo: `Paquete · unidad ${p.unidad ?? "—"}`,
-      detalle: [p.mensajeria, p.guia ? `guía ${p.guia}` : null].filter(Boolean).join(" · "),
+      titulo: `Entrega · unidad ${p.unidad ?? "—"}`,
+      detalle: [p.mensajeria, p.guia ? `guía ${p.guia}` : null, autorizacionEntrega(p).texto, autorizacionEntrega(p).modo].filter(Boolean).join(" · "),
       nota: p.estado.replace("_", " "),
       foto: { ruta: p.foto_url, alt: `Paquete de la unidad ${p.unidad ?? ""}` },
     })),

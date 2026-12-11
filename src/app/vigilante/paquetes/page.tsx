@@ -5,6 +5,7 @@ import { BotonEnvio } from "@/app/admin/componentes";
 import { SelectorUnidades } from "../selector-unidades";
 import { DatosRepartidor } from "../datos-repartidor";
 import { Regreso } from "../regreso";
+import { MODO_ENTREGA } from "@/lib/entregas";
 
 export default async function RegistrarPaquete({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { ok, error } = await searchParams;
@@ -15,7 +16,13 @@ export default async function RegistrarPaquete({ searchParams }: { searchParams:
   // Las unidades bloqueadas por adeudo no reciben paquetería: se avisa al agregarlas, antes de tomar las fotos.
   const { data: adeudo } = await supabase.rpc("unidades_bloqueadas_caseta", { p_condominio: condominioId });
   const bloqueadas = (Array.isArray(adeudo) ? adeudo : []).map(String);
-  const { count: esperados } = await supabase.from("paquetes").select("id", { count: "exact", head: true }).eq("condominio_id", condominioId).eq("estado", "esperado");
+  const { data: listaEsperadas, count: esperados } = await supabase.from("paquetes").select("unidad, mensajeria, modo", { count: "exact" }).eq("condominio_id", condominioId).eq("estado", "esperado").limit(200);
+  // Entregas que autorizó el residente, por unidad: se avisa al vigilante si elige una de esas unidades.
+  const esperadasPorUnidad: Record<string, string[]> = {};
+  for (const e of listaEsperadas ?? []) {
+    if (!e.unidad) continue;
+    (esperadasPorUnidad[e.unidad] ??= []).push(`${e.mensajeria ?? "empresa sin indicar"} (${(MODO_ENTREGA[e.modo ?? ""] ?? "sin modo").toLowerCase()})`);
+  }
 
   return (
     <>
@@ -33,7 +40,7 @@ export default async function RegistrarPaquete({ searchParams }: { searchParams:
         <form action={registrarPaqueteCaseta} className="space-y-3">
           <div>
             <p className="mb-1 text-sm font-semibold">Unidades (obligatorio)</p>
-            <SelectorUnidades validas={validas} bloqueadas={bloqueadas} requerida />
+            <SelectorUnidades validas={validas} bloqueadas={bloqueadas} requerida esperadas={esperadasPorUnidad} />
           </div>
           <label className="block text-sm font-semibold">
             Empresa

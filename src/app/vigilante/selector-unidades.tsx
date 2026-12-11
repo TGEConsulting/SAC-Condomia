@@ -1,13 +1,15 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 
 /**
  * Elige una o más unidades: se escribe el número y se agrega; cada una queda como una etiqueta que se puede quitar.
  * Lo escrito se agrega solo al salir del campo, y el envío se detiene en el teléfono (sin ir al servidor) si quedó
  * un número que no existe, una unidad bloqueada o, con `requerida`, ninguna unidad: así no se pierden las fotos ya tomadas.
+ * Con `esperadas` (unidad → descripción), avisa al vigilante si una unidad elegida tiene una entrega que el residente autorizó.
  */
-export function SelectorUnidades({ validas, name = "unidades", inicial = [], bloqueadas = [], requerida = false }: { validas: string[]; name?: string; inicial?: string[]; bloqueadas?: string[]; requerida?: boolean }) {
+export function SelectorUnidades({ validas, name = "unidades", inicial = [], bloqueadas = [], requerida = false, esperadas }: { validas: string[]; name?: string; inicial?: string[]; bloqueadas?: string[]; requerida?: boolean; esperadas?: Record<string, string[]> }) {
   const [elegidas, setElegidas] = useState<string[]>(inicial);
   const [texto, setTexto] = useState("");
   const [aviso, setAviso] = useState("");
@@ -78,6 +80,19 @@ export function SelectorUnidades({ validas, name = "unidades", inicial = [], blo
         </button>
       </div>
       {aviso && <p role="alert" className="text-sm font-semibold text-red">{aviso} Corrige o borra el número.</p>}
+      {esperadas && elegidas.some((u) => esperadas[u]?.length) && (
+        <div role="status" className="space-y-1 rounded-lg border-2 border-navy bg-amber-soft p-3 text-sm">
+          {elegidas
+            .filter((u) => esperadas[u]?.length)
+            .map((u) => (
+              <p key={u}>
+                <strong>La unidad {u} tiene {esperadas[u].length === 1 ? "una entrega esperada" : `${esperadas[u].length} entregas esperadas`}</strong>, autorizada por el residente: {esperadas[u].join("; ")}.
+              </p>
+            ))}
+          <p>Si es la misma, regístrala desde Entregas esperadas para respetar lo que pidió el residente.</p>
+          <Link href="/vigilante/paquetes-esperados" className="inline-flex min-h-11 items-center font-extrabold underline">Ir a Entregas esperadas</Link>
+        </div>
+      )}
       <ul className="flex flex-wrap gap-2" aria-label="Unidades elegidas">
         {elegidas.map((u) => (
           <li key={u} className="flex items-center gap-1 rounded-full border border-line bg-surface pl-3 pr-0 text-sm font-extrabold">

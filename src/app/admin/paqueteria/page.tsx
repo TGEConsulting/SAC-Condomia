@@ -4,13 +4,9 @@ import { urlsFirmadas } from "@/lib/fotos";
 import { Miniatura } from "@/app/miniatura";
 import { celda, Etiqueta, Tabla, Titulo } from "../ui";
 import { Paginacion } from "../visitas/paginacion";
+import { autorizacionEntrega } from "@/lib/entregas";
 
 const TONO: Record<string, string> = { esperado: "ambar", recibido: "azul", entregado: "verde", no_recibido: "rojo" };
-const MODO: Record<string, string> = {
-  puerta: "Entrega en la puerta",
-  vigilancia: "Atiende en vigilancia",
-  llamar: "Llamar al llegar",
-};
 const POR_PAGINA = 25;
 
 export default async function Paqueteria({ searchParams }: { searchParams: Promise<{ pagina?: string }> }) {
@@ -33,6 +29,10 @@ export default async function Paqueteria({ searchParams }: { searchParams: Promi
   const paquetes = data ?? [];
   const fotos = await urlsFirmadas(supabase, paquetes.flatMap((p) => [p.foto_url, p.foto_placa, p.foto_ine]));
   const estado = (p: { estado: string; cierre_automatico?: boolean | null }) => <Etiqueta tono={TONO[p.estado]}>{p.cierre_automatico ? "venció sin llegar" : p.estado.replace("_", " ")}</Etiqueta>;
+  const autorizacion = (p: { origen?: string | null; modo?: string | null }) => {
+    const a = autorizacionEntrega(p);
+    return <Etiqueta tono={a.autorizada ? "verde" : "gris"}>{a.autorizada ? "Autorizada por residente" : "Sin autorización"}</Etiqueta>;
+  };
   const foto = (ruta: string | null, alt: string) => (fotos.get(ruta ?? "") ? <Miniatura url={fotos.get(ruta ?? "")} alt={alt} /> : null);
 
   return (
@@ -58,8 +58,9 @@ export default async function Paqueteria({ searchParams }: { searchParams: Promi
                 {p.mensajeria ?? "Empresa sin indicar"}
                 {p.guia ? <span className="font-mono"> · {p.guia}</span> : ""}
               </p>
+              <div className="mt-1">{autorizacion(p)}</div>
               <p className="text-sm text-mute">
-                {MODO[p.modo]}
+                {autorizacionEntrega(p).modo}
                 {p.llegada_en ? ` · llegó ${fechaHora(p.llegada_en)}` : ""}
               </p>
               {hayMas && (
@@ -87,13 +88,14 @@ export default async function Paqueteria({ searchParams }: { searchParams: Promi
       </ul>
 
       <div className="hidden md:block">
-        <Tabla columnas={["Unidad", "Empresa", "Guía", "Modo", "Estado", "Llegada", "Persona", "Placa", "Foto placa", "INE", "Foto"]} vacio="Aún no hay entregas.">
+        <Tabla columnas={["Unidad", "Empresa", "Guía", "Autorizada por residente", "Modo de entrega", "Estado", "Llegada", "Persona", "Placa", "Foto placa", "INE", "Foto"]} vacio="Aún no hay entregas.">
           {paquetes.map((p) => (
             <tr key={p.id}>
               <td className={`${celda} font-extrabold`}>{p.unidad ?? "—"}</td>
               <td className={celda}>{p.mensajeria ?? "—"}</td>
               <td className={`${celda} font-mono`}>{p.guia ?? "—"}</td>
-              <td className={celda}>{MODO[p.modo]}</td>
+              <td className={celda}>{autorizacion(p)}</td>
+              <td className={celda}>{autorizacionEntrega(p).modo}</td>
               <td className={celda}>{estado(p)}</td>
               <td className={celda}>{p.llegada_en ? fechaHora(p.llegada_en) : "—"}</td>
               <td className={celda}>{p.repartidor ?? "—"}</td>
