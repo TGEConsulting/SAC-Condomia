@@ -120,20 +120,21 @@ export async function visitaSinQr(formData: FormData) {
 
 /** Placa e identificación de quien entrega un paquete. Devuelve el mensaje de error si falta algo obligatorio. */
 function datosRepartidor(formData: FormData, condominioId: string) {
+  const aPie = formData.get("a_pie") === "on";
   const placa = String(formData.get("vehiculo") ?? "").trim().toUpperCase().replace(/\s+/g, " ");
   const ine = rutaValida(String(formData.get("foto_ine") ?? ""), condominioId);
   const fotoPlaca = rutaValida(String(formData.get("foto_placa") ?? ""), condominioId);
   const repartidor = String(formData.get("repartidor") ?? "").trim().replace(/\s+/g, " ").slice(0, 80);
   const falta = repartidor.split(" ").filter((p) => p.length >= 2).length < 2
     ? "Escribe el nombre y el apellido de la persona."
-    : !/^[A-Z0-9\- ]{5,10}$/.test(placa)
-    ? "Falta el número de placa."
+    : !aPie && !/^[A-Z0-9\- ]{5,10}$/.test(placa)
+    ? "Falta el número de placa. Si la persona llega a pie, márcalo en el formulario."
     : !ine
       ? "Falta la foto de la INE de la persona. Tómala antes de registrar la entrega."
-      : !fotoPlaca
+      : !aPie && !fotoPlaca
         ? "Falta la foto de la placa. Tómala antes de registrar la entrega."
         : null;
-  return { falta, p_placa: placa, p_foto_placa: fotoPlaca, p_foto_ine: ine, p_repartidor: repartidor };
+  return { falta, p_placa: aPie ? "A pie" : placa, p_foto_placa: aPie ? "" : fotoPlaca, p_foto_ine: ine, p_repartidor: repartidor };
 }
 
 function resumenAviso(r: { avisados?: number; extra?: { avisados?: number; sin_residente?: string[] } } | null) {

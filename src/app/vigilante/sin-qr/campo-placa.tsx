@@ -2,9 +2,11 @@
 
 import { useState } from "react";
 import { campo } from "@/app/admin/ui";
+import { FotoInput } from "@/app/foto-input";
 
 /** Número de placa obligatorio; solo se omite si la caseta marca que la visita llega a pie (si `aPie` es null, no hay esa opción). */
-export function CampoPlaca({ aPie: textoAPie = "La visita llega a pie (sin vehículo)" }: { aPie?: string | null }) {
+/** Con `fotoPlaca`, también pide la foto de la placa, obligatoria salvo que llegue a pie. */
+export function CampoPlaca({ aPie: textoAPie = "La visita llega a pie (sin vehículo)", fotoPlaca }: { aPie?: string | null; fotoPlaca?: { condominioId: string } }) {
   const [aPie, setAPie] = useState(false);
   return (
     <div className="space-y-2">
@@ -28,6 +30,9 @@ export function CampoPlaca({ aPie: textoAPie = "La visita llega a pie (sin vehí
         <input type="checkbox" name="a_pie" checked={aPie} onChange={(e) => setAPie(e.target.checked)} className="size-5 shrink-0 accent-[#8cc56f]" />
         {textoAPie}
       </label>}
+      {fotoPlaca && !aPie && (
+        <FotoInput name="foto_placa" condominioId={fotoPlaca.condominioId} carpeta="placas" etiqueta="Foto de la placa (obligatoria)" obligatoria="Falta la foto de la placa. Tómala antes de registrar la entrega." />
+      )}
     </div>
   );
 }
