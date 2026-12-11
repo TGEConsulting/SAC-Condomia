@@ -84,7 +84,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
       tarjetas.push({
         orden: p.estado === "recibido" ? 1 : 5,
         nodo: (
-          <Tarjeta key="paquete" titulo={p.estado === "recibido" ? "Tu paquete ya llegó" : "Paquetería"}>
+          <Tarjeta key="paquete" titulo={p.estado === "recibido" ? "Tu entrega ya llegó" : "Paquetería"}>
             <div className="space-y-2">
               <p className="font-extrabold">{p.mensajeria ?? "Entrega"}</p>
               {p.estado === "recibido" ? (
