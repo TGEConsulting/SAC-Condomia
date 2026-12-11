@@ -17,7 +17,7 @@ export default async function ProveedoresVigilante({ searchParams }: { searchPar
     <>
       <Regreso />
       <div className="flex items-center justify-between gap-2">
-        <h1 className="text-2xl">Proveedores registrados</h1>
+        <h1 className="text-2xl">Proveedores</h1>
         <Link href="/vigilante/proveedores/nuevo" className="flex min-h-11 items-center rounded-lg border border-navy bg-orange px-4 font-extrabold text-tinta-fija">
           Dar de alta
         </Link>
@@ -26,7 +26,7 @@ export default async function ProveedoresVigilante({ searchParams }: { searchPar
       {error && <p role="alert" className="rounded-lg bg-red-soft p-3 text-sm font-semibold text-red">{error}</p>}
       <BuscadorTabla tabla="lista-prov-vig" placeholder="Buscar nombre, empresa o servicio…" />
       <ul id="lista-prov-vig" className="space-y-3">
-        {lista.length === 0 && <li className="rounded-xl border border-line bg-surface p-5 text-center text-mute">Aún no hay proveedores registrados. Da de alta al primero.</li>}
+        {lista.length === 0 && <li className="rounded-xl border border-line bg-surface p-5 text-center text-mute">Aún no hay proveedores. Da de alta al primero.</li>}
         {lista.map((p) => {
           const ahora = permitidoAhora(p);
           const pendiente = p.estado === "pendiente";

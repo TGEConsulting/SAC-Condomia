@@ -37,7 +37,7 @@ export default async function Paqueteria({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <Titulo>Entregas / Proveedores no registrados</Titulo>
+      <Titulo>Entregas / Servicios</Titulo>
       <p className="-mt-4 mb-3 text-sm text-mute">Paquetes, comida a domicilio y proveedores de servicio que llegan a la caseta.</p>
       <p className="mb-3 text-sm font-semibold" role="status">
         {total ? `Mostrando ${primera}–${ultima} de ${total} paquetes` : "0 paquetes"}

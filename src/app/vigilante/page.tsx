@@ -12,8 +12,8 @@ const HORAS_PARA_PREGUNTAR = 3;
 const BOTONES = [
   { href: "/vigilante/validar", etiqueta: "Validar QR", icono: QrCode, modulo: "visitas" },
   { href: "/vigilante/sin-qr", etiqueta: "Visita sin QR", icono: UserRound, modulo: "visitas" },
-  { href: "/vigilante/proveedores", etiqueta: "Proveedores registrados", icono: HardHat, modulo: "proveedores" },
-  { href: "/vigilante/paquetes", etiqueta: "Entregas / Proveedores no registrados", icono: Package, modulo: "paqueteria" },
+  { href: "/vigilante/proveedores", etiqueta: "Proveedores", icono: HardHat, modulo: "proveedores" },
+  { href: "/vigilante/paquetes", etiqueta: "Entregas / Servicios", icono: Package, modulo: "paqueteria" },
   { href: "/vigilante/ronda", etiqueta: "Ronda", icono: Flag, modulo: "rondas" },
   { href: "/vigilante/incidencias", etiqueta: "Incidencias", icono: TriangleAlert, modulo: "incidencias" },
 ];
