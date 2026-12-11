@@ -36,7 +36,7 @@ export default async function PaquetesEsperados({ searchParams }: { searchParams
     <>
       <Regreso />
       <h1 className="flex items-center justify-between text-2xl">
-        Paquetes esperados
+        Entregas esperadas
         <span className="rounded-full bg-orange px-3 py-1 text-lg text-tinta-fija">{total}</span>
       </h1>
       {ok && <p role="status" className="rounded-lg bg-green-soft p-3 text-sm font-semibold">{ok}</p>}
@@ -87,7 +87,7 @@ export default async function PaquetesEsperados({ searchParams }: { searchParams
           </section>
         ))
       ) : (
-        <p className="rounded-xl border border-line bg-surface p-4 text-mute">No hay paquetes esperados.</p>
+        <p className="rounded-xl border border-line bg-surface p-4 text-mute">No hay entregas esperadas.</p>
       )}
       {total > MAXIMO && <p className="text-sm text-mute">Se muestran los {MAXIMO} más recientes de {total}.</p>}
 

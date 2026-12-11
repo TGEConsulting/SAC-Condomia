@@ -83,11 +83,11 @@ export default async function Paqueteria({ searchParams }: { searchParams: Promi
             </li>
           );
         })}
-        {!paquetes.length && <li className="border-2 border-navy bg-surface p-6 text-center text-mute">Aún no hay paquetes.</li>}
+        {!paquetes.length && <li className="border-2 border-navy bg-surface p-6 text-center text-mute">Aún no hay entregas.</li>}
       </ul>
 
       <div className="hidden md:block">
-        <Tabla columnas={["Unidad", "Empresa", "Guía", "Modo", "Estado", "Llegada", "Persona", "Placa", "Foto placa", "INE", "Foto"]} vacio="Aún no hay paquetes.">
+        <Tabla columnas={["Unidad", "Empresa", "Guía", "Modo", "Estado", "Llegada", "Persona", "Placa", "Foto placa", "INE", "Foto"]} vacio="Aún no hay entregas.">
           {paquetes.map((p) => (
             <tr key={p.id}>
               <td className={`${celda} font-extrabold`}>{p.unidad ?? "—"}</td>

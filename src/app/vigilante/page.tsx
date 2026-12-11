@@ -69,9 +69,9 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
     return dia === hoy ? `hoy a las ${hora}` : `el ${d.toLocaleDateString("es-MX", { day: "numeric", month: "long", timeZone: "America/Mexico_City" })} a las ${hora}`;
   };
 
-  // Burbujas de los botones: visitas esperadas hoy y paquetes esperados.
+  // Burbujas de los botones: visitas esperadas hoy y entregas esperadas.
   const burbujas: Record<string, number> = { "/vigilante/validar": visitasEsperadas ?? 0, "/vigilante/paquetes": count ?? 0 };
-  const textoBurbuja: Record<string, string> = { "/vigilante/validar": "visitas esperadas", "/vigilante/paquetes": "paquetes esperados" };
+  const textoBurbuja: Record<string, string> = { "/vigilante/validar": "visitas esperadas", "/vigilante/paquetes": "entregas esperadas" };
 
   return (
     <>
@@ -151,7 +151,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
       )}
       {on("paqueteria") && (
         <Link href="/vigilante/paquetes-esperados" className={filaLista}>
-          Paquetes esperados
+          Entregas esperadas
           {contador(count)}
         </Link>
       )}
