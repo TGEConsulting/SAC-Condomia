@@ -4,7 +4,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { hoyISO } from "@/lib/fechas";
 import { mxn, MESES_LARGO } from "@/lib/finanzas";
 import { FotoInput } from "@/app/foto-input";
-import { programarGasto, quitarProgramado, registrarProgramado } from "@/app/admin/finanzas-acciones";
+import { cambiarFrecuencia, programarGasto, quitarProgramado, registrarProgramado } from "@/app/admin/finanzas-acciones";
+import { FRECUENCIAS, tocaEnMes } from "@/lib/programa";
 import { BotonConfirmar, BotonEnvio } from "@/app/admin/componentes";
 import { Aviso, botonPrimario, campo, Etiqueta, Titulo } from "@/app/admin/ui";
 
@@ -53,7 +54,7 @@ export async function ProgramaGastosVista({
   };
 
   const [{ data: prog }, { data: hechos }, { data: categorias }, { data: cuentas }] = await Promise.all([
-    supabase.from("gastos_programados").select("id, concepto, monto, dia, proveedor, proveedor_id, categoria_id, cuenta_id").eq("condominio_id", condominioId).eq("activo", true).order("dia").order("concepto"),
+    supabase.from("gastos_programados").select("id, concepto, monto, dia, proveedor, proveedor_id, categoria_id, cuenta_id, cada_meses, mes_inicio").eq("condominio_id", condominioId).eq("activo", true).order("dia").order("concepto"),
     supabase.from("gastos").select("programado_id, monto, estado, pagado_en").eq("condominio_id", condominioId).not("programado_id", "is", null).neq("estado", "rechazado").gte("fecha", `${mes}-01`).lte("fecha", `${mes}-${pad(ultimo)}`),
     supabase.from("categorias_gasto").select("id, nombre, tipo").eq("condominio_id", condominioId).eq("activa", true).order("orden"),
     supabase.from("cuentas").select("id, nombre").eq("condominio_id", condominioId).eq("activa", true).order("nombre"),
@@ -69,11 +70,15 @@ export async function ProgramaGastosVista({
   const bancos = new Map(((bancosData ?? []) as { proveedor_id: string; banco: string | null; titular: string | null; clabe: string | null }[]).map((b) => [b.proveedor_id, b]));
   const registrado = new Map((hechos ?? []).map((g) => [g.programado_id as string, g]));
   const nombreCategoria = new Map((categorias ?? []).map((c) => [c.id, c.nombre]));
-  const items = ((prog ?? []) as { id: string; concepto: string; monto: number; dia: number; proveedor: string | null; proveedor_id: string | null; categoria_id: string | null; cuenta_id: string | null }[]).map((p) => {
+  type Prog = { id: string; concepto: string; monto: number; dia: number; proveedor: string | null; proveedor_id: string | null; categoria_id: string | null; cuenta_id: string | null; cada_meses: number; mes_inicio: string | null };
+  const todos = (prog ?? []) as Prog[];
+  // Solo los que toca pagar este mes (o que ya se registraron en él); los demás se listan aparte.
+  const items = todos.filter((p) => tocaEnMes(p.cada_meses, p.mes_inicio, mes) || registrado.has(p.id)).map((p) => {
     const g = registrado.get(p.id);
     const situacion: Situacion = !g ? "por_registrar" : g.estado === "pendiente" ? "pendiente" : g.pagado_en ? "pagado" : "aprobado";
     return { ...p, diaMes: Math.min(p.dia, ultimo), situacion, montoMes: g ? Number(g.monto) : Number(p.monto) };
   });
+  const otros = todos.filter((p) => !items.some((i) => i.id === p.id));
   const total = items.reduce((s, i) => s + i.montoMes, 0);
   const porRegistrar = items.filter((i) => i.situacion === "por_registrar");
   const celdas: (number | null)[] = [...Array(vacios).fill(null), ...Array.from({ length: ultimo }, (_, i) => i + 1)];
@@ -121,7 +126,7 @@ export async function ProgramaGastosVista({
         </div>
         <div className="border-2 border-navy bg-surface p-4 shadow-[6px_6px_0_var(--navy)]">
           <p className="text-sm font-semibold text-mute">Gastos en el programa</p>
-          <p className="text-2xl font-extrabold tabular-nums">{items.length}</p>
+          <p className="text-2xl font-extrabold tabular-nums">{todos.length}</p>
         </div>
       </div>
 
@@ -190,7 +195,7 @@ export async function ProgramaGastosVista({
           Gastos de {titulo}
         </h2>
         {items.length === 0 ? (
-          <p className="mt-2 text-mute">{soloLectura ? "La administración aún no ha programado gastos mensuales." : "Aún no hay gastos en el programa. Agrega el primero abajo, por ejemplo la luz o el agua."}</p>
+          <p className="mt-2 text-mute">{todos.length ? "Este mes no toca pagar ninguno de los gastos programados." : soloLectura ? "La administración aún no ha programado gastos." : "Aún no hay gastos en el programa. Agrega el primero abajo, por ejemplo la luz o el agua."}</p>
         ) : (
           <ul className="mt-3 divide-y divide-line">
             {items.map((x) => (
@@ -199,7 +204,7 @@ export async function ProgramaGastosVista({
                   <div>
                     <p className="font-extrabold">{x.concepto}</p>
                     <p className="text-sm text-mute">
-                      {[`Día ${x.diaMes}`, x.categoria_id ? nombreCategoria.get(x.categoria_id) : "Sin categoría", x.proveedor].filter(Boolean).join(" · ")}
+                      {[`Día ${x.diaMes}`, FRECUENCIAS[x.cada_meses] ?? "Mensual", x.categoria_id ? nombreCategoria.get(x.categoria_id) : "Sin categoría", x.proveedor].filter(Boolean).join(" · ")}
                     </p>
                     {x.proveedor_id && bancos.get(x.proveedor_id)?.clabe && (
                       <p className="text-sm">
@@ -229,6 +234,7 @@ export async function ProgramaGastosVista({
                     <BotonEnvio className={botonPrimario} pendiente="Enviando…">Solicitar aprobación</BotonEnvio>
                   </form>
                 )}
+                {!soloLectura && <FormFrecuencia id={x.id} mes={mes} cada={x.cada_meses} />}
                 {!soloLectura && (
                   <form action={quitarProgramado.bind(null, x.id, mes)}>
                     <BotonConfirmar mensaje={`¿Quitar «${x.concepto}» del programa? Dejará de aparecer cada mes; los gastos ya registrados se conservan.`} className="min-h-11 text-sm font-semibold underline">
@@ -242,12 +248,36 @@ export async function ProgramaGastosVista({
         )}
       </section>
 
+      {otros.length > 0 && (
+        <section aria-labelledby="otros-meses" className="mb-6 border-2 border-navy bg-surface p-5">
+          <h2 id="otros-meses" className="text-xl">
+            No toca pagarlos en {MESES_LARGO[m - 1].toLowerCase()}
+          </h2>
+          <ul className="mt-3 divide-y divide-line">
+            {otros.map((x) => (
+              <li key={x.id} className="space-y-3 py-4 first:pt-0 last:pb-0">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <p className="font-extrabold">{x.concepto}</p>
+                    <p className="text-sm text-mute">
+                      {[FRECUENCIAS[x.cada_meses] ?? "Mensual", `día ${x.dia}`, `próximo pago: ${proximoMes(x.cada_meses, x.mes_inicio, mes)}`].join(" · ")}
+                    </p>
+                  </div>
+                  <span className="text-lg font-extrabold tabular-nums">{mxn(Number(x.monto))}</span>
+                </div>
+                {!soloLectura && <FormFrecuencia id={x.id} mes={mes} cada={x.cada_meses} />}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {!soloLectura && (
       <form action={programarGasto} className="grid gap-4 border-2 border-navy bg-surface p-5 md:grid-cols-2">
         <input type="hidden" name="mes" value={mes} />
-        <h2 className="text-xl md:col-span-2">Programar un gasto mensual</h2>
+        <h2 className="text-xl md:col-span-2">Programar un gasto</h2>
         <p className="text-sm text-mute md:col-span-2">
-          Para lo que se paga cada mes: luz, agua, gas, internet, nómina, jardinería. Aparecerá en el calendario el día que elijas; cada mes lo registras con el monto real y el recibo, y el Presidente lo aprueba.
+          Para lo que se paga de forma periódica: luz (bimestral), agua, gas, internet, nómina, jardinería. Aparecerá en el calendario el día que elijas de los meses que toca; cada vez lo registras con el monto real y el recibo, y el Presidente lo aprueba.
         </p>
         <label className="block text-sm font-semibold md:col-span-2">
           Concepto
@@ -261,6 +291,21 @@ export async function ProgramaGastosVista({
           Día del mes
           <input name="dia" type="number" inputMode="numeric" min={1} max={31} step={1} required defaultValue={1} className={campo} />
           <span className="mt-1 block text-xs font-normal text-mute">Si el mes es más corto, se pasa al último día.</span>
+        </label>
+        <label className="block text-sm font-semibold">
+          Cada cuánto se paga
+          <select name="cada_meses" defaultValue="1" className={campo}>
+            {Object.entries(FRECUENCIAS).map(([n, t]) => (
+              <option key={n} value={n}>
+                {t}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="block text-sm font-semibold">
+          Primer mes en que se paga
+          <input name="mes_inicio" type="month" required defaultValue={mes} className={campo} />
+          <span className="mt-1 block text-xs font-normal text-mute">A partir de ese mes se cuentan los siguientes pagos.</span>
         </label>
         <label className="block text-sm font-semibold">
           Categoría
@@ -312,5 +357,46 @@ export async function ProgramaGastosVista({
       </form>
       )}
     </>
+  );
+}
+
+/** Nombre del siguiente mes (desde `mes`) en que toca pagar un gasto programado. */
+function proximoMes(cada: number, inicio: string | null, mes: string) {
+  let [a, m] = mes.split("-").map(Number);
+  for (let i = 0; i < 24; i++) {
+    const clave = `${a}-${pad(m)}`;
+    if (tocaEnMes(cada, inicio, clave)) return `${MESES_LARGO[m - 1].toLowerCase()} ${a}`;
+    m += 1;
+    if (m > 12) {
+      m = 1;
+      a += 1;
+    }
+  }
+  return "—";
+}
+
+/** Cambia cada cuánto se paga; el mes elegido debe ser uno en que toque pagarlo. */
+function FormFrecuencia({ id, mes, cada }: { id: string; mes: string; cada: number }) {
+  return (
+    <details>
+      <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold underline">Cambiar cada cuánto se paga</summary>
+      <form action={cambiarFrecuencia.bind(null, id, mes)} className="mt-2 grid gap-3 md:grid-cols-[12rem_12rem_auto] md:items-end">
+        <label className="block text-sm font-semibold">
+          Cada cuánto
+          <select name="cada_meses" defaultValue={String(cada)} className={campo}>
+            {Object.entries(FRECUENCIAS).map(([n, t]) => (
+              <option key={n} value={n}>
+                {t}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="block text-sm font-semibold">
+          Un mes en que se paga
+          <input name="mes_inicio" type="month" required defaultValue={mes} className={campo} />
+        </label>
+        <BotonEnvio className={botonPrimario}>Guardar</BotonEnvio>
+      </form>
+    </details>
   );
 }

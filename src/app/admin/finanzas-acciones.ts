@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { contextoAdmin, contextoPresidente } from "@/lib/contexto";
 import { leerFondo } from "@/lib/fondos";
 import { rutaValida } from "@/lib/fotos";
+import { FRECUENCIAS, frecuenciaValida, tocaEnMes } from "@/lib/programa";
 import { leerGastos, sinAcentos } from "@/lib/importar";
 
 const texto = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
@@ -629,6 +630,10 @@ export async function programarGasto(formData: FormData) {
   const monto = numero(formData, "monto");
   const dia = Math.trunc(numero(formData, "dia"));
   if (concepto.length < 3 || concepto.length > 160 || !(monto > 0) || !(dia >= 1 && dia <= 31)) aviso(ruta, "error", "Revisa el concepto, el monto y el día del mes (1 a 31).");
+  const cada = Math.trunc(numero(formData, "cada_meses")) || 1;
+  const inicio = texto(formData, "mes_inicio");
+  if (!frecuenciaValida(cada)) aviso(ruta, "error", "Elige cada cuánto se paga.");
+  if (!mesOk(inicio)) aviso(ruta, "error", "Elige el primer mes en que se paga.");
   // El proveedor se elige del catálogo: debe estar dado de alta y autorizado en este condominio.
   const { data: prov } = await supabase
     .from("proveedores_autorizados")
@@ -643,6 +648,8 @@ export async function programarGasto(formData: FormData) {
     concepto,
     monto,
     dia,
+    cada_meses: cada,
+    mes_inicio: `${inicio}-01`,
     categoria_id: texto(formData, "categoria") || null,
     cuenta_id: texto(formData, "cuenta") || null,
     proveedor_id: prov!.id,
@@ -650,7 +657,27 @@ export async function programarGasto(formData: FormData) {
   });
   revalidatePath(RUTA_PROGRAMA);
   if (error) aviso(ruta, "error", "No se pudo programar el gasto.");
-  aviso(ruta, "ok", "Gasto programado: aparecerá cada mes en el calendario.");
+  aviso(ruta, "ok", cada === 1 ? "Gasto programado: aparecerá cada mes en el calendario." : `Gasto programado (${FRECUENCIAS[cada].toLowerCase()}): aparecerá en el calendario en los meses que toca pagarlo.`);
+}
+
+/** Cambia cada cuánto se paga un gasto del programa y el mes desde el que se cuenta. */
+export async function cambiarFrecuencia(id: string, mes: string, formData: FormData) {
+  const { supabase, condominioId } = await contextoAdmin();
+  const ruta = mesOk(mes) ? `${RUTA_PROGRAMA}?mes=${mes}` : RUTA_PROGRAMA;
+  const cada = Math.trunc(numero(formData, "cada_meses")) || 1;
+  const inicio = texto(formData, "mes_inicio");
+  if (!frecuenciaValida(cada)) aviso(ruta, "error", "Elige cada cuánto se paga.");
+  if (!mesOk(inicio)) aviso(ruta, "error", "Elige un mes en que toque pagarlo.");
+  const { data, error } = await supabase
+    .from("gastos_programados")
+    .update({ cada_meses: cada, mes_inicio: `${inicio}-01` })
+    .eq("id", id)
+    .eq("condominio_id", condominioId)
+    .eq("activo", true)
+    .select("id");
+  revalidatePath(RUTA_PROGRAMA);
+  if (error || !data?.length) aviso(ruta, "error", "No se pudo cambiar la frecuencia.");
+  aviso(ruta, "ok", `Frecuencia guardada: ${FRECUENCIAS[cada].toLowerCase()}.`);
 }
 
 /** Quita un gasto del programa. Los gastos ya registrados se conservan. */
@@ -670,12 +697,13 @@ export async function registrarProgramado(id: string, mes: string, formData: For
   const ruta = `${RUTA_PROGRAMA}?mes=${mes}`;
   const { data: p } = await supabase
     .from("gastos_programados")
-    .select("concepto, dia, categoria_id, cuenta_id, proveedor")
+    .select("concepto, dia, categoria_id, cuenta_id, proveedor, cada_meses, mes_inicio")
     .eq("id", id)
     .eq("condominio_id", condominioId)
     .eq("activo", true)
     .maybeSingle();
   if (!p) aviso(ruta, "error", "Ese gasto ya no está en el programa.");
+  if (!tocaEnMes(p!.cada_meses, p!.mes_inicio, mes)) aviso(ruta, "error", "Este gasto no toca pagarse en este mes.");
   const monto = numero(formData, "monto");
   if (!(monto > 0)) aviso(ruta, "error", "Escribe el monto de este mes.");
   const [a, m] = mes.split("-").map(Number);
