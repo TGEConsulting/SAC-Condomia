@@ -24,6 +24,7 @@ export default async function ProveedoresVigilante({ searchParams }: { searchPar
       </div>
       {ok && <p role="status" className="rounded-lg bg-green-soft p-3 text-sm font-semibold">{ok}</p>}
       {error && <p role="alert" className="rounded-lg bg-red-soft p-3 text-sm font-semibold text-red">{error}</p>}
+      <p className="text-sm text-mute">Telmex, CFE, gas, agua, internet y otras compañías de servicios que van a una casa no se dan de alta aquí: regístralos en <Link href="/vigilante/paquetes" className="font-semibold underline">Entregas / Servicios</Link>.</p>
       <BuscadorTabla tabla="lista-prov-vig" placeholder="Buscar nombre, empresa o servicio…" />
       <ul id="lista-prov-vig" className="space-y-3">
         {lista.length === 0 && <li className="rounded-xl border border-line bg-surface p-5 text-center text-mute">Aún no hay proveedores. Da de alta al primero.</li>}

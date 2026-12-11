@@ -164,9 +164,15 @@ export async function registrarPaqueteCaseta(formData: FormData) {
   const { supabase, condominioId } = await contextoRol([...POR_VIGILANTE]);
   const unidades = [...new Set(formData.getAll("unidades").map(String).filter(Boolean))];
   if (!unidades.length) redirect("/vigilante/paquetes?error=" + encodeURIComponent("Agrega al menos una unidad."));
+  const autorizada = String(formData.get("autorizada") ?? "");
+  const modo = String(formData.get("modo") ?? "");
+  if (autorizada !== "si" && autorizada !== "no") redirect("/vigilante/paquetes?error=" + encodeURIComponent("Indica si el residente autorizó la entrega."));
+  if (!["puerta", "vigilancia", "llamar"].includes(modo)) redirect("/vigilante/paquetes?error=" + encodeURIComponent("Indica el modo de entrega."));
   const { falta, ...repartidor } = datosRepartidor(formData, condominioId);
   if (falta) redirect("/vigilante/paquetes?error=" + encodeURIComponent(falta));
   const { data, error } = await supabase.rpc("registrar_paquete_caseta", {
+    p_autorizada: autorizada === "si",
+    p_modo: modo,
     p_condominio: condominioId,
     p_unidades: unidades,
     p_mensajeria: String(formData.get("mensajeria") ?? "").trim() || null,

@@ -39,6 +39,7 @@ export default async function Proveedores({ searchParams }: { searchParams: Prom
       <p className="mb-4 max-w-3xl text-sm text-mute">
         Catálogo de proveedores que pueden entrar al condominio, con sus días, horario y unidades. El vigilante lo consulta en la caseta y registra la entrada con un toque; si llega alguien nuevo, el vigilante lo da de alta y queda <strong>por aprobar</strong> hasta que tú lo autorices.
       </p>
+      <p className="mb-4 max-w-3xl text-sm text-mute">Los técnicos de compañías de servicios que van a una casa (Telmex, CFE, gas, agua, internet…) no se dan de alta aquí: la caseta los registra en Entregas / Servicios.</p>
       {pendientes > 0 && <p className="mb-4 rounded-lg bg-amber-soft p-3 text-sm font-semibold text-amber">{pendientes} proveedor(es) dados de alta por vigilancia esperan tu aprobación.</p>}
 
       <details className="mb-6 border-2 border-navy bg-surface" open={lista.length === 0}>

@@ -5,12 +5,16 @@ export const MODO_ENTREGA: Record<string, string> = {
   llamar: "Llamar al llegar",
 };
 
-/** Si la entrega la autorizó el residente (con aviso previo) o la registró la caseta sin aviso, y su modo de entrega. */
-export function autorizacionEntrega(p: { origen?: string | null; modo?: string | null }) {
-  const autorizada = p.origen === "aviso";
+/**
+ * Si el residente autorizó la entrega y su modo. Con aviso del residente siempre está autorizada; si la registró la caseta,
+ * el vigilante lo indica (`autorizada`). Las registradas en caseta antes de preguntarlo (`autorizada` null) no tienen modo.
+ */
+export function autorizacionEntrega(p: { origen?: string | null; modo?: string | null; autorizada?: boolean | null }) {
+  const sinDato = p.origen !== "aviso" && p.autorizada == null;
+  const autorizada = p.origen === "aviso" || p.autorizada === true;
   return {
     autorizada,
-    texto: autorizada ? "Autorizada por el residente" : "Sin autorización del residente",
-    modo: autorizada ? (MODO_ENTREGA[p.modo ?? ""] ?? "Sin indicar") : "Recibida en caseta",
+    texto: autorizada ? "Autorizada por el residente" : sinDato ? "Sin autorización del residente" : "No autorizada por el residente",
+    modo: sinDato ? "Recibida en caseta" : (MODO_ENTREGA[p.modo ?? ""] ?? "Sin indicar"),
   };
 }

@@ -29,7 +29,7 @@ export default async function Bitacora({ searchParams }: { searchParams: Promise
       : supabase.from("visitas").select("id, visitante, unidad, tipo, vehiculo, ingreso_en, salida_en, salida_automatica, foto_placa").eq("condominio_id", condominioId).eq("estado", "ingreso").gte("ingreso_en", desde).order("ingreso_en", { ascending: false }).limit(500),
     vista === "visitas"
       ? { data: null }
-      : supabase.from("paquetes").select("id, unidad, mensajeria, guia, estado, llegada_en, foto_url, origen, modo").eq("condominio_id", condominioId).gte("llegada_en", desde).order("llegada_en", { ascending: false }).limit(300),
+      : supabase.from("paquetes").select("id, unidad, mensajeria, guia, estado, llegada_en, foto_url, origen, modo, autorizada").eq("condominio_id", condominioId).gte("llegada_en", desde).order("llegada_en", { ascending: false }).limit(300),
     vista === "todo"
       ? supabase.from("rondas").select("id, puntos, novedad, cerrada_en").eq("condominio_id", condominioId).gte("cerrada_en", desde).order("cerrada_en", { ascending: false }).limit(60)
       : { data: null },

@@ -36,7 +36,7 @@ export default async function RegistrarPaquete({ searchParams }: { searchParams:
       {error && <p role="alert" className="rounded-lg bg-red-soft p-3 text-sm font-semibold text-red">{error}</p>}
 
       <section className="space-y-3 rounded-xl border border-navy bg-surface p-4">
-        <p className="text-sm text-mute">Registra lo que llegó a la caseta para una o más unidades: un paquete, comida a domicilio o un proveedor de servicio (gas, agua, internet…). Se avisa a los residentes de cada unidad.</p>
+        <p className="text-sm text-mute">Registra lo que llegó a la caseta para una o más unidades: un paquete, comida a domicilio o una compañía de servicios (Telmex, CFE, gas, agua, internet…). Se avisa a los residentes de cada unidad.</p>
         <form action={registrarPaqueteCaseta} className="space-y-3">
           <div>
             <p className="mb-1 text-sm font-semibold">Unidades (obligatorio)</p>
@@ -44,7 +44,7 @@ export default async function RegistrarPaquete({ searchParams }: { searchParams:
           </div>
           <label className="block text-sm font-semibold">
             Empresa
-            <input name="mensajeria" maxLength={60} autoComplete="off" placeholder="DHL, Uber Eats, gas, internet…" className="mt-1 min-h-11 w-full rounded-lg border border-line bg-bg px-3 font-normal" />
+            <input name="mensajeria" maxLength={60} autoComplete="off" placeholder="DHL, Uber Eats, Telmex, CFE…" className="mt-1 min-h-11 w-full rounded-lg border border-line bg-bg px-3 font-normal" />
           </label>
           <label className="block text-sm font-semibold">
             Guía (si aplica)
@@ -54,6 +54,26 @@ export default async function RegistrarPaquete({ searchParams }: { searchParams:
             Nota (opcional)
             <input name="nota" maxLength={200} placeholder="Caja grande, pedido de comida, instalación…" className="mt-1 min-h-11 w-full rounded-lg border border-line bg-bg px-3 font-normal" />
           </label>
+          <fieldset className="space-y-2">
+            <legend className="text-sm font-semibold">¿El residente autorizó la entrega? (obligatorio)</legend>
+            <div className="grid grid-cols-2 gap-2">
+              {[["si", "Sí, autorizada"], ["no", "No autorizada"]].map(([v, t]) => (
+                <label key={v} className="flex min-h-11 items-center gap-2 rounded-lg border border-mute bg-surface p-2 text-sm has-[:checked]:bg-green-soft has-[:checked]:font-semibold">
+                  <input type="radio" name="autorizada" value={v} required className="size-4 shrink-0 accent-green" />
+                  {t}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <fieldset className="space-y-2">
+            <legend className="text-sm font-semibold">Modo de entrega (obligatorio)</legend>
+            {Object.entries(MODO_ENTREGA).map(([v, t]) => (
+              <label key={v} className="flex min-h-11 items-center gap-2 rounded-lg border border-mute bg-surface p-2 text-sm has-[:checked]:bg-green-soft has-[:checked]:font-semibold">
+                <input type="radio" name="modo" value={v} required className="size-4 shrink-0 accent-green" />
+                {t}
+              </label>
+            ))}
+          </fieldset>
           <DatosRepartidor condominioId={condominioId} />
           <BotonEnvio className="min-h-12 w-full touch-manipulation rounded-lg border border-navy bg-green font-extrabold text-tinta-fija" pendiente="Registrando…">Registrar y avisar</BotonEnvio>
         </form>

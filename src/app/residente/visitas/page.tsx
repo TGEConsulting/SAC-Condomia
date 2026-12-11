@@ -86,12 +86,12 @@ export default async function Visitas({ searchParams }: { searchParams: Promise<
       {!estaBloqueada(bloqueo) && (
       <Tarjeta titulo="Avisar una entrega">
         {paquete_error && <p role="alert" className="mb-3 rounded-lg bg-red-soft p-3 text-sm font-semibold text-red">{paquete_error}</p>}
-        <p className="mb-3 text-sm text-mute">Paquetería, comida a domicilio o un proveedor de servicio (gas, agua, internet…).</p>
+        <p className="mb-3 text-sm text-mute">Paquetería, comida a domicilio o una compañía de servicios (Telmex, CFE, gas, agua, internet…).</p>
         <form action={avisarPaquete} className="space-y-3">
           <div className="grid grid-cols-2 gap-3">
             <label className="block text-sm font-semibold">
               Empresa
-              <input name="mensajeria" placeholder="DHL, Uber Eats, gas, internet…" maxLength={60} className={campo} />
+              <input name="mensajeria" placeholder="DHL, Uber Eats, Telmex, CFE…" maxLength={60} className={campo} />
             </label>
             <label className="block text-sm font-semibold">
               Guía (si aplica)
