@@ -24,7 +24,9 @@ export async function GET(request: NextRequest) {
   if (!data) return NextResponse.redirect(new URL("/seleccionar-condominio", request.url));
 
   await supabase.rpc("registrar_ingreso", { p_inscripcion: data.id });
-  const respuesta = NextResponse.redirect(new URL("/panel", request.url));
+  // Un administrador de un condominio suspendido entra directo a pagar su suscripción.
+  const destino = request.nextUrl.searchParams.get("destino") === "suscripcion" ? "/suscripcion" : "/panel";
+  const respuesta = NextResponse.redirect(new URL(destino, request.url));
   respuesta.cookies.set("inscripcion_activa", data.id, { httpOnly: true, sameSite: "lax", path: "/" });
   return respuesta;
 }

@@ -2,10 +2,12 @@ import { createClient } from "@/lib/supabase/server";
 import { BotonEnvio } from "@/app/admin/componentes";
 import { Aviso, botonPrimario, campo } from "@/app/admin/ui";
 import { guardarPlan } from "../acciones";
+import { PLANES_CONDOMINIO } from "@/lib/modulos";
 
 type Plan = {
   id: string;
   nombre: string;
+  clave: string | null;
   precio_mensual: number | null;
   nota: string;
   puntos: string[];
@@ -28,6 +30,17 @@ function FormularioPlan({ plan }: { plan?: Plan }) {
       <label className="block text-sm font-semibold">
         Precio mensual (MXN). Vacío = «a la medida»
         <input name="precio" type="number" min={0} step="0.01" defaultValue={plan?.precio_mensual ?? ""} className={campo} />
+      </label>
+      <label className="block text-sm font-semibold">
+        Paquete de módulos que se cobra con este precio
+        <select name="clave" defaultValue={plan?.clave ?? ""} className={campo}>
+          <option value="">Ninguno (solo se muestra en la landing)</option>
+          {PLANES_CONDOMINIO.map((k) => (
+            <option key={k} value={k} className="capitalize">
+              {k}
+            </option>
+          ))}
+        </select>
       </label>
       <label className="block text-sm font-semibold">
         Nota bajo el precio
@@ -64,7 +77,9 @@ export default async function Planes({ searchParams }: { searchParams: Promise<{
     <div className="space-y-6">
       <Aviso ok={ok} error={error} />
       <h2 className="sr-only">Planes</h2>
-      <p className="text-sm text-mute">Los cambios se reflejan de inmediato en la landing.</p>
+      <p className="text-sm text-mute">
+        Los cambios se reflejan de inmediato en la landing. El precio de un plan ligado a un paquete es lo que se cobra cada mes por la suscripción (más IVA); si lo cambias, las suscripciones de ese paquete se cobran con el nuevo precio desde su siguiente periodo.
+      </p>
       {(data as Plan[] | null)?.map((p) => <FormularioPlan key={p.id} plan={p} />)}
       <FormularioPlan />
     </div>

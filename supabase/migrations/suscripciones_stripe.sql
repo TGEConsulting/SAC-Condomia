@@ -1,0 +1,37 @@
+-- Cobro del servicio SAC Condomia a cada condominio: suscripción mensual por paquete con Stripe.
+-- Aditivo: no cambia nada de lo que hoy funciona. Los condominios sin suscripción siguen como están.
+
+-- 1) Cada plan editable (lo que se ve en la landing y en Panel maestro → Planes) se liga a un paquete de módulos.
+--    Así el cobro toma el precio que el superadministrador escribe en ese plan.
+alter table public.planes add column if not exists clave text;
+update public.planes
+  set clave = translate(lower(trim(nombre)), 'áéíóú', 'aeiou')
+  where clave is null
+    and translate(lower(trim(nombre)), 'áéíóú', 'aeiou') in ('basico', 'esencial', 'pro', 'premium', 'empresarial');
+create unique index if not exists planes_clave_uk on public.planes (clave) where clave is not null;
+
+-- 2) Estado de la suscripción de cada condominio. Solo el servidor (llave de servicio) escribe aquí,
+--    con lo que Stripe confirma. El superadministrador y los administradores del condominio pueden leerla.
+create table if not exists public.suscripciones (
+  condominio_id uuid primary key references public.condominios (id) on delete cascade,
+  stripe_customer_id text unique,
+  stripe_subscription_id text unique,
+  -- Estado tal como lo da Stripe (active, trialing, past_due, unpaid, canceled, incomplete, incomplete_expired, paused)
+  estado text not null default 'sin_suscripcion',
+  plan text,
+  monto_mensual numeric(12, 2),
+  periodo_fin timestamptz,
+  cancelar_al_final boolean not null default false,
+  -- true cuando el condominio quedó suspendido por falta de pago (y no a mano desde el Panel maestro).
+  -- Solo una suspensión por pago se levanta sola cuando Stripe confirma el cobro.
+  suspendido_por_pago boolean not null default false,
+  creado_en timestamptz not null default now(),
+  actualizado_en timestamptz not null default now()
+);
+
+alter table public.suscripciones enable row level security;
+
+drop policy if exists suscripciones_sel on public.suscripciones;
+create policy suscripciones_sel on public.suscripciones for select to authenticated
+  using ((select private.es_superadmin()) or (select private.tiene_rol(condominio_id, array['administrador'::public.rol_tge])));
+-- Sin políticas de escritura: solo la llave de servicio (webhook y acciones del servidor) modifica la tabla.
