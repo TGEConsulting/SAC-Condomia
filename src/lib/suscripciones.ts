@@ -5,9 +5,10 @@ import { adminClient } from "@/lib/supabase/admin";
  * Cobro del servicio SAC Condomia a cada condominio: una suscripción mensual con la cuenta de Stripe de TGE
  * (no con la del condominio; esa es para las cuotas de los residentes, ver lib/stripe.ts).
  *
- * - El precio sale de la tabla `planes` (Panel maestro → Planes), ligado por `planes.clave` al plan del condominio.
- *   Si el superadministrador cambia el precio, las suscripciones vivas de ese plan se ajustan y el nuevo monto
- *   se cobra a partir del siguiente periodo (sin prorrateo).
+ * - El precio sale de la tabla `planes` (Panel maestro → Planes), ligado por `planes.clave` al plan del condominio:
+ *   `precio_mensual` para el pago mensual y `precio_anual` para el anual (vacío = no se ofrece por año).
+ *   Si el superadministrador cambia un precio, las suscripciones vivas de ese plan y periodicidad se ajustan y el
+ *   nuevo monto se cobra a partir del siguiente periodo (sin prorrateo).
  * - El acceso se activa o suspende según lo que Stripe confirma (webhook /api/stripe/suscripciones).
  * - Variables de entorno (solo en Vercel, nunca en el código):
  *     STRIPE_SECRET_KEY            llave secreta de la cuenta de TGE (sk_test_… para probar)
@@ -49,7 +50,7 @@ function llave(): string | null {
 export const suscripcionesConfiguradas = () => !!llave() && !!process.env.SUPABASE_SERVICE_ROLE_KEY;
 export const modoSuscripciones = (): "prueba" | "produccion" => (llave()?.includes("_live_") ? "produccion" : "prueba");
 
-/** Centavos que se cobran al mes por un precio de plan escrito sin IVA. */
+/** Centavos que se cobran por un precio de plan escrito sin IVA. */
 export const centavosConIva = (precio: number) => Math.round(precio * (1 + IVA_SUSCRIPCION) * 100);
 
 class ErrorStripe extends Error {
@@ -80,13 +81,21 @@ async function stripe<T = Record<string, unknown>>(metodo: "GET" | "POST" | "DEL
   return json as T;
 }
 
-type Plan = { clave: string; nombre: string; precio: number | null };
+export type Periodicidad = "mensual" | "anual";
+type Plan = { clave: string; nombre: string; precio: number | null; precioAnual: number | null };
 
-/** Plan editable ligado a un paquete (basico, esencial…), con su precio mensual sin IVA (null = a la medida). */
+/** Plan editable ligado a un paquete (basico, esencial…), con sus precios sin IVA (null = a la medida o sin pago anual). */
 export async function planDe(clave: string): Promise<Plan | null> {
-  const { data } = await adminClient().from("planes").select("clave, nombre, precio_mensual").eq("clave", clave).maybeSingle();
+  const { data } = await adminClient().from("planes").select("clave, nombre, precio_mensual, precio_anual").eq("clave", clave).maybeSingle();
   if (!data) return null;
-  return { clave: data.clave, nombre: data.nombre, precio: data.precio_mensual === null ? null : Number(data.precio_mensual) };
+  const num = (v: unknown) => (v === null || v === undefined ? null : Number(v));
+  return { clave: data.clave, nombre: data.nombre, precio: num(data.precio_mensual), precioAnual: num(data.precio_anual) };
+}
+
+/** Precio sin IVA del plan en esa periodicidad, o null si no se puede cobrar en línea así. */
+export function precioDe(plan: Plan | null, periodicidad: Periodicidad): number | null {
+  const p = periodicidad === "anual" ? plan?.precioAnual : plan?.precio;
+  return p !== null && p !== undefined && p > 0 ? p : null;
 }
 
 /** Un producto de Stripe por plan, con identificador fijo; se crea la primera vez que se usa. */
@@ -102,12 +111,12 @@ async function productoDe(plan: Plan): Promise<string> {
 }
 
 /** Datos del precio en línea (price_data) que siguen al precio editable del plan. */
-function precioEnLinea(prefijo: string, producto: string, plan: Plan): Record<string, string> {
+function precioEnLinea(prefijo: string, producto: string, precio: number, periodicidad: Periodicidad): Record<string, string> {
   return {
     [`${prefijo}[currency]`]: "mxn",
     [`${prefijo}[product]`]: producto,
-    [`${prefijo}[unit_amount]`]: String(centavosConIva(plan.precio ?? 0)),
-    [`${prefijo}[recurring][interval]`]: "month",
+    [`${prefijo}[unit_amount]`]: String(centavosConIva(precio)),
+    [`${prefijo}[recurring][interval]`]: periodicidad === "anual" ? "year" : "month",
   };
 }
 
@@ -117,7 +126,8 @@ export type Suscripcion = {
   stripe_subscription_id: string | null;
   estado: string;
   plan: string | null;
-  monto_mensual: number | null;
+  periodicidad: Periodicidad;
+  monto: number | null;
   periodo_fin: string | null;
   cancelar_al_final: boolean;
   suspendido_por_pago: boolean;
@@ -133,7 +143,7 @@ export const suscripcionViva = (s: Suscripcion | null) => !!s?.stripe_subscripti
 type Resultado = { ok: true; url?: string; mensaje?: string } | { ok: false; error: string };
 
 /** Alta: abre Stripe Checkout para que la administración pague el plan de su condominio con tarjeta. */
-export async function iniciarSuscripcion(condominioId: string, correo: string | null, origen: string): Promise<Resultado> {
+export async function iniciarSuscripcion(condominioId: string, correo: string | null, origen: string, periodicidad: Periodicidad): Promise<Resultado> {
   if (!suscripcionesConfiguradas()) return { ok: false, error: "El cobro de la suscripción aún no está configurado." };
   const db = adminClient();
   const { data: condo } = await db.from("condominios").select("nombre, plan").eq("id", condominioId).single();
@@ -141,6 +151,8 @@ export async function iniciarSuscripcion(condominioId: string, correo: string | 
   const plan = await planDe(condo.plan);
   if (!plan) return { ok: false, error: "El plan de este condominio no tiene precio configurado. Escribe a soporte." };
   if (plan.precio === null || plan.precio <= 0) return { ok: false, error: `El plan ${plan.nombre} es a la medida: se cobra por cotización, no en línea.` };
+  const precio = precioDe(plan, periodicidad);
+  if (precio === null) return { ok: false, error: `El plan ${plan.nombre} no tiene pago anual.` };
 
   const actual = await leerSuscripcion(condominioId);
   if (suscripcionViva(actual)) return { ok: false, error: "Este condominio ya tiene una suscripción." };
@@ -165,8 +177,9 @@ export async function iniciarSuscripcion(condominioId: string, correo: string | 
       "metadata[condominio_id]": condominioId,
       "subscription_data[metadata][condominio_id]": condominioId,
       "subscription_data[metadata][plan]": plan.clave,
+      "subscription_data[metadata][periodicidad]": periodicidad,
       "line_items[0][quantity]": "1",
-      ...precioEnLinea("line_items[0][price_data]", producto, plan),
+      ...precioEnLinea("line_items[0][price_data]", producto, precio, periodicidad),
       "payment_method_types[0]": "card",
       locale: "es",
       // Media hora para pagar: evita que queden abiertas dos sesiones que terminen en dos suscripciones.
@@ -188,8 +201,8 @@ type SubStripe = {
   cancel_at_period_end: boolean;
   cancel_at: number | null;
   current_period_end?: number;
-  metadata?: { condominio_id?: string; plan?: string };
-  items: { data: { id: string; current_period_end?: number; price: { unit_amount: number | null; product: string } }[] };
+  metadata?: { condominio_id?: string; plan?: string; periodicidad?: string };
+  items: { data: { id: string; current_period_end?: number; price: { unit_amount: number | null; product: string; recurring?: { interval?: string } | null } }[] };
 };
 
 /**
@@ -214,7 +227,8 @@ export async function sincronizarSuscripcion(subId: string): Promise<{ ok: boole
     stripe_subscription_id: sub.id,
     estado: sub.status,
     plan: sub.metadata?.plan ?? actual.plan,
-    monto_mensual: item?.price.unit_amount != null ? item.price.unit_amount / 100 : actual.monto_mensual,
+    periodicidad: periodicidadDe(sub),
+    monto: item?.price.unit_amount != null ? item.price.unit_amount / 100 : actual.monto,
     periodo_fin: fin ? new Date(fin * 1000).toISOString() : null,
     cancelar_al_final: sub.cancel_at_period_end || !!sub.cancel_at,
     actualizado_en: new Date().toISOString(),
@@ -287,20 +301,31 @@ export async function ajustarPrecio(condominioId: string): Promise<"sin_cambio" 
   const plan = condo ? await planDe(condo.plan) : null;
   if (!plan || plan.precio === null || plan.precio <= 0) return "a_la_medida";
   try {
-    const producto = await productoDe(plan);
     const sub = await stripe<SubStripe>("GET", `/subscriptions/${s.stripe_subscription_id}`);
+    const periodicidad = periodicidadDe(sub);
+    const precio = precioDe(plan, periodicidad);
+    // Un plan sin precio anual deja la suscripción anual con su precio actual (se avisa al superadministrador).
+    if (precio === null) return "a_la_medida";
+    const producto = await productoDe(plan);
     const item = sub.items.data[0];
-    if (item && item.price.unit_amount === centavosConIva(plan.precio) && item.price.product === producto && sub.metadata?.plan === plan.clave) return "sin_cambio";
+    if (item && item.price.unit_amount === centavosConIva(precio) && item.price.product === producto && sub.metadata?.plan === plan.clave) return "sin_cambio";
     if (item) {
-      await stripe("POST", `/subscription_items/${item.id}`, { ...precioEnLinea("price_data", producto, plan), proration_behavior: "none" });
+      await stripe("POST", `/subscription_items/${item.id}`, { ...precioEnLinea("price_data", producto, precio, periodicidad), proration_behavior: "none" });
     }
-    await stripe("POST", `/subscriptions/${sub.id}`, { "metadata[plan]": plan.clave });
+    await stripe("POST", `/subscriptions/${sub.id}`, { "metadata[plan]": plan.clave, "metadata[periodicidad]": periodicidad });
     await sincronizarSuscripcion(sub.id);
     return "ajustado";
   } catch (e) {
     console.error("Suscripción: no se pudo ajustar el precio", condominioId, e);
     return "error";
   }
+}
+
+/** Periodicidad real de la suscripción en Stripe (el intervalo del precio manda sobre la etiqueta). */
+function periodicidadDe(sub: SubStripe): Periodicidad {
+  const intervalo = sub.items.data[0]?.price.recurring?.interval;
+  if (intervalo) return intervalo === "year" ? "anual" : "mensual";
+  return sub.metadata?.periodicidad === "anual" ? "anual" : "mensual";
 }
 
 /** Tras cambiar el precio de un plan: ajusta todas las suscripciones vivas de los condominios con ese plan. */

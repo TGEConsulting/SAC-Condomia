@@ -3,7 +3,8 @@
 Esto es el **cobro del servicio SAC Condomia a las administraciones**, con la cuenta de Stripe de TGE. No tiene que ver con el cobro de cuotas a los residentes (ver PAGOS_EN_LINEA.md), que usa la cuenta de cada condominio.
 
 ## Cómo funciona
-- **Precio = el que escribe el superadministrador.** En Panel maestro → Planes, cada plan se liga a un paquete de módulos (Básico, Esencial, Pro, Premium). Su «Precio mensual» es lo que se cobra cada mes, **más 16 % de IVA** (la landing dice «+ IVA»). Empresarial (sin precio) no se cobra en línea.
+- **Precio = el que escribe el superadministrador.** En Panel maestro → Planes, cada plan se liga a un paquete de módulos (Básico, Esencial, Pro, Premium). Su «Precio mensual» y su «Precio anual» son lo que se cobra, **más 16 % de IVA** (la landing dice «+ IVA»). Empresarial (sin precio) no se cobra en línea.
+- **Mensual o anual:** la administración elige al pagar. La migración llena el precio anual con 10 mensualidades (Básico $4,500, Esencial $9,000, Pro $12,000, Premium $15,000, más IVA); se puede editar, y si se deja vacío ese plan solo se ofrece por mes.
 - **Si cambias un precio**, al guardar el plan se ajustan en Stripe todas las suscripciones vivas de ese paquete: el nuevo monto se cobra **desde su siguiente periodo**, sin prorrateo. Lo mismo al cambiar el plan de un condominio en su ficha.
 - **Alta:** el administrador del condominio entra a su menú **Suscripción** y paga con tarjeta en Stripe Checkout. El cargo se repite cada mes.
 - **Acceso según el pago** (webhook `/api/stripe/suscripciones`):
@@ -17,7 +18,7 @@ Esto es el **cobro del servicio SAC Condomia a las administraciones**, con la cu
 - **Cambiar tarjeta y ver recibos:** botón que abre el portal de clientes de Stripe.
 
 ## Lo que falta configurar (TGE)
-1. **Migración**: aplicar `supabase/migrations/suscripciones_stripe.sql` (agrega `planes.clave` y la tabla `suscripciones`). Primero en una copia de prueba de la base.
+1. **Migración**: aplicar `supabase/migrations/suscripciones_stripe.sql` (agrega `planes.clave`, `planes.precio_anual` y la tabla `suscripciones`). Primero en una copia de prueba de la base.
 2. **Variables en Vercel** (nunca en el código):
    - `STRIPE_SECRET_KEY` = llave secreta de **prueba** de la cuenta de TGE (`sk_test_…`). Con una `sk_live_…` la app no cobra a menos que también exista `SUSCRIPCIONES_MODO=produccion`.
    - `STRIPE_WEBHOOK_SECRET` = secreto `whsec_…` del webhook del paso 3.
@@ -29,7 +30,7 @@ Esto es el **cobro del servicio SAC Condomia a las administraciones**, con la cu
 Los productos de Stripe (`sac_condomia_plan_basico`, etc.) se crean solos la primera vez que alguien paga ese plan.
 
 ## Cómo probar (modo de prueba, sin dinero real)
-1. Como administrador de un condominio de prueba con plan Básico, abre **Suscripción** y pulsa **Suscribirme**.
+1. Como administrador de un condominio de prueba con plan Básico, abre **Suscripción** y pulsa **Pagar por mes** (o **Pagar por año** para probar el anual).
 2. Paga con la tarjeta **4242 4242 4242 4242**, cualquier fecha futura, cualquier CVC y cualquier código postal. Al volver, el estado pasa a «Activa» en cuanto llega el aviso de Stripe (recarga la página).
 3. Otras tarjetas útiles en el pago:
    - **4000 0025 0000 3155**: pide autenticación 3D Secure.

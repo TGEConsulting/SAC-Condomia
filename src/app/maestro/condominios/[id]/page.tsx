@@ -126,8 +126,8 @@ export default async function Detalle({ params, searchParams }: { params: Promis
             <dl className="mt-3 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
               <dt className="font-semibold">Estado</dt>
               <dd>{ETIQUETA_ESTADO[sus?.estado ?? "sin_suscripcion"] ?? sus?.estado}{sus?.cancelar_al_final ? " · se cancela al final del periodo" : ""}{sus?.suspendido_por_pago ? " · suspendido por falta de pago" : ""}</dd>
-              <dt className="font-semibold">Mensualidad</dt>
-              <dd>{sus?.monto_mensual ? Number(sus.monto_mensual).toLocaleString("es-MX", { style: "currency", currency: "MXN" }) + " (IVA incluido)" : "—"}</dd>
+              <dt className="font-semibold">{sus?.periodicidad === "anual" ? "Pago anual" : "Mensualidad"}</dt>
+              <dd>{sus?.monto ? Number(sus.monto).toLocaleString("es-MX", { style: "currency", currency: "MXN" }) + " (IVA incluido)" : "—"}</dd>
               <dt className="font-semibold">{sus?.cancelar_al_final ? "Termina" : "Próximo cobro"}</dt>
               <dd>{sus?.periodo_fin && viva ? new Date(sus.periodo_fin).toLocaleDateString("es-MX", { timeZone: "America/Mexico_City" }) : "—"}</dd>
             </dl>

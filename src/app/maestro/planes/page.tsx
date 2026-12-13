@@ -9,6 +9,7 @@ type Plan = {
   nombre: string;
   clave: string | null;
   precio_mensual: number | null;
+  precio_anual: number | null;
   nota: string;
   puntos: string[];
   destacado: boolean;
@@ -30,6 +31,10 @@ function FormularioPlan({ plan }: { plan?: Plan }) {
       <label className="block text-sm font-semibold">
         Precio mensual (MXN). Vacío = «a la medida»
         <input name="precio" type="number" min={0} step="0.01" defaultValue={plan?.precio_mensual ?? ""} className={campo} />
+      </label>
+      <label className="block text-sm font-semibold">
+        Precio anual (MXN, sin IVA). Vacío = sin pago anual
+        <input name="precio_anual" type="number" min={0} step="0.01" defaultValue={plan?.precio_anual ?? ""} className={campo} />
       </label>
       <label className="block text-sm font-semibold">
         Paquete de módulos que se cobra con este precio
@@ -78,7 +83,7 @@ export default async function Planes({ searchParams }: { searchParams: Promise<{
       <Aviso ok={ok} error={error} />
       <h2 className="sr-only">Planes</h2>
       <p className="text-sm text-mute">
-        Los cambios se reflejan de inmediato en la landing. El precio de un plan ligado a un paquete es lo que se cobra cada mes por la suscripción (más IVA); si lo cambias, las suscripciones de ese paquete se cobran con el nuevo precio desde su siguiente periodo.
+        Los cambios se reflejan de inmediato en la landing. En un plan ligado a un paquete, el precio mensual y el anual son lo que se cobra por la suscripción (más IVA); si los cambias, las suscripciones de ese paquete se cobran con el nuevo precio desde su siguiente periodo.
       </p>
       {(data as Plan[] | null)?.map((p) => <FormularioPlan key={p.id} plan={p} />)}
       <FormularioPlan />

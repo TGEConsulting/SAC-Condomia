@@ -129,12 +129,16 @@ export async function guardarPlan(id: string | null, formData: FormData) {
   const crudo = String(formData.get("precio") ?? "").trim();
   const precio = crudo === "" ? null : Number(crudo);
   if (precio !== null && !(precio >= 0)) volver("/maestro/planes", "error", "El precio debe ser un número igual o mayor que cero.");
+  const crudoAnual = String(formData.get("precio_anual") ?? "").trim();
+  const precioAnual = crudoAnual === "" ? null : Number(crudoAnual);
+  if (precioAnual !== null && !(precioAnual >= 0)) volver("/maestro/planes", "error", "El precio anual debe ser un número igual o mayor que cero.");
   const clave = String(formData.get("clave") ?? "");
   if (clave && !PLANES.includes(clave)) volver("/maestro/planes", "error", "Elige un paquete de módulos válido.");
   const fila = {
     nombre,
     clave: clave || null,
     precio_mensual: precio,
+    precio_anual: precioAnual,
     nota: String(formData.get("nota") ?? "").trim(),
     puntos: String(formData.get("puntos") ?? "")
       .split(/\r?\n/)
@@ -147,7 +151,7 @@ export async function guardarPlan(id: string | null, formData: FormData) {
   const { error } = id ? await supabase.from("planes").update(fila).eq("id", id) : await supabase.from("planes").insert(fila);
   if (error) volver("/maestro/planes", "error", error.code === "23505" ? "Ese paquete ya está ligado a otro plan." : "No se pudo guardar el plan. Intenta de nuevo.");
   // Las suscripciones vivas de este paquete se cobran con el nuevo precio desde su siguiente periodo.
-  const cobro = clave && precio !== null ? await ajustarPreciosDelPlan(clave) : { ajustadas: 0, errores: 0 };
+  const cobro = clave ? await ajustarPreciosDelPlan(clave) : { ajustadas: 0, errores: 0 };
   revalidatePath("/maestro/planes");
   revalidatePath("/");
   if (cobro.errores) volver("/maestro/planes", "error", `Plan «${nombre}» guardado, pero ${cobro.errores} suscripción(es) no se pudieron ajustar en Stripe. Guarda de nuevo para reintentar.`);

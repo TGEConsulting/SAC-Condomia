@@ -10,6 +10,11 @@ update public.planes
     and translate(lower(trim(nombre)), 'áéíóú', 'aeiou') in ('basico', 'esencial', 'pro', 'premium', 'empresarial');
 create unique index if not exists planes_clave_uk on public.planes (clave) where clave is not null;
 
+-- Pago anual opcional (sin IVA, como el mensual). Arranca en 10 mensualidades: el año vale 10 meses.
+-- Vacío = ese plan no se ofrece por año.
+alter table public.planes add column if not exists precio_anual numeric(12, 2);
+update public.planes set precio_anual = precio_mensual * 10 where precio_anual is null and precio_mensual is not null;
+
 -- 2) Estado de la suscripción de cada condominio. Solo el servidor (llave de servicio) escribe aquí,
 --    con lo que Stripe confirma. El superadministrador y los administradores del condominio pueden leerla.
 create table if not exists public.suscripciones (
@@ -19,7 +24,9 @@ create table if not exists public.suscripciones (
   -- Estado tal como lo da Stripe (active, trialing, past_due, unpaid, canceled, incomplete, incomplete_expired, paused)
   estado text not null default 'sin_suscripcion',
   plan text,
-  monto_mensual numeric(12, 2),
+  periodicidad text not null default 'mensual' check (periodicidad in ('mensual', 'anual')),
+  -- Lo que se cobra en cada periodo (mes o año), IVA incluido
+  monto numeric(12, 2),
   periodo_fin timestamptz,
   cancelar_al_final boolean not null default false,
   -- true cuando el condominio quedó suspendido por falta de pago (y no a mano desde el Panel maestro).

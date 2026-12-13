@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { BotonConfirmar, BotonEnvio } from "@/app/admin/componentes";
 import { Aviso, botonPrimario, botonSecundario, Datos, Titulo } from "@/app/admin/ui";
-import { centavosConIva, ETIQUETA_ESTADO, leerSuscripcion, modoSuscripciones, planDe, suscripcionesConfiguradas, suscripcionViva } from "@/lib/suscripciones";
+import { centavosConIva, ETIQUETA_ESTADO, leerSuscripcion, modoSuscripciones, planDe, precioDe, suscripcionesConfiguradas, suscripcionViva } from "@/lib/suscripciones";
 import { abrirPortal, cancelar, reanudar, suscribirse } from "./acciones";
 import { contextoSuscripcion } from "./contexto";
 
@@ -15,7 +15,11 @@ export default async function Suscripcion({ searchParams }: { searchParams: Prom
   const configurado = suscripcionesConfiguradas();
   const viva = suscripcionViva(sus);
   const suspendido = condominio.estatus === "suspendido";
-  const conPrecio = plan && plan.precio !== null && plan.precio > 0;
+  const mensual = precioDe(plan, "mensual");
+  const anual = mensual !== null ? precioDe(plan, "anual") : null;
+  const conPrecio = mensual !== null;
+  const conIva = (n: number) => pesos(centavosConIva(n) / 100);
+  const esAnual = viva && sus?.periodicidad === "anual";
 
   return (
     <main className="suave mx-auto w-full max-w-2xl p-4 pt-[calc(1rem+env(safe-area-inset-top))] sm:p-6">
@@ -42,7 +46,7 @@ export default async function Suscripcion({ searchParams }: { searchParams: Prom
         className="sm:grid-cols-2"
         datos={[
           ["Plan", plan?.nombre ?? condominio.plan],
-          ["Mensualidad (IVA incluido)", sus?.monto_mensual && viva ? pesos(Number(sus.monto_mensual)) : conPrecio ? pesos(centavosConIva(plan!.precio!) / 100) : "A la medida"],
+          [esAnual ? "Pago anual (IVA incluido)" : "Mensualidad (IVA incluido)", sus?.monto && viva ? pesos(Number(sus.monto)) : conPrecio ? conIva(mensual!) : "A la medida"],
           ["Estado", ETIQUETA_ESTADO[sus?.estado ?? "sin_suscripcion"] ?? sus?.estado],
           [sus?.cancelar_al_final ? "Termina el" : "Próximo cobro", viva ? fecha(sus?.periodo_fin ?? null) : "—"],
         ]}
@@ -52,14 +56,28 @@ export default async function Suscripcion({ searchParams }: { searchParams: Prom
         <p className="border-2 border-navy bg-surface p-4">El pago en línea de la suscripción aún no está disponible. Escribe a soporte para contratar.</p>
       ) : !viva ? (
         conPrecio ? (
-          <form action={suscribirse} className="space-y-3 border-2 border-navy bg-surface p-5">
-            <p>
-              Paga con tarjeta el plan {plan!.nombre}: {pesos(plan!.precio!)} al mes más IVA ({pesos(centavosConIva(plan!.precio!) / 100)} en total). El cargo se repite cada mes y puedes cancelar cuando quieras.
-            </p>
-            <BotonEnvio className={botonPrimario} pendiente="Abriendo el pago…">
-              {suspendido ? "Pagar y reactivar" : "Suscribirme"}
-            </BotonEnvio>
-          </form>
+          <div className="space-y-4 border-2 border-navy bg-surface p-5">
+            <p>Paga con tarjeta el plan {plan!.nombre}. El cargo se repite en cada periodo y puedes cancelar cuando quieras.</p>
+            <form action={suscribirse.bind(null, "mensual")} className="flex flex-wrap items-center justify-between gap-3 border border-line p-3">
+              <p>
+                <strong>Mensual:</strong> {pesos(mensual!)} al mes más IVA ({conIva(mensual!)} en total).
+              </p>
+              <BotonEnvio className={botonPrimario} pendiente="Abriendo el pago…">
+                {suspendido ? "Pagar por mes y reactivar" : "Pagar por mes"}
+              </BotonEnvio>
+            </form>
+            {anual !== null && (
+              <form action={suscribirse.bind(null, "anual")} className="flex flex-wrap items-center justify-between gap-3 border border-line p-3">
+                <p>
+                  <strong>Anual:</strong> {pesos(anual)} al año más IVA ({conIva(anual)} en total).
+                  {anual < mensual! * 12 && <span className="block text-sm text-mute">Equivale a {Math.round((anual / mensual!) * 10) / 10} mensualidades.</span>}
+                </p>
+                <BotonEnvio className={botonPrimario} pendiente="Abriendo el pago…">
+                  {suspendido ? "Pagar por año y reactivar" : "Pagar por año"}
+                </BotonEnvio>
+              </form>
+            )}
+          </div>
         ) : (
           <p className="border-2 border-navy bg-surface p-4">Tu plan es a la medida y se cobra por cotización. Escribe a soporte para cualquier cambio.</p>
         )

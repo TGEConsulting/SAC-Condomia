@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { cancelarAlFinal, iniciarSuscripcion, portalDePago } from "@/lib/suscripciones";
+import { cancelarAlFinal, iniciarSuscripcion, portalDePago, type Periodicidad } from "@/lib/suscripciones";
 import { contextoSuscripcion } from "./contexto";
 
 const RUTA = "/suscripcion";
@@ -13,10 +13,10 @@ const origen = async () => {
   return `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}`;
 };
 
-/** Abre Stripe Checkout para pagar el plan del condominio. */
-export async function suscribirse() {
+/** Abre Stripe Checkout para pagar el plan del condominio, por mes o por año. */
+export async function suscribirse(periodicidad: Periodicidad) {
   const { user, condominioId } = await contextoSuscripcion();
-  const r = await iniciarSuscripcion(condominioId, user.email ?? null, await origen());
+  const r = await iniciarSuscripcion(condominioId, user.email ?? null, await origen(), periodicidad === "anual" ? "anual" : "mensual");
   if (!r.ok) return aviso("error", r.error);
   redirect(r.url!);
 }
