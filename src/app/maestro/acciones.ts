@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
 import { CLAVES_MODULOS, modulosDePlan, PLANES_CONDOMINIO } from "@/lib/modulos";
+import { ajustarPrecio, ajustarPreciosDelPlan, cancelarAhora, cancelarAlFinal } from "@/lib/suscripciones";
 
 const ROLES = ["administrador", "vigilante", "residente", "comite", "proveedor", "contador"];
 const PLANES = PLANES_CONDOMINIO;
@@ -49,9 +50,19 @@ export async function cambiarPlan(id: string, formData: FormData) {
   const supabase = await exigirSuperadmin();
   const { error } = await supabase.from("condominios").update({ plan, modulos: modulosDePlan(plan) }).eq("id", id);
   if (error) volver(ruta, "error", "No se pudo aplicar el plan. Intenta de nuevo.");
+  // Si el condominio paga suscripción, el cobro sigue al nuevo plan desde el siguiente periodo.
+  const cobro = await ajustarPrecio(id);
   revalidatePath("/maestro");
   revalidatePath(ruta);
-  volver(ruta, "ok", "Plan aplicado: los módulos quedaron como los incluye el plan.");
+  const nota =
+    cobro === "ajustado"
+      ? " La suscripción se cobrará con el precio del nuevo plan desde el siguiente periodo."
+      : cobro === "a_la_medida"
+        ? " Ojo: el nuevo plan no tiene precio, así que la suscripción sigue cobrando el precio anterior. Cancélala si ya no aplica."
+        : cobro === "error"
+          ? " No se pudo ajustar la suscripción en Stripe; vuelve a aplicar el plan para reintentar."
+          : "";
+  volver(ruta, cobro === "error" ? "error" : "ok", `Plan aplicado: los módulos quedaron como los incluye el plan.${nota}`);
 }
 
 export async function cambiarEstatus(id: string, estatus: "activo" | "suspendido") {
@@ -118,9 +129,16 @@ export async function guardarPlan(id: string | null, formData: FormData) {
   const crudo = String(formData.get("precio") ?? "").trim();
   const precio = crudo === "" ? null : Number(crudo);
   if (precio !== null && !(precio >= 0)) volver("/maestro/planes", "error", "El precio debe ser un número igual o mayor que cero.");
+  const crudoAnual = String(formData.get("precio_anual") ?? "").trim();
+  const precioAnual = crudoAnual === "" ? null : Number(crudoAnual);
+  if (precioAnual !== null && !(precioAnual >= 0)) volver("/maestro/planes", "error", "El precio anual debe ser un número igual o mayor que cero.");
+  const clave = String(formData.get("clave") ?? "");
+  if (clave && !PLANES.includes(clave)) volver("/maestro/planes", "error", "Elige un paquete de módulos válido.");
   const fila = {
     nombre,
+    clave: clave || null,
     precio_mensual: precio,
+    precio_anual: precioAnual,
     nota: String(formData.get("nota") ?? "").trim(),
     puntos: String(formData.get("puntos") ?? "")
       .split(/\r?\n/)
@@ -131,10 +149,13 @@ export async function guardarPlan(id: string | null, formData: FormData) {
     orden: Number(formData.get("orden")) | 0,
   };
   const { error } = id ? await supabase.from("planes").update(fila).eq("id", id) : await supabase.from("planes").insert(fila);
-  if (error) volver("/maestro/planes", "error", "No se pudo guardar el plan. Intenta de nuevo.");
+  if (error) volver("/maestro/planes", "error", error.code === "23505" ? "Ese paquete ya está ligado a otro plan." : "No se pudo guardar el plan. Intenta de nuevo.");
+  // Las suscripciones vivas de este paquete se cobran con el nuevo precio desde su siguiente periodo.
+  const cobro = clave ? await ajustarPreciosDelPlan(clave) : { ajustadas: 0, errores: 0 };
   revalidatePath("/maestro/planes");
   revalidatePath("/");
-  volver("/maestro/planes", "ok", `Plan «${nombre}» guardado.`);
+  if (cobro.errores) volver("/maestro/planes", "error", `Plan «${nombre}» guardado, pero ${cobro.errores} suscripción(es) no se pudieron ajustar en Stripe. Guarda de nuevo para reintentar.`);
+  volver("/maestro/planes", "ok", `Plan «${nombre}» guardado.${cobro.ajustadas ? ` ${cobro.ajustadas} suscripción(es) se cobrarán con el nuevo precio desde su siguiente periodo.` : ""}`);
 }
 
 export async function guardarPolitica(clave: string, formData: FormData) {
@@ -148,4 +169,19 @@ export async function guardarPolitica(clave: string, formData: FormData) {
   if (error) volver("/maestro/retencion", "error", "No se pudo guardar la política. Intenta de nuevo.");
   revalidatePath("/maestro/retencion");
   volver("/maestro/retencion", "ok", `Política «${clave}» guardada: ${dias} días, ${activa ? "activa" : "desactivada"}.`);
+}
+
+/** Suscripción de un condominio desde el Panel maestro: cancelar al final del periodo, reanudar o cancelar ya. */
+export async function gestionarSuscripcion(id: string, accion: "al_final" | "reanudar" | "ahora") {
+  await exigirSuperadmin();
+  const ruta = `/maestro/condominios/${id}`;
+  const r = accion === "ahora" ? await cancelarAhora(id) : await cancelarAlFinal(id, accion === "al_final");
+  revalidatePath("/maestro");
+  revalidatePath(ruta);
+  if (!r.ok) volver(ruta, "error", r.error);
+  volver(
+    ruta,
+    "ok",
+    accion === "ahora" ? "Suscripción cancelada: el condominio quedó suspendido." : accion === "al_final" ? "La suscripción termina al final del periodo pagado." : "La suscripción sigue activa.",
+  );
 }

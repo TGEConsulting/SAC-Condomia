@@ -22,7 +22,7 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
 Se puede empezar en modo de pruebas y luego reemplazar las credenciales por las reales.
 
 ## Cobro del servicio a los administradores (aparte)
-La cobranza del superadministrador es otra cosa: sirve para cobrar **el servicio SAC Condomia a las administraciones**, con las cuentas propias de Condomia. Aún no está construida. Cuando se haga usará credenciales globales de Condomia (variables de Vercel), separadas de las de cada condominio.
+La cobranza del superadministrador es otra cosa: sirve para cobrar **el servicio SAC Condomia a las administraciones**, con la cuenta de Stripe de TGE y credenciales globales (variables de Vercel), separadas de las de cada condominio. Ver SUSCRIPCIONES.md.
 
 ## Antes de cobrar de verdad
 - [ ] Cada administración debe tener su cuenta verificada con el proveedor y conocer su comisión por pago.
