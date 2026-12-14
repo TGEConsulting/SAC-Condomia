@@ -239,7 +239,7 @@ export default async function Gastos({
             </select>
           </label>
           <div className="md:col-span-2">
-            <FotoInput name="comprobante" condominioId={condominioId} carpeta="gastos" etiqueta="Foto del comprobante o factura" />
+            <FotoInput name="comprobante" condominioId={condominioId} carpeta="gastos" etiqueta="Comprobante o factura (foto o PDF)" pdf />
           </div>
           <BotonEnvio className={`${botonPrimario} md:col-span-2 md:justify-self-start`} pendiente="Enviando…">Solicitar aprobación al Presidente</BotonEnvio>
         </form>

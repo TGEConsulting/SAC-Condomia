@@ -229,7 +229,7 @@ export async function ProgramaGastosVista({
                       <input name="referencia" maxLength={80} className={campo} />
                     </label>
                     <div className="md:order-last md:col-span-3">
-                      <FotoInput name="comprobante" condominioId={condominioId} carpeta="gastos" etiqueta="Foto del recibo o comprobante" />
+                      <FotoInput name="comprobante" condominioId={condominioId} carpeta="gastos" etiqueta="Recibo o factura (foto o PDF)" pdf />
                     </div>
                     <BotonEnvio className={botonPrimario} pendiente="Enviando…">Solicitar aprobación</BotonEnvio>
                   </form>
