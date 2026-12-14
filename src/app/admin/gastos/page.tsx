@@ -140,6 +140,10 @@ export default async function Gastos({
                   </div>
                   <div className="flex flex-wrap items-end gap-2">
                     <form action={aprobarGasto.bind(null, g.id)} className="flex flex-wrap items-end gap-2">
+                      {g.gasto_partidas.length ? (
+                        <p className="max-w-56 self-center text-sm text-mute">Categorías y fondos según sus {g.gasto_partidas.length} partidas.</p>
+                      ) : (
+                        <>
                       <label className="block text-sm font-semibold">
                         Asignar a
                         <select name="categoria" required defaultValue={g.categoria_id ?? ""} className="mt-1 block min-h-11 w-full border-2 border-navy bg-bg px-2 sm:w-56">
@@ -161,6 +165,8 @@ export default async function Gastos({
                         Fondo que lo paga
                         <SelectorFondo proyectos={proyectos} automatico={fondoAutomatico} valor={valorFondo(g)} className="mt-1 block min-h-11 w-full border-2 border-navy bg-bg px-2 sm:w-56" />
                       </label>
+                        </>
+                      )}
                       <BotonConfirmar
                         mensaje={`¿Aprobar «${g.concepto}» por ${mxn(Number(g.monto))}? Contará en los reportes y no se puede deshacer.`}
                         className="min-h-11 touch-manipulation border-2 border-navy bg-green px-4 font-extrabold text-tinta-fija active:brightness-95"

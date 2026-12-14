@@ -460,14 +460,21 @@ export async function crearGasto(formData: FormData) {
 /** El Presidente aprueba el gasto y lo asigna a una categoría (gasto fijo o variable). */
 export async function aprobarGasto(id: string, formData: FormData) {
   const { supabase, user, condominioId } = await contextoPresidente();
-  const categoria = texto(formData, "categoria");
-  if (!categoria) aviso("/admin/gastos", "error", "Elige la categoría (gasto fijo o variable) antes de aprobar.");
-  const { data: cat } = await supabase.from("categorias_gasto").select("id").eq("id", categoria).eq("condominio_id", condominioId).maybeSingle();
-  if (!cat) aviso("/admin/gastos", "error", "La categoría no es de este condominio.");
-  const f = await fondoDe(supabase, condominioId, formData, "/admin/gastos");
+  const resuelto = { estado: "aprobado", resuelto_por: user.id, resuelto_en: new Date().toISOString() };
+  // Un gasto dividido toma categoría y fondo de sus partidas; solo se aprueba.
+  const { count: partidas } = await supabase.from("gasto_partidas").select("gasto_id", { count: "exact", head: true }).eq("gasto_id", id);
+  let cambios: Record<string, unknown> = resuelto;
+  if (!partidas) {
+    const categoria = texto(formData, "categoria");
+    if (!categoria) aviso("/admin/gastos", "error", "Elige la categoría (gasto fijo o variable) antes de aprobar.");
+    const { data: cat } = await supabase.from("categorias_gasto").select("id").eq("id", categoria).eq("condominio_id", condominioId).maybeSingle();
+    if (!cat) aviso("/admin/gastos", "error", "La categoría no es de este condominio.");
+    const f = await fondoDe(supabase, condominioId, formData, "/admin/gastos");
+    cambios = { ...resuelto, categoria_id: categoria, fondo: f.fondo, proyecto_id: f.proyecto_id };
+  }
   const { data, error } = await supabase
     .from("gastos")
-    .update({ estado: "aprobado", categoria_id: categoria, fondo: f.fondo, proyecto_id: f.proyecto_id, resuelto_por: user.id, resuelto_en: new Date().toISOString() })
+    .update(cambios)
     .eq("id", id)
     .eq("condominio_id", condominioId)
     .eq("estado", "pendiente")
