@@ -2,9 +2,10 @@
  * Módulos que el Panel maestro puede activar o apagar por condominio.
  * `rutas` son los prefijos de pantalla (administración, residentes y vigilancia) que dependen del módulo.
  * Lo que no está aquí (Resumen, Bitácora, Configuración, Soporte, Notificaciones, Cuenta) siempre está activo.
- * Un módulo que no aparece en `condominios.modulos` se considera activo.
+ * Un módulo que no aparece en `condominios.modulos` se considera activo, salvo los marcados `apagadoSinDato`
+ * (módulos nuevos que cada condominio decide prender: no aparecen solos en los condominios que ya existían).
  */
-export const MODULOS: { clave: string; etiqueta: string; rutas: string[] }[] = [
+export const MODULOS: { clave: string; etiqueta: string; rutas: string[]; apagadoSinDato?: boolean }[] = [
   { clave: "visitas", etiqueta: "Visitas", rutas: ["/admin/visitas", "/residente/visitas", "/vigilante/visitas", "/vigilante/validar", "/vigilante/sin-qr"] },
   { clave: "paqueteria", etiqueta: "Entregas / Servicios", rutas: ["/admin/paqueteria", "/vigilante/paquetes", "/vigilante/paquetes-esperados"] },
   { clave: "incidencias", etiqueta: "Incidencias", rutas: ["/admin/incidencias", "/residente/reportar", "/vigilante/incidencias"] },
@@ -23,6 +24,7 @@ export const MODULOS: { clave: string; etiqueta: string; rutas: string[] }[] = [
   { clave: "mantenimiento", etiqueta: "Mantenimiento", rutas: ["/admin/mantenimiento"] },
   { clave: "asambleas", etiqueta: "Asambleas y votaciones", rutas: ["/admin/asambleas", "/residente/asambleas"] },
   { clave: "documentos", etiqueta: "Documentos", rutas: ["/admin/documentos", "/residente/documentos"] },
+  { clave: "mercado", etiqueta: "Mercado vecinal", rutas: ["/admin/mercado", "/residente/mercado"], apagadoSinDato: true },
 ];
 
 export const CLAVES_MODULOS = MODULOS.map((m) => m.clave);
@@ -42,8 +44,11 @@ export function modulosDePlan(plan: string): Record<string, boolean> {
   return Object.fromEntries(CLAVES_MODULOS.map((k) => [k, incluidos.includes(k)]));
 }
 
+const APAGADOS_SIN_DATO = new Set(MODULOS.filter((m) => m.apagadoSinDato).map((m) => m.clave));
+
 export function moduloActivo(modulos: Record<string, boolean> | null | undefined, clave: string) {
-  return modulos?.[clave] !== false;
+  const valor = modulos?.[clave];
+  return valor === undefined ? !APAGADOS_SIN_DATO.has(clave) : valor !== false;
 }
 
 /** Módulo al que pertenece una ruta (o null si es parte del núcleo, siempre activo). */

@@ -79,6 +79,15 @@ export default async function Comunidad({ searchParams }: { searchParams: Promis
         </Tarjeta>
       )}
 
+      {on("mercado") && (
+        <Tarjeta titulo="Mercado vecinal">
+          <p className="text-sm">Compra, vende, regala u ofrece tus servicios a tus vecinos.</p>
+          <Link href="/residente/mercado" className="mt-3 flex min-h-11 items-center justify-center border-2 border-navy bg-green font-extrabold text-tinta-fija">
+            Ir al Mercado vecinal
+          </Link>
+        </Tarjeta>
+      )}
+
       {(on("encuestas") ? pendientes : []).map((c) => (
         <Tarjeta key={c.id} titulo="Encuesta para residentes">
           <p className="font-extrabold">{c.titulo}</p>
