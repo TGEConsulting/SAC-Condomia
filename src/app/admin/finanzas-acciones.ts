@@ -616,6 +616,20 @@ export async function importarGastos(formData: FormData) {
   );
 }
 
+/** Adjunta (o cambia) la foto o el PDF del comprobante de un gasto ya registrado. `volver` conserva los filtros de la lista. */
+export async function adjuntarComprobante(gastoId: string, formData: FormData) {
+  const { supabase, condominioId } = await contextoAdmin();
+  const volver = texto(formData, "volver");
+  const ruta = /^\/admin\/gastos(\?[\w=&%.-]*)?$/.test(volver) ? volver : "/admin/gastos";
+  const archivo = rutaValida(texto(formData, "comprobante"), condominioId);
+  if (!archivo) aviso(ruta, "error", "Elige la foto o el PDF del comprobante y espera a que termine de subir.");
+  const { error } = await supabase.rpc("adjuntar_comprobante_gasto", { p_gasto: gastoId, p_ruta: archivo });
+  revalidatePath("/admin/gastos");
+  revalidatePath("/contador/gastos");
+  if (error) aviso(ruta, "error", mensajeDe(error));
+  aviso(ruta, "ok", "Comprobante adjuntado.");
+}
+
 // ---------------- Programa de gastos mensuales ----------------
 
 const RUTA_PROGRAMA = "/admin/gastos/programa";

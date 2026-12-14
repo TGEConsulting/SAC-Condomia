@@ -8,7 +8,7 @@ import { mxn, MESES_LARGO } from "@/lib/finanzas";
 import { FotoInput } from "@/app/foto-input";
 import { Miniatura } from "@/app/miniatura";
 import { SelectorFondo, valorFondo } from "@/app/finanzas/selector-fondo";
-import { aprobarGasto, crearGasto, importarGastos, marcarGastoPagado, rechazarGasto } from "../finanzas-acciones";
+import { adjuntarComprobante, aprobarGasto, crearGasto, importarGastos, marcarGastoPagado, rechazarGasto } from "../finanzas-acciones";
 import { BotonConfirmar, BotonEnvio } from "../componentes";
 import { Aviso, botonPrimario, campo, celda, Datos, Etiqueta, paginar, Paginas, Tabla, Titulo } from "../ui";
 
@@ -336,7 +336,19 @@ export default async function Gastos({
                 </form>
               )}
             </td>
-            <td className={`${celda} ${g.comprobante ? "" : "vacia-en-caja"}`}>{g.comprobante ? <Miniatura url={comprobantes.get(g.comprobante)} alt="Comprobante del gasto" /> : "—"}</td>
+            <td className={celda}>
+              {g.comprobante && <Miniatura url={comprobantes.get(g.comprobante)} alt="Comprobante del gasto" />}
+              {(!g.comprobante || presidente || g.estado === "pendiente") && g.estado !== "rechazado" && (
+                <details className="mt-1">
+                  <summary className="inline-flex min-h-11 cursor-pointer items-center text-xs font-extrabold underline">{g.comprobante ? "Cambiar" : "Adjuntar"}</summary>
+                  <form action={adjuntarComprobante.bind(null, g.id)} className="mt-2 grid w-56 gap-2">
+                    <input type="hidden" name="volver" value={enlacePagina(p.pagina)} />
+                    <FotoInput name="comprobante" condominioId={condominioId} carpeta="gastos" etiqueta="Foto o PDF" pdf obligatoria="Elige la foto o el PDF del comprobante." />
+                    <BotonEnvio className="min-h-11 border-2 border-navy bg-surface px-3 text-xs font-extrabold" pendiente="Guardando…">Guardar comprobante</BotonEnvio>
+                  </form>
+                </details>
+              )}
+            </td>
           </tr>
         ))}
       </Tabla>
