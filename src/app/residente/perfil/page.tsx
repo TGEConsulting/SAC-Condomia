@@ -14,6 +14,8 @@ import { avisarPago, completarMisDatos } from "../avisos-acciones";
 import { BotonEnvio } from "@/app/admin/componentes";
 import { ComprobanteInput } from "../comprobante-input";
 
+export const metadata = { title: "Cuenta · Residente" };
+
 const MXN = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
 
 const AVISOS: Record<string, { tono: string; texto: string }> = {

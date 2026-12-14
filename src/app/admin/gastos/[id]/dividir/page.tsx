@@ -9,6 +9,8 @@ import { BotonConfirmar, BotonEnvio } from "../../../componentes";
 import { Aviso, botonPrimario, Titulo } from "../../../ui";
 import { SumaPartidas } from "./suma";
 
+export const metadata = { title: "Dividir gasto entre fondos · Administración" };
+
 type Partida = { concepto: string | null; monto: number; categoria_id: string | null; fondo: string | null; proyecto_id: string | null };
 
 const control = "mt-1 block min-h-11 w-full border-2 border-navy bg-bg px-2";

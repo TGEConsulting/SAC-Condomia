@@ -4,6 +4,8 @@ import { crearTicket } from "../acciones";
 import { BotonEnvio } from "../componentes";
 import { botonPrimario, campo, Etiqueta, Titulo } from "../ui";
 
+export const metadata = { title: "Soporte · Administración" };
+
 const TONO: Record<string, string> = { abierto: "ambar", en_proceso: "azul", resuelto: "verde" };
 
 export default async function Soporte() {

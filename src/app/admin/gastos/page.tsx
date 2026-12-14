@@ -12,6 +12,8 @@ import { aprobarGasto, crearGasto, importarGastos, marcarGastoPagado, rechazarGa
 import { BotonConfirmar, BotonEnvio } from "../componentes";
 import { Aviso, botonPrimario, campo, celda, Datos, Etiqueta, paginar, Paginas, Tabla, Titulo } from "../ui";
 
+export const metadata = { title: "Gastos · Administración" };
+
 const TONO: Record<string, string> = { pendiente: "ambar", aprobado: "verde", rechazado: "rojo" };
 
 export default async function Gastos({

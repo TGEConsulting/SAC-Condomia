@@ -9,6 +9,8 @@ import { CopiarEnlace } from "../../controles";
 
 import { MODULOS, moduloActivo } from "@/lib/modulos";
 
+export const metadata = { title: "Condominio · Panel maestro" };
+
 const ROLES: Record<string, string> = {
   administrador: "Administrador",
   vigilante: "Vigilante",

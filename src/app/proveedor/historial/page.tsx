@@ -5,6 +5,8 @@ import { Miniatura } from "@/app/miniatura";
 import { Etiqueta } from "@/app/admin/ui";
 import { Tarjeta } from "@/app/residente/tarjeta";
 
+export const metadata = { title: "Historial · Proveedor" };
+
 const fotosDe = (o: { evidencia_foto: string | null; evidencia_fotos: string[] | null }) => (o.evidencia_fotos?.length ? o.evidencia_fotos : o.evidencia_foto ? [o.evidencia_foto] : []);
 const ESTADO: Record<string, string> = { resuelta: "Resuelta", cerrada: "Cerrada" };
 

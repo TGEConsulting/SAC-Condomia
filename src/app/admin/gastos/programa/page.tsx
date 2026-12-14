@@ -1,6 +1,8 @@
 import { contextoAdmin } from "@/lib/contexto";
 import { ProgramaGastosVista } from "@/app/finanzas/programa-gastos";
 
+export const metadata = { title: "Programa · Administración" };
+
 export default async function ProgramaGastos({
   searchParams,
 }: {

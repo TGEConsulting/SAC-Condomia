@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { CalendarDays, CreditCard, Ellipsis, Layers, LayoutDashboard, TriangleAlert, X } from "lucide-react";
 import { moduloDeRuta } from "@/lib/modulos";
 import { enMenu, GRUPOS, ITEMS, seccionActiva, type Grupo } from "./menu";
 import { tipoPestana, useDeslizarPestanas } from "../deslizar";
+import { useAtraparFoco } from "@/lib/atrapar-foco";
 
 const PRINCIPALES = [
   { href: "/admin", etiqueta: "Resumen", icono: LayoutDashboard },
@@ -19,6 +20,8 @@ const PRINCIPALES = [
 export function BarraInferior({ apagados = [], varios = false }: { apagados?: string[]; varios?: boolean }) {
   const ruta = usePathname();
   const [mas, setMas] = useState(false);
+  const hoja = useRef<HTMLDivElement>(null);
+  useAtraparFoco(hoja, mas);
   const habilitado = (href: string) => {
     const m = moduloDeRuta(href);
     return !m || !apagados.includes(m);
@@ -42,8 +45,11 @@ export function BarraInferior({ apagados = [], varios = false }: { apagados?: st
     if (!mas) return;
     const antes = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    const tecla = (e: KeyboardEvent) => e.key === "Escape" && setMas(false);
+    document.addEventListener("keydown", tecla);
     return () => {
       document.body.style.overflow = antes;
+      document.removeEventListener("keydown", tecla);
     };
   }, [mas]);
 
@@ -67,8 +73,8 @@ export function BarraInferior({ apagados = [], varios = false }: { apagados?: st
       </nav>
 
       {mas && (
-        <div role="dialog" aria-modal="true" aria-label="Todos los módulos" className="fixed inset-0 z-50 flex items-end bg-black/60 md:hidden" onClick={() => setMas(false)} onKeyDown={(e) => e.key === "Escape" && setMas(false)}>
-          <div className="max-h-[80vh] w-full overflow-y-auto rounded-t-2xl border-2 border-navy bg-surface p-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))]" onClick={(e) => e.stopPropagation()}>
+        <div role="dialog" aria-modal="true" aria-label="Todos los módulos" className="fixed inset-0 z-50 flex items-end bg-black/60 md:hidden" onClick={() => setMas(false)}>
+          <div ref={hoja} className="max-h-[80vh] w-full overflow-y-auto rounded-t-2xl border-2 border-navy bg-surface p-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))]" onClick={(e) => e.stopPropagation()}>
             <div className="mb-3 flex items-center justify-between">
               <h2 className="text-lg font-extrabold">Todos los módulos</h2>
               <button type="button" autoFocus onClick={() => setMas(false)} aria-label="Cerrar" className="grid size-11 place-items-center">

@@ -7,6 +7,8 @@ import { BotonConfirmar, BotonEnvio } from "../../componentes";
 import { CamposAviso } from "./monto-aviso";
 import { Aviso, campo, Etiqueta, Titulo } from "../../ui";
 
+export const metadata = { title: "Avisos de pago de los residentes · Administración" };
+
 export default async function Avisos({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; ver?: string }> }) {
   const { ok, error, ver } = await searchParams;
   const { supabase, condominioId } = await contextoAdmin();

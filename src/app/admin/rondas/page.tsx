@@ -4,6 +4,8 @@ import { urlsFirmadas } from "@/lib/fotos";
 import { Miniatura } from "@/app/miniatura";
 import { Etiqueta, Titulo } from "../ui";
 
+export const metadata = { title: "Rondas de vigilancia · Administración" };
+
 export default async function Rondas() {
   const { supabase, condominioId } = await contextoAdmin();
   const { data } = await supabase

@@ -3,6 +3,8 @@ import { BotonConfirmar } from "@/app/admin/componentes";
 import { Aviso } from "@/app/admin/ui";
 import { revocarInscripcion } from "../acciones";
 
+export const metadata = { title: "Inscripciones · Panel maestro" };
+
 const ESTADO: Record<string, string> = {
   invitado: "bg-amber-soft text-amber",
   activo: "bg-green-soft",

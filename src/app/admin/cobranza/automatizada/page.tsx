@@ -7,6 +7,8 @@ import { aplicarRecargos, ejecutarAutomatizacion } from "../../finanzas-acciones
 import { BotonConfirmar, BotonEnvio } from "../../componentes";
 import { Aviso, botonPrimario, campo, celda, Etiqueta, Tabla, Titulo } from "../../ui";
 
+export const metadata = { title: "Recordatorios y recargos por mora · Administración" };
+
 const CANALES = [
   ["correo", "Correo"],
   ["whatsapp", "WhatsApp"],

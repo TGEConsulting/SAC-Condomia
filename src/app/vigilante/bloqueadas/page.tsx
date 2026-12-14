@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { contextoRol } from "@/lib/contexto";
 
+export const metadata = { title: "Unidades bloqueadas · Vigilancia" };
+
 /** Unidades bloqueadas por adeudo: la caseta solo ve el número de casa, no los saldos. */
 export default async function UnidadesBloqueadas() {
   const { supabase, condominioId } = await contextoRol(["vigilante"]);

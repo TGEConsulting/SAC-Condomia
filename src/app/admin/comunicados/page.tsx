@@ -7,6 +7,8 @@ import { enviarComunicadoPorCorreo, publicarComunicado } from "../acciones";
 import { Aviso, botonPrimario, campo, Etiqueta, Titulo } from "../ui";
 import { BotonConfirmar } from "../componentes";
 
+export const metadata = { title: "Comunicados · Administración" };
+
 export default async function Comunicados({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { ok, error } = await searchParams;
   const { supabase, condominioId } = await contextoAdmin();

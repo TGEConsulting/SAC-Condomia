@@ -3,6 +3,8 @@ import { BotonEnvio } from "@/app/admin/componentes";
 import { Aviso, botonPrimario, campo } from "@/app/admin/ui";
 import { guardarPlan } from "../acciones";
 
+export const metadata = { title: "Planes · Panel maestro" };
+
 type Plan = {
   id: string;
   nombre: string;

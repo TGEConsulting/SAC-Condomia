@@ -6,6 +6,8 @@ import { fechaCorta } from "@/lib/fechas";
 import { mxn } from "@/lib/finanzas";
 import { actualizarCuenta, crearCuenta, crearTraspaso } from "../../finanzas-acciones";
 
+export const metadata = { title: "Cuentas bancarias y caja · Administración" };
+
 export default async function Cuentas({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { ok, error } = await searchParams;
   const { supabase, condominioId } = await contextoAdmin();

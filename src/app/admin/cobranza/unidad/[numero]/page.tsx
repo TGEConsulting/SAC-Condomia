@@ -6,6 +6,8 @@ import { mxn } from "@/lib/finanzas";
 import { BotonImprimir } from "../../../estados-bancarios/firmas/imprimir";
 import { celda, Datos, Etiqueta, Tabla, Titulo } from "../../../ui";
 
+export const metadata = { title: "Estado de cuenta · Unidad · Administración" };
+
 export default async function EstadoDeCuenta({ params }: { params: Promise<{ numero: string }> }) {
   const { numero: crudo } = await params;
   const numero = decodeURIComponent(crudo);

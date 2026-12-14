@@ -16,6 +16,8 @@ import { urlImagenComunicado } from "@/lib/fotos";
 import { IncidenciasSeccion } from "../incidencias-seccion";
 import { estadoReserva } from "../estados";
 
+export const metadata = { title: "Comunidad · Residente" };
+
 const ANCLA = "inline-flex min-h-11 touch-manipulation items-center rounded-lg border border-mute bg-surface px-3 text-sm font-extrabold active:bg-track";
 const SALTO = "scroll-mt-[calc(6rem+env(safe-area-inset-top))]";
 

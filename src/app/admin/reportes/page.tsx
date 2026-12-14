@@ -6,6 +6,8 @@ import { enviarVistaPrevia, guardarReporte } from "../reportes-acciones";
 import { BotonEnvio } from "../componentes";
 import { Aviso, botonPrimario, campo, Titulo } from "../ui";
 
+export const metadata = { title: "Reporte mensual por correo · Administración" };
+
 export default async function Reportes({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { ok, error } = await searchParams;
   const { supabase, condominioId } = await contextoAdmin();

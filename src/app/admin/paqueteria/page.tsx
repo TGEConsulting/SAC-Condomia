@@ -6,6 +6,8 @@ import { celda, Etiqueta, Tabla, Titulo } from "../ui";
 import { Paginacion } from "../visitas/paginacion";
 import { autorizacionEntrega } from "@/lib/entregas";
 
+export const metadata = { title: "Entregas / Servicios · Administración" };
+
 const TONO: Record<string, string> = { esperado: "ambar", recibido: "azul", entregado: "verde", no_recibido: "rojo" };
 const POR_PAGINA = 25;
 

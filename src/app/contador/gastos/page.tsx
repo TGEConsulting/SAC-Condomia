@@ -5,6 +5,8 @@ import { mxn, MESES_LARGO } from "@/lib/finanzas";
 import { Miniatura } from "@/app/miniatura";
 import { celda, Etiqueta, Tabla, Titulo } from "@/app/admin/ui";
 
+export const metadata = { title: "Gastos · Contador" };
+
 const TONO: Record<string, string> = { pendiente: "ambar", aprobado: "verde", rechazado: "rojo" };
 const ESTADO: Record<string, string> = { pendiente: "Pendiente", aprobado: "Aprobado", rechazado: "Rechazado" };
 

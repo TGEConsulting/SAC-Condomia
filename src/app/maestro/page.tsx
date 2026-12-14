@@ -4,6 +4,8 @@ import { cambiarEstatus, crearCondominio } from "./acciones";
 import { BotonConfirmar, BotonEnvio } from "@/app/admin/componentes";
 import { Aviso } from "@/app/admin/ui";
 
+export const metadata = { title: "Condominios · Panel maestro" };
+
 export default async function Condominios({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { ok, error } = await searchParams;
   const supabase = await createClient();

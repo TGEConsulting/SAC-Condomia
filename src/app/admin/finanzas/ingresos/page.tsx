@@ -9,6 +9,8 @@ import { BotonEnvio } from "../../componentes";
 import { Aviso, botonPrimario, campo, celda, Tabla, Titulo } from "../../ui";
 import { registrarIngreso } from "../../finanzas-acciones";
 
+export const metadata = { title: "Otros ingresos · Administración" };
+
 const TIPOS: Record<string, string> = {
   pago_no_identificado: "Pago no identificado",
   cheque_devuelto: "Cheque devuelto",

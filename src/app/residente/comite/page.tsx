@@ -5,6 +5,8 @@ import { PanelFinanzas } from "@/app/finanzas/vistas";
 import { TablasCajas } from "@/app/admin/tablas-cajas";
 import { Regreso } from "../regreso";
 
+export const metadata = { title: "Comité · Residente" };
+
 /** Sección del comité dentro de la aplicación del residente: reporte financiero de solo lectura. */
 export default async function ComiteResidente({
   searchParams,

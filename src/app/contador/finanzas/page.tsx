@@ -2,6 +2,8 @@ import { contextoRol } from "@/lib/contexto";
 import { PanelFinanzas } from "@/app/finanzas/vistas";
 import { Titulo } from "@/app/admin/ui";
 
+export const metadata = { title: "Reportes financieros · Contador" };
+
 export default async function FinanzasContador({ searchParams }: { searchParams: Promise<{ vista?: string; anio?: string }> }) {
   const { vista, anio } = await searchParams;
   const { supabase, condominioId } = await contextoRol(["contador"]);

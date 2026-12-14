@@ -7,6 +7,8 @@ import { Tarjeta } from "../tarjeta";
 import { confirmarAsistencia, votarPunto } from "../asambleas-acciones";
 import { Regreso } from "../regreso";
 
+export const metadata = { title: "Asambleas · Residente" };
+
 const ESTADO: Record<string, [string, string]> = { programada: ["Programada", "ambar"], en_curso: ["En curso", "verde"], cerrada: ["Cerrada", "gris"], cancelada: ["Cancelada", "rojo"] };
 
 export default async function Asambleas({ searchParams }: { searchParams: Promise<{ id?: string; ok?: string; error?: string }> }) {

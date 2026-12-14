@@ -8,6 +8,7 @@ import { BotonEnvio } from "@/app/admin/componentes";
 import { firmarAviso } from "./aviso-firma-acciones";
 import { FirmaCanvas } from "./aviso/firma-canvas";
 import { ImagenAmpliable } from "@/components/ImagenAmpliable";
+import { useAtraparFoco } from "@/lib/atrapar-foco";
 
 const MXN = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
 
@@ -51,6 +52,8 @@ export function PopupAviso({ clave, avisoId, titulo, nombre, unidad, correo, tel
   const claves = [...(debe ? [claveAdeudo] : []), ...encuestas.map((e) => "enc:" + e.href), ...comunicados.map((x) => "com:" + x.titulo)];
   const visibles = claves.filter((k) => !ocultos.includes(k));
   const mostrado = abierto && !enAviso && (!!avisoId || visibles.length > 0);
+
+  useAtraparFoco(caja, mostrado);
 
   // Al abrirse, el foco entra a la ventana, el fondo deja de desplazarse y Escape la cierra (igual que «Cerrar»).
   useEffect(() => {

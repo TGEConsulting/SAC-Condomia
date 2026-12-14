@@ -13,6 +13,8 @@ import { AvisoBloqueo, cargarBloqueo, estaBloqueada } from "../bloqueo";
 import { Actualizar } from "@/app/actualizar";
 import { estadoPaquete } from "../estados";
 
+export const metadata = { title: "Visitas y paquetes · Residente" };
+
 const TONO: Record<string, string> = { pendiente: "ambar", ingreso: "verde", vencida: "gris", cancelada: "rojo" };
 
 type Periodo = { fecha: string; fecha_hasta: string | null; estado: string };

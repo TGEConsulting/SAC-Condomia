@@ -8,6 +8,8 @@ import { BotonConfirmar, BotonEnvio } from "../componentes";
 import { cobrarTags, generarCuotasMes, generarExtraordinaria, registrarPagoAnticipado } from "../finanzas-acciones";
 import { Aviso, botonPrimario, campo, celda, Datos, Etiqueta, paginar, Paginas, Tabla, Titulo } from "../ui";
 
+export const metadata = { title: "Cobranza · Administración" };
+
 type Cuota = {
   id: string;
   unidad: string;

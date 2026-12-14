@@ -4,6 +4,8 @@ import { contextoAdmin } from "@/lib/contexto";
 import { fechaHora } from "@/lib/fechas";
 import { BotonImprimir } from "../../../qr";
 
+export const metadata = { title: "Acta de asamblea · Administración" };
+
 /** Resumen imprimible de la asamblea: asistencia, quórum y resultados de cada votación. */
 export default async function ActaResumen({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

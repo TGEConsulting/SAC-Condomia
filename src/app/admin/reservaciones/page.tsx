@@ -10,6 +10,8 @@ import { fechasReservadas } from "@/lib/reservas";
 import { Aviso, campo, celda, Etiqueta, Tabla, Titulo } from "../ui";
 import { BotonDecision } from "./boton-decision";
 
+export const metadata = { title: "Reservaciones · Administración" };
+
 const TONO: Record<string, string> = { solicitada: "ambar", aprobada: "verde", rechazada: "rojo", cancelada: "gris" };
 
 const NOMBRE: Record<string, string> = { solicitada: "apartado", aprobada: "reservado" };

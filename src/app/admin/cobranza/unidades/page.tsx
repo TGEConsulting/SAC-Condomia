@@ -5,6 +5,8 @@ import { mxn } from "@/lib/finanzas";
 import { Aviso, botonPrimario, botonSecundario, campo, Datos, paginar, Paginas, Titulo } from "../../ui";
 import { actualizarUnidad, aplicarCuotaATodas, crearUnidad, importarUnidades } from "../../finanzas-acciones";
 
+export const metadata = { title: "Unidades y cuotas · Administración" };
+
 export default async function Unidades({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; q?: string; pagina?: string }> }) {
   const { ok, error, q: qCruda, pagina } = await searchParams;
   const q = (qCruda ?? "").trim().toLowerCase().slice(0, 60);
@@ -65,7 +67,10 @@ export default async function Unidades({ searchParams }: { searchParams: Promise
           <p className="text-sm text-mute">
             Una por línea: <code>número; cuota</code> (también con coma o tabulador). Si la unidad ya existe, se actualiza su cuota. Puedes pegar dos columnas desde Excel.
           </p>
-          <textarea name="lista" rows={6} placeholder={"1; 1850\n2; 1850\n3; 2100"} className={`${campo} py-2 font-mono text-sm`} />
+          <label className="block text-sm font-semibold">
+            Unidades y cuotas
+            <textarea name="lista" rows={6} placeholder={"1; 1850\n2; 1850\n3; 2100"} className={`${campo} py-2 font-mono text-sm font-normal`} />
+          </label>
           <BotonEnvio className={botonPrimario}>Importar</BotonEnvio>
         </form>
         </details>

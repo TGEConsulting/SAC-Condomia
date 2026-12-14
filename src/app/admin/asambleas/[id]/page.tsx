@@ -8,6 +8,8 @@ import {
 import { BotonConfirmar, BotonEnvio } from "../../componentes";
 import { Aviso, botonPrimario, campo, Etiqueta, Titulo } from "../../ui";
 
+export const metadata = { title: "Asamblea · Administración" };
+
 /** Valor para datetime-local en hora de México. */
 const fechaInput = (iso: string) => {
   const d = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Mexico_City", dateStyle: "short", timeStyle: "short" }).format(new Date(iso));

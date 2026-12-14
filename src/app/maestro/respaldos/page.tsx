@@ -5,6 +5,8 @@ import { BotonEnvio } from "@/app/admin/componentes";
 import { Aviso, botonPrimario, celda, Tabla } from "@/app/admin/ui";
 import { respaldarAhora } from "../respaldos-acciones";
 
+export const metadata = { title: "Respaldos · Panel maestro" };
+
 export default async function Respaldos({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { ok, error } = await searchParams;
   const configurado = !!(process.env.SUPABASE_SERVICE_ROLE_KEY && process.env.CRON_SECRET);

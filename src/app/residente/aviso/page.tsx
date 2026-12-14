@@ -7,6 +7,8 @@ import { firmarAviso } from "../aviso-firma-acciones";
 import { FirmaCanvas } from "./firma-canvas";
 import { Regreso } from "../regreso";
 
+export const metadata = { title: "Aviso de privacidad · Residente" };
+
 export default async function AvisoDelCondominio({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { ok, error } = await searchParams;
   const { supabase, user, condominioId, unidad, condominio } = await contextoRol(["residente"]);

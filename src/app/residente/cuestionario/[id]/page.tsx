@@ -8,6 +8,8 @@ import { Tarjeta } from "../../tarjeta";
 import { LimpiarBorradorCuestionario } from "@/app/cuestionario-control";
 import { Regreso } from "../../regreso";
 
+export const metadata = { title: "Encuesta complementaria · Residente" };
+
 const regreso = <Regreso href="/residente/comunidad">Comunidad</Regreso>;
 
 export default async function Cuestionario({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> }) {

@@ -5,6 +5,8 @@ import { BotonEnvio } from "@/app/admin/componentes";
 import { aceptarOrden, completarOrden } from "../acciones";
 import { FormularioCompletar } from "./formulario-completar";
 
+export const metadata = { title: "Órdenes asignadas · Proveedor" };
+
 const PRIORIDAD: Record<string, string> = { baja: "gris", media: "ambar", alta: "rojo" };
 const HECHO: Record<string, string> = { aceptada: "Orden aceptada. Ya está en proceso.", completada: "Orden completada. La administración verá tu evidencia." };
 const FALLO: Record<string, string> = {

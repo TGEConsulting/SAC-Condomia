@@ -4,6 +4,8 @@ import { BotonEnvio } from "@/app/admin/componentes";
 import { Aviso, botonPrimario, campo, Etiqueta } from "@/app/admin/ui";
 import { guardarPolitica } from "../acciones";
 
+export const metadata = { title: "Retención de datos · Panel maestro" };
+
 type Fila = {
   clave: string;
   descripcion: string;

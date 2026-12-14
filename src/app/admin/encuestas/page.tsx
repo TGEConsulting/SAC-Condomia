@@ -11,6 +11,8 @@ import { QR } from "../qr";
 import { InterruptorEnlace, InterruptorVisible } from "../interruptor-visible";
 import { Aviso, botonPrimario, campo, Etiqueta, Titulo } from "../ui";
 
+export const metadata = { title: "Encuestas · Administración" };
+
 export default async function Encuestas({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { ok, error } = await searchParams;
   const { supabase, condominioId } = await contextoAdmin();

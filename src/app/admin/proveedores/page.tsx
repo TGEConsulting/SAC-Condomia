@@ -10,6 +10,8 @@ import { CamposFiscales, type Fiscales } from "./campos-fiscales";
 import { BotonConfirmar, BotonEnvio, BuscadorTabla } from "../componentes";
 import { Aviso, botonPrimario, Etiqueta, Titulo } from "../ui";
 
+export const metadata = { title: "Proveedores · Administración" };
+
 const ESTADO: Record<string, [string, string]> = { pendiente: ["Por aprobar", "ambar"], autorizado: ["Autorizado", "verde"], suspendido: ["Suspendido", "rojo"] };
 
 export default async function Proveedores({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {

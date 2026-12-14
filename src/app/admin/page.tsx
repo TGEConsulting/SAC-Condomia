@@ -8,6 +8,8 @@ import { Etiqueta, Titulo } from "./ui";
 import { atenderSOS } from "./sos-acciones";
 import { moduloActivo, moduloDeRuta } from "@/lib/modulos";
 
+export const metadata = { title: "Resumen · Administración" };
+
 export default async function Resumen() {
   const { supabase, condominioId, condominio } = await contextoAdmin();
   const hoy = hoyISO();

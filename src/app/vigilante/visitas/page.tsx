@@ -5,6 +5,8 @@ import { BuscadorTabla } from "@/app/admin/componentes";
 import { TarjetaVisita, type Visita } from "../tarjeta-visita";
 import { VisitasDentro } from "../visitas-dentro";
 
+export const metadata = { title: "Visitas esperadas · Vigilancia" };
+
 export default async function VisitasEsperadas({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; salida?: string }> }) {
   const { ok, error, salida } = await searchParams;
   const { supabase, condominioId } = await contextoRol(["vigilante"]);

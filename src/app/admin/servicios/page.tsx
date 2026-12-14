@@ -6,6 +6,8 @@ import { eventosDeReservas, fechasReservadas } from "@/lib/reservas";
 import { moduloActivo } from "@/lib/modulos";
 import { eliminarServicio, guardarServicio } from "../servicios-acciones";
 
+export const metadata = { title: "Programa · Administración" };
+
 export default async function Servicios() {
   const { supabase, condominioId, condominio } = await contextoAdmin();
   const hoy = hoyISO();

@@ -5,6 +5,8 @@ import { FirmaInput, FotoInput } from "@/app/foto-input";
 import { cerrarRonda, iniciarRonda, marcarPunto } from "../acciones";
 import { BotonPunto } from "./boton-punto";
 
+export const metadata = { title: "Ronda de vigilancia · Vigilancia" };
+
 export default async function Ronda({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { error } = await searchParams;
   const fallo = error ? (

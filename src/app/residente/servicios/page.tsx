@@ -5,6 +5,8 @@ import type { EventoServicio } from "@/lib/servicios";
 import { eventosDeReservas, fechasReservadas } from "@/lib/reservas";
 import { moduloActivo } from "@/lib/modulos";
 
+export const metadata = { title: "Programa · Residente" };
+
 export default async function Servicios() {
   const { supabase, condominioId, condominio } = await contextoRol(["residente"]);
   const hoy = hoyISO();

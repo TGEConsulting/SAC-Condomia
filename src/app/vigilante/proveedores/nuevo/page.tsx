@@ -3,6 +3,8 @@ import { BotonEnvio } from "@/app/admin/componentes";
 import { CamposProveedor } from "../../../proveedores-campos";
 import { altaProveedorVigilante } from "../../proveedores-acciones";
 
+export const metadata = { title: "Dar de alta un proveedor · Vigilancia" };
+
 export default async function NuevoProveedor({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { error } = await searchParams;
   return (

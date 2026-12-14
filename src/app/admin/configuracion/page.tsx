@@ -8,6 +8,8 @@ import { actualizarArea, agregarArea, quitarArea } from "../areas-acciones";
 import { BotonConfirmar, BotonEnvio } from "../componentes";
 import { Aviso, botonPrimario, campo, Titulo } from "../ui";
 
+export const metadata = { title: "Configuración del condominio · Administración" };
+
 export default async function Configuracion({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { ok, error } = await searchParams;
   const { supabase, condominio, condominioId } = await contextoAdmin();

@@ -8,6 +8,8 @@ import { BotonConfirmar, BotonEnvio } from "../../componentes";
 import { Aviso, botonPrimario, campo, celda, Datos, enlaceTactil, Etiqueta, Tabla, Titulo } from "../../ui";
 import { CamposPago } from "./campos-pago";
 
+export const metadata = { title: "Unidad · Administración" };
+
 const METODOS: Record<string, string> = {
   transferencia: "Transferencia",
   efectivo: "Efectivo",

@@ -8,6 +8,8 @@ import { enviarEstadosDeCuenta } from "../../estados-acciones";
 import { BotonEnvio } from "../../componentes";
 import { Aviso, botonPrimario, celda, Datos, paginar, Paginas, Tabla, Titulo } from "../../ui";
 
+export const metadata = { title: "Estados de cuenta por correo · Administración" };
+
 export const maxDuration = 60;
 
 export default async function Estados({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; pagina?: string }> }) {

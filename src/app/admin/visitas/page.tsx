@@ -6,6 +6,8 @@ import { Miniatura } from "@/app/miniatura";
 import { botonSecundario, celda, Etiqueta, Tabla, Titulo } from "../ui";
 import { Paginacion } from "./paginacion";
 
+export const metadata = { title: "Bitácora de visitas · Administración" };
+
 const TONO: Record<string, string> = { pendiente: "ambar", ingreso: "verde", vencida: "gris", cancelada: "rojo" };
 const TIPO: Record<string, string> = { unica: "Visita única", recurrente: "Recurrente", proveedor: "Proveedor" };
 

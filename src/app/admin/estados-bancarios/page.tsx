@@ -6,6 +6,8 @@ import { BotonConfirmar, BotonEnvio } from "../componentes";
 import { SubirEstados } from "./subir";
 import { Aviso, botonSecundario, celda, enlaceTactil, Etiqueta, paginar, Paginas, Tabla, Titulo } from "../ui";
 
+export const metadata = { title: "Estados de cuenta del banco · Administración" };
+
 export default async function EstadosBancarios({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; q?: string; pagina?: string }> }) {
   const { ok, error, q: qCruda, pagina } = await searchParams;
   const q = (qCruda ?? "").trim().toLowerCase().slice(0, 60);

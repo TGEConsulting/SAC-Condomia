@@ -3,6 +3,8 @@ import { contextoAdmin } from "@/lib/contexto";
 import { PanelFinanzas } from "@/app/finanzas/vistas";
 import { Titulo } from "../ui";
 
+export const metadata = { title: "Finanzas · Administración" };
+
 export default async function Finanzas({
   searchParams,
 }: {

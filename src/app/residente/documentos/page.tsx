@@ -3,6 +3,8 @@ import { fechaCorta } from "@/lib/fechas";
 import { Tarjeta } from "../tarjeta";
 import { Regreso } from "../regreso";
 
+export const metadata = { title: "Documentos · Residente" };
+
 const CATEGORIAS: Record<string, string> = { reglamento: "Reglamento", acta: "Acta", contrato: "Contrato", informe: "Informe", otro: "Otro" };
 
 export default async function DocumentosResidente() {

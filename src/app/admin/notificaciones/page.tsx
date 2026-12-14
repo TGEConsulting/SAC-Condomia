@@ -4,6 +4,8 @@ import { PushBoton } from "../../residente/push-boton";
 import { marcarLeidas } from "../../residente/push-acciones";
 import { Titulo, botonSecundario } from "../ui";
 
+export const metadata = { title: "Notificaciones · Administración" };
+
 export default async function Notificaciones() {
   const { supabase, user } = await contextoAdmin();
   const { data } = await supabase

@@ -4,6 +4,8 @@ import { BotonEnvio } from "@/app/admin/componentes";
 import { Aviso, celda, Etiqueta, Tabla } from "@/app/admin/ui";
 import { atenderDemo } from "../acciones";
 
+export const metadata = { title: "Demostraciones · Panel maestro" };
+
 export default async function Demos({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { error } = await searchParams;
   const supabase = await createClient();

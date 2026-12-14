@@ -7,6 +7,8 @@ import { emitirSOS } from "./acciones";
 import { PreguntaSalida } from "./pregunta-salida";
 import { BotonEnvio } from "@/app/admin/componentes";
 
+export const metadata = { title: "Inicio · Vigilancia" };
+
 const HORAS_PARA_PREGUNTAR = 3;
 
 const BOTONES = [

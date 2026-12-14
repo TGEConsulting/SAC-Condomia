@@ -6,6 +6,8 @@ import { alternarActivo, alternarProgramado, cambiarEstadoOrden, cerrarOrden, cr
 import { BotonConfirmar, BotonEnvio } from "../componentes";
 import { Aviso, botonPrimario, campo, celda, Etiqueta, Tabla, Titulo } from "../ui";
 
+export const metadata = { title: "Mantenimiento · Administración" };
+
 const VISTAS: [string, string][] = [["ordenes", "Órdenes de trabajo"], ["programados", "Programados"], ["activos", "Activos"], ["proveedores", "Proveedores"]];
 const PRIORIDAD: Record<string, string> = { baja: "gris", media: "ambar", alta: "rojo" };
 const CATEGORIAS: Record<string, string> = { alberca: "Alberca", elevador: "Elevador", bomba: "Bomba de agua", jardin: "Jardín", seguridad: "Seguridad", electrico: "Eléctrico", otro: "Otro" };

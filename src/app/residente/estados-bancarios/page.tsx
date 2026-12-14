@@ -4,6 +4,8 @@ import { fechaCorta, hoyISO } from "@/lib/fechas";
 import { Tarjeta } from "../tarjeta";
 import { Regreso } from "../regreso";
 
+export const metadata = { title: "Estados del banco · Residente" };
+
 const regreso = <Regreso href="/residente/perfil">Cuenta</Regreso>;
 
 export default async function EstadosBancarios() {

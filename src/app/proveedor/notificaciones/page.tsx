@@ -5,6 +5,8 @@ import { marcarLeidas } from "../../residente/push-acciones";
 import { BotonEnvio } from "@/app/admin/componentes";
 import { PushBoton } from "../../residente/push-boton";
 
+export const metadata = { title: "Notificaciones · Proveedor" };
+
 export default async function Notificaciones() {
   const { supabase, user } = await contextoRol(["proveedor"]);
   const { data } = await supabase
