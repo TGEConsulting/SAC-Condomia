@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { BotonEnvio } from "@/app/admin/componentes";
 import { Aviso, botonPrimario, campo } from "@/app/admin/ui";
-import { guardarPlan } from "../acciones";
+import { guardarPlan, guardarPrecioMercado } from "../acciones";
 import { PLANES_CONDOMINIO } from "@/lib/modulos";
 
 type Plan = {
@@ -78,6 +78,7 @@ export default async function Planes({ searchParams }: { searchParams: Promise<{
   const { ok, error } = await searchParams;
   const supabase = await createClient();
   const { data } = await supabase.from("planes").select("*").order("orden");
+  const { data: mercado } = await supabase.from("mercado_config").select("precio_mensual, nota").maybeSingle();
   return (
     <div className="space-y-6">
       <Aviso ok={ok} error={error} />
@@ -87,6 +88,23 @@ export default async function Planes({ searchParams }: { searchParams: Promise<{
       </p>
       {(data as Plan[] | null)?.map((p) => <FormularioPlan key={p.id} plan={p} />)}
       <FormularioPlan />
+      <form action={guardarPrecioMercado} className="grid gap-4 border-2 border-navy bg-surface p-5 md:grid-cols-2">
+        <h3 className="text-xl md:col-span-2">Mercado vecinal: suscripción para publicar</h3>
+        <p className="text-sm text-mute md:col-span-2">
+          Lo paga cada vecino vendedor (no el condominio) para poder publicar sus productos. Se cobra cada mes con Stripe, más IVA. Vacío = «Precio por definir»: los vendedores ven ese texto y aún no pueden pagar. Si lo cambias, las suscripciones vivas se cobran con el nuevo precio desde su siguiente mes. El módulo se enciende por condominio en su ficha.
+        </p>
+        <label className="block text-sm font-semibold">
+          Precio mensual por vendedor (MXN, sin IVA). Vacío = por definir
+          <input name="precio" type="number" min={0.01} step="0.01" defaultValue={mercado?.precio_mensual ?? ""} className={campo} />
+        </label>
+        <label className="block text-sm font-semibold">
+          Nota interna
+          <input name="nota" maxLength={200} defaultValue={mercado?.nota ?? ""} className={campo} />
+        </label>
+        <div className="md:col-span-2">
+          <BotonEnvio className={`${botonPrimario} ml-auto block`}>Guardar precio del Mercado vecinal</BotonEnvio>
+        </div>
+      </form>
     </div>
   );
 }

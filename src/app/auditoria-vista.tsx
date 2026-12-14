@@ -18,6 +18,7 @@ const ENTIDADES: Record<string, string> = {
   periodo: "Cierres de periodo",
   sos: "Alertas SOS",
   sesion: "Ingresos",
+  mercado: "Mercado vecinal",
 };
 const CAMPOS: Record<string, string> = {
   concepto: "Concepto", monto: "Monto", recargo: "Recargo", vence: "Vencimiento", recargo_condonado: "Recargo condonado",
@@ -28,6 +29,7 @@ const CAMPOS: Record<string, string> = {
   recargo_valor: "Valor del recargo", dias_gracia: "Días de gracia", auto_generar_cuotas: "Generar cuotas solas",
   dia_generacion: "Día de generación", dia_vencimiento: "Día de vencimiento", auto_recargos: "Recargos automáticos",
   auto_recordatorios: "Recordatorios automáticos", motivo: "Motivo", atendida: "Atendida", rol: "Rol", unidad: "Unidad",
+  exento_suscripcion: "Cortesía sin suscripción", oculto_por_admin: "Oculto por la administración",
 };
 const TONO: Record<string, string> = { crear: "verde", editar: "azul", eliminar: "rojo", cerrar: "gris", reabrir: "ambar", ingreso: "azul" };
 const VERBO: Record<string, string> = { crear: "Creó", editar: "Modificó", eliminar: "Eliminó", cerrar: "Cerró", reabrir: "Reabrió", ingreso: "Ingresó" };

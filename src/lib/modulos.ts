@@ -23,7 +23,15 @@ export const MODULOS: { clave: string; etiqueta: string; rutas: string[] }[] = [
   { clave: "mantenimiento", etiqueta: "Mantenimiento", rutas: ["/admin/mantenimiento"] },
   { clave: "asambleas", etiqueta: "Asambleas y votaciones", rutas: ["/admin/asambleas", "/residente/asambleas"] },
   { clave: "documentos", etiqueta: "Documentos", rutas: ["/admin/documentos", "/residente/documentos"] },
+  { clave: "mercado", etiqueta: "Mercado vecinal", rutas: ["/admin/mercado", "/residente/mercado"] },
 ];
+
+/**
+ * Módulos que están apagados mientras el Panel maestro no los encienda (clave ausente = apagado).
+ * El resto de los módulos se considera activo si no aparece en `condominios.modulos`.
+ * La base de datos aplica la misma regla (private.mercado_activo).
+ */
+const APAGADOS_POR_DEFECTO = ["mercado"];
 
 export const CLAVES_MODULOS = MODULOS.map((m) => m.clave);
 
@@ -43,6 +51,7 @@ export function modulosDePlan(plan: string): Record<string, boolean> {
 }
 
 export function moduloActivo(modulos: Record<string, boolean> | null | undefined, clave: string) {
+  if (APAGADOS_POR_DEFECTO.includes(clave)) return modulos?.[clave] === true;
   return modulos?.[clave] !== false;
 }
 
