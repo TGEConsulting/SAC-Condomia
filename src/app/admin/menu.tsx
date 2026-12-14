@@ -27,6 +27,7 @@ import {
   Layers,
   ChartColumn,
   ListChecks,
+  Store,
 } from "lucide-react";
 
 /** Grupos del menú, según quién usa cada módulo en el día a día. */
@@ -53,6 +54,7 @@ export const ITEMS: { href: string; etiqueta: string; icono: typeof LayoutDashbo
   { href: "/admin/reservaciones", etiqueta: "Reservaciones", icono: Calendar, grupo: "Residentes" },
   { href: "/admin/encuestas", etiqueta: "Encuestas", icono: ListChecks, grupo: "Residentes" },
   { href: "/admin/asambleas", etiqueta: "Asambleas", icono: Gavel, grupo: "Residentes" },
+  { href: "/admin/mercado", etiqueta: "Mercado vecinal", icono: Store, grupo: "Residentes" },
   { href: "/admin/cobranza", etiqueta: "Cobranza", icono: CreditCard, grupo: "Finanzas y contabilidad" },
   { href: "/admin/gastos", etiqueta: "Gastos", icono: Wallet, grupo: "Finanzas y contabilidad" },
   { href: "/admin/finanzas", etiqueta: "Finanzas", icono: ChartColumn, grupo: "Finanzas y contabilidad" },
