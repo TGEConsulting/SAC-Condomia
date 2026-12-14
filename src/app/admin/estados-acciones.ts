@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { contextoAdmin } from "@/lib/contexto";
 import { correoConfigurado, enviarCorreo } from "@/lib/envio";
+import { responderA } from "@/lib/responder-a";
 import { plantillaEstadoCuenta } from "@/lib/estado-cuenta-correo";
 import { prepararEstados } from "@/lib/estados";
 import { hoyISO } from "@/lib/fechas";
@@ -29,11 +30,12 @@ export async function enviarEstadosDeCuenta(formData: FormData) {
   let enviados = 0;
   let fallidos = 0;
   let unidades = 0;
+  const responder = await responderA(condominioId);
   for (const u of pendientes.slice(0, LOTE)) {
     unidades++;
     for (const d of u.destinatarios) {
       const { asunto, html } = plantillaEstadoCuenta({ condominio: condominio.nombre, unidad: u.unidad, nombre: d.nombre, periodo: etiqueta, filas: u.filas, pago });
-      const r = await enviarCorreo([d.correo], asunto, html);
+      const r = await enviarCorreo([d.correo], asunto, html, undefined, responder);
       await supabase
         .from("envios_estado_cuenta")
         .upsert({ condominio_id: condominioId, periodo, unidad: u.unidad, correo: d.correo, estado: r.ok ? "enviado" : "fallido", detalle: r.ok ? null : (r.detalle ?? "Error al enviar"), enviado_en: new Date().toISOString() }, { onConflict: "condominio_id,periodo,unidad,correo" });

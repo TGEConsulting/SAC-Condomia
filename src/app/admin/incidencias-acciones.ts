@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { contextoAdmin } from "@/lib/contexto";
 import { correoConfigurado, enviarCorreo, plantillaMulta, plantillaRespuestaIncidencia } from "@/lib/envio";
+import { responderA } from "@/lib/responder-a";
 import { pdfMulta } from "@/lib/multa-pdf";
 import { adminClient } from "@/lib/supabase/admin";
 
@@ -39,7 +40,7 @@ async function enviarRespuestaPorCorreo(comentarioId: string, incidenciaId: stri
       continue;
     }
     const { asunto, html } = plantillaRespuestaIncidencia({ condominio: condo?.nombre ?? "", nombre: p.nombre ?? "", numero: inc?.numero ?? null, categoria: inc?.categoria ?? "", respuesta, destino: a.destinatario === inc?.proveedor_id ? "/proveedor/ordenes" : "/residente/comunidad#incidencias" });
-    const r = await enviarCorreo([p.correo], asunto, html);
+    const r = await enviarCorreo([p.correo], asunto, html, undefined, await responderA(condominioId));
     await db.from("incidencia_avisos").update({ correo_estado: r.ok ? "enviado" : "fallido", correo_enviado_en: r.ok ? new Date().toISOString() : null }).eq("id", a.id);
     if (r.ok) resultado = "enviado";
     else if (resultado !== "enviado") resultado = "fallido";
@@ -158,7 +159,7 @@ async function avisarMulta(condominioId: string, unidad: string, monto: number, 
     if (!p.correo) continue;
     const copiaAdmin = admins.includes(p.id);
     const { asunto, html } = plantillaMulta({ condominio: condo?.nombre ?? "", nombre: p.nombre ?? "", unidad, monto, vence, motivo, numero, copiaAdmin });
-    if (!(await enviarCorreo([p.correo], asunto, html, adjuntos)).ok) continue;
+    if (!(await enviarCorreo([p.correo], asunto, html, adjuntos, copiaAdmin ? undefined : await responderA(condominioId))).ok) continue;
     if (copiaAdmin) aAdmins++;
     else aResidentes++;
   }

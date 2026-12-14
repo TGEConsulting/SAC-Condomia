@@ -12,6 +12,8 @@ export async function enviarCorreo(
   asunto: string,
   html: string,
   adjuntos?: { filename: string; content: string }[],
+  /** A quién le llega si el destinatario contesta (el remitente no tiene buzón). */
+  responderA?: string[],
 ): Promise<{ ok: boolean; detalle?: string }> {
   const llave = process.env.RESEND_API_KEY;
   if (!llave) return { ok: false, detalle: "Falta configurar RESEND_API_KEY" };
@@ -25,6 +27,7 @@ export async function enviarCorreo(
         subject: asunto,
         html: html + PIE_MARCA,
         ...(adjuntos?.length ? { attachments: adjuntos } : {}),
+        ...(responderA?.length ? { reply_to: responderA } : {}),
       }),
     });
     if (!r.ok) return { ok: false, detalle: `Resend respondió ${r.status}` };
@@ -165,7 +168,7 @@ export function plantillaInvitacion(o: { condominio: string; nombre: string; uni
 }
 
 /** Envío masivo: hasta 100 correos por llamada (cada destinatario recibe el suyo, sin ver a los demás). */
-export async function enviarCorreosEnLote(items: { para: string; asunto: string; html: string }[]): Promise<{ enviados: number; fallidos: number }> {
+export async function enviarCorreosEnLote(items: { para: string; asunto: string; html: string }[], responderA?: string[]): Promise<{ enviados: number; fallidos: number }> {
   const llave = process.env.RESEND_API_KEY;
   if (!llave) return { enviados: 0, fallidos: items.length };
   let enviados = 0;
@@ -176,7 +179,7 @@ export async function enviarCorreosEnLote(items: { para: string; asunto: string;
         method: "POST",
         headers: { Authorization: `Bearer ${llave}`, "Content-Type": "application/json" },
         body: JSON.stringify(
-          lote.map((m) => ({ from: process.env.RESEND_FROM ?? "SAC Condomia <onboarding@resend.dev>", to: [m.para], subject: m.asunto, html: m.html + PIE_MARCA })),
+          lote.map((m) => ({ from: process.env.RESEND_FROM ?? "SAC Condomia <onboarding@resend.dev>", to: [m.para], subject: m.asunto, html: m.html + PIE_MARCA, ...(responderA?.length ? { reply_to: responderA } : {}) })),
         ),
       });
       if (r.ok) enviados += lote.length;

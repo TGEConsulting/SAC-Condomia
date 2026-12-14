@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { correoConfigurado, enviarCorreo, plantillaRecordatorio } from "@/lib/envio";
+import { responderA } from "@/lib/responder-a";
 import { enviarWhatsApp, normalizarCelular, whatsappConfigurado } from "@/lib/whatsapp";
 
 /** Envía por WhatsApp (plantilla aprobada) los recordatorios pendientes, a los celulares del directorio de la unidad. */
@@ -100,7 +101,7 @@ export async function enviarPendientes(supabase: SupabaseClient, condominioId: s
       vence: c.vence,
       tipo: r.tipo as "previo" | "vencida",
     });
-    const res = await enviarCorreo(correos, asunto, html);
+    const res = await enviarCorreo(correos, asunto, html, undefined, await responderA(condominioId));
     await marcar(res.ok ? "enviado" : "fallido", res.ok ? null : (res.detalle ?? "Error al enviar"));
     if (res.ok) resumen.correos++;
     else resumen.fallidos++;

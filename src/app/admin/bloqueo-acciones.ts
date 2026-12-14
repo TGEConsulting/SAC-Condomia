@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { contextoAdmin } from "@/lib/contexto";
 import { correoConfigurado, enviarCorreo, plantillaRecordatorioPago } from "@/lib/envio";
+import { responderA } from "@/lib/responder-a";
 import { despacharPush } from "@/lib/push";
 import { adminClient } from "@/lib/supabase/admin";
 
@@ -118,6 +119,7 @@ export async function enviarRecordatorioPago(formData: FormData) {
   let correos = 0;
   let notificados = 0;
   let fallidos = 0;
+  const responder = await responderA(condominioId);
   for (const f of pendientes.slice(0, LOTE)) {
     const detalle = (Object.keys(f.saldos) as Concepto[]).map((k) => ({ nombre: NOMBRE[k], saldo: f.saldos[k]! }));
     const titulo = f.suspendida ? "Servicios suspendidos por adeudo" : "Recordatorio de pago";
@@ -142,7 +144,7 @@ export async function enviarRecordatorioPago(formData: FormData) {
       if (!correo || vistos.has(correo)) continue;
       vistos.add(correo);
       const { asunto, html } = plantillaRecordatorioPago({ condominio: condominio.nombre, nombre: c.nombre ?? "vecino", unidad: f.unidad, conceptos: detalle, suspendida: f.suspendida, limite: f.limite });
-      const r = await enviarCorreo([correo], asunto, html);
+      const r = await enviarCorreo([correo], asunto, html, undefined, responder);
       if (r.ok) enviadosUnidad++;
       else fallidos++;
       await new Promise((ok) => setTimeout(ok, 600));
