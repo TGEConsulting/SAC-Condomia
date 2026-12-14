@@ -18,7 +18,7 @@ export default async function Mercado({ searchParams }: { searchParams: Promise<
   const [{ data: vendedores }, { data: productos }] = await Promise.all([
     supabase
       .from("mercado_vendedores")
-      .select("id, user_id, negocio, descripcion, horario, unidad, estado, exento_suscripcion, suscripcion_estado")
+      .select("id, user_id, negocio, descripcion, horario, unidad, estado")
       .eq("condominio_id", condominioId)
       .eq("estado", "aprobado")
       .order("negocio"),

@@ -27,7 +27,8 @@ export const MODULOS: { clave: string; etiqueta: string; rutas: string[] }[] = [
 ];
 
 /**
- * Módulos que están apagados mientras el Panel maestro no los encienda (clave ausente = apagado).
+ * Módulos que están apagados mientras no se enciendan (clave ausente = apagado), para que los condominios que ya
+ * existen no lo reciban sin que el superadministrador lo decida. Se enciende al aplicar un plan o en la ficha del condominio.
  * El resto de los módulos se considera activo si no aparece en `condominios.modulos`.
  * La base de datos aplica la misma regla (private.mercado_activo).
  */
@@ -36,7 +37,8 @@ const APAGADOS_POR_DEFECTO = ["mercado"];
 export const CLAVES_MODULOS = MODULOS.map((m) => m.clave);
 
 /** Módulos que incluye cada plan (coincide con lo que promete la landing). Cada plan incluye los del anterior. */
-const BASICO = ["visitas", "paqueteria", "directorio"];
+// El Mercado vecinal va incluido en todos los paquetes (publicar es gratis para los residentes).
+const BASICO = ["visitas", "paqueteria", "directorio", "mercado"];
 const ESENCIAL = [...BASICO, "proveedores", "incidencias", "comunicados", "encuestas"];
 const PRO = [...ESENCIAL, "asambleas", "documentos", "reservaciones", "rondas", "mantenimiento", "servicios"];
 const PREMIUM = [...PRO, "cobranza", "finanzas", "gastos", "estados_bancarios", "reportes"];

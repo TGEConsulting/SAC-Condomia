@@ -1,23 +1,18 @@
 import { contextoRol } from "@/lib/contexto";
-import { fechaCorta, fechaHora } from "@/lib/fechas";
+import { fechaHora } from "@/lib/fechas";
 import { mxn } from "@/lib/finanzas";
 import { urlsFirmadas } from "@/lib/fotos";
 import { CATEGORIAS_MERCADO, ENTREGA, ESTADO_PEDIDO, ESTADO_VENDEDOR, FORMA_PAGO, puedePublicar, REGLAS_MERCADO, SIGUIENTE_PASO } from "@/lib/mercado";
-import { ETIQUETA_SUSCRIPCION_VENDEDOR } from "@/lib/mercado-suscripcion";
-import { centavosConIva, suscripcionesConfiguradas } from "@/lib/suscripciones";
 import { campo, Etiqueta } from "@/app/admin/ui";
 import { BotonConfirmar, BotonEnvio } from "@/app/admin/componentes";
 import {
   alternarDisponible,
   cambiarEstadoPedido,
-  cancelarSuscripcionMercado,
   eliminarProducto,
   guardarProducto,
   guardarTienda,
   marcarPagado,
-  portalMercado,
   solicitarVendedor,
-  suscribirseMercado,
 } from "../../mercado-acciones";
 import { Tarjeta } from "../../tarjeta";
 import { Regreso } from "../../regreso";
@@ -35,12 +30,6 @@ type Vendedor = {
   acepta_efectivo: boolean;
   estado: string;
   motivo_estado: string;
-  exento_suscripcion: boolean;
-  suscripcion_estado: string;
-  suscripcion_monto: number | null;
-  periodo_fin: string | null;
-  cancelar_al_final: boolean;
-  stripe_subscription_id: string | null;
 };
 type Producto = { id: string; nombre: string; descripcion: string; precio: number; categoria: string; alergenos: string; foto_ruta: string | null; disponible: boolean; oculto_por_admin: boolean; motivo_oculto: string };
 type Pedido = {
@@ -130,17 +119,13 @@ function FormProducto({ p }: { p?: Producto }) {
 export default async function Vender({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { ok, error } = await searchParams;
   const { supabase, user, condominioId } = await contextoRol(["residente"]);
-  const [{ data: vend }, { data: config }] = await Promise.all([
-    supabase
-      .from("mercado_vendedores")
-      .select("id, negocio, descripcion, horario, datos_transferencia, acepta_efectivo, estado, motivo_estado, exento_suscripcion, suscripcion_estado, suscripcion_monto, periodo_fin, cancelar_al_final, stripe_subscription_id")
-      .eq("condominio_id", condominioId)
-      .eq("user_id", user.id)
-      .maybeSingle(),
-    supabase.from("mercado_config").select("precio_mensual").maybeSingle(),
-  ]);
+  const { data: vend } = await supabase
+    .from("mercado_vendedores")
+    .select("id, negocio, descripcion, horario, datos_transferencia, acepta_efectivo, estado, motivo_estado")
+    .eq("condominio_id", condominioId)
+    .eq("user_id", user.id)
+    .maybeSingle();
   const v = vend as Vendedor | null;
-  const precio = config?.precio_mensual != null && Number(config.precio_mensual) > 0 ? Number(config.precio_mensual) : null;
 
   const avisos = (
     <>
@@ -164,10 +149,7 @@ export default async function Vender({ searchParams }: { searchParams: Promise<{
           <p className="text-sm">
             Abre tu tienda para vender a tus vecinos dentro del condominio. La administración revisa tu solicitud. Tus vecinos te pagan directo a ti.
           </p>
-          <p className="mt-2 text-sm">
-            Para publicar pagas una suscripción mensual a SAC Condomia:{" "}
-            <span className="font-extrabold">{precio === null ? "precio por definir" : `${mxn(precio)} al mes + IVA`}</span>. La pagas cuando la administración te apruebe.
-          </p>
+          <p className="mt-2 text-sm font-semibold">Publicar es gratis: va incluido en el servicio de tu condominio.</p>
           <form action={solicitarVendedor} className="mt-4 space-y-3">
             <DatosTienda v={v ?? undefined} />
             <details className="border-2 border-navy p-3">
@@ -207,7 +189,6 @@ export default async function Vender({ searchParams }: { searchParams: Promise<{
   const cerrados = pedidos.filter((p) => !["nuevo", "aceptado", "listo"].includes(p.estado));
   const fotos = await urlsFirmadas(supabase, productos.map((p) => p.foto_ruta));
   const ev = ESTADO_VENDEDOR[v.estado] ?? { etiqueta: v.estado, tono: "gris" };
-  const vivaSuscripcion = !!v.stripe_subscription_id && ["active", "trialing", "past_due", "unpaid", "paused"].includes(v.suscripcion_estado);
 
   const tarjetaPedido = (p: Pedido) => {
     const e = ESTADO_PEDIDO[p.estado] ?? { etiqueta: p.estado, tono: "gris" };
@@ -282,60 +263,6 @@ export default async function Vender({ searchParams }: { searchParams: Promise<{
         )}
       </Tarjeta>
 
-      {(v.estado === "aprobado" || v.estado === "pausado") && (
-        <Tarjeta titulo="Suscripción para publicar">
-          {v.exento_suscripcion ? (
-            <p className="text-sm">Tu tienda tiene cortesía: publicas sin pagar suscripción.</p>
-          ) : (
-            <>
-              <p className="text-sm">
-                Estado: <span className="font-extrabold">{ETIQUETA_SUSCRIPCION_VENDEDOR[v.suscripcion_estado] ?? v.suscripcion_estado}</span>
-                {v.suscripcion_monto ? ` · ${mxn(Number(v.suscripcion_monto))} al mes, IVA incluido` : ""}
-              </p>
-              {v.periodo_fin && vivaSuscripcion && (
-                <p className="text-sm">
-                  {v.cancelar_al_final ? "Termina el" : "Se renueva el"} {fechaCorta(v.periodo_fin)}
-                </p>
-              )}
-              {!vivaSuscripcion && (
-                <>
-                  <p className="mt-2 text-sm">
-                    Precio: <span className="font-extrabold">{precio === null ? "por definir" : `${mxn(precio)} al mes + IVA (${mxn(centavosConIva(precio) / 100)} en total)`}</span>
-                  </p>
-                  {precio !== null && suscripcionesConfiguradas() && v.estado === "aprobado" ? (
-                    <form action={suscribirseMercado} className="mt-3">
-                      <BotonEnvio className={BOTON} pendiente="Abriendo el pago…">
-                        Pagar suscripción con tarjeta
-                      </BotonEnvio>
-                    </form>
-                  ) : (
-                    <p className="mt-2 text-sm text-mute">Aún no se puede pagar en línea. Te avisaremos cuando esté listo.</p>
-                  )}
-                </>
-              )}
-              {vivaSuscripcion && (
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <form action={portalMercado}>
-                    <BotonEnvio className={BOTON_2} pendiente="Abriendo…">
-                      Cambiar tarjeta y ver recibos
-                    </BotonEnvio>
-                  </form>
-                  <form action={cancelarSuscripcionMercado.bind(null, !v.cancelar_al_final)}>
-                    {v.cancelar_al_final ? (
-                      <BotonEnvio className={BOTON_2}>Seguir con la suscripción</BotonEnvio>
-                    ) : (
-                      <BotonConfirmar mensaje="¿Cancelar tu suscripción? Sigues publicando hasta el final del mes pagado." className={`${BOTON_2} text-red`}>
-                        Cancelar suscripción
-                      </BotonConfirmar>
-                    )}
-                  </form>
-                </div>
-              )}
-            </>
-          )}
-        </Tarjeta>
-      )}
-
       {pedidos.length > 0 && (
         <Tarjeta titulo={`Pedidos recibidos${abiertos.length ? ` (${abiertos.length} por atender)` : ""}`} id="pedidos">
           {abiertos.length ? <ul className="space-y-3">{abiertos.map(tarjetaPedido)}</ul> : <p className="text-sm text-mute">No tienes pedidos por atender.</p>}
@@ -350,7 +277,7 @@ export default async function Vender({ searchParams }: { searchParams: Promise<{
 
       {v.estado !== "solicitud" && v.estado !== "baja" && (
         <Tarjeta titulo="Mis productos">
-          {!publica && <p className="mb-3 rounded-lg bg-amber-soft p-3 text-sm">Tus productos no se ven mientras tu tienda no esté aprobada con la suscripción al corriente.</p>}
+          {!publica && <p className="mb-3 rounded-lg bg-amber-soft p-3 text-sm">Tus productos no se ven mientras la administración no apruebe o reactive tu tienda.</p>}
           {productos.length ? (
             <ul className="space-y-3">
               {productos.map((p) => (

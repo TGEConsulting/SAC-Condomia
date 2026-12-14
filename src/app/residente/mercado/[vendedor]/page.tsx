@@ -15,7 +15,7 @@ export default async function PedirAVendedor({ params, searchParams }: { params:
   const { supabase, user, condominioId } = await contextoRol(["residente"]);
   const { data: v } = await supabase
     .from("mercado_vendedores")
-    .select("id, user_id, negocio, horario, unidad, estado, exento_suscripcion, suscripcion_estado, acepta_efectivo, datos_transferencia")
+    .select("id, user_id, negocio, horario, unidad, estado, acepta_efectivo, datos_transferencia")
     .eq("id", id)
     .eq("condominio_id", condominioId)
     .maybeSingle();

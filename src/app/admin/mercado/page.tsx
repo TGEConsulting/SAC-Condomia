@@ -3,8 +3,7 @@ import { fechaCorta, fechaHora } from "@/lib/fechas";
 import { mxn } from "@/lib/finanzas";
 import { urlsFirmadas } from "@/lib/fotos";
 import { CATEGORIAS_MERCADO, ENTREGA, ESTADO_PEDIDO, ESTADO_VENDEDOR, FORMA_PAGO, MOTIVOS_REPORTE, puedePublicar } from "@/lib/mercado";
-import { ETIQUETA_SUSCRIPCION_VENDEDOR } from "@/lib/mercado-suscripcion";
-import { alternarCortesia, atenderReporte, cambiarEstadoVendedor, cancelarPedidoAdmin, ocultarProducto } from "../mercado-acciones";
+import { atenderReporte, cambiarEstadoVendedor, cancelarPedidoAdmin, ocultarProducto } from "../mercado-acciones";
 import { BotonConfirmar, BotonEnvio } from "../componentes";
 import { Aviso, botonPrimario, botonSecundario, campo, celda, Datos, Etiqueta, Tabla, Titulo } from "../ui";
 
@@ -16,19 +15,16 @@ type Vendedor = {
   unidad: string | null;
   estado: string;
   motivo_estado: string;
-  exento_suscripcion: boolean;
-  suscripcion_estado: string;
-  periodo_fin: string | null;
   creado_en: string;
 };
 
 export default async function MercadoAdmin({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { ok, error } = await searchParams;
-  const { supabase, user, condominioId } = await contextoAdmin();
-  const [{ data: vend }, { data: prods }, { data: peds }, { data: reps }, { data: perfil }] = await Promise.all([
+  const { supabase, condominioId } = await contextoAdmin();
+  const [{ data: vend }, { data: prods }, { data: peds }, { data: reps }] = await Promise.all([
     supabase
       .from("mercado_vendedores")
-      .select("id, negocio, descripcion, horario, unidad, estado, motivo_estado, exento_suscripcion, suscripcion_estado, periodo_fin, creado_en")
+      .select("id, negocio, descripcion, horario, unidad, estado, motivo_estado, creado_en")
       .eq("condominio_id", condominioId)
       .order("creado_en", { ascending: false }),
     supabase.from("mercado_productos").select("id, vendedor_id, nombre, precio, categoria, foto_ruta, disponible, oculto_por_admin, motivo_oculto").eq("condominio_id", condominioId).order("creado_en", { ascending: false }),
@@ -39,7 +35,6 @@ export default async function MercadoAdmin({ searchParams }: { searchParams: Pro
       .order("creado_en", { ascending: false })
       .limit(50),
     supabase.from("mercado_reportes").select("id, vendedor_id, pedido_id, motivo, detalle, estado, nota_admin, creado_en").eq("condominio_id", condominioId).order("creado_en", { ascending: false }).limit(50),
-    supabase.from("perfiles").select("es_superadmin").eq("id", user.id).maybeSingle(),
   ]);
   const vendedores = (vend ?? []) as Vendedor[];
   const negocio = new Map(vendedores.map((v) => [v.id, v.negocio]));
@@ -50,7 +45,6 @@ export default async function MercadoAdmin({ searchParams }: { searchParams: Pro
   const reportes = reps ?? [];
   const abiertos = reportes.filter((r) => r.estado === "abierto");
   const fotos = await urlsFirmadas(supabase, productos.map((p) => p.foto_ruta as string | null));
-  const superadmin = !!perfil?.es_superadmin;
   const hace30 = Date.now() - 30 * 86400000;
   const pedidosMes = pedidos.filter((p) => Date.parse(p.creado_en) >= hace30 && p.estado !== "cancelado");
 
@@ -59,7 +53,7 @@ export default async function MercadoAdmin({ searchParams }: { searchParams: Pro
       <Titulo>Mercado vecinal</Titulo>
       <Aviso ok={ok} error={error} />
       <p className="mb-4 max-w-3xl text-sm text-mute">
-        Los vecinos venden y compran entre ellos dentro del condominio. El pago es directo entre vecinos: la app no cobra ni guarda ese dinero. Tú decides quién vende, puedes ocultar productos y atender reportes. Cada vendedor paga a SAC Condomia una suscripción para publicar.
+        Los vecinos venden y compran entre ellos dentro del condominio. El pago es directo entre vecinos: la app no cobra ni guarda ese dinero. Tú decides quién vende, puedes ocultar productos y atender reportes. Publicar es gratis para los residentes: va incluido en el paquete del condominio.
       </p>
       <Datos
         datos={[
@@ -104,7 +98,7 @@ export default async function MercadoAdmin({ searchParams }: { searchParams: Pro
       )}
 
       <h2 className="mb-3 mt-8 text-2xl">Vendedores</h2>
-      <Tabla columnas={["Vendedor", "Estado", "Suscripción", ""]} vacio="Aún no hay vendedores aprobados.">
+      <Tabla columnas={["Vendedor", "Estado", ""]} vacio="Aún no hay vendedores aprobados.">
         {resto.map((v) => {
           const e = ESTADO_VENDEDOR[v.estado] ?? { etiqueta: v.estado, tono: "gris" };
           return (
@@ -116,21 +110,6 @@ export default async function MercadoAdmin({ searchParams }: { searchParams: Pro
               <td className={celda}>
                 <Etiqueta tono={e.tono}>{e.etiqueta}</Etiqueta>
                 {v.motivo_estado && <p className="mt-1 text-xs text-mute">{v.motivo_estado}</p>}
-              </td>
-              <td className={celda}>
-                {v.exento_suscripcion ? (
-                  <Etiqueta tono="azul">Cortesía</Etiqueta>
-                ) : (
-                  <>
-                    {ETIQUETA_SUSCRIPCION_VENDEDOR[v.suscripcion_estado] ?? v.suscripcion_estado}
-                    {v.periodo_fin ? <p className="text-xs text-mute">hasta {fechaCorta(v.periodo_fin)}</p> : null}
-                  </>
-                )}
-                {superadmin && (
-                  <form action={alternarCortesia.bind(null, v.id, !v.exento_suscripcion)} className="mt-1">
-                    <BotonEnvio className="min-h-11 text-xs font-semibold underline">{v.exento_suscripcion ? "Quitar cortesía" : "Dar cortesía (superadmin)"}</BotonEnvio>
-                  </form>
-                )}
               </td>
               <td className={celda}>
                 <div className="flex flex-wrap gap-2">
@@ -148,7 +127,7 @@ export default async function MercadoAdmin({ searchParams }: { searchParams: Pro
                   )}
                   {v.estado !== "baja" && v.estado !== "rechazado" && (
                     <form action={cambiarEstadoVendedor.bind(null, v.id, "baja")}>
-                      <BotonConfirmar mensaje={`¿Dar de baja a «${v.negocio}»? Su suscripción deja de renovarse.`} className={`${botonSecundario} text-red`}>
+                      <BotonConfirmar mensaje={`¿Dar de baja a «${v.negocio}»? Sus productos dejan de verse.`} className={`${botonSecundario} text-red`}>
                         Dar de baja
                       </BotonConfirmar>
                     </form>

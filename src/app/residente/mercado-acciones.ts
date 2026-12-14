@@ -1,12 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { contextoRol } from "@/lib/contexto";
 import { adminClient } from "@/lib/supabase/admin";
 import { CATEGORIAS_MERCADO, MOTIVOS_REPORTE } from "@/lib/mercado";
-import { cancelarVendedorAlFinal, iniciarSuscripcionVendedor, portalVendedor } from "@/lib/mercado-suscripcion";
 
 const VENDER = "/residente/mercado/vender";
 const PEDIDOS = "/residente/mercado/pedidos";
@@ -14,10 +12,6 @@ const RUTAS_PERMITIDAS = ["/residente/mercado", VENDER, PEDIDOS];
 
 const aviso = (ruta: string, tipo: "ok" | "error", mensaje: string): never => redirect(`${ruta}?${tipo}=${encodeURIComponent(mensaje)}`);
 const texto = (f: FormData, k: string, max: number) => String(f.get(k) ?? "").trim().slice(0, max);
-const origen = async () => {
-  const h = await headers();
-  return `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}`;
-};
 /** Mensaje de error de la base (las funciones del mercado lanzan mensajes en español pensados para el vecino). */
 const mensajeBase = (e: { message?: string } | null, porDefecto: string) => {
   const m = e?.message ?? "";
@@ -80,35 +74,6 @@ export async function guardarTienda(formData: FormData) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Suscripción para publicar (Stripe, modo de prueba)
-// ---------------------------------------------------------------------------------------------
-
-export async function suscribirseMercado() {
-  const { user, vendedor } = await contextoMercado();
-  if (!vendedor) aviso(VENDER, "error", "Primero pide ser vendedor.");
-  const r = await iniciarSuscripcionVendedor(vendedor!.id, user.id, user.email ?? null, await origen());
-  if (!r.ok) return aviso(VENDER, "error", r.error);
-  redirect(r.url!);
-}
-
-export async function portalMercado() {
-  const { vendedor } = await contextoMercado();
-  if (!vendedor) aviso(VENDER, "error", "Primero pide ser vendedor.");
-  const r = await portalVendedor(vendedor!.id, await origen());
-  if (!r.ok) return aviso(VENDER, "error", r.error);
-  redirect(r.url!);
-}
-
-export async function cancelarSuscripcionMercado(cancelar: boolean) {
-  const { vendedor } = await contextoMercado();
-  if (!vendedor) aviso(VENDER, "error", "Primero pide ser vendedor.");
-  const r = await cancelarVendedorAlFinal(vendedor!.id, cancelar);
-  revalidatePath(VENDER);
-  if (!r.ok) aviso(VENDER, "error", r.error);
-  aviso(VENDER, "ok", cancelar ? "Tu suscripción termina al final del mes pagado. Hasta entonces sigues publicando." : "Tu suscripción sigue y se renovará cada mes.");
-}
-
-// ---------------------------------------------------------------------------------------------
 // Productos
 // ---------------------------------------------------------------------------------------------
 
@@ -163,7 +128,7 @@ export async function guardarProducto(id: string | null, formData: FormData) {
     : await supabase.from("mercado_productos").insert({ ...fila, vendedor_id: vendedor!.id, condominio_id: condominioId });
   if (error) {
     if (rutaNueva) await adminClient().storage.from("evidencias").remove([rutaNueva]);
-    aviso(VENDER, "error", mensajeBase(error, "No se pudo guardar el producto. Revisa que tu tienda esté aprobada y tu suscripción al corriente."));
+    aviso(VENDER, "error", mensajeBase(error, "No se pudo guardar el producto. Revisa que tu tienda esté aprobada."));
   }
   if (rutaNueva && anterior) await adminClient().storage.from("evidencias").remove([anterior]);
   revalidatePath(VENDER);

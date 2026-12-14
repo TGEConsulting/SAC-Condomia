@@ -1,10 +1,8 @@
 import { firmaStripeValida } from "@/lib/stripe";
-import { suscripcionesConfiguradas } from "@/lib/suscripciones";
-import { sincronizarDesdeStripe } from "@/lib/mercado-suscripcion";
+import { suscripcionesConfiguradas, sincronizarSuscripcion } from "@/lib/suscripciones";
 
 /**
- * Aviso de Stripe sobre las suscripciones de SAC Condomia (cuenta de TGE): la de cada condominio y la de los
- * vecinos vendedores del Mercado vecinal (metadata[tipo]=mercado). La firma se valida sobre el cuerpo
+ * Aviso de Stripe sobre las suscripciones de SAC Condomia (cuenta de TGE). La firma se valida sobre el cuerpo
  * exacto con STRIPE_WEBHOOK_SECRET. No se confía en el contenido del aviso: se toma solo el identificador de la
  * suscripción y se consulta su estado actual en Stripe, así un aviso repetido o fuera de orden no hace daño.
  */
@@ -25,7 +23,7 @@ export async function POST(request: Request) {
   if (!subId) return new Response("OK", { status: 200 });
 
   try {
-    await sincronizarDesdeStripe(subId);
+    await sincronizarSuscripcion(subId);
   } catch (e) {
     // 500 para que Stripe vuelva a intentar más tarde
     console.error("Webhook de suscripciones: no se pudo sincronizar", subId, e);

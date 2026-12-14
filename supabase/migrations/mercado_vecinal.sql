@@ -1,14 +1,14 @@
 -- Mercado vecinal: venta entre vecinos dentro de cada condominio.
--- Aditivo: no cambia nada de lo que hoy funciona. Requiere antes suscripciones_stripe.sql (usa el mismo cobro con Stripe).
+-- Aditivo: no cambia nada de lo que hoy funciona. No depende de ninguna otra migración pendiente.
 --
 -- Reglas de negocio (decididas por TGE, 14 dic 2026):
 --   * Solo dentro de cada condominio: un vecino ve y compra a vendedores de su mismo condominio.
 --   * El pago es directo entre vecinos (efectivo o transferencia). La app NO cobra ni toca el dinero de las ventas.
---   * TGE gana con una suscripción mensual que paga el vecino vendedor para poder publicar (Stripe, cuenta de TGE).
---     Precio único editable por el superadministrador (mercado_config). Vacío = «Precio por definir».
---   * El superadministrador puede marcar a un vendedor como «cortesía» (sin suscripción), por ejemplo en un piloto.
---   * El módulo «mercado» está APAGADO por defecto: solo se enciende si condominios.modulos.mercado = true.
---     (A diferencia de los otros módulos, aquí la clave ausente cuenta como apagado.)
+--   * Publicar es gratis para los residentes: el mercado va incluido en el paquete del condominio. Solo residentes
+--     aprobados por la administración venden (ni vigilantes, ni contadores, ni proveedores, ni la administración).
+--   * El módulo «mercado» está APAGADO mientras no se encienda: solo funciona si condominios.modulos.mercado = true.
+--     (A diferencia de los otros módulos, aquí la clave ausente cuenta como apagado, para que los condominios que ya
+--     existen no lo reciban sin decidirlo. Aplicar un plan desde el Panel maestro lo enciende.)
 --   * La base de datos revisa que el módulo esté encendido, no solo las pantallas.
 
 -- =========================================================================================
@@ -39,26 +39,7 @@ as $$
 $$;
 
 -- =========================================================================================
--- 2) Precio de la suscripción para publicar (una sola fila)
--- =========================================================================================
-create table if not exists public.mercado_config (
-  id boolean primary key default true check (id),
-  -- Precio mensual sin IVA que paga cada vecino vendedor. Vacío = «Precio por definir» (no se puede pagar todavía).
-  precio_mensual numeric(12, 2) check (precio_mensual is null or precio_mensual > 0),
-  nota text not null default '',
-  actualizado_en timestamptz not null default now()
-);
-insert into public.mercado_config (id) values (true) on conflict (id) do nothing;
-
-alter table public.mercado_config enable row level security;
-drop policy if exists mercado_config_sel on public.mercado_config;
-create policy mercado_config_sel on public.mercado_config for select to authenticated using (true);
-drop policy if exists mercado_config_upd on public.mercado_config;
-create policy mercado_config_upd on public.mercado_config for update to authenticated
-  using ((select private.es_superadmin())) with check ((select private.es_superadmin()));
-
--- =========================================================================================
--- 3) Vendedores (un residente con solicitud aprobada por la administración)
+-- 2) Vendedores (un residente con solicitud aprobada por la administración)
 -- =========================================================================================
 create table if not exists public.mercado_vendedores (
   id uuid primary key default gen_random_uuid(),
@@ -77,32 +58,22 @@ create table if not exists public.mercado_vendedores (
   reglas_aceptadas_en timestamptz not null,
   aprobado_por uuid references auth.users (id),
   aprobado_en timestamptz,
-  -- Cortesía: publica sin pagar la suscripción. Solo el superadministrador la cambia.
-  exento_suscripcion boolean not null default false,
-  -- Suscripción para publicar (Stripe, cuenta de TGE). Solo el servidor (llave de servicio) escribe estas columnas.
-  stripe_customer_id text unique,
-  stripe_subscription_id text unique,
-  suscripcion_estado text not null default 'sin_suscripcion',
-  suscripcion_monto numeric(12, 2),
-  periodo_fin timestamptz,
-  cancelar_al_final boolean not null default false,
   creado_en timestamptz not null default now(),
   actualizado_en timestamptz not null default now(),
   unique (condominio_id, user_id)
 );
 create index if not exists mercado_vendedores_cond_idx on public.mercado_vendedores (condominio_id, estado);
 
--- ¿Este vendedor puede publicar ahora? Aprobado + (suscripción al corriente o cortesía) + módulo encendido.
--- past_due = Stripe sigue reintentando el cobro: conserva la publicación mientras tanto.
+-- ¿Este vendedor puede publicar ahora? Aprobado + sigue siendo residente activo + módulo encendido.
 create or replace function private.mercado_puede_publicar(vid uuid)
  returns boolean language sql stable security definer set search_path to ''
 as $$
   select exists (select 1 from public.mercado_vendedores v
     where v.id = vid and v.estado = 'aprobado'
-      and (v.exento_suscripcion or v.suscripcion_estado in ('active', 'trialing', 'past_due'))
       and private.mercado_activo(v.condominio_id)
       -- El vecino sigue inscrito y activo en el condominio.
-      and exists (select 1 from public.inscripciones i where i.user_id = v.user_id and i.condominio_id = v.condominio_id and i.estado = 'activo'))
+      and exists (select 1 from public.inscripciones i where i.user_id = v.user_id and i.condominio_id = v.condominio_id
+        and i.estado = 'activo' and i.rol in ('residente', 'comite')))
 $$;
 
 create or replace function private.mercado_es_mi_vendedor(vid uuid)
@@ -144,7 +115,7 @@ create policy mercado_vendedores_upd on public.mercado_vendedores for update to 
   );
 -- Sin DELETE: la administración da de baja (estado = 'baja') y queda el historial.
 
--- Qué columnas puede tocar cada quien. La llave de servicio (auth.uid() nulo: webhook de Stripe) no pasa por aquí.
+-- Qué columnas puede tocar cada quien. La llave de servicio (auth.uid() nulo: consola o servidor) no pasa por aquí.
 create or replace function private.mercado_vendedores_proteger()
  returns trigger language plpgsql security definer set search_path to ''
 as $$
@@ -161,15 +132,8 @@ begin
   sa := private.es_superadmin();
 
   if tg_op = 'INSERT' then
-    -- El residente pide ser vendedor: siempre empieza como solicitud, sin cortesía ni datos de Stripe.
+    -- El residente pide ser vendedor: siempre empieza como solicitud.
     new.estado := 'solicitud';
-    new.exento_suscripcion := false;
-    new.stripe_customer_id := null;
-    new.stripe_subscription_id := null;
-    new.suscripcion_estado := 'sin_suscripcion';
-    new.suscripcion_monto := null;
-    new.periodo_fin := null;
-    new.cancelar_al_final := false;
     new.aprobado_por := null;
     new.aprobado_en := null;
     new.motivo_estado := '';
@@ -181,14 +145,6 @@ begin
 
   if new.condominio_id is distinct from old.condominio_id or new.user_id is distinct from old.user_id or new.unidad is distinct from old.unidad then
     raise exception 'No se puede cambiar el condominio, el vecino ni la unidad del vendedor';
-  end if;
-  if new.stripe_customer_id is distinct from old.stripe_customer_id or new.stripe_subscription_id is distinct from old.stripe_subscription_id
-     or new.suscripcion_estado is distinct from old.suscripcion_estado or new.suscripcion_monto is distinct from old.suscripcion_monto
-     or new.periodo_fin is distinct from old.periodo_fin or new.cancelar_al_final is distinct from old.cancelar_al_final then
-    raise exception 'La suscripción del vendedor solo la actualiza el cobro con Stripe';
-  end if;
-  if new.exento_suscripcion is distinct from old.exento_suscripcion and not sa then
-    raise exception 'Solo el superadministrador puede dar la cortesía de publicar sin suscripción';
   end if;
   if new.reglas_aceptadas_en is distinct from old.reglas_aceptadas_en and old.user_id <> yo then
     raise exception 'Solo el vendedor acepta las reglas del mercado';
@@ -220,7 +176,7 @@ create trigger mercado_vendedores_proteger before insert or update on public.mer
   for each row execute function private.mercado_vendedores_proteger();
 
 -- =========================================================================================
--- 4) Productos
+-- 3) Productos
 -- =========================================================================================
 create table if not exists public.mercado_productos (
   id uuid primary key default gen_random_uuid(),
@@ -327,7 +283,7 @@ create policy evidencias_sel_mercado on storage.objects for select to authentica
   using (bucket_id = 'evidencias' and exists (select 1 from public.mercado_productos p where p.foto_ruta = objects.name));
 
 -- =========================================================================================
--- 5) Pedidos y sus partidas. Solo se escriben con las funciones de la sección 6.
+-- 4) Pedidos y sus partidas. Solo se escriben con las funciones de la sección 5.
 -- =========================================================================================
 create table if not exists public.mercado_pedidos (
   id uuid primary key default gen_random_uuid(),
@@ -384,7 +340,7 @@ create policy mercado_partidas_sel on public.mercado_partidas for select to auth
 -- Sin políticas de escritura en pedidos ni partidas: todo pasa por las funciones de abajo.
 
 -- =========================================================================================
--- 6) Funciones para pedir, cambiar el estado y marcar pagado (con avisos al celular)
+-- 5) Funciones para pedir, cambiar el estado y marcar pagado (con avisos al celular)
 -- =========================================================================================
 
 -- Crea un pedido con un vendedor. p_partidas = [{"producto_id": "...", "cantidad": 2}, ...]
@@ -536,7 +492,7 @@ grant execute on function public.mercado_cambiar_estado(uuid, text, text) to aut
 grant execute on function public.mercado_marcar_pagado(uuid, boolean) to authenticated;
 
 -- =========================================================================================
--- 7) Reportes de vecinos (producto en mal estado, no entregado, contenido inapropiado…)
+-- 6) Reportes de vecinos (producto en mal estado, no entregado, contenido inapropiado…)
 -- =========================================================================================
 create table if not exists public.mercado_reportes (
   id uuid primary key default gen_random_uuid(),
@@ -578,7 +534,7 @@ create policy mercado_reportes_upd on public.mercado_reportes for update to auth
   with check ((select private.mercado_activo(condominio_id)) and (select private.mercado_es_admin(condominio_id)));
 
 -- =========================================================================================
--- 8) Avisos y bitácora
+-- 7) Avisos y bitácora
 -- =========================================================================================
 
 -- Avisa a la administración de una solicitud de vendedor o un reporte, y al vecino cuando cambia su solicitud.
@@ -612,7 +568,7 @@ drop trigger if exists mercado_reportes_avisar on public.mercado_reportes;
 create trigger mercado_reportes_avisar after insert on public.mercado_reportes
   for each row execute function private.mercado_avisar();
 
--- Bitácora de lo que modera la administración (aprobar, pausar, dar de baja, cortesía, ocultar productos, atender reportes).
+-- Bitácora de lo que modera la administración (aprobar, pausar, dar de baja, ocultar productos, atender reportes).
 create or replace function private.mercado_auditar()
  returns trigger language plpgsql security definer set search_path to ''
 as $$
@@ -622,11 +578,8 @@ declare
 begin
   if (select auth.uid()) is null then return null; end if;
   if tg_table_name = 'mercado_vendedores' then
-    if new.estado is not distinct from old.estado and new.exento_suscripcion is not distinct from old.exento_suscripcion then return null; end if;
-    if new.estado is distinct from old.estado then cambios := cambios || jsonb_build_object('estado', jsonb_build_object('antes', old.estado, 'despues', new.estado)); end if;
-    if new.exento_suscripcion is distinct from old.exento_suscripcion then
-      cambios := cambios || jsonb_build_object('exento_suscripcion', jsonb_build_object('antes', old.exento_suscripcion, 'despues', new.exento_suscripcion));
-    end if;
+    if new.estado is not distinct from old.estado then return null; end if;
+    cambios := jsonb_build_object('estado', jsonb_build_object('antes', old.estado, 'despues', new.estado));
     resumen := 'Vendedor «' || new.negocio || '»' || coalesce(' · unidad ' || new.unidad, '');
   elsif tg_table_name = 'mercado_productos' then
     if new.oculto_por_admin is not distinct from old.oculto_por_admin then return null; end if;
@@ -656,4 +609,5 @@ create trigger mercado_reportes_auditar after update of estado on public.mercado
   for each row execute function private.mercado_auditar();
 
 -- Ningún condominio queda con el mercado encendido por esta migración: el superadministrador lo enciende
--- en Panel maestro → ficha del condominio → Módulos → Mercado vecinal (para el piloto, solo en Bosque de Ahuehuetes).
+-- en Panel maestro → ficha del condominio → Módulos → Mercado vecinal (para el piloto, solo en Bosque de Ahuehuetes),
+-- o al aplicar de nuevo un plan, que ya lo incluye.

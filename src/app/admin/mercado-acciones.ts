@@ -3,7 +3,6 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { contextoAdmin } from "@/lib/contexto";
-import { cancelarVendedorAlFinal } from "@/lib/mercado-suscripcion";
 
 const RUTA = "/admin/mercado";
 const aviso = (tipo: "ok" | "error", mensaje: string): never => redirect(`${RUTA}?${tipo}=${encodeURIComponent(mensaje)}`);
@@ -18,26 +17,9 @@ export async function cambiarEstadoVendedor(id: string, estado: string, formData
   if (!v) aviso("error", "No se encontró al vendedor.");
   const { error } = await supabase.from("mercado_vendedores").update({ estado, motivo_estado: motivo(formData) }).eq("id", id).eq("condominio_id", condominioId);
   if (error) aviso("error", "No se pudo cambiar al vendedor. Intenta de nuevo.");
-  // Al dar de baja, su suscripción para publicar deja de renovarse (termina al final del mes pagado).
-  let nota = "";
-  if (estado === "baja") {
-    const r = await cancelarVendedorAlFinal(id, true);
-    if (r.ok) nota = " Su suscripción termina al final del mes pagado.";
-  }
   revalidatePath(RUTA);
   const texto: Record<string, string> = { aprobado: "aprobado", rechazado: "no aprobado", pausado: "en pausa", baja: "dado de baja" };
-  aviso("ok", `«${v!.negocio}» quedó ${texto[estado]}. Le avisamos al vecino.${nota}`);
-}
-
-/** Cortesía: el vendedor publica sin pagar suscripción. Solo el superadministrador (la base también lo exige). */
-export async function alternarCortesia(id: string, exento: boolean) {
-  const { supabase, user, condominioId } = await contextoAdmin();
-  const { data: perfil } = await supabase.from("perfiles").select("es_superadmin").eq("id", user.id).single();
-  if (!perfil?.es_superadmin) aviso("error", "Solo el superadministrador puede dar la cortesía.");
-  const { error } = await supabase.from("mercado_vendedores").update({ exento_suscripcion: exento }).eq("id", id).eq("condominio_id", condominioId);
-  if (error) aviso("error", "No se pudo cambiar la cortesía.");
-  revalidatePath(RUTA);
-  aviso("ok", exento ? "Cortesía activada: publica sin pagar suscripción." : "Cortesía quitada: para publicar necesita su suscripción.");
+  aviso("ok", `«${v!.negocio}» quedó ${texto[estado]}. Le avisamos al vecino.`);
 }
 
 export async function ocultarProducto(id: string, ocultar: boolean, formData?: FormData) {

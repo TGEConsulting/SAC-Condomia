@@ -1,7 +1,7 @@
 /**
  * Mercado vecinal: venta entre vecinos dentro de cada condominio.
- * El pago es directo entre vecinos (la app no cobra ni toca ese dinero). TGE cobra al vendedor una
- * suscripción para publicar (ver lib/mercado-suscripcion.ts). Reglas de acceso en supabase/migrations/mercado_vecinal.sql.
+ * El pago es directo entre vecinos (la app no cobra ni toca ese dinero). Publicar es gratis para los residentes:
+ * el mercado va incluido en el paquete del condominio. Reglas de acceso en supabase/migrations/mercado_vecinal.sql.
  */
 
 export const CATEGORIAS_MERCADO: Record<string, string> = {
@@ -47,11 +47,9 @@ export const MOTIVOS_REPORTE: Record<string, string> = {
 export const ENTREGA: Record<string, string> = { recoger: "Paso a recoger", domicilio: "Entrega a mi puerta" };
 export const FORMA_PAGO: Record<string, string> = { efectivo: "Efectivo al recibir", transferencia: "Transferencia al vendedor" };
 
-/** Estados de la suscripción del vendedor con los que puede publicar (más la cortesía del superadministrador). */
-export const SUSCRIPCION_CON_PUBLICACION = ["active", "trialing", "past_due"];
-
-export function puedePublicar(v: { estado: string; exento_suscripcion: boolean; suscripcion_estado: string }) {
-  return v.estado === "aprobado" && (v.exento_suscripcion || SUSCRIPCION_CON_PUBLICACION.includes(v.suscripcion_estado));
+/** Un vendedor aprobado por la administración publica sin pagar nada (el mercado va incluido en el paquete). */
+export function puedePublicar(v: { estado: string }) {
+  return v.estado === "aprobado";
 }
 
 /**
@@ -66,5 +64,4 @@ export const REGLAS_MERCADO = [
   "Entrego dentro del condominio, a pie, y respeto el reglamento interno y la convivencia con mis vecinos.",
   "Soy responsable de mis propias obligaciones fiscales por lo que vendo.",
   "La administración puede pausar mi tienda, ocultar productos o darme de baja si recibe reportes o no cumplo estas reglas.",
-  "Para publicar pago una suscripción mensual a SAC Condomia (salvo cortesía). La puedo cancelar cuando quiera desde la app.",
 ];

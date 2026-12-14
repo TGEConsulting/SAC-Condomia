@@ -6,7 +6,6 @@ import { createClient } from "@/lib/supabase/server";
 
 import { CLAVES_MODULOS, modulosDePlan, PLANES_CONDOMINIO } from "@/lib/modulos";
 import { ajustarPrecio, ajustarPreciosDelPlan, cancelarAhora, cancelarAlFinal } from "@/lib/suscripciones";
-import { ajustarPreciosMercado } from "@/lib/mercado-suscripcion";
 
 const ROLES = ["administrador", "vigilante", "residente", "comite", "proveedor", "contador"];
 const PLANES = PLANES_CONDOMINIO;
@@ -184,27 +183,5 @@ export async function gestionarSuscripcion(id: string, accion: "al_final" | "rea
     ruta,
     "ok",
     accion === "ahora" ? "Suscripción cancelada: el condominio quedó suspendido." : accion === "al_final" ? "La suscripción termina al final del periodo pagado." : "La suscripción sigue activa.",
-  );
-}
-
-/** Precio mensual (sin IVA) de la suscripción que paga cada vecino vendedor para publicar en el Mercado vecinal. */
-export async function guardarPrecioMercado(formData: FormData) {
-  const supabase = await exigirSuperadmin();
-  const crudo = String(formData.get("precio") ?? "").trim();
-  const precio = crudo === "" ? null : Number(crudo);
-  if (precio !== null && !(precio > 0)) volver("/maestro/planes", "error", "El precio del Mercado vecinal debe ser mayor que cero, o vacío para «por definir».");
-  const { error } = await supabase
-    .from("mercado_config")
-    .update({ precio_mensual: precio, nota: String(formData.get("nota") ?? "").trim().slice(0, 200), actualizado_en: new Date().toISOString() })
-    .eq("id", true);
-  if (error) volver("/maestro/planes", "error", "No se pudo guardar el precio del Mercado vecinal.");
-  // Las suscripciones vivas de los vendedores se cobran con el nuevo precio desde su siguiente mes.
-  const cobro = await ajustarPreciosMercado();
-  revalidatePath("/maestro/planes");
-  if (cobro.errores) volver("/maestro/planes", "error", `Precio guardado, pero ${cobro.errores} suscripción(es) de vendedores no se pudieron ajustar en Stripe. Guarda de nuevo para reintentar.`);
-  volver(
-    "/maestro/planes",
-    "ok",
-    precio === null ? "Mercado vecinal: precio «por definir». Nadie puede pagar la suscripción todavía." : `Mercado vecinal: precio guardado.${cobro.ajustadas ? ` ${cobro.ajustadas} suscripción(es) se cobrarán con el nuevo precio desde su siguiente mes.` : ""}`,
   );
 }

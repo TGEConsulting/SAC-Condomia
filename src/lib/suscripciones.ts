@@ -53,7 +53,7 @@ export const modoSuscripciones = (): "prueba" | "produccion" => (llave()?.includ
 /** Centavos que se cobran por un precio de plan escrito sin IVA. */
 export const centavosConIva = (precio: number) => Math.round(precio * (1 + IVA_SUSCRIPCION) * 100);
 
-export class ErrorStripe extends Error {
+class ErrorStripe extends Error {
   constructor(
     public estatus: number,
     mensaje: string,
@@ -63,7 +63,7 @@ export class ErrorStripe extends Error {
 }
 
 /** Llamada a la API de Stripe con forma `application/x-www-form-urlencoded`, como el resto de la app. */
-export async function stripe<T = Record<string, unknown>>(metodo: "GET" | "POST" | "DELETE", ruta: string, datos?: Record<string, string>, idempotencia?: string): Promise<T> {
+async function stripe<T = Record<string, unknown>>(metodo: "GET" | "POST" | "DELETE", ruta: string, datos?: Record<string, string>, idempotencia?: string): Promise<T> {
   const k = llave();
   if (!k) throw new ErrorStripe(0, "Stripe no está configurado");
   const r = await fetch(`${API}${ruta}`, {
