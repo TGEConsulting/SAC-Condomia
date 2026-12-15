@@ -1,5 +1,5 @@
 import { contextoAdmin } from "@/lib/contexto";
-import { fechaCorta, hoyISO } from "@/lib/fechas";
+import { fechaCorta, fechaHora, hoyISO } from "@/lib/fechas";
 import { mxn } from "@/lib/finanzas";
 import Link from "next/link";
 import { cuentaDeshabilitada, cuentaPorDefecto } from "@/lib/cuentas";
@@ -36,6 +36,9 @@ type Reservacion = {
   reembolso_devuelto_en: string | null;
   entrega_reportada_en: string | null;
   entrega_nota: string | null;
+  reglamento_titulo: string | null;
+  reglamento_firma: string | null;
+  reglamento_firmado_en: string | null;
 };
 
 const activa = (r: { estado: string }) => r.estado === "solicitada" || r.estado === "aprobada";
@@ -113,6 +116,13 @@ export default async function Reservaciones({ searchParams }: { searchParams: Pr
       )}
     </div>
   );
+
+  const firmaDe = (r: Reservacion) =>
+    r.reglamento_firmado_en ? (
+      <span className="mt-1 block text-xs text-mute [overflow-wrap:anywhere]">
+        Firmó de enterado «{r.reglamento_titulo}»: {r.reglamento_firma} · {fechaHora(r.reglamento_firmado_en)}
+      </span>
+    ) : null;
 
   const cuotasDe = (r: Reservacion) =>
     !r.unidad ? null : adeudo.has(r.unidad) ? (
@@ -376,6 +386,7 @@ export default async function Reservaciones({ searchParams }: { searchParams: Pr
               </p>
               {cuotasDe(r)}
             </div>
+            {firmaDe(r)}
             {cuotaYReembolso(r)}
             {acciones(r)}
           </li>
@@ -392,6 +403,7 @@ export default async function Reservaciones({ searchParams }: { searchParams: Pr
                 <div>
                   <span className="font-semibold">{nombres.get(r.residente_id) ?? "—"}</span>
                   {r.unidad && <span className="block text-xs text-mute">Unidad {r.unidad}</span>}
+                  {firmaDe(r)}
                 </div>
               </td>
               <td className={celda}>{cuotasDe(r) ?? "—"}</td>

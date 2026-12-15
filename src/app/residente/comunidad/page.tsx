@@ -2,7 +2,7 @@ import Link from "next/link";
 import { LimpiarBorradorCuestionario } from "@/app/cuestionario-control";
 import { contextoRol } from "@/lib/contexto";
 import { moduloActivo } from "@/lib/modulos";
-import { fechaCorta, haceDias, hoyISO } from "@/lib/fechas";
+import { fechaCorta, fechaHora, haceDias, hoyISO } from "@/lib/fechas";
 import { mxn } from "@/lib/finanzas";
 import { botonPrimario, campo, Etiqueta } from "@/app/admin/ui";
 import { Resultados } from "@/app/resultados";
@@ -15,6 +15,7 @@ import { ImagenAmpliable } from "@/components/ImagenAmpliable";
 import { urlImagenComunicado } from "@/lib/fotos";
 import { IncidenciasSeccion } from "../incidencias-seccion";
 import { estadoReserva } from "../estados";
+import { AreaConReglamento } from "./area-reglamento";
 
 export const metadata = { title: "Comunidad · Residente" };
 
@@ -33,7 +34,7 @@ export default async function Comunidad({ searchParams }: { searchParams: Promis
     supabase.from("reservaciones").select("*").eq("residente_id", user.id).order("fecha", { ascending: false }).limit(10),
     supabase.from("encuestas").select("*").eq("condominio_id", condominioId).order("creado_en", { ascending: false }).limit(5),
     supabase.from("encuesta_votos").select("encuesta_id").eq("user_id", user.id),
-    supabase.from("areas_reservables").select("nombre, cuota, reembolso").eq("condominio_id", condominioId).order("nombre"),
+    supabase.from("areas_reservables").select("nombre, cuota, reembolso, reglamento_id").eq("condominio_id", condominioId).order("nombre"),
     supabase.from("cuestionarios").select("id, titulo, cierra_en, estructura").eq("condominio_id", condominioId).eq("abierto", true).eq("visible", true).order("creado_en", { ascending: false }),
     supabase.from("cuestionario_respuestas").select("cuestionario_id").eq("user_id", user.id),
   ]);
@@ -42,6 +43,19 @@ export default async function Comunidad({ searchParams }: { searchParams: Promis
   const { data: cuotasReserva } = idsCuota.length ? await supabase.from("cuotas").select("id, monto, recargo, monto_pagado, estado").in("id", idsCuota) : { data: [] };
   const cuotaDe = new Map((cuotasReserva ?? []).map((c) => [c.id as string, c]));
   const conCuota = (areas ?? []).some((a) => Number(a.cuota) > 0);
+  // Reglamento de cada área: solo cuenta si el documento sigue publicado para residentes.
+  const idsReglamento = [...new Set((areas ?? []).map((a) => a.reglamento_id as string | null).filter((r): r is string => !!r))];
+  const { data: docsReglamento } = on("reservaciones") && idsReglamento.length ? await supabase.from("documentos").select("id, titulo, ruta").in("id", idsReglamento).eq("visible_residentes", true) : { data: [] };
+  const reglamentoDe = new Map<string, { titulo: string; url: string | null }>();
+  for (const d of docsReglamento ?? []) {
+    const { data: u } = await supabase.storage.from("documentos").createSignedUrl(d.ruta as string, 3600);
+    reglamentoDe.set(d.id as string, { titulo: d.titulo as string, url: u?.signedUrl ?? null });
+  }
+  const areasFormulario = (areas ?? []).map((a) => ({
+    nombre: a.nombre as string,
+    etiqueta: Number(a.cuota) > 0 ? `${a.nombre} · cuota ${mxn(Number(a.cuota))}` : (a.nombre as string),
+    reglamento: a.reglamento_id ? (reglamentoDe.get(a.reglamento_id as string) ?? null) : null,
+  }));
   const contestados = new Set(misRespuestas?.map((r) => r.cuestionario_id));
   const pendientes = (cuestionarios ?? []).filter((c) => !contestados.has(c.id) && (!c.cierra_en || c.cierra_en >= hoy));
   const ya = new Set(leidos?.map((l) => l.comunicado_id));
@@ -174,14 +188,7 @@ export default async function Comunidad({ searchParams }: { searchParams: Promis
         {bloqueada && <p role="alert" className="mb-3 rounded-lg bg-red-soft p-3 text-sm font-semibold text-red">Las reservaciones están bloqueadas mientras tu unidad tenga cuotas vencidas. Regulariza tu adeudo para reservar.</p>}
         <form action={solicitarReservacion} className="space-y-3">
           <fieldset disabled={!!bloqueada || !(areas ?? []).length} className="space-y-3 disabled:opacity-50">
-          <label className="block text-sm font-semibold">
-            Área
-            <select name="area" className={campo}>
-              {(areas ?? []).map((a) => (
-                <option key={a.nombre} value={a.nombre}>{Number(a.cuota) > 0 ? `${a.nombre} · cuota ${mxn(Number(a.cuota))}` : a.nombre}</option>
-              ))}
-            </select>
-          </label>
+          <AreaConReglamento areas={areasFormulario} claseCampo={campo} />
           <label className="block text-sm font-semibold">
             Fecha <span aria-hidden>*</span>
             <input name="fecha" type="date" min={hoy} required className={campo} />
@@ -220,6 +227,7 @@ export default async function Comunidad({ searchParams }: { searchParams: Promis
             </span>
             <Etiqueta tono={estadoReserva(r.estado).tono}>{estadoReserva(r.estado).texto}</Etiqueta>
           </div>
+          {r.reglamento_firmado_en && <p className="mt-1 text-xs text-mute">Firmaste de enterado «{r.reglamento_titulo}» el {fechaHora(r.reglamento_firmado_en)}.</p>}
           {r.estado === "solicitada" && r.fecha >= hoy && (() => {
             const c = r.cuota_id ? cuotaDe.get(r.cuota_id) : null;
             const limite = fechaCorta(new Date(Date.parse(`${r.fecha}T12:00:00Z`) - 5 * 86400000).toISOString());

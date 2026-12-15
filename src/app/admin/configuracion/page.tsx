@@ -1,10 +1,11 @@
+import Link from "next/link";
 import { contextoAdmin } from "@/lib/contexto";
 import { adminClient } from "@/lib/supabase/admin";
 import { cifradoConfigurado, pagosEnLineaHabilitados } from "@/lib/pagos-config";
 import { URL_SITIO } from "@/lib/envio";
 import { cambiarActivo, guardarProveedor, quitarProveedor } from "../pagos-acciones";
 import { quitarLogo, subirLogo } from "../logo-acciones";
-import { actualizarArea, agregarArea, quitarArea } from "../areas-acciones";
+import { actualizarArea, agregarArea, asignarReglamento, quitarArea } from "../areas-acciones";
 import { BotonConfirmar, BotonEnvio } from "../componentes";
 import { Aviso, botonPrimario, campo, Titulo } from "../ui";
 
@@ -14,7 +15,8 @@ export default async function Configuracion({ searchParams }: { searchParams: Pr
   const { ok, error } = await searchParams;
   const { supabase, condominio, condominioId } = await contextoAdmin();
   const { data: configurados } = await adminClient().from("pagos_config").select("proveedor, modo, activo").eq("condominio_id", condominioId);
-  const { data: areas } = await supabase.from("areas_reservables").select("id, nombre, cuota, reembolso").eq("condominio_id", condominioId).order("nombre");
+  const { data: areas } = await supabase.from("areas_reservables").select("id, nombre, cuota, reembolso, reglamento_id").eq("condominio_id", condominioId).order("nombre");
+  const { data: docsPublicados } = await supabase.from("documentos").select("id, titulo").eq("condominio_id", condominioId).eq("visible_residentes", true).order("titulo");
   const estado = new Map((configurados ?? []).map((c) => [c.proveedor as string, c]));
   const cifrado = cifradoConfigurado();
   const cobroEnLinea = pagosEnLineaHabilitados();
@@ -52,6 +54,7 @@ export default async function Configuracion({ searchParams }: { searchParams: Pr
       <section className="mt-8 max-w-xl space-y-4 border-2 border-navy bg-surface p-5">
         <h2 className="text-xl">Lugares para reservar</h2>
         <p className="text-sm text-mute">Son las opciones que los residentes ven al solicitar una reservación (salón, alberca, asador…). Quitar un lugar no borra las reservaciones que ya se hicieron.</p>
+        <p className="text-sm text-mute">Si un lugar tiene reglamento, el residente debe leerlo y firmar de enterado con su nombre para poder apartar. El reglamento se elige entre los documentos publicados para residentes en <Link href="/admin/documentos" className="font-semibold underline">Documentos</Link>.</p>
         <p className="text-sm text-mute">Al apartar un lugar se genera sola una cuota extraordinaria para la unidad; cuando se registra su cobro, el apartado pasa a reservado. La parte reembolsable se devuelve cuando el residente entrega el área y tú lo autorizas. Con cuota de $0 el lugar no genera cuota.</p>
         {(areas ?? []).length === 0 ? (
           <p className="text-sm font-semibold">Aún no hay lugares: los residentes no podrán solicitar reservaciones.</p>
@@ -75,6 +78,18 @@ export default async function Configuracion({ searchParams }: { searchParams: Pr
                     <input name="reembolso" type="number" inputMode="decimal" min={0} step="0.01" required defaultValue={Number(a.reembolso)} className={campo} />
                   </label>
                   <BotonEnvio className="col-span-2 min-h-11 border-2 border-navy px-3 text-sm font-extrabold" pendiente="Guardando…">Guardar montos</BotonEnvio>
+                </form>
+                <form key={`reg|${a.reglamento_id ?? ""}`} action={asignarReglamento.bind(null, a.id)} className="grid items-end gap-3 sm:flex">
+                  <label className="block text-sm font-semibold sm:flex-1">
+                    Reglamento que se firma al apartar
+                    <select name="reglamento" defaultValue={a.reglamento_id ?? ""} className={campo}>
+                      <option value="">Sin reglamento</option>
+                      {(docsPublicados ?? []).map((d) => (
+                        <option key={d.id} value={d.id}>{d.titulo}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <BotonEnvio className="min-h-11 border-2 border-navy px-3 text-sm font-extrabold" pendiente="Guardando…">Guardar reglamento</BotonEnvio>
                 </form>
               </li>
             ))}

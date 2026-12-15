@@ -54,3 +54,18 @@ export async function quitarArea(id: string) {
   revalidatePath("/residente/comunidad");
   aviso("ok", "Lugar quitado de la lista.");
 }
+
+/** Liga (o quita) el reglamento que el residente debe firmar de enterado para apartar un lugar. */
+export async function asignarReglamento(id: string, formData: FormData) {
+  const { supabase, condominioId } = await contextoAdmin();
+  const doc = String(formData.get("reglamento") ?? "");
+  if (doc) {
+    const { data: valido } = await supabase.from("documentos").select("id").eq("id", doc).eq("condominio_id", condominioId).eq("visible_residentes", true).maybeSingle();
+    if (!valido) aviso("error", "Ese documento ya no está publicado para los residentes.");
+  }
+  const { data, error } = await supabase.from("areas_reservables").update({ reglamento_id: doc || null }).eq("id", id).eq("condominio_id", condominioId).select("nombre");
+  if (error || !data?.length) aviso("error", "No se pudo guardar el reglamento del lugar.");
+  revalidatePath(RUTA);
+  revalidatePath("/residente/comunidad");
+  aviso("ok", doc ? `Para apartar «${data![0].nombre}» ahora se firma de enterado su reglamento.` : `«${data![0].nombre}» ya no pide firmar reglamento.`);
+}

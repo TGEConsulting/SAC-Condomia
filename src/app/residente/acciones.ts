@@ -161,6 +161,8 @@ export async function solicitarReservacion(formData: FormData) {
     area,
     fecha,
     horario: horarioLibre(formData),
+    // Firma de enterado del reglamento del área; la base la exige si el área tiene reglamento y fija la fecha.
+    reglamento_firma: formData.get("enterado") === "on" ? texto(formData, "firma").slice(0, 120) || null : null,
   });
   revalidatePath("/residente/comunidad");
   revalidatePath("/residente");
