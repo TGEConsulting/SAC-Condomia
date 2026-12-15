@@ -46,10 +46,15 @@ export default async function Comunidad({ searchParams }: { searchParams: Promis
   // Reglamento de cada área: solo cuenta si el documento sigue publicado para residentes.
   const idsReglamento = [...new Set((areas ?? []).map((a) => a.reglamento_id as string | null).filter((r): r is string => !!r))];
   const { data: docsReglamento } = on("reservaciones") && idsReglamento.length ? await supabase.from("documentos").select("id, titulo, ruta").in("id", idsReglamento).eq("visible_residentes", true) : { data: [] };
-  const reglamentoDe = new Map<string, { titulo: string; url: string | null }>();
+  const reglamentoDe = new Map<string, { titulo: string; url: string | null; descarga: string | null }>();
   for (const d of docsReglamento ?? []) {
-    const { data: u } = await supabase.storage.from("documentos").createSignedUrl(d.ruta as string, 3600);
-    reglamentoDe.set(d.id as string, { titulo: d.titulo as string, url: u?.signedUrl ?? null });
+    const ruta = d.ruta as string;
+    const archivo = `${(d.titulo as string).replace(/[\\/:*?"<>|]+/g, " ").trim() || "Reglamento"}.${ruta.split(".").pop()}`;
+    const [{ data: ver }, { data: bajar }] = await Promise.all([
+      supabase.storage.from("documentos").createSignedUrl(ruta, 3600),
+      supabase.storage.from("documentos").createSignedUrl(ruta, 3600, { download: archivo }),
+    ]);
+    reglamentoDe.set(d.id as string, { titulo: d.titulo as string, url: ver?.signedUrl ?? null, descarga: bajar?.signedUrl ?? null });
   }
   const areasFormulario = (areas ?? []).map((a) => ({
     nombre: a.nombre as string,

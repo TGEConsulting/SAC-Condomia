@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-export type AreaReservable = { nombre: string; etiqueta: string; reglamento: { titulo: string; url: string | null } | null };
+export type AreaReservable = { nombre: string; etiqueta: string; reglamento: { titulo: string; url: string | null; descarga: string | null } | null };
 
 /** Selector de área; si el área elegida tiene reglamento, lo muestra y pide la firma de enterado para poder apartar. */
 export function AreaConReglamento({ areas, claseCampo }: { areas: AreaReservable[]; claseCampo: string }) {
@@ -23,9 +23,16 @@ export function AreaConReglamento({ areas, claseCampo }: { areas: AreaReservable
           <p className="text-sm font-extrabold [overflow-wrap:anywhere]">{reglamento.titulo}</p>
           <p className="text-sm">Antes de apartar esta área debes leer su reglamento y firmar de enterado.</p>
           {reglamento.url ? (
-            <a href={reglamento.url} target="_blank" rel="noreferrer" className="flex min-h-11 touch-manipulation items-center justify-center rounded-lg border-2 border-navy bg-surface px-3 text-sm font-extrabold">
-              Leer el reglamento
-            </a>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <a href={reglamento.url} target="_blank" rel="noreferrer" className="flex min-h-11 touch-manipulation items-center justify-center rounded-lg border-2 border-navy bg-surface px-3 text-sm font-extrabold">
+                Leer el reglamento
+              </a>
+              {reglamento.descarga && (
+                <a href={reglamento.descarga} className="flex min-h-11 touch-manipulation items-center justify-center rounded-lg border-2 border-navy bg-surface px-3 text-sm font-extrabold">
+                  Descargar
+                </a>
+              )}
+            </div>
           ) : (
             <p className="text-sm font-semibold text-red">El reglamento no está disponible por ahora. Pídelo a tu administración antes de firmar.</p>
           )}
