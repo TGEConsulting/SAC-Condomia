@@ -5,7 +5,7 @@ Venta entre vecinos **dentro de cada condominio**. Un residente pide abrir su ti
 ## Decisiones de negocio (TGE, 14 dic 2026)
 - **Solo dentro del condominio.** Mercado Libre y Amazon quedan para después.
 - **Pago directo entre vecinos** (efectivo al recibir o transferencia a los datos que el vendedor captura). La app no cobra, no guarda ni reparte ese dinero. El vendedor solo marca «Pagado» como referencia.
-- **Publicar es gratis para los residentes.** El mercado va incluido en el paquete del condominio (en todos los paquetes, desde Básico); TGE gana con la suscripción del condominio, no con los vendedores ni con comisión.
+- **Publicar es gratis para los residentes.** El mercado va incluido en el paquete del condominio (desde el paquete Pro: Pro, Premium y Empresarial; Básico y Esencial no lo tienen); TGE gana con la suscripción del condominio, no con los vendedores ni con comisión.
 - **Solo residentes venden**, y solo si la administración los aprueba.
 - **Piloto:** Bosque de Ahuehuetes (pendiente de que TGE dé el sí).
 
@@ -13,7 +13,7 @@ Venta entre vecinos **dentro de cada condominio**. Un residente pide abrir su ti
 - **Residente que compra:** Comunidad → Mercado vecinal. Ve tiendas y productos, hace pedidos, ve el estado en «Mis pedidos», puede cancelar mientras el pedido es «Nuevo» y reportar un problema a la administración.
 - **Residente que vende:** «Vender en el mercado». Pide su alta (nombre del negocio, horario, si acepta efectivo, datos para transferencia y acepta las reglas). Una vez aprobado publica productos (foto, precio, categoría, ingredientes y alérgenos), los marca agotados, atiende pedidos (Aceptar → Listo → Entregado, o Cancelar con motivo) y marca si ya le pagaron.
 - **Administración** (menú Residentes → Mercado vecinal): aprueba o no aprueba solicitudes, pausa, reactiva o da de baja vendedores, oculta productos con motivo, cancela pedidos no entregados y atiende reportes. Todo queda en la Bitácora (filtro «Mercado vecinal»).
-- **Superadministrador:** enciende el módulo por condominio (ficha del condominio → Módulos → Mercado vecinal). Aplicar un plan también lo enciende, porque todos los paquetes lo incluyen.
+- **Superadministrador:** enciende el módulo por condominio (ficha del condominio → Módulos → Mercado vecinal). Aplicar el plan Pro, Premium o Empresarial también lo enciende; aplicar Básico o Esencial lo apaga.
 
 ## Avisos al celular
 Solicitud nueva (a la administración), solicitud aprobada o no (al vecino), pedido nuevo (al vendedor), pedido aceptado, listo, entregado o cancelado (al comprador; al vendedor si cancela el comprador o la administración) y reporte nuevo (a la administración).
@@ -29,7 +29,7 @@ Solicitud nueva (a la administración), solicitud aprobada o no (al vecino), ped
 ## Instalación (en una copia de prueba primero)
 1. Aplicar `supabase/migrations/mercado_vecinal.sql`. No depende de la migración de suscripciones con Stripe.
 2. Encender el módulo solo en el condominio piloto.
-3. Los condominios que ya existen no lo reciben solos: hay que encenderlo en su ficha o volver a aplicar su plan.
+3. Los condominios que ya existen no lo reciben solos: hay que encenderlo en su ficha o volver a aplicar su plan si es Pro o superior.
 
 ## Piloto en Bosque de Ahuehuetes (espera el sí de TGE)
 1. Encender «Mercado vecinal» en la ficha de Bosque de Ahuehuetes.

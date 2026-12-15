@@ -4,11 +4,11 @@
 -- Reglas de negocio (decididas por TGE, 14 dic 2026):
 --   * Solo dentro de cada condominio: un vecino ve y compra a vendedores de su mismo condominio.
 --   * El pago es directo entre vecinos (efectivo o transferencia). La app NO cobra ni toca el dinero de las ventas.
---   * Publicar es gratis para los residentes: el mercado va incluido en el paquete del condominio. Solo residentes
+--   * Publicar es gratis para los residentes: el mercado va incluido en el paquete del condominio (desde Pro). Solo residentes
 --     aprobados por la administración venden (ni vigilantes, ni contadores, ni proveedores, ni la administración).
 --   * El módulo «mercado» está APAGADO mientras no se encienda: solo funciona si condominios.modulos.mercado = true.
 --     (A diferencia de los otros módulos, aquí la clave ausente cuenta como apagado, para que los condominios que ya
---     existen no lo reciban sin decidirlo. Aplicar un plan desde el Panel maestro lo enciende.)
+--     existen no lo reciban sin decidirlo. Aplicar el plan Pro o superior desde el Panel maestro lo enciende.)
 --   * La base de datos revisa que el módulo esté encendido, no solo las pantallas.
 
 -- =========================================================================================
@@ -610,4 +610,4 @@ create trigger mercado_reportes_auditar after update of estado on public.mercado
 
 -- Ningún condominio queda con el mercado encendido por esta migración: el superadministrador lo enciende
 -- en Panel maestro → ficha del condominio → Módulos → Mercado vecinal (para el piloto, solo en Bosque de Ahuehuetes),
--- o al aplicar de nuevo un plan, que ya lo incluye.
+-- o al aplicar de nuevo un plan Pro o superior, que ya lo incluye.

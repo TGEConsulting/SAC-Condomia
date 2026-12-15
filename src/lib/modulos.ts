@@ -37,10 +37,10 @@ const APAGADOS_POR_DEFECTO = ["mercado"];
 export const CLAVES_MODULOS = MODULOS.map((m) => m.clave);
 
 /** Módulos que incluye cada plan (coincide con lo que promete la landing). Cada plan incluye los del anterior. */
-// El Mercado vecinal va incluido en todos los paquetes (publicar es gratis para los residentes).
-const BASICO = ["visitas", "paqueteria", "directorio", "mercado"];
+const BASICO = ["visitas", "paqueteria", "directorio"];
 const ESENCIAL = [...BASICO, "proveedores", "incidencias", "comunicados", "encuestas"];
-const PRO = [...ESENCIAL, "asambleas", "documentos", "reservaciones", "rondas", "mantenimiento", "servicios"];
+// El Mercado vecinal va incluido desde Pro (publicar es gratis para los residentes).
+const PRO = [...ESENCIAL, "asambleas", "documentos", "reservaciones", "rondas", "mantenimiento", "servicios", "mercado"];
 const PREMIUM = [...PRO, "cobranza", "finanzas", "gastos", "estados_bancarios", "reportes"];
 /** Empresarial = a la medida (varios condominios): incluye todos los módulos. */
 export const MODULOS_POR_PLAN: Record<string, string[]> = { basico: BASICO, esencial: ESENCIAL, pro: PRO, premium: PREMIUM, empresarial: CLAVES_MODULOS };
