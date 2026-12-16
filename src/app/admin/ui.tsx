@@ -1,4 +1,8 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { ArrowUpDown, ChevronDown } from "lucide-react";
+import { AvisoEmergente } from "@/app/aviso-emergente";
+import { siguienteDireccion, type CamposOrden, type Direccion, type Orden } from "./orden-tabla";
 
 const TONOS: Record<string, string> = {
   verde: "bg-green-soft",
@@ -12,13 +16,26 @@ export function Etiqueta({ tono = "gris", children }: { tono?: string; children:
   return <span className={`inline-block rounded-md px-2 py-1 text-sm font-semibold ${TONOS[tono]}`}>{children}</span>;
 }
 
+/**
+ * Encabezados que ordenan: `campos` va alineado con `columnas` (null en las que no se ordenan) y `enlace`
+ * arma la dirección con el campo y la dirección pedidos, conservando los filtros y volviendo a la página 1.
+ */
+export type OrdenTabla = {
+  campos: (string | null)[];
+  actual: Orden;
+  direcciones: CamposOrden<string>;
+  enlace: (campo: string, dir: Direccion) => string;
+};
+
 export function Tabla({
   columnas,
   vacio,
+  orden,
   children,
 }: {
   columnas: string[];
   vacio?: string;
+  orden?: OrdenTabla;
   children: React.ReactNode[] | React.ReactNode;
 }) {
   const filas = Array.isArray(children) ? children : [children];
@@ -27,11 +44,35 @@ export function Tabla({
       <table className="w-full min-w-[640px] text-left text-sm">
         <thead className="border-b-2 border-navy bg-track">
           <tr>
-            {columnas.map((c) => (
-              <th key={c} scope="col" className="p-3 font-extrabold">
-                {c}
-              </th>
-            ))}
+            {columnas.map((c, i) => {
+              const campo = orden?.campos[i];
+              if (!orden || !campo) {
+                return (
+                  <th key={c || i} scope="col" className="p-3 font-extrabold">
+                    {c}
+                  </th>
+                );
+              }
+              const activo = orden.actual.campo === campo;
+              const dir = siguienteDireccion(orden.direcciones, orden.actual, campo);
+              return (
+                <th key={c || i} scope="col" data-etiqueta={c} aria-sort={activo ? (orden.actual.dir === "asc" ? "ascending" : "descending") : undefined} className="px-1.5 py-0 font-extrabold">
+                  <Link
+                    href={orden.enlace(campo, dir)}
+                    scroll={false}
+                    className="inline-flex min-h-11 items-center gap-1 rounded-md px-1.5 hover:underline"
+                  >
+                    {c}
+                    {activo ? (
+                      <ChevronDown aria-hidden="true" size={14} className={orden.actual.dir === "asc" ? "rotate-180" : ""} />
+                    ) : (
+                      <ArrowUpDown aria-hidden="true" size={13} className="opacity-60" />
+                    )}
+                    <span className="sr-only">{`, ordenar ${dir === "asc" ? "de menor a mayor" : "de mayor a menor"}`}</span>
+                  </Link>
+                </th>
+              );
+            })}
           </tr>
         </thead>
         <tbody>{filas.length ? filas : null}</tbody>
@@ -51,17 +92,16 @@ export function Titulo({ children }: { children: React.ReactNode }) {
   return <h1 className="mb-6 text-3xl">{children}</h1>;
 }
 
-/** Mensaje de resultado que llega en la dirección (?ok=… o ?error=…) tras una acción. */
+/**
+ * Mensaje de resultado que llega en la dirección (?ok=… o ?error=…) tras una acción.
+ * Se muestra como aviso emergente común (ver aviso-emergente.tsx), igual en todas las pantallas.
+ */
 export function Aviso({ ok, error }: { ok?: string; error?: string }) {
   if (!ok && !error) return null;
-  return error ? (
-    <p role="alert" className="mb-4 border-2 border-navy bg-red-soft p-3 text-sm font-semibold text-red">
-      {error}
-    </p>
-  ) : (
-    <p role="status" className="mb-4 border-2 border-navy bg-green-soft p-3 text-sm font-semibold">
-      {ok}
-    </p>
+  return (
+    <Suspense fallback={null}>
+      <AvisoEmergente ok={ok} error={error} />
+    </Suspense>
   );
 }
 
