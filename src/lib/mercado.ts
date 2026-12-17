@@ -1,61 +1,67 @@
-/** Mercado vecinal: catálogos y reglas compartidos por las pantallas de residente y de administración. */
+/**
+ * Mercado vecinal: venta entre vecinos dentro de cada condominio.
+ * El pago es directo entre vecinos (la app no cobra ni toca ese dinero). Publicar es gratis para los residentes:
+ * el mercado va incluido en el paquete del condominio. Reglas de acceso en supabase/migrations/mercado_vecinal.sql.
+ */
 
-export const TIPOS_ANUNCIO = [
-  { clave: "vendo", etiqueta: "Vendo" },
-  { clave: "regalo", etiqueta: "Regalo" },
-  { clave: "servicio", etiqueta: "Ofrezco servicio" },
-  { clave: "busco", etiqueta: "Busco" },
-] as const;
+export const CATEGORIAS_MERCADO: Record<string, string> = {
+  comida: "Comida",
+  reposteria: "Repostería",
+  abarrotes: "Abarrotes",
+  artesania: "Artesanía",
+  servicios: "Servicios",
+  otro: "Otro",
+};
 
-export const RUBROS_ANUNCIO = [
-  { clave: "hogar", etiqueta: "Hogar y muebles" },
-  { clave: "electronica", etiqueta: "Electrónica" },
-  { clave: "ropa", etiqueta: "Ropa y accesorios" },
-  { clave: "ninos", etiqueta: "Niños y bebés" },
-  { clave: "comida", etiqueta: "Comida casera" },
-  { clave: "servicios", etiqueta: "Servicios" },
-  { clave: "mascotas", etiqueta: "Mascotas (accesorios)" },
-  { clave: "otros", etiqueta: "Otros" },
-] as const;
+export const ESTADO_VENDEDOR: Record<string, { etiqueta: string; tono: string }> = {
+  solicitud: { etiqueta: "Solicitud en revisión", tono: "ambar" },
+  aprobado: { etiqueta: "Aprobado", tono: "verde" },
+  rechazado: { etiqueta: "No aprobado", tono: "rojo" },
+  pausado: { etiqueta: "En pausa", tono: "ambar" },
+  baja: { etiqueta: "Dado de baja", tono: "gris" },
+};
 
-export const MAX_FOTOS_ANUNCIO = 3;
-export const DIAS_VIGENCIA_ANUNCIO = 30;
+export const ESTADO_PEDIDO: Record<string, { etiqueta: string; tono: string }> = {
+  nuevo: { etiqueta: "Nuevo", tono: "azul" },
+  aceptado: { etiqueta: "Aceptado", tono: "ambar" },
+  listo: { etiqueta: "Listo", tono: "ambar" },
+  entregado: { etiqueta: "Entregado", tono: "verde" },
+  cancelado: { etiqueta: "Cancelado", tono: "gris" },
+};
 
-export const etiquetaTipo = (c: string) => TIPOS_ANUNCIO.find((t) => t.clave === c)?.etiqueta ?? c;
-export const etiquetaRubro = (c: string) => RUBROS_ANUNCIO.find((r) => r.clave === c)?.etiqueta ?? c;
-export const esTipo = (c: string) => TIPOS_ANUNCIO.some((t) => t.clave === c);
-export const esRubro = (c: string) => RUBROS_ANUNCIO.some((r) => r.clave === c);
+/** Siguiente paso que el vendedor puede dar desde cada estado. */
+export const SIGUIENTE_PASO: Record<string, { estado: string; etiqueta: string } | undefined> = {
+  nuevo: { estado: "aceptado", etiqueta: "Aceptar pedido" },
+  aceptado: { estado: "listo", etiqueta: "Marcar como listo" },
+  listo: { estado: "entregado", etiqueta: "Marcar entregado" },
+};
 
-/** Lo que acepta quien publica. El trato y el pago son directos entre vecinos: la app no cobra ni intermedia. */
-export const REGLAS_MERCADO = [
-  "El trato, la entrega y el pago son directos entre vecinos. SAC Condomia no cobra, no recibe pagos y no intermedia.",
-  "El condominio y su administración no se hacen responsables de lo que se ofrece ni de los tratos.",
-  "No se permite ofrecer armas, alcohol, tabaco, medicamentos, animales en venta, rifas o apuestas, ni contenido ofensivo o engañoso.",
-  "La administración puede ocultar cualquier anuncio que no cumpla estas reglas o el reglamento del condominio.",
-];
+export const MOTIVOS_REPORTE: Record<string, string> = {
+  no_entregado: "No me entregaron",
+  mal_estado: "Producto en mal estado",
+  cobro: "Problema con el cobro",
+  inapropiado: "Contenido inapropiado",
+  otro: "Otro",
+};
+
+export const ENTREGA: Record<string, string> = { recoger: "Paso a recoger", domicilio: "Entrega a mi puerta" };
+export const FORMA_PAGO: Record<string, string> = { efectivo: "Efectivo al recibir", transferencia: "Transferencia al vendedor" };
+
+/** Un vendedor aprobado por la administración publica sin pagar nada (el mercado va incluido en el paquete). */
+export function puedePublicar(v: { estado: string }) {
+  return v.estado === "aprobado";
+}
 
 /**
- * Número de WhatsApp en dígitos (10 dígitos de México, o con lada de país hasta 13).
- * Devuelve null si no parece un teléfono.
+ * Reglas que acepta cada vendedor al pedir su alta. BORRADOR: falta que las revise un abogado
+ * (ver docs/MERCADO_VECINAL.md). Cambiar el texto no obliga a aceptar de nuevo a quien ya las aceptó.
  */
-export function normalizarWhatsapp(texto: string): string | null {
-  const d = texto.replace(/\D/g, "");
-  if (d.length === 10) return d;
-  if (d.length >= 11 && d.length <= 13) return d;
-  return null;
-}
-
-/** Dirección de WhatsApp; a los números de 10 dígitos se les agrega la lada de México (52). */
-export function enlaceWhatsapp(numero: string, mensaje: string) {
-  const n = numero.length === 10 ? `52${numero}` : numero;
-  return `https://wa.me/${n}?text=${encodeURIComponent(mensaje)}`;
-}
-
-export function enlaceLlamada(numero: string) {
-  return `tel:${numero.length === 10 ? numero : `+${numero}`}`;
-}
-
-/** Días que le quedan a un anuncio (0 si ya venció). */
-export function diasRestantes(venceEn: string, ahora = Date.now()) {
-  return Math.max(0, Math.ceil((Date.parse(venceEn) - ahora) / 86400000));
-}
+export const REGLAS_MERCADO = [
+  "Vendo bajo mi propia responsabilidad. SAC Condomia y la administración del condominio solo ofrecen el espacio para publicar; no venden, no cobran y no garantizan los productos.",
+  "El pago es directo entre vecinos (efectivo o transferencia a mi cuenta). La app no recibe ni guarda ese dinero.",
+  "Cumplo con la higiene en la preparación y el manejo de alimentos, e informo ingredientes y alérgenos de lo que vendo.",
+  "No vendo bebidas alcohólicas, medicamentos, armas, productos ilegales ni nada que prohíba el reglamento del condominio.",
+  "Entrego dentro del condominio, a pie, y respeto el reglamento interno y la convivencia con mis vecinos.",
+  "Soy responsable de mis propias obligaciones fiscales por lo que vendo.",
+  "La administración puede pausar mi tienda, ocultar productos o darme de baja si recibe reportes o no cumplo estas reglas.",
+];
