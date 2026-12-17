@@ -3,114 +3,233 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { contextoRol } from "@/lib/contexto";
-import { rutaValida } from "@/lib/fotos";
-import { DIAS_VIGENCIA_ANUNCIO, esRubro, esTipo, MAX_FOTOS_ANUNCIO, normalizarWhatsapp } from "@/lib/mercado";
+import { adminClient } from "@/lib/supabase/admin";
+import { CATEGORIAS_MERCADO, MOTIVOS_REPORTE } from "@/lib/mercado";
 
-const RUTA = "/residente/mercado";
-const texto = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
-const volver = (clave: "ok" | "error", m: string, ancla = ""): never => redirect(`${RUTA}?${clave}=${encodeURIComponent(m)}${ancla}`);
+const VENDER = "/residente/mercado/vender";
+const PEDIDOS = "/residente/mercado/pedidos";
+const RUTAS_PERMITIDAS = ["/residente/mercado", VENDER, PEDIDOS];
 
-/** Campos que se capturan igual al publicar y al editar. Termina con un aviso de error si algo no cuadra. */
-function leerCampos(f: FormData, ancla: string) {
-  const tipo = texto(f, "tipo");
-  const rubro = texto(f, "rubro");
-  const titulo = texto(f, "titulo").slice(0, 80);
-  const descripcion = texto(f, "descripcion").slice(0, 1000) || null;
-  const nombre = texto(f, "nombre").slice(0, 60);
-  if (!esTipo(tipo) || !esRubro(rubro)) volver("error", "Elige qué quieres hacer y el rubro del anuncio.", ancla);
-  if (titulo.length < 3) volver("error", "Escribe un título de al menos 3 letras.", ancla);
-  if (!nombre) volver("error", "Escribe el nombre con el que te verán tus vecinos.", ancla);
+const aviso = (ruta: string, tipo: "ok" | "error", mensaje: string): never => redirect(`${ruta}?${tipo}=${encodeURIComponent(mensaje)}`);
+const texto = (f: FormData, k: string, max: number) => String(f.get(k) ?? "").trim().slice(0, max);
+/** Mensaje de error de la base (las funciones del mercado lanzan mensajes en español pensados para el vecino). */
+const mensajeBase = (e: { message?: string } | null, porDefecto: string) => {
+  const m = e?.message ?? "";
+  return m && !/violates|permission|policy|syntax|relation|column|function/i.test(m) ? m : porDefecto;
+};
 
-  let precio: number | null = null;
-  const precioTxt = texto(f, "precio").replace(/[$,\s]/g, "");
-  if (tipo !== "regalo" && precioTxt) {
-    const n = Number(precioTxt);
-    if (!Number.isFinite(n) || n < 0 || n >= 10000000) volver("error", "Revisa el precio: escribe solo la cantidad en pesos.", ancla);
-    precio = Math.round(n * 100) / 100;
+async function contextoMercado() {
+  const c = await contextoRol(["residente"]);
+  const { data: vendedor } = await c.supabase
+    .from("mercado_vendedores")
+    .select("id, estado")
+    .eq("condominio_id", c.condominioId)
+    .eq("user_id", c.user.id)
+    .maybeSingle();
+  return { ...c, vendedor: vendedor as { id: string; estado: string } | null };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Tienda del vecino vendedor
+// ---------------------------------------------------------------------------------------------
+
+function datosTienda(f: FormData) {
+  return {
+    negocio: texto(f, "negocio", 80),
+    descripcion: texto(f, "descripcion", 500),
+    horario: texto(f, "horario", 120),
+    datos_transferencia: texto(f, "datos_transferencia", 300),
+    acepta_efectivo: f.get("acepta_efectivo") === "on",
+  };
+}
+
+/** El vecino pide ser vendedor (o vuelve a pedirlo tras un rechazo). La administración decide. */
+export async function solicitarVendedor(formData: FormData) {
+  const { supabase, user, condominioId, vendedor } = await contextoMercado();
+  const datos = datosTienda(formData);
+  if (datos.negocio.length < 2) aviso(VENDER, "error", "Escribe el nombre de tu negocio.");
+  if (!datos.acepta_efectivo && !datos.datos_transferencia) aviso(VENDER, "error", "Acepta efectivo o escribe tus datos para transferencia.");
+  if (formData.get("acepto_reglas") !== "on") aviso(VENDER, "error", "Para vender necesitas aceptar las reglas del mercado.");
+  const ahora = new Date().toISOString();
+  if (vendedor && vendedor.estado !== "rechazado") aviso(VENDER, "error", "Ya tienes una solicitud o una tienda.");
+  const { error } = vendedor
+    ? await supabase.from("mercado_vendedores").update({ ...datos, estado: "solicitud", reglas_aceptadas_en: ahora }).eq("id", vendedor.id)
+    : await supabase.from("mercado_vendedores").insert({ ...datos, condominio_id: condominioId, user_id: user.id, reglas_aceptadas_en: ahora });
+  if (error) aviso(VENDER, "error", mensajeBase(error, "No se pudo enviar tu solicitud. Intenta de nuevo."));
+  revalidatePath(VENDER);
+  aviso(VENDER, "ok", "Enviamos tu solicitud a la administración. Te avisaremos cuando la revise.");
+}
+
+/** El vendedor actualiza los datos de su tienda (no su estado). */
+export async function guardarTienda(formData: FormData) {
+  const { supabase, vendedor } = await contextoMercado();
+  if (!vendedor) aviso(VENDER, "error", "Primero pide ser vendedor.");
+  const datos = datosTienda(formData);
+  if (datos.negocio.length < 2) aviso(VENDER, "error", "Escribe el nombre de tu negocio.");
+  if (!datos.acepta_efectivo && !datos.datos_transferencia) aviso(VENDER, "error", "Acepta efectivo o escribe tus datos para transferencia.");
+  const { error } = await supabase.from("mercado_vendedores").update(datos).eq("id", vendedor!.id);
+  if (error) aviso(VENDER, "error", mensajeBase(error, "No se pudieron guardar los datos."));
+  revalidatePath(VENDER);
+  aviso(VENDER, "ok", "Datos de tu tienda guardados.");
+}
+
+// ---------------------------------------------------------------------------------------------
+// Productos
+// ---------------------------------------------------------------------------------------------
+
+const TIPOS_FOTO: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
+const MAX_FOTO = 5 * 1024 * 1024;
+
+function fotoValida(b: Uint8Array, tipo: string) {
+  if (tipo === "image/png") return b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47;
+  if (tipo === "image/jpeg") return b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
+  return b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50;
+}
+
+/** Crea o edita un producto del vendedor. La foto es opcional; si llega una nueva, reemplaza la anterior. */
+export async function guardarProducto(id: string | null, formData: FormData) {
+  const { supabase, condominioId, vendedor } = await contextoMercado();
+  if (!vendedor) aviso(VENDER, "error", "Primero pide ser vendedor.");
+  const nombre = texto(formData, "nombre", 80);
+  const precio = Number(String(formData.get("precio") ?? "").replace(",", "."));
+  const categoria = String(formData.get("categoria") ?? "otro");
+  if (nombre.length < 2) aviso(VENDER, "error", "Escribe el nombre del producto.");
+  if (!(precio > 0 && precio <= 100000)) aviso(VENDER, "error", "Escribe un precio mayor que cero.");
+  const fila: Record<string, unknown> = {
+    nombre,
+    precio: Math.round(precio * 100) / 100,
+    categoria: categoria in CATEGORIAS_MERCADO ? categoria : "otro",
+    descripcion: texto(formData, "descripcion", 500),
+    alergenos: texto(formData, "alergenos", 300),
+  };
+
+  let rutaNueva: string | null = null;
+  const archivo = formData.get("foto");
+  if (archivo instanceof File && archivo.size > 0) {
+    const ext = TIPOS_FOTO[archivo.type];
+    if (!ext) aviso(VENDER, "error", "La foto debe ser PNG, JPG o WebP.");
+    if (archivo.size > MAX_FOTO) aviso(VENDER, "error", "La foto pesa más de 5 MB.");
+    const bytes = new Uint8Array(await archivo.arrayBuffer());
+    if (!fotoValida(bytes, archivo.type)) aviso(VENDER, "error", "La foto no es válida.");
+    rutaNueva = `${condominioId}/mercado/${crypto.randomUUID()}.${ext}`;
+    const { error } = await supabase.storage.from("evidencias").upload(rutaNueva, bytes, { contentType: archivo.type, upsert: false });
+    if (error) aviso(VENDER, "error", "No se pudo subir la foto.");
+    fila.foto_ruta = rutaNueva;
   }
 
-  const whatsappTxt = texto(f, "whatsapp");
-  const whatsapp = whatsappTxt ? normalizarWhatsapp(whatsappTxt) : null;
-  if (whatsappTxt && !whatsapp) volver("error", "Revisa el número de WhatsApp: escribe 10 dígitos.", ancla);
-  if (!whatsapp) volver("error", "Escribe un número de WhatsApp para que tus vecinos te contacten.", ancla);
-
-  return { tipo, rubro, titulo, descripcion, nombre, precio, whatsapp };
-}
-
-/** Fotos recién subidas (campos foto_1…foto_3) que de verdad viven en la carpeta del condominio. */
-function fotosNuevas(f: FormData, condominioId: string) {
-  return Array.from({ length: MAX_FOTOS_ANUNCIO }, (_, i) => rutaValida(texto(f, `foto_${i + 1}`), condominioId)).filter(
-    (r): r is string => !!r && r.startsWith(`${condominioId}/mercado/`),
-  );
-}
-
-export async function publicarAnuncio(formData: FormData) {
-  const { supabase, user, condominioId, unidad } = await contextoRol(["residente"]);
-  if (!unidad) return volver("error", "Tu cuenta no tiene una unidad asignada. Pide a tu administrador que la registre.", "#publicar");
-  if (texto(formData, "acepto") !== "si") volver("error", "Para publicar, acepta las reglas del Mercado vecinal.", "#publicar");
-  const campos = leerCampos(formData, "#publicar");
-  const { error } = await supabase.from("mercado_anuncios").insert({
-    condominio_id: condominioId,
-    user_id: user.id,
-    unidad,
-    ...campos,
-    fotos: fotosNuevas(formData, condominioId),
-  });
-  revalidatePath(RUTA);
+  let anterior: string | null = null;
+  if (id) {
+    const { data: actual } = await supabase.from("mercado_productos").select("foto_ruta").eq("id", id).eq("vendedor_id", vendedor!.id).maybeSingle();
+    if (!actual) aviso(VENDER, "error", "No se encontró el producto.");
+    anterior = actual!.foto_ruta;
+  }
+  const { error } = id
+    ? await supabase.from("mercado_productos").update(fila).eq("id", id).eq("vendedor_id", vendedor!.id)
+    : await supabase.from("mercado_productos").insert({ ...fila, vendedor_id: vendedor!.id, condominio_id: condominioId });
   if (error) {
-    console.error("No se pudo publicar el anuncio", error);
-    volver("error", "No se pudo publicar el anuncio. Intenta de nuevo.", "#publicar");
+    if (rutaNueva) await adminClient().storage.from("evidencias").remove([rutaNueva]);
+    aviso(VENDER, "error", mensajeBase(error, "No se pudo guardar el producto. Revisa que tu tienda esté aprobada."));
   }
-  volver("ok", `Anuncio publicado. Se verá ${DIAS_VIGENCIA_ANUNCIO} días; después puedes renovarlo.`, "#mis-anuncios");
+  if (rutaNueva && anterior) await adminClient().storage.from("evidencias").remove([anterior]);
+  revalidatePath(VENDER);
+  revalidatePath("/residente/mercado");
+  aviso(VENDER, "ok", id ? "Producto actualizado." : "Producto publicado.");
 }
 
-export async function editarAnuncio(id: string, formData: FormData) {
-  const { supabase, condominioId } = await contextoRol(["residente"]);
-  const ancla = `#anuncio-${id}`;
-  const campos = leerCampos(formData, ancla);
-  const { data: actual } = await supabase.from("mercado_anuncios").select("fotos").eq("id", id).single();
-  if (!actual) return volver("error", "No encontramos ese anuncio.", "#mis-anuncios");
-  const quitar = new Set(formData.getAll("quitar_foto").map(String));
-  const fotos = [...(actual.fotos as string[]).filter((r) => !quitar.has(r)), ...fotosNuevas(formData, condominioId)].slice(0, MAX_FOTOS_ANUNCIO);
-  const { error } = await supabase.from("mercado_anuncios").update({ ...campos, fotos }).eq("id", id);
-  revalidatePath(RUTA);
-  if (error) volver("error", error.message.includes("revisión") ? "Este anuncio está en revisión de la administración y no se puede editar." : "No se pudieron guardar los cambios.", ancla);
-  volver("ok", "Cambios guardados.", ancla);
+export async function alternarDisponible(id: string, disponible: boolean) {
+  const { supabase, vendedor } = await contextoMercado();
+  if (!vendedor) aviso(VENDER, "error", "Primero pide ser vendedor.");
+  const { error } = await supabase.from("mercado_productos").update({ disponible }).eq("id", id).eq("vendedor_id", vendedor!.id);
+  if (error) aviso(VENDER, "error", mensajeBase(error, "No se pudo cambiar el producto."));
+  revalidatePath(VENDER);
+  revalidatePath("/residente/mercado");
+  aviso(VENDER, "ok", disponible ? "El producto está disponible." : "El producto quedó como agotado.");
 }
 
-/** Vuelve a dar 30 días al anuncio (y lo reactiva si estaba marcado como vendido). */
-export async function renovarAnuncio(id: string) {
+export async function eliminarProducto(id: string) {
+  const { supabase, vendedor } = await contextoMercado();
+  if (!vendedor) aviso(VENDER, "error", "Primero pide ser vendedor.");
+  const { data } = await supabase.from("mercado_productos").select("foto_ruta").eq("id", id).eq("vendedor_id", vendedor!.id).maybeSingle();
+  if (!data) aviso(VENDER, "error", "No se encontró el producto.");
+  const { error } = await supabase.from("mercado_productos").delete().eq("id", id).eq("vendedor_id", vendedor!.id);
+  if (error) aviso(VENDER, "error", "No se pudo eliminar el producto.");
+  if (data!.foto_ruta) await adminClient().storage.from("evidencias").remove([data!.foto_ruta]);
+  revalidatePath(VENDER);
+  revalidatePath("/residente/mercado");
+  aviso(VENDER, "ok", "Producto eliminado.");
+}
+
+// ---------------------------------------------------------------------------------------------
+// Pedidos
+// ---------------------------------------------------------------------------------------------
+
+/** El comprador hace un pedido a un vendedor. Las cantidades llegan como campos «cant_{producto}». */
+export async function hacerPedido(vendedorId: string, formData: FormData) {
   const { supabase } = await contextoRol(["residente"]);
-  const vence = new Date(Date.now() + DIAS_VIGENCIA_ANUNCIO * 86400000).toISOString();
-  const { error } = await supabase.from("mercado_anuncios").update({ vence_en: vence, estado: "activo" }).eq("id", id);
-  revalidatePath(RUTA);
-  if (error) volver("error", "No se pudo renovar el anuncio.", `#anuncio-${id}`);
-  volver("ok", `Anuncio renovado por ${DIAS_VIGENCIA_ANUNCIO} días.`, `#anuncio-${id}`);
+  const ruta = `/residente/mercado/${vendedorId}`;
+  const partidas = [...formData.entries()]
+    .filter(([k]) => k.startsWith("cant_"))
+    .map(([k, v]) => ({ producto_id: k.slice(5), cantidad: Math.max(0, Math.min(50, Number(v) | 0)) }))
+    .filter((p) => p.cantidad > 0 && /^[0-9a-f-]{36}$/i.test(p.producto_id));
+  if (!partidas.length) aviso(ruta, "error", "Elige al menos un producto.");
+  const { error } = await supabase.rpc("mercado_crear_pedido", {
+    p_vendedor: vendedorId,
+    p_partidas: partidas,
+    p_entrega: String(formData.get("entrega") ?? ""),
+    p_hora: texto(formData, "hora", 60),
+    p_forma_pago: String(formData.get("forma_pago") ?? ""),
+    p_notas: texto(formData, "notas", 300),
+  });
+  if (error) aviso(ruta, "error", mensajeBase(error, "No se pudo hacer el pedido. Intenta de nuevo."));
+  revalidatePath(PEDIDOS);
+  aviso(PEDIDOS, "ok", "Pedido enviado. El vendedor recibe un aviso y te avisaremos cuando lo acepte.");
 }
 
-export async function marcarVendido(id: string) {
+/** Cambia el estado de un pedido (vendedor: aceptar, listo, entregado o cancelar; comprador: cancelar si es nuevo). */
+export async function cambiarEstadoPedido(pedidoId: string, estado: string, volver: string, formData?: FormData) {
   const { supabase } = await contextoRol(["residente"]);
-  const { error } = await supabase.from("mercado_anuncios").update({ estado: "vendido" }).eq("id", id);
-  revalidatePath(RUTA);
-  if (error) volver("error", "No se pudo cerrar el anuncio.", `#anuncio-${id}`);
-  volver("ok", "Listo: el anuncio ya no se muestra a tus vecinos.", `#anuncio-${id}`);
+  const ruta = RUTAS_PERMITIDAS.includes(volver) ? volver : PEDIDOS;
+  const { error } = await supabase.rpc("mercado_cambiar_estado", { p_pedido: pedidoId, p_estado: estado, p_motivo: formData ? texto(formData, "motivo", 300) : "" });
+  if (error) aviso(ruta, "error", mensajeBase(error, "No se pudo cambiar el pedido."));
+  revalidatePath(VENDER);
+  revalidatePath(PEDIDOS);
+  aviso(ruta, "ok", estado === "cancelado" ? "Pedido cancelado." : "Pedido actualizado.");
 }
 
-export async function borrarAnuncio(id: string) {
-  const { supabase, user } = await contextoRol(["residente"]);
-  const { error } = await supabase.from("mercado_anuncios").delete().eq("id", id).eq("user_id", user.id);
-  revalidatePath(RUTA);
-  if (error) volver("error", "No se pudo borrar el anuncio.", "#mis-anuncios");
-  volver("ok", "Anuncio borrado.", "#mis-anuncios");
+export async function marcarPagado(pedidoId: string, pagado: boolean) {
+  const { supabase } = await contextoRol(["residente"]);
+  const { error } = await supabase.rpc("mercado_marcar_pagado", { p_pedido: pedidoId, p_pagado: pagado });
+  if (error) aviso(VENDER, "error", mensajeBase(error, "No se pudo marcar el pago."));
+  revalidatePath(VENDER);
+  revalidatePath(PEDIDOS);
+  aviso(VENDER, "ok", pagado ? "Marcado como pagado." : "Marcado como pendiente de pago.");
 }
 
-export async function reportarAnuncio(id: string, formData: FormData) {
-  const { supabase, user, condominioId, unidad } = await contextoRol(["residente"]);
-  const motivo = texto(formData, "motivo").slice(0, 300);
-  if (!unidad) volver("error", "Tu cuenta no tiene una unidad asignada.", `#anuncio-${id}`);
-  if (motivo.length < 3) volver("error", "Cuéntanos brevemente por qué reportas el anuncio.", `#anuncio-${id}`);
-  const { error } = await supabase.from("mercado_reportes").insert({ anuncio_id: id, condominio_id: condominioId, user_id: user.id, unidad, motivo });
-  revalidatePath(RUTA);
-  if (error) volver("error", error.code === "23505" ? "Ya habías reportado este anuncio. La administración lo revisará." : "No se pudo enviar el reporte.", `#anuncio-${id}`);
-  volver("ok", "Gracias. La administración revisará el anuncio.");
+// ---------------------------------------------------------------------------------------------
+// Reportes de vecinos
+// ---------------------------------------------------------------------------------------------
+
+export async function reportarMercado(formData: FormData) {
+  const { supabase, user, condominioId } = await contextoRol(["residente"]);
+  const uuid = (k: string) => {
+    const v = String(formData.get(k) ?? "");
+    return /^[0-9a-f-]{36}$/i.test(v) ? v : null;
+  };
+  const vendedorId = uuid("vendedor_id");
+  const motivo = String(formData.get("motivo") ?? "");
+  const detalle = texto(formData, "detalle", 500);
+  if (!vendedorId) aviso(PEDIDOS, "error", "No se encontró el vendedor.");
+  if (!(motivo in MOTIVOS_REPORTE)) aviso(PEDIDOS, "error", "Elige el motivo del reporte.");
+  if (detalle.length < 5) aviso(PEDIDOS, "error", "Cuéntale a la administración qué pasó.");
+  const { error } = await supabase.from("mercado_reportes").insert({
+    condominio_id: condominioId,
+    reporta_id: user.id,
+    vendedor_id: vendedorId,
+    pedido_id: uuid("pedido_id"),
+    producto_id: uuid("producto_id"),
+    motivo,
+    detalle,
+  });
+  if (error) aviso(PEDIDOS, "error", "No se pudo enviar el reporte. Intenta de nuevo.");
+  aviso(PEDIDOS, "ok", "Enviamos tu reporte a la administración.");
 }

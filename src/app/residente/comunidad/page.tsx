@@ -102,10 +102,18 @@ export default async function Comunidad({ searchParams }: { searchParams: Promis
 
       {on("mercado") && (
         <Tarjeta titulo="Mercado vecinal">
-          <p className="text-sm">Compra, vende, regala u ofrece tus servicios a tus vecinos.</p>
+          <p className="text-sm">Compra y vende entre vecinos dentro del condominio. El pago es directo entre ustedes.</p>
           <Link href="/residente/mercado" className="mt-3 flex min-h-11 items-center justify-center border-2 border-navy bg-green font-extrabold text-tinta-fija">
             Ir al Mercado vecinal
           </Link>
+          <div className="mt-2 flex flex-wrap gap-4 text-sm font-semibold">
+            <Link href="/residente/mercado/pedidos" className="inline-flex min-h-11 items-center underline">
+              Mis pedidos
+            </Link>
+            <Link href="/residente/mercado/vender" className="inline-flex min-h-11 items-center underline">
+              Vender
+            </Link>
+          </div>
         </Tarjeta>
       )}
 
