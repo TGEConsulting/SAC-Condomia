@@ -19,7 +19,7 @@ function Escala({ p }: { p: Pregunta }) {
     <div>
       <div className="grid grid-cols-5 gap-2">
         {[1, 2, 3, 4, 5].map((n) => (
-          <label key={n} className="flex min-h-11 cursor-pointer items-center justify-center border-2 border-navy bg-surface font-extrabold touch-manipulation has-[:checked]:bg-green has-[:checked]:text-tinta-fija has-[:checked]:ring-2 has-[:checked]:ring-navy has-[:checked]:ring-inset has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-blue">
+          <label key={n} className="flex min-h-11 cursor-pointer items-center justify-center border-2 border-navy bg-surface font-extrabold touch-manipulation has-[:checked]:bg-green has-[:checked]:text-primary-foreground has-[:checked]:ring-2 has-[:checked]:ring-navy has-[:checked]:ring-inset has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-blue">
             <input type="radio" name={p.id} value={n}  className="sr-only" />
             {n}
           </label>
@@ -81,7 +81,7 @@ function Campo({ p, unidad }: { p: Pregunta; unidad: string | null }) {
                 {p.columnas!.length > 1 && <p className="mb-1 text-xs text-mute">{col}</p>}
                 <div className="grid grid-cols-5 gap-2">
                   {[1, 2, 3, 4, 5].map((n) => (
-                    <label key={n} className="flex min-h-11 cursor-pointer items-center justify-center border border-navy font-bold touch-manipulation has-[:checked]:bg-green has-[:checked]:font-extrabold has-[:checked]:text-tinta-fija has-[:checked]:ring-2 has-[:checked]:ring-navy has-[:checked]:ring-inset has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-blue">
+                    <label key={n} className="flex min-h-11 cursor-pointer items-center justify-center border border-navy font-bold touch-manipulation has-[:checked]:bg-green has-[:checked]:font-extrabold has-[:checked]:text-primary-foreground has-[:checked]:ring-2 has-[:checked]:ring-navy has-[:checked]:ring-inset has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-blue">
                       <input type="radio" name={`${p.id}__${i}_${j}`} value={n} className="sr-only" />
                       {n}
                     </label>

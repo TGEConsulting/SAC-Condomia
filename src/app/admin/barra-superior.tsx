@@ -71,7 +71,7 @@ export function BarraSuperior({ condominio, logo, navidad, nombre, sinLeer, esSu
 
       <div className="ml-auto flex shrink-0 items-center gap-1 md:gap-2">
         {hayCobranza && (
-          <Link href="/admin/cobranza" className="hidden min-h-10 items-center gap-2 rounded-full bg-navy px-4 text-sm font-extrabold text-bg md:inline-flex">
+          <Link href="/admin/cobranza" className="hidden min-h-10 items-center gap-2 rounded-full bg-primary px-4 text-sm font-extrabold text-bg md:inline-flex">
             <CreditCard size={16} /> Cobranza
           </Link>
         )}
@@ -87,7 +87,7 @@ export function BarraSuperior({ condominio, logo, navidad, nombre, sinLeer, esSu
         <span aria-hidden className="hidden h-6 w-px bg-line md:block" />
         <details ref={cuenta} className="relative">
           <summary aria-label={`Cuenta de ${nombre || (presidente ? "Presidente" : "Administrador")}`} className="flex min-h-11 cursor-pointer touch-manipulation list-none items-center gap-2 rounded-full py-1 pl-1 pr-2 hover:bg-track active:bg-track [&::-webkit-details-marker]:hidden">
-            <span className="grid size-9 place-items-center rounded-full bg-navy text-sm font-extrabold text-bg">{iniciales}</span>
+            <span className="grid size-9 place-items-center rounded-full bg-primary text-sm font-extrabold text-bg">{iniciales}</span>
             <span className="hidden text-left leading-tight md:block">
               <span className="block max-w-40 truncate text-sm font-extrabold">{nombre || (presidente ? "Presidente" : "Administrador")}</span>
               <span className="block text-xs text-mute">{presidente ? "Presidente" : "Administrador"}</span>

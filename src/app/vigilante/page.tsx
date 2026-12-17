@@ -10,6 +10,8 @@ import { BotonEnvio } from "@/app/admin/componentes";
 export const metadata = { title: "Inicio · Vigilancia" };
 
 const HORAS_PARA_PREGUNTAR = 3;
+/** Momento desde el que una visita lleva «varias horas» dentro. Fuera del componente, como marcaDeTiempo en maestro, porque la regla de pureza de React no deja leer la hora al dibujar. */
+const desdeHace = (horas: number) => new Date(Date.now() - horas * 3600000).toISOString();
 
 const BOTONES = [
   { href: "/vigilante/validar", etiqueta: "Validar QR", icono: QrCode, modulo: "visitas" },
@@ -60,7 +62,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
         .eq("condominio_id", condominioId)
         .eq("estado", "ingreso")
         .is("salida_en", null)
-        .lt("ingreso_en", new Date(Date.now() - HORAS_PARA_PREGUNTAR * 3600000).toISOString())
+        .lt("ingreso_en", desdeHace(HORAS_PARA_PREGUNTAR))
         .order("ingreso_en")
         .limit(20)
     : { data: null };
