@@ -2,18 +2,21 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ArrowUpDown, ChevronDown } from "lucide-react";
 import { AvisoEmergente } from "@/app/aviso-emergente";
+import { buttonVariants, EmptyState, StatusBadge, type Estado } from "@/components/tge";
 import { siguienteDireccion, type CamposOrden, type Direccion, type Orden } from "./orden-tabla";
 
-const TONOS: Record<string, string> = {
-  verde: "bg-green-soft",
-  rojo: "bg-red-soft text-red",
-  ambar: "bg-amber-soft text-amber",
-  azul: "bg-blue-soft text-blue",
-  gris: "bg-track",
+/** Tono de Etiqueta → estado de StatusBadge (TGE UI): color, icono y texto, nunca solo color. */
+const ESTADO_DE_TONO: Record<string, Estado> = {
+  verde: "aprobado",
+  rojo: "vencido",
+  ambar: "pendiente",
+  azul: "en-revision",
+  gris: "informativo",
 };
 
+/** Insignia de estado. Usa StatusBadge de TGE UI; `tono` conserva los nombres de siempre (verde, rojo, ámbar, azul, gris). */
 export function Etiqueta({ tono = "gris", children }: { tono?: string; children: React.ReactNode }) {
-  return <span className={`inline-block rounded-md px-2 py-1 text-sm font-semibold ${TONOS[tono]}`}>{children}</span>;
+  return <StatusBadge estado={ESTADO_DE_TONO[tono] ?? "informativo"}>{children}</StatusBadge>;
 }
 
 /**
@@ -77,16 +80,26 @@ export function Tabla({
         </thead>
         <tbody>{filas.length ? filas : null}</tbody>
       </table>
-      {!filas.length && <p className="p-6 text-center text-mute">{vacio ?? "Aún no hay registros."}</p>}
+      {!filas.length && (
+        <div className="p-4">
+          <EmptyState titulo={vacio ?? "Aún no hay registros."} />
+        </div>
+      )}
     </div>
   );
 }
 
 export const celda = "p-3 border-b border-line align-top";
-export const campo = "mt-1 min-h-11 w-full border-2 border-navy bg-bg px-3";
-export const botonPrimario =
-  "min-h-11 border-2 border-navy bg-green px-6 font-extrabold text-tinta-fija shadow-[4px_4px_0_var(--navy)] touch-manipulation active:translate-y-px active:brightness-95";
-export const botonSecundario = "min-h-11 border-2 border-navy bg-surface px-3 text-sm font-extrabold touch-manipulation active:translate-y-px active:brightness-95";
+/**
+ * Campo, botón principal y botón secundario con las clases de TGE UI (Input y Button de src/components/tge).
+ * Se conservan como texto porque cientos de pantallas los combinan con sus propias clases.
+ * El campo se escribe aquí y no se importa de field.tsx, que es un componente de cliente.
+ */
+export const campo =
+  "mt-1 w-full min-h-11 rounded-md border border-input bg-card px-3 text-sm text-foreground placeholder:text-muted-foreground " +
+  "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring aria-[invalid=true]:border-danger disabled:opacity-50";
+export const botonPrimario = buttonVariants({ variant: "primary" });
+export const botonSecundario = buttonVariants({ variant: "secondary" });
 
 export function Titulo({ children }: { children: React.ReactNode }) {
   return <h1 className="mb-6 text-3xl">{children}</h1>;

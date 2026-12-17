@@ -89,8 +89,8 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
           ✓ Alerta SOS enviada a la administración y al comité.
         </p>
       ))}
-      <details className="border-2 border-navy bg-[#c62f14]">
-        <summary className="flex min-h-16 cursor-pointer list-none touch-manipulation items-center justify-center gap-3 text-xl font-extrabold text-white active:bg-[#a1260f] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue">
+      <details className="border-2 border-navy bg-peligro-fijo">
+        <summary className="flex min-h-16 cursor-pointer list-none touch-manipulation items-center justify-center gap-3 text-xl font-extrabold text-white active:bg-peligro-fijo-activo focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue">
           <ShieldAlert size={28} /> SOS
         </summary>
         <form action={emitirSOS} className="space-y-3 border-t-2 border-navy bg-surface p-4">
@@ -107,7 +107,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
             Detalle (opcional)
             <input name="detalle" maxLength={200} className="mt-1 min-h-11 w-full rounded-lg border border-line bg-bg px-3 text-base font-normal" />
           </label>
-          <BotonEnvio pendiente="Enviando alerta…" className="min-h-14 w-full touch-manipulation border-2 border-navy bg-[#c62f14] text-lg font-extrabold text-white active:bg-[#a1260f] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue">Enviar alerta SOS</BotonEnvio>
+          <BotonEnvio pendiente="Enviando alerta…" className="min-h-14 w-full touch-manipulation border-2 border-navy bg-peligro-fijo text-lg font-extrabold text-white active:bg-peligro-fijo-activo focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue">Enviar alerta SOS</BotonEnvio>
         </form>
       </details>
       {salida === "error" && <p role="alert" className="rounded-lg bg-red-soft p-3 font-semibold text-red">No se pudo registrar la salida. Intenta de nuevo.</p>}

@@ -60,6 +60,13 @@
   --fila-resaltada: var(--tge-color-primary-soft);
   --sombra-tarjeta: var(--tge-shadow-sm);
   --sombra-elevada: var(--tge-shadow-md);
+
+  /* Fijos en claro y oscuro (no siguen el tema): */
+  --marca-fija: #003a71;        /* = --tge-color-primary en claro: panel de marca del inicio de sesión */
+  --sobre-marca: #ffffff;       /* 11.4:1 sobre --marca-fija */
+  --sobre-marca-suave: #c6d4e6; /* texto secundario sobre --marca-fija (7.6:1) */
+  --peligro-fijo: #b91c1c;      /* = --tge-color-danger en claro: botón y avisos SOS, con texto blanco (6.5:1) */
+  --peligro-fijo-activo: #991b1b;
 }
 
 [data-theme="dark"] {
@@ -95,18 +102,49 @@
   --color-red-soft: var(--red-soft);
   --color-amber: var(--amber);
   --color-amber-soft: var(--amber-soft);
-  /* Nombres de TGE UI para código nuevo (bg-primary, text-primary-foreground, bg-success…) */
+  /* Tema de TGE UI (tailwind.css de TGE UI): clases de los componentes de src/components/tge y de código nuevo. */
   --color-primary: var(--tge-color-primary);
   --color-primary-foreground: var(--tge-color-on-primary);
   --color-primary-soft: var(--tge-color-primary-soft);
   --color-brand-green: var(--tge-color-brand-green);
+  --color-accent: var(--tge-color-accent);
+  --color-accent-foreground: var(--tge-color-on-accent);
   --color-client: var(--tge-color-client-accent);
   --color-success: var(--tge-color-success);
   --color-warning: var(--tge-color-warning);
   --color-danger: var(--tge-color-danger);
+  --color-destructive: var(--tge-color-danger);
   --color-info: var(--tge-color-info);
-  --font-sans: var(--font-archivo);
+  --color-success-soft: var(--tge-color-success-soft);
+  --color-warning-soft: var(--tge-color-warning-soft);
+  --color-danger-soft: var(--tge-color-danger-soft);
+  --color-info-soft: var(--tge-color-info-soft);
+  --color-background: var(--tge-color-bg);
+  --color-foreground: var(--tge-color-text);
+  --color-card: var(--tge-color-surface);
+  --color-card-foreground: var(--tge-color-text);
+  --color-popover: var(--tge-color-surface);
+  --color-popover-foreground: var(--tge-color-text);
+  --color-muted: var(--tge-color-bg);
+  --color-muted-foreground: var(--tge-color-text-muted);
+  --color-border: var(--tge-color-border);
+  --color-input: var(--tge-color-border);
+  --color-ring: var(--tge-color-focus);
+  --radius-sm: var(--tge-radius-sm);
+  --radius-md: var(--tge-radius-md);
+  --radius-lg: var(--tge-radius-lg);
+  --radius-xl: var(--tge-radius-xl);
+  /* Colores que no cambian en modo oscuro: panel de marca del inicio de sesión y botón SOS. */
+  --color-marca-fija: var(--marca-fija);
+  --color-sobre-marca: var(--sobre-marca);
+  --color-sobre-marca-suave: var(--sobre-marca-suave);
+  --color-peligro-fijo: var(--peligro-fijo);
+  --color-peligro-fijo-activo: var(--peligro-fijo-activo);
+  /* Letra de TGE UI: Inter (cargada con next/font en src/app/layout.tsx). */
+  --font-sans: var(--font-inter);
 }
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 /*
  * Botón principal TGE: fondo azul (bg-green) con texto blanco. Las pantallas usan «bg-green text-tinta-fija»
@@ -118,7 +156,7 @@
 body {
   background: var(--bg);
   color: var(--ink);
-  font-family: var(--font-archivo), sans-serif;
+  font-family: var(--font-inter), var(--tge-font-sans);
   font-size: 16px;
 }
 

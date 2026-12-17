@@ -4,8 +4,9 @@
  * quieto si el usuario pidió menos movimiento. Los lectores de pantalla oyen solo el texto de `etiqueta`.
  */
 
+/** Mismo bloque que Skeleton de TGE UI (src/components/tge), con alto variable para las barras de la gráfica. */
 function Barra({ className = "", style }: { className?: string; style?: React.CSSProperties }) {
-  return <div aria-hidden="true" style={style} className={`animate-pulse rounded-md bg-track motion-reduce:animate-none ${className}`} />;
+  return <div aria-hidden="true" style={style} className={`animate-pulse rounded-md bg-border motion-reduce:animate-none ${className}`} />;
 }
 
 function Contenedor({ etiqueta, className = "", children }: { etiqueta: string; className?: string; children: React.ReactNode }) {
