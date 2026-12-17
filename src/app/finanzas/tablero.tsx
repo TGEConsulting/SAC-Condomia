@@ -41,7 +41,7 @@ const relleno = (color: string, rayado: boolean) => (rayado ? { backgroundColor:
 
 type Nivel = "cubre" | "justo" | "falta" | "curso" | "vacio";
 const ESTILO: Record<Nivel, { barra: string; chip: string; icono: string }> = {
-  cubre: { barra: "bg-green", chip: "bg-green-soft", icono: "✓" },
+  cubre: { barra: "bg-success", chip: "bg-green-soft", icono: "✓" },
   justo: { barra: "bg-amber", chip: "bg-amber-soft text-amber", icono: "!" },
   falta: { barra: "bg-red", chip: "bg-red-soft text-red", icono: "✕" },
   curso: { barra: "bg-blue", chip: "bg-blue-soft text-blue", icono: "…" },

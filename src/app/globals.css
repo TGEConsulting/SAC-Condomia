@@ -1,32 +1,40 @@
 @import "tailwindcss";
+@import "./tge-tokens.css";
 
 /*
- * Variables de diseño. Los colores se nombran por función, no por tono, porque en modo oscuro se invierten:
- * --ink es la tinta (texto, bordes fuertes) y --surface la superficie de tarjetas, tablas y campos.
- * --navy y --white son los nombres anteriores y se conservan como alias mientras el código pasa a los nuevos
- * (text-navy y border-navy siguen funcionando; text-ink y bg-surface son los nombres a usar en código nuevo).
+ * Colores: marca TGE (TGE UI, ver tge-tokens.css). Aquí solo se traducen a los nombres que usa SAC Condomia,
+ * para que las pantallas no cambien de clases. Cada nombre se usa por su función, no por su tono:
+ *   --ink        tinta: texto y bordes fuertes (texto TGE)
+ *   --surface    superficie de tarjetas, tablas y campos
+ *   --green      color de acción: botón principal, opción activa, avance (azul TGE; el nombre se conserva)
+ *   --orange     acento propio de Condomia (acento de cliente de TGE UI): insignias, días apartados, gráficas
+ *   --tinta-fija texto oscuro que no cambia en modo oscuro (sobre naranja o sobre blanco, como los QR)
+ * --navy y --white son los nombres anteriores de --ink y --surface y quedan como alias.
+ * En modo oscuro no hace falta repetir los colores: tge-tokens.css ya cambia los valores de origen.
  */
 :root {
-  --ink: #132c4b;
-  --surface: #ffffff;
+  --tge-color-client-accent: #f08a3c; /* naranja Condomia */
+
+  --ink: var(--tge-color-text);
+  --surface: var(--tge-color-surface);
   --navy: var(--ink);
   --white: var(--surface);
-  --tinta-fija: #132c4b; /* texto sobre verde o naranja: no cambia en modo oscuro */
-  --verde-texto: #2f7d32;
-  --bg: #f3f2f2;
-  --line: #c9ccd3;
-  --track: #e1e3e8;
-  --mute: #3b4660;
-  --orange: #f08a3c;
-  --orange-dark: #c2540a;
-  --green: #8cc56f;
-  --green-soft: #d3eddf;
-  --blue: #1f6485;
-  --blue-soft: #d6ebf2;
-  --red: #a1260f;
-  --red-soft: #fde3de;
-  --amber: #7a4b00;
-  --amber-soft: #fde9c8;
+  --bg: var(--tge-color-bg);
+  --line: var(--tge-color-border);
+  --track: var(--tge-color-border);
+  --mute: var(--tge-color-text-muted);
+  --tinta-fija: #0f172a; /* = --tge-color-text en claro (16.0:1 con blanco, 7.0:1 con el naranja) */
+  --green: var(--tge-color-primary);
+  --green-soft: var(--tge-color-success-soft);
+  --verde-texto: var(--tge-color-success);
+  --orange: var(--tge-color-client-accent);
+  --orange-dark: #b84e08; /* texto naranja: 5.1:1 con blanco y 4.9:1 con el fondo */
+  --blue: var(--tge-color-info);
+  --blue-soft: var(--tge-color-info-soft);
+  --red: var(--tge-color-danger);
+  --red-soft: var(--tge-color-danger-soft);
+  --amber: var(--tge-color-warning);
+  --amber-soft: var(--tge-color-warning-soft);
   /* Colores de series en gráficos (por tipo de ingreso y egreso); validados para daltonismo en claro y oscuro */
   --serie-azul: #257de0;
   --serie-aqua: #00b894;
@@ -40,35 +48,22 @@
 
   /*
    * Forma del tema «suave» (paneles de administración, comité, contador y páginas públicas): radios, grosor
-   * de borde, sombras, foco y resaltado de renglón. Antes estaban escritos dentro de cada regla de .suave.
+   * de borde, sombras, foco y resaltado de renglón, con los valores de TGE UI.
    */
-  --radio-control: 0.6rem;   /* campos y opciones del menú */
-  --radio-tarjeta: 0.75rem;  /* cajas con borde y botones */
-  --radio-grande: 1rem;      /* tarjetas de la portada, barra inferior y encabezados del celular */
+  --radio-control: var(--tge-radius-md);   /* campos y opciones del menú (8 px) */
+  --radio-tarjeta: var(--tge-radius-lg);   /* cajas con borde y botones (12 px) */
+  --radio-grande: var(--tge-radius-xl);    /* tarjetas de la portada, barra inferior y encabezados del celular (16 px) */
   --borde-fino: 1px;
   --borde-tarjeta: var(--line);  /* contorno de cajas y tablas */
   --borde-control: var(--mute);  /* contorno de campos y botones solo con borde (≥ 3:1, WCAG 1.4.11) */
-  --contorno-foco: var(--blue);
-  --fila-resaltada: color-mix(in srgb, var(--track) 45%, transparent);
-  --sombra-tarjeta: 0 1px 2px rgb(19 44 75 / 0.06), 0 6px 16px rgb(19 44 75 / 0.07);
-  --sombra-elevada: 0 2px 4px rgb(19 44 75 / 0.08), 0 14px 28px rgb(19 44 75 / 0.12);
+  --contorno-foco: var(--tge-color-focus);
+  --fila-resaltada: var(--tge-color-primary-soft);
+  --sombra-tarjeta: var(--tge-shadow-sm);
+  --sombra-elevada: var(--tge-shadow-md);
 }
 
 [data-theme="dark"] {
-  --ink: #e8eef5;
-  --surface: #14233a;
-  --bg: #0a1424;
-  --line: #33465f;
-  --track: #2a3b52;
-  --mute: #a9b6c9;
   --orange-dark: #f0a05c;
-  --green-soft: #1d3b34;
-  --red-soft: #4a2620;
-  --amber-soft: #4a3a1c;
-  --blue-soft: #1d3a4a;
-  --blue: #6ab6d8;
-  --red: #ff9a86;
-  --amber: #ffd27a;
   --serie-azul: #338ced;
   --serie-aqua: #00a888;
   --serie-amarillo: #d28e05;
@@ -78,7 +73,6 @@
   --serie-violeta: #9887ef;
   --serie-rojo: #eb6263;
   --serie-gris: #8a93a3;
-  --sombra-tarjeta: 0 1px 2px rgb(0 0 0 / 0.4), 0 6px 16px rgb(0 0 0 / 0.35);
 }
 
 @theme inline {
@@ -101,8 +95,25 @@
   --color-red-soft: var(--red-soft);
   --color-amber: var(--amber);
   --color-amber-soft: var(--amber-soft);
+  /* Nombres de TGE UI para código nuevo (bg-primary, text-primary-foreground, bg-success…) */
+  --color-primary: var(--tge-color-primary);
+  --color-primary-foreground: var(--tge-color-on-primary);
+  --color-primary-soft: var(--tge-color-primary-soft);
+  --color-brand-green: var(--tge-color-brand-green);
+  --color-client: var(--tge-color-client-accent);
+  --color-success: var(--tge-color-success);
+  --color-warning: var(--tge-color-warning);
+  --color-danger: var(--tge-color-danger);
+  --color-info: var(--tge-color-info);
   --font-sans: var(--font-archivo);
 }
+
+/*
+ * Botón principal TGE: fondo azul (bg-green) con texto blanco. Las pantallas usan «bg-green text-tinta-fija»
+ * desde la paleta anterior (verde claro con texto oscuro); esta regla les da el texto sobre azul de TGE UI
+ * sin tocar cada pantalla. Código nuevo: «bg-primary text-primary-foreground».
+ */
+.bg-green.text-tinta-fija { color: var(--tge-color-on-primary); }
 
 body {
   background: var(--bg);
@@ -196,9 +207,11 @@ h1, h2, h3 {
   /* En papel siempre los colores claros, aunque la pantalla esté en modo oscuro. */
   :root, [data-theme="dark"] {
     color-scheme: light;
-    --ink: #132c4b; --surface: #ffffff; --bg: #ffffff; --line: #c9ccd3; --track: #e1e3e8; --mute: #3b4660;
-    --orange-dark: #c2540a; --green-soft: #d3eddf; --blue: #1f6485; --blue-soft: #d6ebf2;
-    --red: #a1260f; --red-soft: #fde3de; --amber: #7a4b00; --amber-soft: #fde9c8;
+    /* Valores claros de TGE UI (tge-tokens.css). */
+    --ink: #0f172a; --surface: #ffffff; --bg: #ffffff; --line: #e2e8f0; --track: #e2e8f0; --mute: #475569;
+    --green: #003a71; --tge-color-on-primary: #ffffff; --green-soft: #e7f5ec; --verde-texto: #087a37;
+    --orange-dark: #b84e08; --blue: #1d4ed8; --blue-soft: #e8eefc;
+    --red: #b91c1c; --red-soft: #fdecec; --amber: #b45309; --amber-soft: #fef3e2;
   }
 }
 

@@ -53,8 +53,8 @@ export function AvisoEmergente({ ok, error }: { ok?: string; error?: string }) {
       onBlur={() => setPausado(false)}
       className="fixed inset-x-4 bottom-[calc(6.5rem+env(safe-area-inset-bottom))] z-50 flex items-start gap-3 overflow-hidden rounded-xl border border-mute bg-surface p-3 pl-5 shadow-[6px_6px_0_var(--navy)] md:inset-x-auto md:bottom-auto md:right-6 md:top-[calc(5rem+env(safe-area-inset-top))] md:w-96"
     >
-      <span aria-hidden="true" className={`absolute inset-y-0 left-0 w-1.5 ${esError ? "bg-red" : "bg-verde-texto [[data-theme=dark]_&]:bg-green"}`} />
-      <span aria-hidden="true" className={`mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full ${esError ? "bg-red-soft text-red" : "bg-green-soft text-verde-texto [[data-theme=dark]_&]:text-green"}`}>
+      <span aria-hidden="true" className={`absolute inset-y-0 left-0 w-1.5 ${esError ? "bg-red" : "bg-verde-texto"}`} />
+      <span aria-hidden="true" className={`mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full ${esError ? "bg-red-soft text-red" : "bg-green-soft text-verde-texto"}`}>
         {esError ? <TriangleAlert size={16} /> : <Check size={16} />}
       </span>
       <p className={`min-w-0 flex-1 self-center text-sm font-semibold [overflow-wrap:anywhere] ${esError ? "text-red" : ""}`}>{error || ok}</p>

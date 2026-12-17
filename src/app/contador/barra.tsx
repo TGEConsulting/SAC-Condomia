@@ -87,7 +87,7 @@ export function BarraContador({ condominio, logo, navidad, nombre, esSuperadmin 
               aria-label={`Cuenta de ${nombre || "Contador"}`}
               className="flex min-h-11 cursor-pointer touch-manipulation list-none items-center gap-2 rounded-full py-1 pl-1 pr-2 hover:bg-track focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue active:bg-track [&::-webkit-details-marker]:hidden"
             >
-              <span className="grid size-9 place-items-center rounded-full bg-navy text-sm font-extrabold text-bg">{iniciales}</span>
+              <span className="grid size-9 place-items-center rounded-full bg-primary text-sm font-extrabold text-bg">{iniciales}</span>
               <span className="hidden text-left leading-tight lg:block">
                 <span className="block max-w-40 truncate text-sm font-extrabold">{nombre || "Contador"}</span>
                 <span className="block text-xs text-mute">Contador · solo lectura</span>
