@@ -8,6 +8,7 @@ const TABS = [
   { href: "/maestro", etiqueta: "Condominios" },
   { href: "/maestro/soporte", etiqueta: "Soporte" },
   { href: "/maestro/inscripciones", etiqueta: "Inscripciones" },
+  { href: "/maestro/pruebas", etiqueta: "Pruebas" },
   { href: "/maestro/demos", etiqueta: "Demostraciones" },
   { href: "/maestro/planes", etiqueta: "Planes" },
   { href: "/maestro/retencion", etiqueta: "Retención" },

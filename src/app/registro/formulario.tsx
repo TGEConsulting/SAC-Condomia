@@ -144,6 +144,12 @@ export function FormularioRegistro({ codigoInicial }: { codigoInicial: string })
             Inicia sesión
           </Link>
         </p>
+        <p className="text-sm">
+          ¿Administras un condominio y no tienes código?{" "}
+          <Link href="/prueba" className="inline-flex min-h-11 items-center font-semibold underline">
+            Pruébalo gratis
+          </Link>
+        </p>
         <p className="text-sm text-mute">
           Al crear tu cuenta aceptas los <Link href="/terminos" className="underline">términos y condiciones</Link> y el <Link href="/privacidad" className="underline">aviso de privacidad</Link>.
         </p>
