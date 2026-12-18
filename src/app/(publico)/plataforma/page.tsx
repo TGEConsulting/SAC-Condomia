@@ -33,7 +33,7 @@ export const metadata = {
 };
 
 const OFERTA: [string, string][] = [
-  ["30 días gratis", "Sin tarjeta. Cancela cuando quieras."],
+  ["14 días gratis", "Sin tarjeta. Cancela cuando quieras."],
   ["Precio fundador", "Los primeros 10 condominios que paguen el año completo tienen 30% menos el primer año."],
   ["Garantía de 30 días", "Si en tu primer mes pagado no te sirve, te devolvemos tu pago."],
 ];
@@ -198,7 +198,7 @@ export default async function Landing({
           ))}
         </ul>
         <p className="mt-4">
-          <a href="#demo" className="font-extrabold underline">Pide tu prueba de 30 días</a> y te activamos la cuenta.
+          <a href="#demo" className="font-extrabold underline">Pide tu prueba de 14 días</a> y te activamos la cuenta.
         </p>
 
         <h3 className="mt-12 text-2xl">Preguntas frecuentes</h3>
