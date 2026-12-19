@@ -41,13 +41,18 @@ export function FormularioRegistro({ codigoInicial }: { codigoInicial: string })
         error.status === 429 || error.code === "over_email_send_rate_limit"
           ? "Se alcanzó el límite de correos de confirmación. Espera una hora e inténtalo de nuevo, o avisa a tu administrador."
           : error.code === "user_already_exists"
-            ? "Ese correo ya tiene una cuenta. Inicia sesión y usa «Tengo un código de invitación» para agregar este código."
+            ? "Ese correo ya tiene una cuenta. Inicia sesión y agrega este código en condomia.mx/invitacion."
             : error.code === "signup_disabled"
             ? "El registro de cuentas nuevas está desactivado en este momento. Avisa a tu administrador."
             : error.code === "weak_password"
             ? "La contraseña es muy débil: usa al menos 8 caracteres con letras y números."
             : "No se pudo crear la cuenta. Revisa tus datos o intenta con otro correo.",
       );
+      return;
+    }
+    // Con un correo ya confirmado Supabase responde sin error, no manda nada y devuelve el usuario sin identidades.
+    if (data.user && !data.session && data.user.identities?.length === 0) {
+      setError("Ese correo ya tiene una cuenta confirmada, por eso no te enviamos otro correo. Inicia sesión con tu contraseña o recupérala desde ahí. Si tu código es nuevo, inicia sesión y agrégalo en condomia.mx/invitacion.");
       return;
     }
     if (data.session) {
