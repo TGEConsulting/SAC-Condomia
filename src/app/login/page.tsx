@@ -21,8 +21,10 @@ export default function Login() {
   const [reenviando, setReenviando] = useState(false);
 
   useEffect(() => {
+    const parametros = new URLSearchParams(location.search);
     // eslint-disable-next-line react-hooks/set-state-in-effect -- lee la URL del navegador tras montar
-    if (new URLSearchParams(location.search).has("expirada")) setAviso("Tu sesión se cerró automáticamente después de 24 horas. Inicia sesión de nuevo.");
+    if (parametros.has("expirada")) setAviso("Tu sesión se cerró automáticamente después de 24 horas. Inicia sesión de nuevo.");
+    else if (parametros.has("invitacion")) setAviso("Inicia sesión con tu cuenta y enseguida podrás escribir tu código de invitación.");
   }, []);
 
   async function entrar(e: React.FormEvent) {
@@ -54,7 +56,7 @@ export default function Login() {
       }
       return;
     }
-    router.push("/seleccionar-condominio");
+    router.push(new URLSearchParams(location.search).has("invitacion") ? "/invitacion" : "/seleccionar-condominio");
     router.refresh();
   }
 

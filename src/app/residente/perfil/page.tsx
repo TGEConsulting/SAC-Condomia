@@ -242,7 +242,10 @@ export default async function Perfil({
 
       <div className="flex flex-col gap-3">
         <Link href="/seleccionar-condominio?cambiar=1" className="flex min-h-11 items-center justify-center border-2 border-navy bg-surface font-extrabold">
-          Cambiar condominio
+          Cambiar de rol o condominio
+        </Link>
+        <Link href="/invitacion" className="flex min-h-11 items-center justify-center border-2 border-navy bg-surface font-extrabold">
+          Tengo un código de invitación
         </Link>
         <form action={cerrarSesion}>
           <BotonEnvio className="min-h-11 w-full border-2 border-navy bg-surface font-extrabold" pendiente="Cerrando sesión…">Cerrar sesión</BotonEnvio>

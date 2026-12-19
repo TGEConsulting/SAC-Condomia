@@ -35,12 +35,13 @@ export async function proxy(request: NextRequest) {
   const inicio = user?.last_sign_in_at ? Date.parse(user.last_sign_in_at) : NaN;
   if (user && pathname !== "/login" && Number.isFinite(inicio) && Date.now() - inicio > 24 * 3600 * 1000) {
     await supabase.auth.signOut();
-    const salida = NextResponse.redirect(new URL("/login?expirada=1", request.url));
+    const salida = NextResponse.redirect(new URL(pathname === "/invitacion" ? "/login?expirada=1&invitacion=1" : "/login?expirada=1", request.url));
     response.cookies.getAll().forEach((c) => salida.cookies.set(c));
     return salida;
   }
   if (!user && !PUBLICAS.includes(pathname) && !pathname.startsWith("/pase/") && !pathname.startsWith("/encuesta/") && !pathname.startsWith("/administracion-condominios/")) {
-    return NextResponse.redirect(new URL("/login", request.url));
+    // El login regresa a /invitacion después de entrar; sin esto se perdía el camino para usar el código.
+    return NextResponse.redirect(new URL(pathname === "/invitacion" ? "/login?invitacion=1" : "/login", request.url));
   }
   return response;
 }
