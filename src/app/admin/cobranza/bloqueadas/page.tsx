@@ -7,6 +7,8 @@ import { BotonEnvio } from "../../componentes";
 import { CheckConvenio } from "./check-convenio";
 import { Aviso, botonPrimario, campo, celda, Etiqueta, Tabla, Titulo } from "../../ui";
 
+export const metadata = { title: "Unidades bloqueadas: reservaciones y pases · Administración" };
+
 const MXN = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
 
 type Fila = { unidad: string; propietario: string | null; meses_adeudo: number; saldo_morosidad: number; saldo_fondo: number; por_morosidad: boolean; por_fondo: boolean; fondo_desde: string | null; moroso: boolean; convenio: boolean; fondo_vencido: boolean; convenio_fondo: boolean };

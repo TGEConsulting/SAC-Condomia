@@ -6,6 +6,8 @@ import { cerrarPeriodo, reabrirPeriodo } from "../../cierres-acciones";
 import { BotonConfirmar } from "../../componentes";
 import { Aviso, campo, Etiqueta, Titulo } from "../../ui";
 
+export const metadata = { title: "Cierre de periodos · Administración" };
+
 export default async function Cierres({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { ok, error } = await searchParams;
   const { supabase, condominioId } = await contextoAdmin();

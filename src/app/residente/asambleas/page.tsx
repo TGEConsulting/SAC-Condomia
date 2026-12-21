@@ -6,6 +6,9 @@ import { BotonEnvio } from "@/app/admin/componentes";
 import { Tarjeta } from "../tarjeta";
 import { confirmarAsistencia, votarPunto } from "../asambleas-acciones";
 import { Regreso } from "../regreso";
+import { Aviso } from "@/app/admin/ui";
+
+export const metadata = { title: "Asambleas · Residente" };
 
 const ESTADO: Record<string, [string, string]> = { programada: ["Programada", "ambar"], en_curso: ["En curso", "verde"], cerrada: ["Cerrada", "gris"], cancelada: ["Cancelada", "rojo"] };
 
@@ -68,8 +71,7 @@ export default async function Asambleas({ searchParams }: { searchParams: Promis
   return (
     <>
       <Regreso href="/residente/asambleas">Asambleas</Regreso>
-      {ok && <p role="status" className="rounded-lg bg-green-soft p-3 text-sm font-semibold">{ok}</p>}
-      {error && <p role="alert" className="rounded-lg bg-red-soft p-3 text-sm font-semibold text-red">{error}</p>}
+      <Aviso ok={ok} error={error} />
       <Tarjeta titulo={actual.titulo} principal>
         <p className="text-sm text-mute">
           {fechaHora(actual.fecha)} · {actual.tipo}

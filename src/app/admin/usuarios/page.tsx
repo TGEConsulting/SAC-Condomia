@@ -7,6 +7,8 @@ import { alternarComite, alternarPresidente, reactivarAcceso, revocarAcceso, rev
 import { BotonConfirmar, BotonCopiar, BotonEnvio } from "../componentes";
 import { Aviso, botonPrimario, botonSecundario, campo, celda, Etiqueta, paginar, Paginas, Tabla, Titulo } from "../ui";
 
+export const metadata = { title: "Usuarios · Administración" };
+
 const ROLES: Record<string, string> = {
   administrador: "Administrador",
   vigilante: "Vigilante",

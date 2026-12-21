@@ -3,6 +3,8 @@ import { fechaHora } from "@/lib/fechas";
 import { AvisoTexto } from "@/app/aviso-texto";
 import { BotonImprimir } from "./imprimir";
 
+export const metadata = { title: "Firmas de estados del banco · Administración" };
+
 type Firma = { id: string; aviso_id: string; unidad: string; nombre: string; correo: string; telefono: string | null; firma: string; hash_documento: string | null; ip: string | null; agente: string | null; firmado_en: string };
 
 /** Constancias de aviso de privacidad firmado: una hoja por firma, lista para imprimir o guardar como PDF. `?unidad=` o `?id=` filtran. */

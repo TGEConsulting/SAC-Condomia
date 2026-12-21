@@ -7,6 +7,8 @@ import { BotonConfirmar, BotonEnvio } from "../../componentes";
 import { asignarCuotasProyecto, cerrarProyecto, crearProyecto, crearTraspasoFondo, guardarFondos, quitarTraspasoFondo } from "../../fondos-acciones";
 import { Aviso, botonPrimario, botonSecundario, campo, celda, Tabla, Titulo } from "../../ui";
 
+export const metadata = { title: "Fondos y proyectos · Administración" };
+
 export default async function Fondos({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { ok, error } = await searchParams;
   const { supabase, condominioId } = await contextoAdmin();

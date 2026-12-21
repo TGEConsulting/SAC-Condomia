@@ -2,6 +2,8 @@ import { contextoRol } from "@/lib/contexto";
 import { VisitasDentro } from "../visitas-dentro";
 import { Regreso } from "../regreso";
 
+export const metadata = { title: "Salidas · Vigilancia" };
+
 /** Visitas que están dentro del condominio: aquí la caseta registra su salida. */
 export default async function VisitasSeRetiran({ searchParams }: { searchParams: Promise<{ salida?: string }> }) {
   const { salida } = await searchParams;

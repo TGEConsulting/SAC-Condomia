@@ -32,6 +32,21 @@ export const metadata = {
   openGraph: { title: TITULO, description: DESCRIPCION, url: "/plataforma", siteName: "Condomia", locale: "es_MX", type: "website", images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "Condomia: administración de condominios en Querétaro" }] },
 };
 
+const OFERTA: [string, string][] = [
+  ["Precio fundador", "Los primeros 10 condominios que paguen el año completo tienen 30% menos el primer año."],
+  ["Garantía de 30 días", "Si en tu primer mes pagado no te sirve, te devolvemos tu pago."],
+];
+
+/** Nombre visible del plan que da acceso a la prueba (prueba_config.plan). */
+const NOMBRE_PLAN: Record<string, string> = { basico: "Básico", esencial: "Esencial", pro: "Pro", premium: "Premium", empresarial: "Empresarial" };
+
+const PREGUNTAS: [string, string][] = [
+  ["¿Cada residente paga algo?", "No. El condominio paga un solo plan y todos los residentes entran con su propio acceso."],
+  ["¿Los precios incluyen IVA?", "No. Los precios son en pesos mexicanos más IVA."],
+  ["¿Puedo empezar con el Excel que ya tengo?", "Sí. Te ayudamos a cargar viviendas y saldos sin costo."],
+  ["¿Puedo cambiar de plan?", "Sí, cuando crezca o se reduzca el número de viviendas."],
+];
+
 const campo = "mt-1 min-h-11 w-full border-2 border-navy bg-surface px-3";
 const boton =
   "inline-flex min-h-11 items-center border-2 border-navy px-6 py-3 font-extrabold shadow-[6px_6px_0_var(--navy)]";
@@ -43,7 +58,15 @@ export default async function Landing({
 }) {
   const { enviado, error } = await searchParams;
   const supabase = await createClient();
-  const { data: planes } = await supabase.from("planes").select("*").eq("activo", true).order("orden");
+  const [{ data: planes }, { data: prueba }] = await Promise.all([
+    supabase.from("planes").select("*").eq("activo", true).order("orden"),
+    supabase.from("prueba_config").select("dias, plan, abierta").eq("id", true).maybeSingle(),
+  ]);
+  // Mismo criterio que /prueba: si el superadministrador la cierra (Panel maestro › Pruebas), aquí solo queda la demostración.
+  const pruebaAbierta = prueba?.abierta ?? true;
+  const dias = prueba?.dias ?? 14;
+  const planPrueba = NOMBRE_PLAN[prueba?.plan ?? "premium"] ?? "Premium";
+  const oferta: [string, string][] = pruebaAbierta ? [[`${dias} días gratis`, "Sin tarjeta. Cancela cuando quieras."], ...OFERTA] : OFERTA;
   const MXN = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN", maximumFractionDigits: 0 });
 
   return (
@@ -78,15 +101,21 @@ export default async function Landing({
               informe del mes siempre disponible para el comité.
             </p>
             <div className="mt-7 flex flex-wrap gap-3 md:gap-4">
-              <a href="#demo" className={`${boton} bg-orange text-[#132c4b]`}>Solicitar demostración</a>
-              <a href="#modulos" className={`${boton} bg-white text-[#132c4b]`}>Ver módulos</a>
+              {pruebaAbierta && <Link href="/prueba" className={`${boton} bg-orange text-[#132c4b]`}>Prueba gratis</Link>}
+              <a href="#demo" className={`${boton} ${pruebaAbierta ? "bg-white" : "bg-orange"} text-[#132c4b]`}>Solicitar demostración</a>
+              {pruebaAbierta ? (
+                <a href="#modulos" className="inline-flex min-h-11 items-center px-2 font-extrabold text-white underline">Ver módulos</a>
+              ) : (
+                <a href="#modulos" className={`${boton} bg-white text-[#132c4b]`}>Ver módulos</a>
+              )}
             </div>
+            {pruebaAbierta && <p className="mt-4 text-sm text-[#e8eef5]">{dias} días gratis, sin tarjeta.</p>}
           </div>
           <ImagenesPortada />
         </div>
       </section>
 
-      <section className="border-y-2 border-navy bg-navy text-surface">
+      <section className="border-y-2 border-primary bg-primary text-surface">
         <div className="mx-auto grid w-full max-w-[1200px] gap-6 px-6 py-10 sm:grid-cols-2 lg:grid-cols-4">
           {CIFRAS.map((c) => (
             <div key={c.etiqueta}>
@@ -150,11 +179,14 @@ export default async function Landing({
 
       <section id="planes" className="mx-auto w-full max-w-[1200px] px-6 py-16">
         <h2 className="text-4xl">Planes</h2>
+        <p className="mt-3 max-w-3xl text-mute">
+          Pagas por tamaño del condominio, no por usuario: residentes, vigilantes y contador entran sin costo extra. Precios en pesos más IVA; el pago anual equivale a 10 meses. Hecho por quien administra un condominio en Querétaro.
+        </p>
         <div className="mt-8 grid gap-6 md:grid-cols-3">
           {(planes ?? []).map((p) => (
             <article
               key={p.id}
-              className={`flex flex-col border-2 border-navy p-6 shadow-[8px_8px_0_var(--navy)] ${p.destacado ? "bg-green text-[#132c4b]" : "bg-surface"}`}
+              className={`flex flex-col border-2 border-navy p-6 shadow-[8px_8px_0_var(--navy)] ${p.destacado ? "bg-green text-tinta-fija" : "bg-surface"}`}
             >
               <h3 className="text-2xl">{p.nombre}</h3>
               <p className="mt-3 text-4xl font-extrabold">{p.precio_mensual == null ? "A la medida" : MXN.format(Number(p.precio_mensual))}</p>
@@ -166,12 +198,51 @@ export default async function Landing({
                   </li>
                 ))}
               </ul>
-              <a href="#demo" className="mt-6 inline-flex min-h-11 items-center justify-center border-2 border-navy bg-bg px-4 font-extrabold text-navy">
-                Solicitar demostración
-              </a>
+              {/* Los planes con precio llevan a la prueba; el que se cotiza (sin precio) se queda con la demostración. */}
+              {pruebaAbierta && p.precio_mensual != null ? (
+                <div className="mt-auto flex flex-col pt-6">
+                  {/* En modo oscuro la tarjeta destacada es azul claro y el naranja no se distingue: ahí el botón va oscuro. */}
+                  <Link href="/prueba" className={`inline-flex min-h-11 items-center justify-center border-2 border-navy bg-orange px-4 font-extrabold text-[#132c4b] ${p.destacado ? "dark:bg-bg dark:text-navy" : ""}`}>
+                    Prueba gratis
+                  </Link>
+                  <a href="#demo" className="mt-1 inline-flex min-h-11 items-center justify-center px-4 text-center text-sm font-semibold underline">
+                    Solicitar demostración
+                  </a>
+                </div>
+              ) : (
+                <div className="mt-auto flex flex-col pt-6">
+                  <a href="#demo" className="inline-flex min-h-11 items-center justify-center border-2 border-navy bg-bg px-4 text-center font-extrabold text-navy">
+                    Solicitar demostración
+                  </a>
+                </div>
+              )}
             </article>
           ))}
         </div>
+
+        <ul className="mt-10 grid gap-4 md:grid-cols-3">
+          {oferta.map(([titulo, detalle]) => (
+            <li key={titulo} className="border-2 border-navy bg-surface p-5">
+              <p className="font-extrabold">{titulo}</p>
+              <p className="text-sm text-mute">{detalle}</p>
+            </li>
+          ))}
+        </ul>
+        {pruebaAbierta && (
+          <p className="mt-4">
+            <Link href="/prueba" className="font-extrabold underline">Pide tu prueba de {dias} días</Link>: tu cuenta queda lista en cuanto confirmas tu correo. Durante la prueba usas el plan {planPrueba}, sin importar cuál contrates después.
+          </p>
+        )}
+
+        <h3 className="mt-12 text-2xl">Preguntas frecuentes</h3>
+        <dl className="mt-4 space-y-4">
+          {PREGUNTAS.map(([pregunta, respuesta]) => (
+            <div key={pregunta}>
+              <dt className="font-extrabold">{pregunta}</dt>
+              <dd className="text-mute">{respuesta}</dd>
+            </div>
+          ))}
+        </dl>
       </section>
 
       <section className="mx-auto w-full max-w-[1200px] px-6 pb-16">

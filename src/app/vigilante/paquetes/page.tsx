@@ -7,6 +7,8 @@ import { DatosRepartidor } from "../datos-repartidor";
 import { Regreso } from "../regreso";
 import { MODO_ENTREGA } from "@/lib/entregas";
 
+export const metadata = { title: "Entregas / Servicios · Vigilancia" };
+
 export default async function RegistrarPaquete({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { ok, error } = await searchParams;
   const { supabase, condominioId } = await contextoRol(["vigilante"]);

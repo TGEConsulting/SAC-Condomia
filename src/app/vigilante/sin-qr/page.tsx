@@ -8,6 +8,8 @@ import { CampoPlaca } from "./campo-placa";
 import { CampoUnidad } from "./campo-unidad";
 import { Regreso } from "../regreso";
 
+export const metadata = { title: "Visita sin QR · Vigilancia" };
+
 export default async function SinQr({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { ok, error } = await searchParams;
   const { supabase, condominioId } = await contextoRol(["vigilante"]);

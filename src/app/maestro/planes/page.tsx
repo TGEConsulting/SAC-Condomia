@@ -4,6 +4,8 @@ import { Aviso, botonPrimario, campo } from "@/app/admin/ui";
 import { guardarPlan } from "../acciones";
 import { PLANES_CONDOMINIO } from "@/lib/modulos";
 
+export const metadata = { title: "Planes · Panel maestro" };
+
 type Plan = {
   id: string;
   nombre: string;

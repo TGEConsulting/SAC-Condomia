@@ -74,7 +74,7 @@ function EstadoMovil({ ef }: { ef: EstadoFinanciero }) {
   const sec = (t: string) => <p className="border-b border-line bg-blue-soft px-3 py-1.5 text-xs font-extrabold text-blue">{t}</p>;
   return (
     <div className="border-2 border-navy bg-surface @3xl:hidden">
-      <p className="border-b border-line bg-navy px-3 py-2 text-xs font-extrabold text-surface">Toca un concepto para ver el detalle por mes · {ef.anio}</p>
+      <p className="border-b border-line bg-primary px-3 py-2 text-xs font-extrabold text-surface">Toca un concepto para ver el detalle por mes · {ef.anio}</p>
       {sec("INGRESOS")}
       {ef.ingresos.map((f) => (
         <FilaMovil key={f.concepto} f={f} />
@@ -123,9 +123,9 @@ function TablaEstadoAncha({ ef }: { ef: EstadoFinanciero }) {
   return (
     <div className="hidden overflow-x-auto border-2 border-navy bg-surface @3xl:block">
       <table className="w-full min-w-[1100px] border-collapse">
-        <thead className="bg-navy text-surface">
+        <thead className="bg-primary text-surface">
           <tr>
-            <th className="sticky left-0 z-10 bg-navy px-2 py-2 text-left text-xs">CONCEPTO</th>
+            <th className="sticky left-0 z-10 bg-primary px-2 py-2 text-left text-xs">CONCEPTO</th>
             {MESES.map((m) => (
               <th key={m} className="px-2 py-2 text-right text-xs">
                 {m.toUpperCase()}
@@ -205,7 +205,7 @@ function Delta({ valor, tipo }: { valor: number | null; tipo: "puntos" | "dinero
   const baja = valor < 0;
   const texto = tipo === "puntos" ? `${Math.abs(valor)} pts` : mxn(Math.abs(valor));
   return (
-    <span className={`text-xs font-extrabold ${baja ? "text-verde-texto [[data-theme=dark]_&]:text-green" : "text-red"}`}>
+    <span className={`text-xs font-extrabold ${baja ? "text-verde-texto" : "text-red"}`}>
       {baja ? "▼" : "▲"} {texto}
     </span>
   );
@@ -216,7 +216,7 @@ function GraficaMorosidad({ filas, inicioMes, escala }: { filas: FilaMor[]; inic
   const serie = filas.filter((m) => !m.etiqueta).map((m) => ({ ...m, porcentaje: pct(m.facturado, m.cobrado) }));
   if (serie.length === 0) return null;
   const tope = escala ?? Math.max(10, Math.ceil(Math.max(0, ...serie.filter((m) => m.periodo <= inicioMes).map((m) => m.porcentaje)) / 5) * 5);
-  const color = (p: number) => (p >= 15 ? "var(--red)" : p >= 10 ? "var(--orange)" : "var(--green)");
+  const color = (p: number) => (p >= 15 ? "var(--red)" : p >= 10 ? "var(--orange)" : "var(--tge-color-success)");
   return (
     <div className="overflow-x-auto" tabIndex={0} role="group" aria-label="Gráfica de morosidad por mes; se desplaza hacia los lados">
       <div role="img" aria-label={`Morosidad por mes: ${serie.map((m) => `${MES_CORTO(m.periodo)} ${m.porcentaje} por ciento`).join(", ")}`} className="relative ml-10 h-60" style={{ minWidth: serie.length * 38 }}>
@@ -426,7 +426,7 @@ export async function PanelFinanzas({
 
         <div className="hidden overflow-x-auto border-2 border-navy bg-surface @3xl:block">
           <table className="w-full min-w-[760px] text-left text-sm">
-            <thead className="bg-navy text-surface">
+            <thead className="bg-primary text-surface">
               <tr>
                 {["Mes", "Cuotas (sin recargos)", "Cuotas cobradas", "Pendientes de cobrar", "% de morosidad", ultimaFoto ? `Cambio vs foto del ${fechaLarga(ultimaFoto.fecha)}` : ""].filter(Boolean).map((h) => (
                   <th key={h} className="px-3 py-2 text-xs">
@@ -634,7 +634,7 @@ export async function PanelFinanzas({
         </div>
         <div className="hidden overflow-x-auto border-2 border-navy bg-surface @3xl:block">
           <table className="w-full min-w-[860px] text-left text-sm">
-            <thead className="bg-navy text-surface">
+            <thead className="bg-primary text-surface">
               <tr>
                 {["Unidad", "Propietario", "Cuotas abiertas", "Cuotas vencidas", "Saldo vencido", "Saldo total", "Recargos", "Días de atraso", "Último pago"].map((h) => (
                   <th key={h} className="px-3 py-2 text-xs">
@@ -779,7 +779,7 @@ export async function PanelFinanzas({
         </div>
         <div className="hidden overflow-x-auto border-2 border-navy bg-surface @3xl:block">
           <table className="w-full min-w-[720px] text-left text-sm">
-            <thead className="bg-navy text-surface">
+            <thead className="bg-primary text-surface">
               <tr>
                 {["Categoría", "Presupuesto mensual", "Presupuesto acumulado", "Gasto real", "Diferencia", "% ejercido"].map((h) => (
                   <th key={h} className="px-3 py-2 text-xs">

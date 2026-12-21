@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { conVenceEfectivo } from "@/lib/cuotas";
+import { conOrden, leerOrden, ordenarLista, type CamposOrden } from "../orden-tabla";
 import { contextoAdmin } from "@/lib/contexto";
 import { fechaCorta, hoyISO } from "@/lib/fechas";
 import { mxn } from "@/lib/finanzas";
@@ -7,6 +8,8 @@ import { crearCuota } from "../acciones";
 import { BotonConfirmar, BotonEnvio } from "../componentes";
 import { cobrarTags, generarCuotasMes, generarExtraordinaria, registrarPagoAnticipado } from "../finanzas-acciones";
 import { Aviso, botonPrimario, campo, celda, Datos, Etiqueta, paginar, Paginas, Tabla, Titulo } from "../ui";
+
+export const metadata = { title: "Cobranza · Administración" };
 
 type Cuota = {
   id: string;
@@ -23,12 +26,21 @@ type Cuota = {
 
 const TIPO: Record<string, string> = { ordinaria: "Cuota ordinaria", extraordinaria: "Extraordinaria", fondo_reserva: "Fondo de reserva", otro: "Otro" };
 
+type CampoOrden = "unidad" | "concepto" | "vence" | "monto" | "recargo" | "pagado" | "saldo" | "estado";
+/** Columnas que se ordenan y su dirección inicial: fechas y montos de mayor a menor; textos de la A a la Z. */
+const CAMPOS_ORDEN: CamposOrden<CampoOrden> = { unidad: "asc", concepto: "asc", vence: "desc", monto: "desc", recargo: "desc", pagado: "desc", saldo: "desc", estado: "asc" };
+const NOMBRES_ORDEN: Record<CampoOrden, string> = { vence: "Por vencimiento", unidad: "Por unidad", concepto: "Por concepto", monto: "Por monto", recargo: "Por recargo", pagado: "Por pagado", saldo: "Por saldo", estado: "Por estado" };
+
 export default async function Cobranza({
   searchParams,
 }: {
-  searchParams: Promise<{ ok?: string; error?: string; estado?: string; mes?: string; unidad?: string; orden?: string; pagina?: string }>;
+  searchParams: Promise<{ ok?: string; error?: string; estado?: string; mes?: string; unidad?: string; orden?: string; dir?: string; pagina?: string }>;
 }) {
-  const { ok, error, estado = "abiertas", mes, unidad, orden = "vence", pagina } = await searchParams;
+  const { ok, error, estado = "abiertas", mes, unidad, orden: ordenParam, dir: dirParam, pagina } = await searchParams;
+  const orden = leerOrden(CAMPOS_ORDEN, ordenParam, dirParam, "vence");
+  // Orden en la dirección («&orden=…&dir=…»), vacío si es el de por defecto; los filtros y páginas lo conservan.
+  const enUrl = conOrden(new URLSearchParams(), CAMPOS_ORDEN, orden, "vence").toString();
+  const ordenUrl = enUrl ? `&${enUrl}` : "";
   const { supabase, condominioId } = await contextoAdmin();
   const hoy = hoyISO();
 
@@ -42,15 +54,25 @@ export default async function Cobranza({
   if (unidad) consulta = consulta.eq("unidad", unidad);
   const { data } = await consulta;
   const todas = conVenceEfectivo((data ?? []) as (Cuota & { vence_efectiva?: string | null })[]) as Cuota[];
-  // Orden por unidad: numérico (1, 2, 10…), y dentro de cada unidad por vencimiento
-  if (orden === "unidad") {
-    todas.sort((a, b) => a.unidad.localeCompare(b.unidad, "es", { numeric: true }) || a.vence.localeCompare(b.vence));
-  }
 
   const saldo = (c: Cuota) => (c.estado === "cancelada" ? 0 : Number(c.monto) + Number(c.recargo) - Number(c.monto_pagado));
   const vencida = (c: Cuota) => c.estado !== "cancelada" && saldo(c) > 0.009 && c.vence < hoy;
   const pagada = (c: Cuota) => c.estado === "pagada" || (c.estado !== "cancelada" && saldo(c) <= 0.009);
-  const visibles = todas.filter((c) => {
+  // Orden por columna. Unidad es numérico (1, 2, 10…) y dentro de cada unidad va por vencimiento.
+  const rangoEstado = (c: Cuota) => (c.estado === "cancelada" ? 4 : pagada(c) ? 3 : vencida(c) ? 0 : Number(c.monto_pagado) > 0 ? 2 : 1);
+  const valorOrden: Record<CampoOrden, (c: Cuota) => string | number> = {
+    unidad: (c) => c.unidad,
+    concepto: (c) => c.concepto,
+    vence: (c) => c.vence,
+    monto: (c) => Number(c.monto),
+    recargo: (c) => Number(c.recargo),
+    pagado: (c) => Number(c.monto_pagado),
+    saldo: saldo,
+    estado: rangoEstado,
+  };
+  const base = orden.campo === "unidad" ? ordenarLista(todas, (c) => c.vence, "asc") : todas;
+  const ordenadas = ordenarLista(base, valorOrden[orden.campo], orden.dir);
+  const visibles = ordenadas.filter((c) => {
     if (estado === "vencidas") return vencida(c);
     if (estado === "pagadas" || estado === "conpago") return c.estado !== "cancelada" && Number(c.monto_pagado) > 0; // pagadas y también las que tienen un pago parcial
     if (estado === "canceladas") return c.estado === "cancelada";
@@ -60,7 +82,9 @@ export default async function Cobranza({
 
   const p = paginar(visibles, pagina, 50);
   const enlacePagina = (n: number) =>
-    `/admin/cobranza?estado=${encodeURIComponent(estado)}${mes ? `&mes=${mes}` : ""}${unidad ? `&unidad=${encodeURIComponent(unidad)}` : ""}${orden === "unidad" ? "&orden=unidad" : ""}${n > 1 ? `&pagina=${n}` : ""}`;
+    `/admin/cobranza?estado=${encodeURIComponent(estado)}${mes ? `&mes=${mes}` : ""}${unidad ? `&unidad=${encodeURIComponent(unidad)}` : ""}${ordenUrl}${n > 1 ? `&pagina=${n}` : ""}`;
+  const enlaceOrden = (campo: string, dir: string) =>
+    `/admin/cobranza?estado=${encodeURIComponent(estado)}${mes ? `&mes=${mes}` : ""}${unidad ? `&unidad=${encodeURIComponent(unidad)}` : ""}&orden=${campo}&dir=${dir}`;
 
   const vigentes = todas.filter((c) => c.estado !== "cancelada");
   const porCobrar = vigentes.reduce((s, c) => s + saldo(c), 0);
@@ -76,7 +100,7 @@ export default async function Cobranza({
 
   const filtro = (e: string, texto: string) => (
     <Link
-      href={`/admin/cobranza?estado=${e}${mes ? `&mes=${mes}` : ""}${unidad ? `&unidad=${encodeURIComponent(unidad)}` : ""}${orden === "unidad" ? "&orden=unidad" : ""}`}
+      href={`/admin/cobranza?estado=${e}${mes ? `&mes=${mes}` : ""}${unidad ? `&unidad=${encodeURIComponent(unidad)}` : ""}${ordenUrl}`}
       aria-current={estado === e ? "page" : undefined}
       className={`flex min-h-11 items-center border-2 border-navy px-3 text-sm font-extrabold ${estado === e ? "bg-green text-tinta-fija" : "bg-surface"}`}
     >
@@ -303,9 +327,12 @@ export default async function Cobranza({
           <input type="hidden" name="estado" value={estado} />
           <input name="mes" type="month" defaultValue={mes ?? ""} aria-label="Filtrar por mes" className="min-h-11 border-2 border-navy bg-bg px-2" />
           <input name="unidad" defaultValue={unidad ?? ""} placeholder="Unidad" aria-label="Filtrar por unidad" className="min-h-11 w-28 border-2 border-navy bg-bg px-2" />
-          <select name="orden" defaultValue={orden} aria-label="Ordenar" className="min-h-11 border-2 border-navy bg-bg px-2">
-            <option value="vence">Por vencimiento</option>
-            <option value="unidad">Por unidad</option>
+          <select name="orden" defaultValue={orden.campo} aria-label="Ordenar" className="min-h-11 border-2 border-navy bg-bg px-2">
+            {(Object.keys(NOMBRES_ORDEN) as CampoOrden[]).map((c) => (
+              <option key={c} value={c}>
+                {NOMBRES_ORDEN[c]}
+              </option>
+            ))}
           </select>
           <button className="min-h-11 border-2 border-navy bg-surface px-3 font-extrabold">Filtrar</button>
         </form>
@@ -314,6 +341,7 @@ export default async function Cobranza({
       <Paginas p={p} enlace={enlacePagina} etiqueta="Páginas de cuotas (arriba)" className="mb-3" />
       <Tabla
         columnas={["Unidad", "Concepto", "Vence", "Monto", "Recargo", "Pagado", "Saldo", "Estado", ""]}
+        orden={{ campos: ["unidad", "concepto", "vence", "monto", "recargo", "pagado", "saldo", "estado", null], actual: orden, direcciones: CAMPOS_ORDEN, enlace: enlaceOrden }}
         vacio="No hay cuotas con este filtro."
       >
         {p.filas.map((c) => (

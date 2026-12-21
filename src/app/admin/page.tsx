@@ -8,6 +8,8 @@ import { Etiqueta, Titulo } from "./ui";
 import { atenderSOS } from "./sos-acciones";
 import { moduloActivo, moduloDeRuta } from "@/lib/modulos";
 
+export const metadata = { title: "Resumen · Administración" };
+
 export default async function Resumen() {
   const { supabase, condominioId, condominio } = await contextoAdmin();
   const hoy = hoyISO();
@@ -94,7 +96,7 @@ export default async function Resumen() {
       <Titulo>Resumen</Titulo>
 
       {!!sos.data?.length && (
-        <section role="alert" className="mb-6 rounded-xl border-2 border-navy bg-[#c62f14] p-4 text-white">
+        <section role="alert" className="mb-6 rounded-xl border-2 border-navy bg-peligro-fijo p-4 text-white">
           <h2 className="mb-2 text-xl">{sos.data.length === 1 ? "Alerta SOS sin atender" : `${sos.data.length} alertas SOS sin atender`}</h2>
           <ul className="space-y-2">
             {sos.data.map((s) => (

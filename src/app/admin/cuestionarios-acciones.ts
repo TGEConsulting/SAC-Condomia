@@ -8,6 +8,7 @@ import { ESTRUCTURA_BOSQUE, TITULO_BOSQUE } from "@/lib/cuestionario-bosque";
 import { ENCUESTA_EN_BLANCO, idsDeComplemento, leerRespuestas, tieneTodas, validarEstructura, type Estructura, type Respuestas } from "@/lib/cuestionarios";
 import { adminClient } from "@/lib/supabase/admin";
 import { correoConfigurado, enviarCorreosEnLote, plantillaEncuesta } from "@/lib/envio";
+import { responderA } from "@/lib/responder-a";
 import { despacharPush } from "@/lib/push";
 import { fechaCorta } from "@/lib/fechas";
 
@@ -78,7 +79,7 @@ async function avisarEncuesta(id: string, condominioId: string, condominio: stri
         const m = plantillaEncuesta({ condominio, nombre: p.nombre ?? "", titulo: c.titulo, minutos, cierra, id });
         return { para: p.correo as string, asunto: m.asunto, html: m.html };
       });
-    await enviarCorreosEnLote(correos).catch(() => null);
+    await enviarCorreosEnLote(correos, await responderA(condominioId)).catch(() => null);
   });
 }
 

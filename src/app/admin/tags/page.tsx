@@ -2,6 +2,8 @@ import { contextoAdmin } from "@/lib/contexto";
 import { GestionTags, type ResidenteOpcion, type TagFila } from "@/components/GestionTags";
 import { Titulo } from "../ui";
 
+export const metadata = { title: "Tags de acceso · Administración" };
+
 export default async function Tags() {
   const { supabase, condominioId } = await contextoAdmin();
   const [{ data: unidades }, { data: insc }, { data: tags }] = await Promise.all([

@@ -7,6 +7,8 @@ import { conciliarMovimiento, conciliarSeleccion, deshacerMovimiento, ignorarMov
 import { BotonConfirmar, BotonEnvio } from "../../componentes";
 import { Aviso, botonPrimario, campo, Etiqueta, Titulo } from "../../ui";
 
+export const metadata = { title: "Conciliación bancaria · Administración" };
+
 export const maxDuration = 60;
 
 export default async function Conciliacion({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; cuenta?: string; ver?: string }> }) {

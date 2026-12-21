@@ -17,11 +17,13 @@ async function reducir(archivo: File): Promise<Blob> {
   );
 }
 
-async function subir(blob: Blob, condominioId: string, carpeta: string, ext: "jpg" | "png", bucket = "evidencias") {
+const TIPO_EXT = { jpg: "image/jpeg", png: "image/png", pdf: "application/pdf" } as const;
+
+async function subir(blob: Blob, condominioId: string, carpeta: string, ext: keyof typeof TIPO_EXT, bucket = "evidencias") {
   const ruta = `${condominioId}/${carpeta}/${crypto.randomUUID()}.${ext}`;
   const { error } = await createClient()
     .storage.from(bucket)
-    .upload(ruta, blob, { contentType: ext === "jpg" ? "image/jpeg" : "image/png" });
+    .upload(ruta, blob, { contentType: TIPO_EXT[ext] });
   if (error) throw error;
   return ruta;
 }
@@ -39,7 +41,10 @@ function BloqueoEnvio({ mensaje, alDetener }: { mensaje: string; alDetener?: () 
   return <input ref={ref} aria-hidden tabIndex={-1} className="sr-only" defaultValue="" onInvalid={alDetener} />;
 }
 
-/** Foto desde cámara o galería, reducida en el dispositivo. Deja la ruta en un input oculto `name`. */
+/**
+ * Foto desde cámara o galería, reducida en el dispositivo. Deja la ruta en un input oculto `name`.
+ * Con `pdf`, también acepta un PDF (hasta 8 MB), que se sube tal cual.
+ */
 export function FotoInput({
   name,
   condominioId,
@@ -48,6 +53,7 @@ export function FotoInput({
   bucket = "evidencias",
   camara = true,
   obligatoria,
+  pdf = false,
 }: {
   name: string;
   condominioId: string;
@@ -58,10 +64,13 @@ export function FotoInput({
   obligatoria?: string;
   /** false: abre la galería en lugar de la cámara. */
   camara?: boolean;
+  /** Acepta también PDF (facturas). El selector deja elegir cámara, galería o archivo. */
+  pdf?: boolean;
 }) {
   const [ruta, setRuta] = useState("");
   const [estado, setEstado] = useState<"" | "subiendo" | "listo" | "error">("");
   const [vista, setVista] = useState("");
+  const [esPdf, setEsPdf] = useState(false);
   const [detalle, setDetalle] = useState("");
   const [detenido, setDetenido] = useState(false); // se intentó enviar sin la foto obligatoria
   const oculto = useRef<HTMLInputElement>(null);
@@ -77,13 +86,22 @@ export function FotoInput({
     setEstado("subiendo");
     setDetalle("");
     try {
+      if (pdf && f.type === "application/pdf") {
+        if (f.size > 8 * 1024 * 1024) throw new Error("El PDF pesa más de 8 MB.");
+        setRuta(await subir(f, condominioId, carpeta, "pdf", bucket));
+        setVista("");
+        setEsPdf(true);
+        setEstado("listo");
+        return;
+      }
+      setEsPdf(false);
       let blob: Blob;
       try {
         blob = await reducir(f);
       } catch {
         // Si el navegador no puede reducirla, se sube tal cual cuando es JPG o PNG de tamaño razonable
         if ((f.type === "image/jpeg" || f.type === "image/png") && f.size <= 5 * 1024 * 1024) blob = f;
-        else throw new Error(`Formato no compatible (${f.type || "desconocido"}, ${Math.round(f.size / 1024)} KB). Usa JPG o PNG.`);
+        else throw new Error(`Formato no compatible (${f.type || "desconocido"}, ${Math.round(f.size / 1024)} KB). Usa JPG o PNG${pdf ? " o PDF" : ""}.`);
       }
       setRuta(await subir(blob, condominioId, carpeta, blob.type === "image/png" ? "png" : "jpg", bucket));
       setVista(URL.createObjectURL(blob));
@@ -102,8 +120,8 @@ export function FotoInput({
         {etiqueta}
         <input
           type="file"
-          accept="image/*"
-          {...(camara ? { capture: "environment" as const } : {})}
+          accept={pdf ? "image/*,application/pdf" : "image/*"}
+          {...(camara && !pdf ? { capture: "environment" as const } : {})}
           onChange={elegir}
           className="mt-1 block min-h-11 w-full border-2 border-navy bg-surface p-2 text-sm"
         />
@@ -113,15 +131,16 @@ export function FotoInput({
       {detenido && !ruta && obligatoria && estado !== "subiendo" && estado !== "error" && (
         <p role="alert" className="text-sm font-semibold text-red">{obligatoria}</p>
       )}
-      {estado === "subiendo" && <p role="status" className="text-sm font-semibold text-mute">Subiendo la foto… espera antes de enviar.</p>}
-      {estado === "listo" && <p role="status" className="text-sm font-semibold">✓ Foto lista. Para cambiarla, toma otra.</p>}
+      {pdf && estado === "" && <p className="text-xs text-mute">Foto o PDF (hasta 8 MB).</p>}
+      {estado === "subiendo" && <p role="status" className="text-sm font-semibold text-mute">Subiendo… espera antes de enviar.</p>}
+      {estado === "listo" && <p role="status" className="text-sm font-semibold">{esPdf ? "✓ PDF listo. Para cambiarlo, elige otro archivo." : "✓ Foto lista. Para cambiarla, toma otra."}</p>}
       {estado === "error" && (
         <p role="alert" className="text-sm font-semibold text-red">
-          No se pudo subir la foto. Intenta de nuevo.
+          No se pudo subir {pdf ? "el archivo" : "la foto"}. Intenta de nuevo.
           {detalle && <span className="mt-1 block text-xs font-normal">Detalle técnico: {detalle}</span>}
         </p>
       )}
-      {estado === "listo" && vista && (
+      {estado === "listo" && vista && !esPdf && (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={vista} alt="Vista previa" className="max-h-40 border-2 border-navy" />
       )}

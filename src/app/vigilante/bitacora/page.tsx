@@ -6,6 +6,8 @@ import { urlsFirmadas } from "@/lib/fotos";
 import { Miniatura } from "@/app/miniatura";
 import { TIPO_VISITA } from "../tarjeta-visita";
 
+export const metadata = { title: "Bitácora · Vigilancia" };
+
 const ZONA = "America/Mexico_City";
 const DIAS = 7;
 const VISTAS = { todo: "Todo", visitas: "Visitas", paquetes: "Entregas" } as const;

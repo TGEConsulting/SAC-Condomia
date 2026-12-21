@@ -16,7 +16,7 @@ type Situacion = "por_registrar" | "pendiente" | "aprobado" | "pagado";
 const SITUACION: Record<Situacion, { texto: string; tono: string; caja: string; punto: string }> = {
   por_registrar: { texto: "Por registrar", tono: "ambar", caja: "bg-amber-soft", punto: "bg-surface" },
   pendiente: { texto: "En espera del Presidente", tono: "azul", caja: "bg-blue-soft", punto: "rounded-none! bg-blue" },
-  aprobado: { texto: "Aprobado, por pagar", tono: "verde", caja: "bg-green-soft", punto: "bg-green" },
+  aprobado: { texto: "Aprobado, por pagar", tono: "verde", caja: "bg-green-soft", punto: "bg-success" },
   pagado: { texto: "Pagado", tono: "gris", caja: "bg-track", punto: "bg-navy" },
 };
 
@@ -146,7 +146,7 @@ export async function ProgramaGastosVista({
               <div key={i} className={`min-h-16 border-b border-r border-line p-1 [&:nth-child(7n)]:border-r-0 md:min-h-28 md:p-2 ${d ? "" : "bg-track/50"}`}>
                 {d && (
                   <>
-                    <p className={`mb-1 text-sm font-extrabold tabular-nums ${esHoy ? "inline-flex size-7 items-center justify-center rounded-full bg-navy text-surface" : ""}`}>
+                    <p className={`mb-1 text-sm font-extrabold tabular-nums ${esHoy ? "inline-flex size-7 items-center justify-center rounded-full bg-primary text-surface" : ""}`}>
                       {d}
                       {esHoy && <span className="sr-only"> (hoy)</span>}
                     </p>
@@ -229,7 +229,7 @@ export async function ProgramaGastosVista({
                       <input name="referencia" maxLength={80} className={campo} />
                     </label>
                     <div className="md:order-last md:col-span-3">
-                      <FotoInput name="comprobante" condominioId={condominioId} carpeta="gastos" etiqueta="Foto del recibo o comprobante" />
+                      <FotoInput name="comprobante" condominioId={condominioId} carpeta="gastos" etiqueta="Recibo o factura (foto o PDF)" pdf />
                     </div>
                     <BotonEnvio className={botonPrimario} pendiente="Enviando…">Solicitar aprobación</BotonEnvio>
                   </form>

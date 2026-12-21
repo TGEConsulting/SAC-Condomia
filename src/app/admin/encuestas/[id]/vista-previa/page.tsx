@@ -6,6 +6,8 @@ import { FormularioCuestionario } from "@/app/cuestionario-form";
 import { Tarjeta } from "@/app/residente/tarjeta";
 import { Titulo } from "../../../ui";
 
+export const metadata = { title: "Vista previa de la encuesta · Administración" };
+
 export default async function VistaPrevia({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { supabase, condominioId } = await contextoAdmin();

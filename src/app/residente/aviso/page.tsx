@@ -6,6 +6,9 @@ import { Tarjeta } from "../tarjeta";
 import { firmarAviso } from "../aviso-firma-acciones";
 import { FirmaCanvas } from "./firma-canvas";
 import { Regreso } from "../regreso";
+import { Aviso } from "@/app/admin/ui";
+
+export const metadata = { title: "Aviso de privacidad · Residente" };
 
 export default async function AvisoDelCondominio({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { ok, error } = await searchParams;
@@ -32,8 +35,7 @@ export default async function AvisoDelCondominio({ searchParams }: { searchParam
     <>
       <Regreso href="/residente/perfil">Cuenta</Regreso>
       <h1 className="sr-only">Aviso de privacidad</h1>
-      {ok && <p role="status" className="rounded-lg bg-green-soft p-3 text-sm font-semibold">{ok}</p>}
-      {error && <p role="alert" className="rounded-lg bg-red-soft p-3 text-sm font-semibold text-red">{error}</p>}
+      <Aviso ok={ok} error={error} />
 
       {firma ? (
         <Tarjeta titulo="Aviso firmado">

@@ -5,6 +5,8 @@ import { guardarPresupuesto } from "../../finanzas-acciones";
 import { BotonEnvio } from "../../componentes";
 import { Aviso, botonPrimario, campo, Titulo } from "../../ui";
 
+export const metadata = { title: "Presupuesto · Administración" };
+
 const GRUPOS: Record<string, string> = { fijo: "Gastos fijos", variable: "Gastos variables", otro: "Otros egresos" };
 
 export default async function Presupuesto({

@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { adminClient } from "@/lib/supabase/admin";
 import { correoConfigurado, enviarCorreo, enviarCorreosEnLote, plantillaComunicado, plantillaEstadoBancario, plantillaFirmaAviso } from "@/lib/envio";
+import { responderA } from "@/lib/responder-a";
 import { plantillaEstadoCuenta } from "@/lib/estado-cuenta-correo";
 import { prepararEstados } from "@/lib/estados";
 import { hoyISO } from "@/lib/fechas";
@@ -87,6 +88,7 @@ async function enviarComunicado(db: SupabaseClient, condo: Condo, comunicadoId: 
       const m = plantillaComunicado({ condominio: condo.nombre, nombre, titulo: c.titulo as string, cuerpo: c.cuerpo as string | null, imagenUrl });
       return { para, asunto: m.asunto, html: m.html };
     }),
+    await responderA(condo.id),
   );
   return { correos: enviados, fallidos, titulo: c.titulo as string, notificaciones: ids.length };
 }
@@ -115,7 +117,7 @@ async function enviarEstadosDeCuenta(db: SupabaseClient, condo: Condo, hoy: stri
     if (!correoConfigurado()) continue;
     for (const d of u.destinatarios) {
       const { asunto, html } = plantillaEstadoCuenta({ condominio: condo.nombre, unidad: u.unidad, nombre: d.nombre, periodo: etiquetaMes, filas: u.filas, pago });
-      const res = await enviarCorreo([d.correo], asunto, html);
+      const res = await enviarCorreo([d.correo], asunto, html, undefined, await responderA(condo.id));
       if (res.ok) c.correos++;
       else c.fallidos++;
       await pausa(600); // el servicio de correo limita los envíos por segundo
@@ -145,7 +147,7 @@ async function enviarEstadoDelBanco(db: SupabaseClient, condo: Condo, hoy: strin
   const periodo = etiquetaPeriodo(estado.periodo.slice(0, 7));
   for (const [correo, filas] of grupos) {
     const { asunto, html } = plantillaEstadoBancario({ condominio: condo.nombre, nombre: filas[0].nombre, periodo, unidades: filas.map((f) => f.unidad) });
-    const res = await enviarCorreo([correo], asunto, html, [{ filename: `Estado de cuenta ${estado.periodo.slice(0, 7)}.pdf`, content: base64 }]);
+    const res = await enviarCorreo([correo], asunto, html, [{ filename: `Estado de cuenta ${estado.periodo.slice(0, 7)}.pdf`, content: base64 }], await responderA(condo.id));
     if (res.ok) {
       c.correos++;
       await db.from("envios_estado_bancario").insert(filas.map((f) => ({ estado_id: estado.id, user_id: f.user_id, unidad: f.unidad, correo })));
@@ -182,7 +184,7 @@ async function recordarFirma(db: SupabaseClient, condo: Condo, inicioMes: string
   }
   for (const [correo, g] of grupos) {
     const { asunto, html } = plantillaFirmaAviso({ condominio: condo.nombre, nombre: g.nombre, unidades: g.unidades });
-    const res = await enviarCorreo([correo], asunto, html);
+    const res = await enviarCorreo([correo], asunto, html, undefined, await responderA(condo.id));
     if (res.ok) {
       c.correos++;
       await db.from("contactos_unidad").update({ recordatorio_aviso_en: new Date().toISOString() }).in("id", g.ids);

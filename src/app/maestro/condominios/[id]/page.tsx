@@ -10,6 +10,8 @@ import { CopiarEnlace } from "../../controles";
 
 import { MODULOS, moduloActivo } from "@/lib/modulos";
 
+export const metadata = { title: "Condominio · Panel maestro" };
+
 const ROLES: Record<string, string> = {
   administrador: "Administrador",
   vigilante: "Vigilante",
@@ -119,7 +121,7 @@ export default async function Detalle({ params, searchParams }: { params: Promis
       <section className="border-2 border-navy bg-surface p-5">
         <h3 className="mb-3 text-xl">Suscripción</h3>
         {!suscripcionesConfiguradas() ? (
-          <p className="text-sm text-mute">El cobro con Stripe aún no está configurado en el servidor (STRIPE_SECRET_KEY).</p>
+          <p className="text-sm text-mute">El cobro con Stripe aún no está configurado en el servidor (STRIPE_SUSCRIPCIONES_SECRET_KEY).</p>
         ) : (
           <>
             <p className="text-sm text-mute">Cuenta de Stripe de TGE · {modoSuscripciones() === "prueba" ? "modo de prueba" : "producción"}. La administración del condominio paga y cancela desde su menú «Suscripción».</p>

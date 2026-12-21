@@ -22,10 +22,10 @@ Esto es el **cobro del servicio SAC Condomia a las administraciones**, con la cu
 - **Cambiar tarjeta y ver recibos:** botón que abre el portal de clientes de Stripe.
 
 ## Lo que falta configurar (TGE)
-1. **Migración**: aplicar `supabase/migrations/suscripciones_stripe.sql` (agrega `planes.clave`, `planes.precio_anual` y la tabla `suscripciones`). Primero en una copia de prueba de la base.
+1. **Migración**: aplicar `supabase/migrations/suscripciones_stripe.sql` (agrega `planes.clave`, `planes.precio_anual`, la tabla `suscripciones` y hace que el vencimiento de la prueba gratis no suspenda a quien ya paga). Primero en una copia de prueba de la base.
 2. **Variables en Vercel** (nunca en el código):
-   - `STRIPE_SECRET_KEY` = llave secreta de **prueba** de la cuenta de TGE (`sk_test_…`). Con una `sk_live_…` la app no cobra a menos que también exista `SUSCRIPCIONES_MODO=produccion`.
-   - `STRIPE_WEBHOOK_SECRET` = secreto `whsec_…` del webhook del paso 3.
+   - `STRIPE_SUSCRIPCIONES_SECRET_KEY` = llave secreta de **prueba** de la cuenta de TGE (`sk_test_…`, o mejor una llave restringida `rk_test_…` con permiso de escritura en Customers, Products, Checkout Sessions, Subscriptions, Customer portal y Refunds, y de lectura en Invoices y Payment Intents). El nombre es distinto a propósito de la `STRIPE_SECRET_KEY` que ya existía en Vercel, para no mezclar cuentas: el cobro de cuotas usa las llaves de cada condominio (Configuración) y no lee ninguna de las dos. Con una `sk_live_…` la app no cobra a menos que también exista `SUSCRIPCIONES_MODO=produccion`.
+   - `STRIPE_SUSCRIPCIONES_WEBHOOK_SECRET` = secreto `whsec_…` del webhook del paso 3.
 3. **Webhook en Stripe** (Developers → Webhooks, modo de prueba): dirección `https://TU-DOMINIO/api/stripe/suscripciones` con los eventos `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `customer.subscription.paused`, `customer.subscription.resumed`, `invoice.paid` e `invoice.payment_failed`. Si pruebas en una vista previa de Vercel con protección de acceso, Stripe no podrá entregar los avisos; usa una dirección sin protección o el Stripe CLI (`stripe listen --forward-to localhost:3000/api/stripe/suscripciones`).
 4. **Portal de clientes** (Settings → Billing → Customer portal, modo de prueba): guardar la configuración una vez; sin eso el botón «Cambiar tarjeta y ver recibos» da error.
 5. **Reintentos** (Settings → Billing → Revenue recovery): elegir qué pasa cuando fallan todos los reintentos. «Cancelar la suscripción» o «Marcarla como sin pagar» suspenden el condominio.

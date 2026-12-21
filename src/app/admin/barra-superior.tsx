@@ -7,6 +7,7 @@ import { Bell, CalendarDays, ChevronDown, CreditCard, Settings } from "lucide-re
 import { cerrarSesion } from "../acciones";
 import { ITEMS } from "./menu";
 import { LogoCondominio } from "../navidad";
+import { Buscador } from "./buscador";
 
 interface Props {
   condominio: string;
@@ -17,10 +18,12 @@ interface Props {
   esSuperadmin: boolean;
   presidente?: boolean;
   apagados: string[];
+  /** Administra más de un condominio: el buscador ofrece «Mis condominios». */
+  varios?: boolean;
 }
 
 /** Barra superior fija del administrador en computadora: condominio, sección actual, accesos rápidos, avisos y cuenta. */
-export function BarraSuperior({ condominio, logo, navidad, nombre, sinLeer, esSuperadmin, presidente, apagados }: Props) {
+export function BarraSuperior({ condominio, logo, navidad, nombre, sinLeer, esSuperadmin, presidente, apagados, varios }: Props) {
   const ruta = usePathname();
   // El menú de la cuenta se cierra al tocar fuera de él o con la tecla Escape.
   const cuenta = useRef<HTMLDetailsElement>(null);
@@ -70,8 +73,9 @@ export function BarraSuperior({ condominio, logo, navidad, nombre, sinLeer, esSu
       )}
 
       <div className="ml-auto flex shrink-0 items-center gap-1 md:gap-2">
+        <Buscador apagados={apagados} varios={varios} />
         {hayCobranza && (
-          <Link href="/admin/cobranza" className="hidden min-h-10 items-center gap-2 rounded-full bg-navy px-4 text-sm font-extrabold text-bg md:inline-flex">
+          <Link href="/admin/cobranza" className="hidden min-h-10 items-center gap-2 rounded-full bg-primary px-4 text-sm font-extrabold text-bg md:inline-flex">
             <CreditCard size={16} /> Cobranza
           </Link>
         )}
@@ -87,7 +91,7 @@ export function BarraSuperior({ condominio, logo, navidad, nombre, sinLeer, esSu
         <span aria-hidden className="hidden h-6 w-px bg-line md:block" />
         <details ref={cuenta} className="relative">
           <summary aria-label={`Cuenta de ${nombre || (presidente ? "Presidente" : "Administrador")}`} className="flex min-h-11 cursor-pointer touch-manipulation list-none items-center gap-2 rounded-full py-1 pl-1 pr-2 hover:bg-track active:bg-track [&::-webkit-details-marker]:hidden">
-            <span className="grid size-9 place-items-center rounded-full bg-navy text-sm font-extrabold text-bg">{iniciales}</span>
+            <span className="grid size-9 place-items-center rounded-full bg-primary text-sm font-extrabold text-bg">{iniciales}</span>
             <span className="hidden text-left leading-tight md:block">
               <span className="block max-w-40 truncate text-sm font-extrabold">{nombre || (presidente ? "Presidente" : "Administrador")}</span>
               <span className="block text-xs text-mute">{presidente ? "Presidente" : "Administrador"}</span>

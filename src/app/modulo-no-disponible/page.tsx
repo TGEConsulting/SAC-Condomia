@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { etiquetaModulo } from "@/lib/modulos";
 
+export const metadata = { title: "Módulo no disponible" };
+
 export default async function ModuloNoDisponible({ searchParams }: { searchParams: Promise<{ m?: string }> }) {
   const { m } = await searchParams;
   return (

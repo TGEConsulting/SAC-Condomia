@@ -7,6 +7,8 @@ import { BotonConfirmar, BotonEnvio } from "@/app/admin/componentes";
 import { Regreso } from "../regreso";
 import { PushBoton } from "../../residente/push-boton";
 
+export const metadata = { title: "Notificaciones y cuenta · Vigilancia" };
+
 export default async function Notificaciones() {
   const { supabase, user } = await contextoRol(["vigilante"]);
   const { data } = await supabase

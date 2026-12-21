@@ -3,6 +3,8 @@ import { Aviso } from "@/app/admin/ui";
 import { cambiarTicket } from "../acciones";
 import { BotonEstado } from "../controles";
 
+export const metadata = { title: "Soporte · Panel maestro" };
+
 const ESTADOS = [
   { v: "abierto", etiqueta: "Abierto" },
   { v: "en_proceso", etiqueta: "En proceso" },

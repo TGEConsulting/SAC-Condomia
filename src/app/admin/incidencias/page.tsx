@@ -12,6 +12,8 @@ import { cambiarEstadoIncidencia, cambiarPrioridadIncidencia, comentarIncidencia
 import { Aviso, botonPrimario, botonSecundario, campo, Etiqueta, Titulo } from "../ui";
 import { Paginacion } from "../visitas/paginacion";
 
+export const metadata = { title: "Incidencias · Mesa de ayuda · Administración" };
+
 const ESTADOS = ["nueva", "asignada", "en_proceso", "resuelta", "cerrada"];
 const ETIQUETA: Record<string, string> = { nueva: "Nueva", asignada: "Asignada", en_proceso: "En proceso", resuelta: "Resuelta", cerrada: "Cerrada" };
 const PRIORIDAD: Record<string, string> = { baja: "gris", media: "ambar", alta: "rojo" };

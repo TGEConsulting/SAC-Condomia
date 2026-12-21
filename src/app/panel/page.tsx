@@ -6,6 +6,8 @@ import { RUTA_POR_ROL, type Rol } from "@/lib/contexto";
 import { cerrarSesion } from "../acciones";
 import { BotonEnvio } from "../admin/componentes";
 
+export const metadata = { title: "Panel" };
+
 export default async function Panel() {
   const supabase = await createClient();
   const {

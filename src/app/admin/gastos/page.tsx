@@ -8,18 +8,26 @@ import { mxn, MESES_LARGO } from "@/lib/finanzas";
 import { FotoInput } from "@/app/foto-input";
 import { Miniatura } from "@/app/miniatura";
 import { SelectorFondo, valorFondo } from "@/app/finanzas/selector-fondo";
-import { aprobarGasto, crearGasto, importarGastos, marcarGastoPagado, rechazarGasto } from "../finanzas-acciones";
+import { adjuntarComprobante, aprobarGasto, crearGasto, importarGastos, marcarGastoPagado, rechazarGasto } from "../finanzas-acciones";
 import { BotonConfirmar, BotonEnvio } from "../componentes";
 import { Aviso, botonPrimario, campo, celda, Datos, Etiqueta, paginar, Paginas, Tabla, Titulo } from "../ui";
+import { conOrden, leerOrden, ordenarLista, type CamposOrden, type Direccion } from "../orden-tabla";
+
+export const metadata = { title: "Gastos · Administración" };
 
 const TONO: Record<string, string> = { pendiente: "ambar", aprobado: "verde", rechazado: "rojo" };
+
+type CampoOrden = "fecha" | "concepto" | "categoria" | "monto" | "estado" | "pago";
+/** Columnas que se ordenan y su dirección inicial: fechas y montos de mayor a menor; textos de la A a la Z. */
+const CAMPOS_ORDEN: CamposOrden<CampoOrden> = { fecha: "desc", concepto: "asc", categoria: "asc", monto: "desc", estado: "asc", pago: "desc" };
 
 export default async function Gastos({
   searchParams,
 }: {
-  searchParams: Promise<{ ok?: string; error?: string; anio?: string; mes?: string; estado?: string; pagina?: string }>;
+  searchParams: Promise<{ ok?: string; error?: string; anio?: string; mes?: string; estado?: string; orden?: string; dir?: string; pagina?: string }>;
 }) {
-  const { ok, error, anio, mes, estado, pagina } = await searchParams;
+  const { ok, error, anio, mes, estado, orden: ordenParam, dir: dirParam, pagina } = await searchParams;
+  const orden = leerOrden(CAMPOS_ORDEN, ordenParam, dirParam, "fecha");
   const { supabase, condominioId, presidente, condominio } = await contextoAdmin();
   const hoy = hoyISO();
   const a = Number(anio) >= 2020 && Number(anio) <= 2100 ? Number(anio) : Number(hoy.slice(0, 4));
@@ -64,15 +72,34 @@ export default async function Gastos({
   const aprobados = gastos.filter((g) => g.estado === "aprobado").reduce((s, g) => s + Number(g.monto), 0);
   const pendientes = gastos.filter((g) => g.estado === "pendiente").reduce((s, g) => s + Number(g.monto), 0);
   const nombresCuenta = new Map((cuentas ?? []).map((c) => [c.id, c.nombre]));
-  const p = paginar(gastos, pagina, 50);
-  const enlacePagina = (n: number) => {
+  // Orden por columna sobre los gastos ya cargados (los vacíos, como un gasto sin pagar, van al final).
+  const valorOrden: Record<CampoOrden, (g: (typeof gastos)[number]) => string | number | null> = {
+    fecha: (g) => g.fecha,
+    concepto: (g) => g.concepto,
+    categoria: (g) => (g.gasto_partidas.length ? "Dividido" : (g.categorias_gasto?.nombre ?? null)),
+    monto: (g) => Number(g.monto),
+    estado: (g) => g.estado,
+    pago: (g) => g.pagado_en,
+  };
+  const p = paginar(ordenarLista(gastos, valorOrden[orden.campo], orden.dir), pagina, 50);
+  const filtros = () => {
     const sp = new URLSearchParams();
     if (anio) sp.set("anio", String(a));
     if (m) sp.set("mes", String(m));
     if (estado) sp.set("estado", estado);
+    return sp;
+  };
+  const enlacePagina = (n: number) => {
+    const sp = conOrden(filtros(), CAMPOS_ORDEN, orden, "fecha");
     if (n > 1) sp.set("pagina", String(n));
     const cadena = sp.toString();
     return cadena ? `/admin/gastos?${cadena}` : "/admin/gastos";
+  };
+  const enlaceOrden = (campo: string, dir: Direccion) => {
+    const sp = filtros();
+    sp.set("orden", campo);
+    sp.set("dir", dir);
+    return `/admin/gastos?${sp.toString()}`;
   };
 
   const grupos: Record<string, string> = { fijo: "Gastos fijos", variable: "Gastos variables", otro: "Otros egresos" };
@@ -138,6 +165,10 @@ export default async function Gastos({
                   </div>
                   <div className="flex flex-wrap items-end gap-2">
                     <form action={aprobarGasto.bind(null, g.id)} className="flex flex-wrap items-end gap-2">
+                      {g.gasto_partidas.length ? (
+                        <p className="max-w-56 self-center text-sm text-mute">Categorías y fondos según sus {g.gasto_partidas.length} partidas.</p>
+                      ) : (
+                        <>
                       <label className="block text-sm font-semibold">
                         Asignar a
                         <select name="categoria" required defaultValue={g.categoria_id ?? ""} className="mt-1 block min-h-11 w-full border-2 border-navy bg-bg px-2 sm:w-56">
@@ -159,6 +190,8 @@ export default async function Gastos({
                         Fondo que lo paga
                         <SelectorFondo proyectos={proyectos} automatico={fondoAutomatico} valor={valorFondo(g)} className="mt-1 block min-h-11 w-full border-2 border-navy bg-bg px-2 sm:w-56" />
                       </label>
+                        </>
+                      )}
                       <BotonConfirmar
                         mensaje={`¿Aprobar «${g.concepto}» por ${mxn(Number(g.monto))}? Contará en los reportes y no se puede deshacer.`}
                         className="min-h-11 touch-manipulation border-2 border-navy bg-green px-4 font-extrabold text-tinta-fija active:brightness-95"
@@ -237,7 +270,7 @@ export default async function Gastos({
             </select>
           </label>
           <div className="md:col-span-2">
-            <FotoInput name="comprobante" condominioId={condominioId} carpeta="gastos" etiqueta="Foto del comprobante o factura" />
+            <FotoInput name="comprobante" condominioId={condominioId} carpeta="gastos" etiqueta="Comprobante o factura (foto o PDF)" pdf />
           </div>
           <BotonEnvio className={`${botonPrimario} md:col-span-2 md:justify-self-start`} pendiente="Enviando…">Solicitar aprobación al Presidente</BotonEnvio>
         </form>
@@ -263,6 +296,10 @@ export default async function Gastos({
       </div>
 
       <form action="/admin/gastos" className="mb-4 flex flex-wrap items-center gap-2">
+        {/* Filtrar conserva el orden elegido en los encabezados (van juntos para no mover la rejilla del celular). */}
+        {[...conOrden(new URLSearchParams(), CAMPOS_ORDEN, orden, "fecha")].map(([k, v]) => (
+          <input key={k} type="hidden" name={k} value={v} />
+        ))}
         <label className="text-sm font-semibold">
           Año
           <input name="anio" type="number" min={2020} max={2100} defaultValue={a} className="ml-2 min-h-11 w-24 border-2 border-navy bg-bg px-2" />
@@ -285,7 +322,11 @@ export default async function Gastos({
       </form>
 
       <Paginas p={p} enlace={enlacePagina} etiqueta="Páginas de gastos (arriba)" className="mb-3" />
-      <Tabla columnas={["Fecha", "Concepto", "Categoría", "Monto", "Estado", "Pago", "Comprobante"]} vacio="No hay gastos con este filtro.">
+      <Tabla
+        columnas={["Fecha", "Concepto", "Categoría", "Monto", "Estado", "Pago", "Comprobante"]}
+        orden={{ campos: ["fecha", "concepto", "categoria", "monto", "estado", "pago", null], actual: orden, direcciones: CAMPOS_ORDEN, enlace: enlaceOrden }}
+        vacio="No hay gastos con este filtro."
+      >
         {p.filas.map((g) => (
           <tr key={g.id}>
             <td className={celda}>{fechaCorta(`${g.fecha}T12:00:00`)}</td>
@@ -334,7 +375,19 @@ export default async function Gastos({
                 </form>
               )}
             </td>
-            <td className={`${celda} ${g.comprobante ? "" : "vacia-en-caja"}`}>{g.comprobante ? <Miniatura url={comprobantes.get(g.comprobante)} alt="Comprobante del gasto" /> : "—"}</td>
+            <td className={celda}>
+              {g.comprobante && <Miniatura url={comprobantes.get(g.comprobante)} alt="Comprobante del gasto" />}
+              {(!g.comprobante || presidente || g.estado === "pendiente") && g.estado !== "rechazado" && (
+                <details className="mt-1">
+                  <summary className="inline-flex min-h-11 cursor-pointer items-center text-xs font-extrabold underline">{g.comprobante ? "Cambiar" : "Adjuntar"}</summary>
+                  <form action={adjuntarComprobante.bind(null, g.id)} className="mt-2 grid w-56 gap-2">
+                    <input type="hidden" name="volver" value={enlacePagina(p.pagina)} />
+                    <FotoInput name="comprobante" condominioId={condominioId} carpeta="gastos" etiqueta="Foto o PDF" pdf obligatoria="Elige la foto o el PDF del comprobante." />
+                    <BotonEnvio className="min-h-11 border-2 border-navy bg-surface px-3 text-xs font-extrabold" pendiente="Guardando…">Guardar comprobante</BotonEnvio>
+                  </form>
+                </details>
+              )}
+            </td>
           </tr>
         ))}
       </Tabla>

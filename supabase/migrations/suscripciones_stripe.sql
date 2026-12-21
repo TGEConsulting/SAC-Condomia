@@ -42,3 +42,30 @@ drop policy if exists suscripciones_sel on public.suscripciones;
 create policy suscripciones_sel on public.suscripciones for select to authenticated
   using ((select private.es_superadmin()) or (select private.tiene_rol(condominio_id, array['administrador'::public.rol_tge])));
 -- Sin políticas de escritura: solo la llave de servicio (webhook y acciones del servidor) modifica la tabla.
+
+-- 3) Prueba gratis: quien ya paga su suscripción es cliente. Al vencer su prueba, se marca «convertida» y su
+--    condominio no se suspende (la app también la convierte al confirmar el pago; esto cubre el caso en que el
+--    aviso de Stripe llegue tarde). Mismo comportamiento que antes para quien no paga.
+create or replace function private.vencer_altas_prueba()
+ returns integer
+ language plpgsql
+ security definer
+ set search_path to ''
+as $function$
+declare n int;
+begin
+  update public.altas_prueba a set estado = 'convertida'
+   where a.estado = 'activa' and a.vence_en <= now()
+     and exists (select 1 from public.suscripciones s
+                  where s.condominio_id = a.condominio_id and s.estado in ('active', 'trialing', 'past_due'));
+  with v as (
+    update public.altas_prueba set estado = 'vencida'
+     where estado = 'activa' and vence_en <= now()
+    returning condominio_id
+  )
+  update public.condominios set estatus = 'suspendido'
+   where id in (select condominio_id from v where condominio_id is not null) and estatus = 'activo';
+  get diagnostics n = row_count;
+  return n;
+end $function$;
+revoke all on function private.vencer_altas_prueba() from public, anon, authenticated;

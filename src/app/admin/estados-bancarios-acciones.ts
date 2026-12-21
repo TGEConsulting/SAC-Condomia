@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { contextoAdmin } from "@/lib/contexto";
 import { correoConfigurado, enviarCorreo, plantillaEstadoBancario, plantillaFirmaAviso } from "@/lib/envio";
+import { responderA } from "@/lib/responder-a";
 
 const RUTA = "/admin/estados-bancarios";
 const LOTE = 25;
@@ -73,7 +74,7 @@ export async function enviarEstadoBancario(id: string, formData: FormData) {
   let fallidos = 0;
   for (const [correo, filas] of [...grupos.entries()].slice(0, LOTE)) {
     const { asunto, html } = plantillaEstadoBancario({ condominio: condominio.nombre, nombre: filas[0].nombre, periodo, unidades: filas.map((f) => f.unidad) });
-    const r = await enviarCorreo([correo], asunto, html, [{ filename: `Estado de cuenta ${estado!.periodo.slice(0, 7)}.pdf`, content: base64 }]);
+    const r = await enviarCorreo([correo], asunto, html, [{ filename: `Estado de cuenta ${estado!.periodo.slice(0, 7)}.pdf`, content: base64 }], await responderA(condominioId));
     if (r.ok) {
       enviados++;
       await supabase.from("envios_estado_bancario").insert(filas.map((f) => ({ estado_id: id, user_id: f.user_id, unidad: f.unidad, correo })));
@@ -119,7 +120,7 @@ export async function enviarRecordatorioFirma(formData: FormData) {
   let fallidos = 0;
   for (const [correo, g] of [...grupos.entries()].slice(0, LOTE)) {
     const { asunto, html } = plantillaFirmaAviso({ condominio: condominio.nombre, nombre: g.nombre, unidades: g.unidades });
-    const r = await enviarCorreo([correo], asunto, html);
+    const r = await enviarCorreo([correo], asunto, html, undefined, await responderA(condominioId));
     if (r.ok) {
       enviados++;
       await supabase.from("contactos_unidad").update({ recordatorio_aviso_en: new Date().toISOString() }).in("id", g.ids);

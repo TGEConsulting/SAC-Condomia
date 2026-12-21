@@ -9,6 +9,8 @@ import { BotonConfirmar, BotonEnvio } from "../../../componentes";
 import { Aviso, botonPrimario, Titulo } from "../../../ui";
 import { SumaPartidas } from "./suma";
 
+export const metadata = { title: "Dividir gasto entre fondos · Administración" };
+
 type Partida = { concepto: string | null; monto: number; categoria_id: string | null; fondo: string | null; proyecto_id: string | null };
 
 const control = "mt-1 block min-h-11 w-full border-2 border-navy bg-bg px-2";
@@ -46,10 +48,16 @@ export default async function DividirGasto({
         Partida {i + 1}: concepto
         <input name={`concepto_${i}`} defaultValue={p?.concepto ?? ""} maxLength={120} placeholder="Refacciones, mano de obra…" className={control} />
       </label>
-      <label className="block text-sm font-semibold">
-        Monto
-        <input name={`monto_${i}`} type="number" min={0.01} step="0.01" inputMode="decimal" defaultValue={p ? Number(p.monto) : ""} className={control} />
-      </label>
+      <div>
+        <label className="block text-sm font-semibold">
+          Monto
+          <input name={`monto_${i}`} type="number" min={0.01} step="0.01" inputMode="decimal" defaultValue={p ? Number(p.monto) : ""} className={control} />
+        </label>
+        <label className="mt-1 flex min-h-11 items-center gap-2 text-sm">
+          <input type="checkbox" name={`iva_${i}`} className="size-5 accent-green" />
+          Más IVA (16%)
+        </label>
+      </div>
       <label className="block text-sm font-semibold">
         Categoría
         <select name={`categoria_${i}`} defaultValue={p?.categoria_id ?? ""} className={control}>
@@ -88,7 +96,7 @@ export default async function DividirGasto({
         </p>
         <p className="text-2xl font-extrabold tabular-nums">{mxn(Number(gasto.monto))}</p>
         <p className="mt-2 max-w-prose text-sm text-mute">
-          Cuando una factura paga cosas de distintos fondos, captura una partida por cada parte con su monto, categoría y fondo o proyecto. Las partidas deben sumar el total del gasto.
+          Cuando una factura paga cosas de distintos fondos, captura una partida por cada parte con su monto, categoría y fondo o proyecto. Las partidas deben sumar el total del gasto. Si la factura trae los importes sin IVA, captura el subtotal y marca «Más IVA (16%)».
           El gasto sigue siendo uno solo para la aprobación, el comprobante y el pago; los reportes de fondos, categorías y proyectos usan las partidas.
         </p>
       </section>

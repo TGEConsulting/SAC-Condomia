@@ -7,6 +7,8 @@ import { SelectorUnidades } from "../selector-unidades";
 import { DatosRepartidor } from "../datos-repartidor";
 import { Regreso } from "../regreso";
 
+export const metadata = { title: "Entregas esperadas · Vigilancia" };
+
 const MODO: Record<string, string> = {
   puerta: "Autorizó entrega en su puerta",
   vigilancia: "Atenderá a la paquetería en vigilancia. No recibir el paquete.",

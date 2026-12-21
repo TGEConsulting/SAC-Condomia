@@ -13,6 +13,8 @@ import { Tarjeta } from "./tarjeta";
 import { AvisoBloqueo, cargarBloqueo } from "./bloqueo";
 import { estadoReserva, mayuscula } from "./estados";
 
+export const metadata = { title: "Inicio · Residente" };
+
 const BOTONES = [
   { href: "/residente/visitas", etiqueta: "Visitas", icono: UserRound, modulo: "visitas" },
   { href: "/residente/visitas#paquetes", etiqueta: "Entregas", icono: Package, modulo: "paqueteria" },

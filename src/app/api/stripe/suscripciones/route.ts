@@ -3,11 +3,11 @@ import { suscripcionesConfiguradas, sincronizarSuscripcion } from "@/lib/suscrip
 
 /**
  * Aviso de Stripe sobre las suscripciones de SAC Condomia (cuenta de TGE). La firma se valida sobre el cuerpo
- * exacto con STRIPE_WEBHOOK_SECRET. No se confía en el contenido del aviso: se toma solo el identificador de la
+ * exacto con STRIPE_SUSCRIPCIONES_WEBHOOK_SECRET. No se confía en el contenido del aviso: se toma solo el identificador de la
  * suscripción y se consulta su estado actual en Stripe, así un aviso repetido o fuera de orden no hace daño.
  */
 export async function POST(request: Request) {
-  const secreto = process.env.STRIPE_WEBHOOK_SECRET ?? "";
+  const secreto = process.env.STRIPE_SUSCRIPCIONES_WEBHOOK_SECRET ?? "";
   if (!suscripcionesConfiguradas() || !secreto) return new Response("Suscripciones no configuradas", { status: 503 });
 
   const cuerpo = await request.text();

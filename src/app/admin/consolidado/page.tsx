@@ -3,6 +3,8 @@ import { contextoAdmin } from "@/lib/contexto";
 import { mxn } from "@/lib/finanzas";
 import { celda, Datos, enlaceTactil, Etiqueta, Tabla, Titulo } from "../ui";
 
+export const metadata = { title: "Todos mis condominios · Administración" };
+
 export default async function Consolidado() {
   const { supabase, condominioId } = await contextoAdmin();
   const { data } = await supabase.rpc("resumen_condominios");

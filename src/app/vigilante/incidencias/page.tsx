@@ -5,6 +5,8 @@ import { BotonEnvio } from "@/app/admin/componentes";
 import { FotoInput } from "@/app/foto-input";
 import { reportarIncidenciaVigilante } from "../acciones";
 
+export const metadata = { title: "Incidencias · Vigilancia" };
+
 const CATEGORIAS = ["Seguridad", "Daño en áreas comunes", "Falla de equipo (pluma, portón, cámara)", "Luz, agua o gas", "Ruido o conducta", "Vehículo o estacionamiento", "Otro"];
 const ESTADO: Record<string, string> = { nueva: "Nueva", asignada: "Asignada", en_proceso: "En proceso", resuelta: "Resuelta", cerrada: "Cerrada" };
 const TONO: Record<string, string> = { nueva: "ambar", asignada: "azul", en_proceso: "azul", resuelta: "verde", cerrada: "verde" };

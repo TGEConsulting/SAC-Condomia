@@ -5,6 +5,8 @@ import type { Estructura } from "@/lib/cuestionarios";
 import { Titulo } from "../../../ui";
 import { Editor } from "./editor";
 
+export const metadata = { title: "Editar encuesta · Administración" };
+
 export default async function Editar({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { supabase, condominioId } = await contextoAdmin();

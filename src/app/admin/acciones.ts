@@ -9,6 +9,7 @@ import { despacharPush } from "@/lib/push";
 import { adminClient } from "@/lib/supabase/admin";
 import { rutaValida, urlImagenComunicado } from "@/lib/fotos";
 import { correoConfigurado, enviarCorreosEnLote, plantillaComunicado } from "@/lib/envio";
+import { responderA } from "@/lib/responder-a";
 
 const ROLES = ["administrador", "vigilante", "residente", "comite", "proveedor", "contador"];
 const ESTADOS_INCIDENCIA = ["nueva", "asignada", "en_proceso", "resuelta", "cerrada"];
@@ -71,7 +72,7 @@ export async function enviarComunicadoPorCorreo(id: string) {
       const m = plantillaComunicado({ condominio: condominio.nombre, nombre: p.nombre ?? "", titulo: c!.titulo, cuerpo: c!.cuerpo, imagenUrl: urlImagenComunicado(c!.imagen_ruta) });
       return { para: p.correo as string, asunto: m.asunto, html: m.html };
     });
-  const { enviados } = await enviarCorreosEnLote(correos);
+  const { enviados } = await enviarCorreosEnLote(correos, await responderA(condominioId));
   if (enviados === 0) {
     // Nada salió: se devuelve la marca anterior para poder intentarlo de nuevo.
     await db.from("comunicados").update({ correo_enviado_en: previo }).eq("id", id);

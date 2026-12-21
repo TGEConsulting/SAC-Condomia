@@ -1,24 +1,40 @@
 @import "tailwindcss";
+@import "./tge-tokens.css";
 
+/*
+ * Colores: marca TGE (TGE UI, ver tge-tokens.css). Aquí solo se traducen a los nombres que usa SAC Condomia,
+ * para que las pantallas no cambien de clases. Cada nombre se usa por su función, no por su tono:
+ *   --ink        tinta: texto y bordes fuertes (texto TGE)
+ *   --surface    superficie de tarjetas, tablas y campos
+ *   --green      color de acción: botón principal, opción activa, avance (azul TGE; el nombre se conserva)
+ *   --orange     acento propio de Condomia (acento de cliente de TGE UI): insignias, días apartados, gráficas
+ *   --tinta-fija texto oscuro que no cambia en modo oscuro (sobre naranja o sobre blanco, como los QR)
+ * --navy y --white son los nombres anteriores de --ink y --surface y quedan como alias.
+ * En modo oscuro no hace falta repetir los colores: tge-tokens.css ya cambia los valores de origen.
+ */
 :root {
-  --navy: #132c4b;
-  --tinta-fija: #132c4b; /* texto sobre verde o naranja: no cambia en modo oscuro */
-  --verde-texto: #2f7d32;
-  --white: #ffffff;
-  --bg: #f3f2f2;
-  --line: #c9ccd3;
-  --track: #e1e3e8;
-  --mute: #3b4660;
-  --orange: #f08a3c;
-  --orange-dark: #c2540a;
-  --green: #8cc56f;
-  --green-soft: #d3eddf;
-  --blue: #1f6485;
-  --blue-soft: #d6ebf2;
-  --red: #a1260f;
-  --red-soft: #fde3de;
-  --amber: #7a4b00;
-  --amber-soft: #fde9c8;
+  --tge-color-client-accent: #f08a3c; /* naranja Condomia */
+
+  --ink: var(--tge-color-text);
+  --surface: var(--tge-color-surface);
+  --navy: var(--ink);
+  --white: var(--surface);
+  --bg: var(--tge-color-bg);
+  --line: var(--tge-color-border);
+  --track: var(--tge-color-border);
+  --mute: var(--tge-color-text-muted);
+  --tinta-fija: #0f172a; /* = --tge-color-text en claro (16.0:1 con blanco, 7.0:1 con el naranja) */
+  --green: var(--tge-color-primary);
+  --green-soft: var(--tge-color-success-soft);
+  --verde-texto: var(--tge-color-success);
+  --orange: var(--tge-color-client-accent);
+  --orange-dark: #b84e08; /* texto naranja: 5.1:1 con blanco y 4.9:1 con el fondo */
+  --blue: var(--tge-color-info);
+  --blue-soft: var(--tge-color-info-soft);
+  --red: var(--tge-color-danger);
+  --red-soft: var(--tge-color-danger-soft);
+  --amber: var(--tge-color-warning);
+  --amber-soft: var(--tge-color-warning-soft);
   /* Colores de series en gráficos (por tipo de ingreso y egreso); validados para daltonismo en claro y oscuro */
   --serie-azul: #257de0;
   --serie-aqua: #00b894;
@@ -29,23 +45,32 @@
   --serie-violeta: #6a4ce2;
   --serie-rojo: #ec4647;
   --serie-gris: #7d8592;
+
+  /*
+   * Forma del tema «suave» (paneles de administración, comité, contador y páginas públicas): radios, grosor
+   * de borde, sombras, foco y resaltado de renglón, con los valores de TGE UI.
+   */
+  --radio-control: var(--tge-radius-md);   /* campos y opciones del menú (8 px) */
+  --radio-tarjeta: var(--tge-radius-lg);   /* cajas con borde y botones (12 px) */
+  --radio-grande: var(--tge-radius-xl);    /* tarjetas de la portada, barra inferior y encabezados del celular (16 px) */
+  --borde-fino: 1px;
+  --borde-tarjeta: var(--line);  /* contorno de cajas y tablas */
+  --borde-control: var(--mute);  /* contorno de campos y botones solo con borde (≥ 3:1, WCAG 1.4.11) */
+  --contorno-foco: var(--tge-color-focus);
+  --fila-resaltada: var(--tge-color-primary-soft);
+  --sombra-tarjeta: var(--tge-shadow-sm);
+  --sombra-elevada: var(--tge-shadow-md);
+
+  /* Fijos en claro y oscuro (no siguen el tema): */
+  --marca-fija: #003a71;        /* = --tge-color-primary en claro: panel de marca del inicio de sesión */
+  --sobre-marca: #ffffff;       /* 11.4:1 sobre --marca-fija */
+  --sobre-marca-suave: #c6d4e6; /* texto secundario sobre --marca-fija (7.6:1) */
+  --peligro-fijo: #b91c1c;      /* = --tge-color-danger en claro: botón y avisos SOS, con texto blanco (6.5:1) */
+  --peligro-fijo-activo: #991b1b;
 }
 
 [data-theme="dark"] {
-  --navy: #e8eef5;
-  --white: #14233a;
-  --bg: #0a1424;
-  --line: #33465f;
-  --track: #2a3b52;
-  --mute: #a9b6c9;
   --orange-dark: #f0a05c;
-  --green-soft: #1d3b34;
-  --red-soft: #4a2620;
-  --amber-soft: #4a3a1c;
-  --blue-soft: #1d3a4a;
-  --blue: #6ab6d8;
-  --red: #ff9a86;
-  --amber: #ffd27a;
   --serie-azul: #338ced;
   --serie-aqua: #00a888;
   --serie-amarillo: #d28e05;
@@ -58,10 +83,11 @@
 }
 
 @theme inline {
-  --color-navy: var(--navy);
+  --color-ink: var(--ink);
+  --color-navy: var(--ink);
   --color-tinta-fija: var(--tinta-fija);
   --color-verde-texto: var(--verde-texto);
-  --color-surface: var(--white);
+  --color-surface: var(--surface);
   --color-bg: var(--bg);
   --color-line: var(--line);
   --color-track: var(--track);
@@ -76,13 +102,61 @@
   --color-red-soft: var(--red-soft);
   --color-amber: var(--amber);
   --color-amber-soft: var(--amber-soft);
-  --font-sans: var(--font-archivo);
+  /* Tema de TGE UI (tailwind.css de TGE UI): clases de los componentes de src/components/tge y de código nuevo. */
+  --color-primary: var(--tge-color-primary);
+  --color-primary-foreground: var(--tge-color-on-primary);
+  --color-primary-soft: var(--tge-color-primary-soft);
+  --color-brand-green: var(--tge-color-brand-green);
+  --color-accent: var(--tge-color-accent);
+  --color-accent-foreground: var(--tge-color-on-accent);
+  --color-client: var(--tge-color-client-accent);
+  --color-success: var(--tge-color-success);
+  --color-warning: var(--tge-color-warning);
+  --color-danger: var(--tge-color-danger);
+  --color-destructive: var(--tge-color-danger);
+  --color-info: var(--tge-color-info);
+  --color-success-soft: var(--tge-color-success-soft);
+  --color-warning-soft: var(--tge-color-warning-soft);
+  --color-danger-soft: var(--tge-color-danger-soft);
+  --color-info-soft: var(--tge-color-info-soft);
+  --color-background: var(--tge-color-bg);
+  --color-foreground: var(--tge-color-text);
+  --color-card: var(--tge-color-surface);
+  --color-card-foreground: var(--tge-color-text);
+  --color-popover: var(--tge-color-surface);
+  --color-popover-foreground: var(--tge-color-text);
+  --color-muted: var(--tge-color-bg);
+  --color-muted-foreground: var(--tge-color-text-muted);
+  --color-border: var(--tge-color-border);
+  --color-input: var(--tge-color-border);
+  --color-ring: var(--tge-color-focus);
+  --radius-sm: var(--tge-radius-sm);
+  --radius-md: var(--tge-radius-md);
+  --radius-lg: var(--tge-radius-lg);
+  --radius-xl: var(--tge-radius-xl);
+  /* Colores que no cambian en modo oscuro: panel de marca del inicio de sesión y botón SOS. */
+  --color-marca-fija: var(--marca-fija);
+  --color-sobre-marca: var(--sobre-marca);
+  --color-sobre-marca-suave: var(--sobre-marca-suave);
+  --color-peligro-fijo: var(--peligro-fijo);
+  --color-peligro-fijo-activo: var(--peligro-fijo-activo);
+  /* Letra de TGE UI: Inter (cargada con next/font en src/app/layout.tsx). */
+  --font-sans: var(--font-inter);
 }
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/*
+ * Botón principal TGE: fondo azul (bg-green) con texto blanco. Las pantallas usan «bg-green text-tinta-fija»
+ * desde la paleta anterior (verde claro con texto oscuro); esta regla les da el texto sobre azul de TGE UI
+ * sin tocar cada pantalla. Código nuevo: «bg-primary text-primary-foreground».
+ */
+.bg-green.text-tinta-fija { color: var(--tge-color-on-primary); }
 
 body {
   background: var(--bg);
-  color: var(--navy);
-  font-family: var(--font-archivo), sans-serif;
+  color: var(--ink);
+  font-family: var(--font-inter), var(--tge-font-sans);
   font-size: 16px;
 }
 
@@ -171,9 +245,11 @@ h1, h2, h3 {
   /* En papel siempre los colores claros, aunque la pantalla esté en modo oscuro. */
   :root, [data-theme="dark"] {
     color-scheme: light;
-    --navy: #132c4b; --white: #ffffff; --bg: #ffffff; --line: #c9ccd3; --track: #e1e3e8; --mute: #3b4660;
-    --orange-dark: #c2540a; --green-soft: #d3eddf; --blue: #1f6485; --blue-soft: #d6ebf2;
-    --red: #a1260f; --red-soft: #fde3de; --amber: #7a4b00; --amber-soft: #fde9c8;
+    /* Valores claros de TGE UI (tge-tokens.css). */
+    --ink: #0f172a; --surface: #ffffff; --bg: #ffffff; --line: #e2e8f0; --track: #e2e8f0; --mute: #475569;
+    --green: #003a71; --tge-color-on-primary: #ffffff; --green-soft: #e7f5ec; --verde-texto: #087a37;
+    --orange-dark: #b84e08; --blue: #1d4ed8; --blue-soft: #e8eefc;
+    --red: #b91c1c; --red-soft: #fdecec; --amber: #b45309; --amber-soft: #fef3e2;
   }
 }
 
@@ -185,42 +261,41 @@ h1, h2, h3 {
  * Tema «suave» para los paneles de administración y comité: mantiene los colores de la marca pero con
  * bordes finos, esquinas redondeadas y sombras ligeras, más cómodo para trabajar con tablas y formularios.
  */
-.suave .border-2 { border-width: 1px; border-radius: 0.75rem; }
-.suave .border-b-2 { border-bottom-width: 1px; }
-.suave .border-t-2 { border-top-width: 1px; }
-.suave .border-r-2 { border-right-width: 1px; }
-.suave .border-navy { border-color: var(--line); }
+.suave .border-2 { border-width: var(--borde-fino); border-radius: var(--radio-tarjeta); }
+.suave .border-b-2 { border-bottom-width: var(--borde-fino); }
+.suave .border-t-2 { border-top-width: var(--borde-fino); }
+.suave .border-r-2 { border-right-width: var(--borde-fino); }
+.suave .border-navy { border-color: var(--borde-tarjeta); }
 .suave .bg-green.border-navy,
 .suave .bg-orange.border-navy { border-color: transparent; }
 /* Botones, enlaces y etiquetas que actúan como control y solo tienen borde: conservan un contorno visible (≥ 3:1). */
-.suave :is(button, a, label, summary).border-navy:not(.bg-green, .bg-orange) { border-color: var(--mute); }
-.suave [class*="shadow-["] { box-shadow: 0 1px 2px rgb(19 44 75 / 0.06), 0 6px 16px rgb(19 44 75 / 0.07); }
+.suave :is(button, a, label, summary).border-navy:not(.bg-green, .bg-orange) { border-color: var(--borde-control); }
+.suave [class*="shadow-["] { box-shadow: var(--sombra-tarjeta); }
 .suave nav a,
-.suave nav button { border-radius: 0.6rem; }
-.suave table tbody tr:hover { background: color-mix(in srgb, var(--track) 45%, transparent); }
+.suave nav button { border-radius: var(--radio-control); }
+.suave table tbody tr:hover { background: var(--fila-resaltada); }
 .suave input:focus-visible,
 .suave select:focus-visible,
 .suave textarea:focus-visible,
 .suave button:focus-visible,
 .suave a:focus-visible,
-.suave summary:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.suave summary:focus-visible { outline: 3px solid var(--contorno-foco); outline-offset: 2px; }
 .suave button:not(:disabled):hover { filter: brightness(0.97); }
 .suave details > summary { list-style-position: inside; }
 /* Los campos conservan un borde visible (≥ 3:1, WCAG 1.4.11); el gris de las tarjetas casi no se distingue. */
-.suave :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"], [type="submit"], [type="button"]), select, textarea) { border-color: var(--mute); }
-[data-theme="dark"] .suave [class*="shadow-["] { box-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 6px 16px rgb(0 0 0 / 0.35); }
+.suave :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"], [type="submit"], [type="button"]), select, textarea) { border-color: var(--borde-control); }
 
 /* Detalles del tema suave para la página de inicio y las páginas legales */
-.suave .border-y-2 { border-top-width: 1px; border-bottom-width: 1px; }
+.suave .border-y-2 { border-top-width: var(--borde-fino); border-bottom-width: var(--borde-fino); }
 .suave article,
-.suave figure { border-radius: 1rem; transition: transform 0.2s ease, box-shadow 0.2s ease; }
-.suave article:not(:has(form)):hover { transform: translateY(-3px); box-shadow: 0 2px 4px rgb(19 44 75 / 0.08), 0 14px 28px rgb(19 44 75 / 0.12); }
+.suave figure { border-radius: var(--radio-grande); transition: transform 0.2s ease, box-shadow 0.2s ease; }
+.suave article:not(:has(form)):hover { transform: translateY(-3px); box-shadow: var(--sombra-elevada); }
 .suave a.border-2,
-.suave button.border-2 { border-radius: 0.75rem; transition: transform 0.15s ease, filter 0.15s ease; }
+.suave button.border-2 { border-radius: var(--radio-tarjeta); transition: transform 0.15s ease, filter 0.15s ease; }
 .suave a.border-2:hover { transform: translateY(-1px); }
 .suave input.border-2,
 .suave select.border-2,
-.suave textarea.border-2 { border-radius: 0.6rem; }
+.suave textarea.border-2 { border-radius: var(--radio-control); }
 @media (prefers-reduced-motion: reduce) {
   .suave article,
   .suave figure,
@@ -231,8 +306,8 @@ h1, h2, h3 {
 }
 
 /* Interfaz de celular: la barra inferior y los encabezados oscuros mantienen sus esquinas suaves */
-.suave .rounded-b-2xl { border-bottom-left-radius: 1rem; border-bottom-right-radius: 1rem; }
-nav[aria-label="Navegación principal"] { border-top-left-radius: 1rem; border-top-right-radius: 1rem; overflow: hidden; }
+.suave .rounded-b-2xl { border-bottom-left-radius: var(--radio-grande); border-bottom-right-radius: var(--radio-grande); }
+nav[aria-label="Navegación principal"] { border-top-left-radius: var(--radio-grande); border-top-right-radius: var(--radio-grande); overflow: hidden; }
 
 /*
  * Administrador en celular: cada renglón de una tabla se muestra como una caja, con el nombre de la
@@ -243,7 +318,7 @@ nav[aria-label="Navegación principal"] { border-top-left-radius: 1rem; border-t
   .tablas-cajas table { display: block; width: 100%; min-width: 0 !important; }
   .tablas-cajas thead { display: none; }
   .tablas-cajas tbody { display: block; }
-  .tablas-cajas tbody tr { display: block; margin-bottom: 0.75rem; padding: 0.25rem 0.75rem; border: 1px solid var(--line); border-radius: 0.75rem; background: var(--white); }
+  .tablas-cajas tbody tr { display: block; margin-bottom: 0.75rem; padding: 0.25rem 0.75rem; border: var(--borde-fino) solid var(--borde-tarjeta); border-radius: var(--radio-tarjeta); background: var(--surface); }
   .tablas-cajas tbody td { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; padding: 0.5rem 0; border-bottom: 1px dashed var(--line); text-align: right; }
   .tablas-cajas tbody tr > td:last-child { border-bottom: 0; }
   .tablas-cajas tbody td::before { content: attr(data-label); flex: 0 0 38%; text-align: left; font-size: 0.75rem; font-weight: 700; color: var(--mute); }

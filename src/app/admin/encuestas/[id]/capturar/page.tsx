@@ -8,6 +8,8 @@ import { ahoraMs } from "@/lib/fechas";
 import { capturarImpresa } from "../../../cuestionarios-acciones";
 import { Aviso, Titulo } from "../../../ui";
 
+export const metadata = { title: "Capturar formato impreso · Administración" };
+
 export default async function Capturar({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { id } = await params;
   const { ok, error } = await searchParams;

@@ -7,6 +7,8 @@ import { pendientesDeInvitar } from "@/lib/invitar";
 import { BotonConfirmar, BotonEnvio } from "../componentes";
 import { Aviso, botonPrimario, botonSecundario, campo, Etiqueta, paginar, Paginas, Titulo } from "../ui";
 
+export const metadata = { title: "Directorio · Administración" };
+
 export const maxDuration = 60;
 
 export default async function Directorio({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; q?: string; pagina?: string }> }) {

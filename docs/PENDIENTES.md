@@ -1,10 +1,70 @@
 # Pendientes · SAC Condomia
 
-Producción: https://tge-comunidad.vercel.app · Base de datos: Supabase `pqwrcvhavonrjhjapiil` · Publicar: `npx vercel deploy --prod` desde la raíz del repositorio.
+Producción: https://condomia.mx · Código: GitHub `TGEConsulting/SAC-Condomia` (rama `main`) · Base de datos: Supabase `pqwrcvhavonrjhjapiil` · Publicar: `npx vercel deploy --prod` desde la raíz del repositorio.
+
+> **Revisado el 20 de diciembre de 2026** contra la base de datos, las variables de Vercel y el sitio publicado. Lo que dice «por confirmar» no se pudo comprobar desde aquí (configuración del panel de Supabase o de Vercel).
+
+## Te toca a ti esta semana
+
+- [ ] **Cuentas sin confirmar:** las casas 18, 32, 56 y 69 crearon su cuenta en octubre y noviembre y nunca abrieron el enlace. Pídeles que inicien sesión, pidan ahí que se les reenvíe la confirmación y revisen spam. (Las otras 2 cuentas sin confirmar son un correo mal escrito que ya tiene otra cuenta y una cuenta de prueba.)
+- [ ] **Reglamento de la Palapa:** subir el PDF en Documentos (categoría Reglamento, visible para residentes) y elegirlo en Configuración → Lugares para reservar → «Reglamento que se firma al apartar». Hasta entonces nadie firma de enterado.
+- [ ] **Mercado vecinal:** está publicado pero apagado en todos los condominios y no está en ningún plan (solo Empresarial). Se prende en Panel maestro → ficha del condominio.
+- [ ] **Gasto de jardinería (factura F 191):** aprobarlo en Gastos si no se ha hecho.
+- [ ] **Respaldos (tablas `zz_`):** hay 9 tablas de respaldo de las cargas de octubre y noviembre (`zz_cuotas_respaldo_091126`, `zz_abonos_respaldo_091126`, etc.). Dos ya están vacías. Decidir si se borran cuando confirmes que la morosidad está bien.
+
+## Necesitan a alguien de fuera
+
+- [ ] **Revisión legal** del aviso de privacidad (`/privacidad`) y de los términos (`/terminos`): razón social, domicilio, jurisdicción, política de cobro y límite de responsabilidad. Resumen para quien lo revise: [REVISION_LEGAL.md](REVISION_LEGAL.md).
+- [ ] **Plazos de retención:** ya están **activos** (fotos 90 días, bitácoras de visitas/paquetes/rondas/SOS 90 días, recordatorios 365 días, demostraciones 730 días) y corren a diario. Confirmarlos con el asesor legal; si cambian, se ajustan en Panel maestro → Retención.
+- [ ] **Respaldos de la base:** pasar Supabase a plan Pro (respaldos diarios) o hacer un respaldo manual semanal. Ver [SEGURIDAD_Y_RESPALDOS.md](SEGURIDAD_Y_RESPALDOS.md). *Por confirmar el plan actual.*
+- [ ] **WhatsApp:** las variables (`WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID`, plantillas de SOS y recordatorio, `WHATSAPP_SOS_NUMEROS`) ya están en Vercel. Falta comprobar que Meta aprobó las plantillas y que un mensaje llega de verdad ([NOTIFICACIONES.md](NOTIFICACIONES.md)).
+- [ ] **Pago en línea:** hoy no se cobra en línea; el residente transfiere y avisa su pago. Mercado Pago está apagado y sin llaves; existe `STRIPE_SECRET_KEY` en Vercel. Decidir si se activa alguno ([PAGOS_EN_LINEA.md](PAGOS_EN_LINEA.md)).
+
+## Antes de vender a otros condominios
+
+- [ ] Confirmar planes y precios (hoy: Básico $450, Esencial $900, Pro $1,200, Premium $1,500 al mes + IVA; Empresarial a cotizar).
+- [ ] Respaldar o cambiar las cifras de la página de inicio («148 unidades promedio», «−60 % tiempo de registro», «24/7»), en `src/app/(publico)/contenido.ts`.
+- [ ] Cargar testimonios reales (la sección se oculta mientras no haya).
+- [ ] Cobranza del servicio a las administraciones, con cuentas propias de Condomia (no construido).
+- [ ] Decidir qué hacer con los datos «(demo)» de Condominio Demo.
+
+## Pruebas pendientes con sesión real
+
+Las pantallas se compilan y publican, pero varias no se han usado todavía con una cuenta real:
+
+- [ ] Rol proveedor y rol comité completos ([PRUEBAS.md](PRUEBAS.md), secciones 7b, 7c, G y H).
+- [ ] Cámara para QR, subida de fotos y firma en un teléfono.
+- [ ] Ventanas emergentes con teclado (Tab y Escape) y títulos de página.
+- [ ] Código de invitación desde `condomia.mx/invitacion` y botón «Tengo un código de invitación» en Cuenta del residente. *(El 19 dic un residente ya canjeó su código de administrador.)*
+- [ ] Mercado vecinal (publicar, reportar, ocultar) y reservación de la Palapa con firma de reglamento.
+
+## Configuración por confirmar en Supabase
+
+- [ ] Protección contra contraseñas filtradas (el asesor de seguridad la marcaba desactivada).
+- [ ] Plantillas de correo en español ([PLANTILLAS_CORREO.md](PLANTILLAS_CORREO.md)).
+
+## Hecho desde la última revisión
+
+- [x] **Correo:** Resend está configurado (`RESEND_API_KEY`, `RESEND_FROM`, dominio `condomia.mx` con DKIM) y los correos de confirmación de Supabase llegan en minutos a cuentas de Gmail ajenas al equipo, así que el SMTP propio funciona. Las 4 cuentas nuevas de la semana del 15 dic se confirmaron en menos de 3 minutos.
+- [x] **Registro con un correo que ya tiene cuenta (19 dic):** antes decía «Te enviamos un enlace» aunque Supabase no manda nada; ahora indica iniciar sesión y dónde agregar el código.
+- [x] **Código GitHub:** el repositorio `TGEConsulting/SAC-Condomia` está al día; las migraciones están en `supabase/migrations`.
+- [x] `CRON_SECRET` y `SUPABASE_SERVICE_ROLE_KEY` cargadas en Vercel; la retención corrió el 20 dic.
+- [x] Registro e invitaciones abiertos con dominio `condomia.mx` (los enlaces de confirmación regresan a `condomia.mx/login`).
+- [x] Cuenta Bancomer de Bosque con banco, titular y CLABE, marcada para recibir pagos (aparece en «Cómo pagar»).
+- [x] Reporte mensual a la mesa directiva activo (último envío: 1 dic).
+- [x] El aviso firmable de Bosque ya no menciona CondoVive; lo han firmado 53 personas.
+- [x] Auditoría de diseño (dic): hallazgos urgentes y altos corregidos ([AUDITORIA_DISENO.md](AUDITORIA_DISENO.md)); quedan los de prioridad media y baja.
+
+---
+
+# Historial
+
+Notas de cargas y decisiones anteriores. Las casillas que siguen abiertas aquí ya están resumidas arriba o quedaron superadas.
+
 
 ## Envío de recordatorios de cobranza
 
-- [ ] **Configurar correo con Resend** (te toca a ti)
+- [x] **Configurar correo con Resend** (hecho; ver arriba)
   - Crear una cuenta en [resend.com](https://resend.com) y verificar el dominio de TGE.
   - Cargar `RESEND_API_KEY` y `RESEND_FROM` en las variables de entorno del proyecto `tge-comunidad` en Vercel (Production) y volver a publicar. Claude no maneja llaves.
   - Hasta entonces los recordatorios quedan como «pendiente de envío». Sin un dominio verificado, Resend solo permite enviar correos a quien creó la cuenta.
@@ -12,15 +72,15 @@ Producción: https://tge-comunidad.vercel.app · Base de datos: Supabase `pqwrcv
 
 ## Correos de acceso (Supabase)
 
-- [ ] **Configurar SMTP propio en Supabase** (te toca a ti). El servicio de correo incluido permite muy pocos mensajes por hora y solo entrega a miembros del equipo; con eso fallan los registros (`over_email_send_rate_limit`) y los correos de recuperar contraseña. Se resuelve con la misma cuenta de Resend de la sección anterior: Supabase → Authentication → Emails → SMTP Settings (host `smtp.resend.com`, usuario `resend`, contraseña = la llave de Resend).
+- [x] **Configurar SMTP propio en Supabase** (hecho: los correos de confirmación llegan). El servicio de correo incluido permite muy pocos mensajes por hora y solo entrega a miembros del equipo; con eso fallan los registros (`over_email_send_rate_limit`) y los correos de recuperar contraseña. Se resuelve con la misma cuenta de Resend de la sección anterior: Supabase → Authentication → Emails → SMTP Settings (host `smtp.resend.com`, usuario `resend`, contraseña = la llave de Resend).
   - **No sirve usar `tge.consulting@outlook.com` por SMTP de Outlook:** Microsoft retiró el acceso con usuario y contraseña (también con contraseña de aplicación) y Supabase solo soporta ese método.
   - **Opción recomendada:** Resend con un dominio propio de TGE verificado (envía desde `no-responder@tudominio.mx`).
   - **Opción rápida sin dominio:** Brevo (gratis, 300 correos al día), verificando `tge.consulting@outlook.com` como remitente; SMTP `smtp-relay.brevo.com`, puerto 587. Los correos pueden caer en spam con un remitente @outlook.com.
-- [ ] Mientras tanto, para pruebas: desactivar «Confirm email» en Authentication → Providers → Email y volver a activarlo al terminar.
+- [x] (Ya no aplica) Mientras tanto, para pruebas: desactivar «Confirm email» en Authentication → Providers → Email y volver a activarlo al terminar.
 
 ## Pagos (por ahora solo transferencia y registro manual; el cobro en línea está apagado, ver PAGOS_EN_LINEA.md)
 
-La aplicación **no** cobra en línea: el residente transfiere y el administrador captura el pago. El código de Mercado Pago quedó publicado pero apagado y sin botón visible; no hace falta configurarlo. Lo que sí falta: en **Finanzas → Cuentas**, llenar banco, titular y CLABE de la cuenta y marcar «Mostrar a residentes» (así aparece en «Cómo pagar»).
+La aplicación **no** cobra en línea: el residente transfiere y el administrador captura el pago. El código de Mercado Pago quedó publicado pero apagado y sin botón visible; no hace falta configurarlo. La cuenta Bancomer de Bosque ya tiene banco, titular y CLABE y aparece en «Cómo pagar».
 
 ### (Opcional, ya no se usa) Mercado Pago
 
@@ -31,7 +91,7 @@ Proveedor elegido: **Mercado Pago** (Checkout Pro). La integración ya está pub
   - `MP_ACCESS_TOKEN`: token de acceso de la aplicación (de prueba al inicio).
   - `SUPABASE_SERVICE_ROLE_KEY`: llave de servicio, en Supabase → Project Settings → API. Es secreta: solo va en Vercel, nunca en el código ni en el navegador.
   - `MP_WEBHOOK_SECRET` (recomendada): clave secreta de los avisos, en Mercado Pago → Webhooks.
-- [ ] **Configurar el aviso (webhook)** en Mercado Pago apuntando a `https://tge-comunidad.vercel.app/api/mercadopago/webhook`, con el evento «Pagos».
+- [ ] **Configurar el aviso (webhook)** en Mercado Pago apuntando a `https://condomia.mx/api/mercadopago/webhook`, con el evento «Pagos».
 - [ ] **Probar un pago de punta a punta** con tarjetas y usuarios de prueba: el botón «Pagar en línea» del residente, el regreso a la app y que la cuota quede «pagada» con folio `MP-…`. **Esto no se ha podido probar sin llaves.**
 - [ ] **Pasar a producción**: reemplazar el token de prueba por el real después de la prueba y de que Mercado Pago apruebe la cuenta.
 - [ ] Definir con TGE cómo se concilian y reembolsan los pagos (hoy un reembolso marca el pago como «revisar» y no cambia la cuota).
@@ -47,9 +107,9 @@ Proveedor elegido: **Mercado Pago** (Checkout Pro). La integración ya está pub
 
 ## Retención de datos y respaldos
 
-- [ ] **Confirmar los plazos de conservación** con asesor legal (hoy: fotos 90 días, bitácoras 12 meses, recordatorios 12 meses, demostraciones 24 meses) y **activarlos** en Panel maestro → Retención. Están construidos y probados pero **todas las políticas están desactivadas**.
-- [ ] Para que la retención corra a diario: cargar en Vercel `CRON_SECRET` (una cadena larga aleatoria) y `SUPABASE_SERVICE_ROLE_KEY`, y volver a publicar.
-- [ ] **Subir el código a GitHub** (repositorio privado) y guardar el esquema de la base en `supabase/schema.sql`.
+- [ ] **Confirmar los plazos de conservación** con asesor legal. *(20 dic: ya están activos; ver arriba.)*
+- [x] Para que la retención corra a diario: cargar en Vercel `CRON_SECRET` (una cadena larga aleatoria) y `SUPABASE_SERVICE_ROLE_KEY`, y volver a publicar.
+- [x] **Subir el código a GitHub** (hecho; las migraciones están en `supabase/migrations`).
 - [ ] **Respaldos:** pasar Supabase a Pro, o hacer un respaldo manual semanal. Ver [SEGURIDAD_Y_RESPALDOS.md](SEGURIDAD_Y_RESPALDOS.md).
 
 ## Legal
@@ -64,7 +124,7 @@ Proveedor elegido: **Mercado Pago** (Checkout Pro). La integración ya está pub
 - [ ] Cargar testimonios reales en `contenido.ts` (la sección se oculta mientras no haya).
 - [ ] Decidir qué hacer con los datos «(demo)» de Condominio Demo **y con los 311 gastos reales importados en Bosque de Ahuehuetes** (12 oct, $2,256,835.49, julio 2024 a agosto 2026, marcados como «importado»). Son información financiera real y la ve el administrador y el comité de Bosque. Para retirarlos: borrar los gastos con `origen = 'importacion'` de ese condominio.
 - [ ] Decidir qué hacer con los datos «(demo)» de Condominio Demo.
-- [ ] Verificar en Supabase: Site URL y Redirect URLs con `https://tge-comunidad.vercel.app/**`, y la protección contra contraseñas filtradas (el asesor de seguridad aún la marca como desactivada).
+- [ ] Verificar en Supabase: Site URL y Redirect URLs con `https://condomia.mx/**`, y la protección contra contraseñas filtradas (el asesor de seguridad aún la marca como desactivada).
 - [ ] **Pruebas de proveedor y comité** (omitidas el 11 oct, por hacer): código de proveedor para Bosque `D943C810B95C` (vence el 18 oct, de un solo uso; generar otro si vence), asignar una incidencia, aceptar y completar la orden, aprobar y rechazar gastos, votar y ver resultados de la encuesta. Ya probados con éxito: residente, vigilante (validar pase de un solo uso, SOS), registro e invitaciones.
 - [ ] Probar con cuentas reales cada rol (residente, vigilante, comité, proveedor) y un registro por invitación desde producción.
 - [ ] Probar en un teléfono la cámara para QR y la subida de fotos y firma. **Estado:** la subida de fotos falló en la primera prueba (11 oct) sin dejar rastro en Supabase; el 11 oct se hizo la subida más tolerante y con «Detalle técnico» en pantalla. Falta repetir la prueba: paquete con foto (vigilante), incidencia con foto (residente), ronda con 2 fotos y firma, evidencia del proveedor.
@@ -74,7 +134,7 @@ Proveedor elegido: **Mercado Pago** (Checkout Pro). La integración ya está pub
 Se activa por condominio en **Cobranza → Recordatorios y recargos → Automatización diaria** (viene apagada). Cada día a las 6:00 (hora de México) la base de datos (pg_cron) puede: generar las cuotas del mes (desde el día elegido, solo si ese mes aún no tiene), aplicar los recargos y generar los recordatorios. A las 7:00 una tarea de Vercel manda los correos pendientes.
 
 - [ ] **Activar** la automatización en Bosque de Ahuehuetes cuando quieras que corra sola (hoy está apagada).
-- [ ] Para el envío de correos: `CRON_SECRET`, `SUPABASE_SERVICE_ROLE_KEY` y Resend (ver arriba). Sin eso, las cuotas y recargos sí corren; los recordatorios quedan «pendiente de envío».
+- [x] Para el envío de correos: `CRON_SECRET`, `SUPABASE_SERVICE_ROLE_KEY` y Resend (ver arriba). Sin eso, las cuotas y recargos sí corren; los recordatorios quedan «pendiente de envío».
 - [ ] Probar con la bitácora (botón «Ejecutar automatización ahora»): debe registrar cuántas cuotas/recargos/recordatorios generó, y repetirlo no debe duplicar nada.
 
 ## Morosidad detallada (carga de agosto de 2026)
@@ -107,17 +167,17 @@ En **Unidades → Directorio → Invitar por correo** el administrador envía la
 ## Antes de abrir a los residentes (13 oct 2026)
 
 **Bloquean la invitación**
-- [ ] Supabase → Authentication → URL Configuration: Site URL `https://condomia.mx` y Redirect URLs con `https://condomia.mx/**`.
+- [x] Supabase → Authentication → URL Configuration: Site URL `https://condomia.mx` y Redirect URLs con `https://condomia.mx/**`.
 - [ ] Pegar en Supabase las plantillas de correo en español (`docs/PLANTILLAS_CORREO.md`).
-- [ ] «Allow new users to sign up» activo y «Confirm email» encendido.
+- [x] «Allow new users to sign up» activo y «Confirm email» encendido.
 - [ ] Pruebas con cuentas reales (`docs/PRUEBAS.md`, 7b, 7c y G): fotos y cámara, rol proveedor y rol comité.
 - [ ] Supabase plan Pro (respaldos diarios).
 
 **Importantes, no impiden invitar**
 - [ ] Revisión legal del aviso de privacidad y los términos (cambió el nombre, los pagos y los contactos).
 - [ ] Septiembre: ingresos y saldos bancarios, y la morosidad detallada por unidad. Con eso, reactivar los recargos automáticos (hoy pausados).
-- [ ] Definir y activar los plazos de retención de datos.
-- [ ] Subir el código a GitHub (falta la URL del repositorio privado).
+- [x] Activar los plazos de retención de datos (activos; falta confirmación legal, ver arriba).
+- [x] Subir el código a GitHub.
 - [ ] Cobranza del superadmin: cobrar el servicio SAC Condomia a las administraciones, con cuentas propias de Condomia (no construido).
 - [ ] WhatsApp y push: construidos y apagados; faltan llaves y plantilla de Meta (`docs/NOTIFICACIONES.md`).
 

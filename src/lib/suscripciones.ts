@@ -11,8 +11,8 @@ import { adminClient } from "@/lib/supabase/admin";
  *   nuevo monto se cobra a partir del siguiente periodo (sin prorrateo).
  * - El acceso se activa o suspende según lo que Stripe confirma (webhook /api/stripe/suscripciones).
  * - Variables de entorno (solo en Vercel, nunca en el código):
- *     STRIPE_SECRET_KEY            llave secreta de la cuenta de TGE (sk_test_… para probar)
- *     STRIPE_WEBHOOK_SECRET        secreto whsec_… del webhook de suscripciones
+ *     STRIPE_SUSCRIPCIONES_SECRET_KEY            llave secreta de la cuenta de TGE (sk_test_… para probar)
+ *     STRIPE_SUSCRIPCIONES_WEBHOOK_SECRET        secreto whsec_… del webhook de suscripciones
  *     SUSCRIPCIONES_MODO=produccion  solo cuando TGE decida cobrar de verdad; sin ella se rechazan las llaves sk_live_
  */
 
@@ -41,7 +41,7 @@ export const ETIQUETA_ESTADO: Record<string, string> = {
 
 /** Llave de Stripe de TGE. Por ahora solo se aceptan llaves de prueba, salvo que SUSCRIPCIONES_MODO=produccion. */
 function llave(): string | null {
-  const k = process.env.STRIPE_SECRET_KEY?.trim() ?? "";
+  const k = process.env.STRIPE_SUSCRIPCIONES_SECRET_KEY?.trim() ?? "";
   if (/^(sk|rk)_test_/.test(k)) return k;
   if (/^(sk|rk)_live_/.test(k) && process.env.SUSCRIPCIONES_MODO === "produccion") return k;
   return null;

@@ -5,6 +5,8 @@ import { Etiqueta } from "@/app/admin/ui";
 import { QR } from "@/app/admin/qr";
 import { Tarjeta } from "@/app/residente/tarjeta";
 
+export const metadata = { title: "Inicio · Proveedor" };
+
 type Pase = { codigo: string; nombre: string; empresa: string | null; servicio: string | null; dias: number[]; hora_desde: string; hora_hasta: string; unidades: string[]; estado: string; dentro_desde: string | null };
 
 const HORA = new Intl.DateTimeFormat("es-MX", { timeZone: "America/Mexico_City", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });

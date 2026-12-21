@@ -6,6 +6,8 @@ import { marcarLeidas } from "../push-acciones";
 import { PushBoton } from "../push-boton";
 import { Regreso } from "../regreso";
 
+export const metadata = { title: "Notificaciones · Residente" };
+
 export default async function Notificaciones() {
   const { supabase, user } = await contextoRol(["residente"]);
   const { data } = await supabase

@@ -7,6 +7,8 @@ import { FotoInput } from "@/app/foto-input";
 import { entradaProveedor } from "../proveedores-acciones";
 import { Regreso } from "../regreso";
 
+export const metadata = { title: "Proveedores · Vigilancia" };
+
 export default async function ProveedoresVigilante({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { ok, error } = await searchParams;
   const { supabase, condominioId } = await contextoRol(["vigilante"]);

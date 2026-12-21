@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Script de Node (CommonJS) que arma el flyer impreso; no es parte de la aplicación.
+    "docs/flyer/**",
   ]),
 ]);
 

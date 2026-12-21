@@ -18,6 +18,7 @@ const ITEMS = [
 const MADRE: [string, string][] = [
   ["/residente/asambleas", "/residente/comunidad"],
   ["/residente/documentos", "/residente/comunidad"],
+  ["/residente/mercado", "/residente/comunidad"],
   ["/residente/cuestionario", "/residente/comunidad"],
   ["/residente/aviso", "/residente/perfil"],
   ["/residente/estados-bancarios", "/residente/perfil"],

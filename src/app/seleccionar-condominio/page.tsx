@@ -4,6 +4,8 @@ import { createClient } from "@/lib/supabase/server";
 import { elegirCondominio, cerrarSesion } from "../acciones";
 import { BotonEnvio } from "../admin/componentes";
 
+export const metadata = { title: "Elige tu condominio" };
+
 const ROLES: Record<string, string> = {
   administrador: "Administrador",
   vigilante: "Vigilante",

@@ -11,6 +11,8 @@ import { Escaner } from "./escaner";
 import { Regreso } from "../regreso";
 import { Check, X } from "lucide-react";
 
+export const metadata = { title: "Validar QR · Vigilancia" };
+
 export default async function Validar({ searchParams }: { searchParams: Promise<{ codigo?: string; ok?: string; error?: string; pok?: string; perror?: string }> }) {
   const { codigo, ok, error, pok, perror } = await searchParams;
   const { supabase, condominioId } = await contextoRol(["vigilante"]);

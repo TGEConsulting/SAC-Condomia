@@ -1,0 +1,105 @@
+/*
+ * TGE UI · Variables de diseño, copia de TGEConsulting/TGE-UI (tokens.css, commit f3c9040).
+ * Fuente única de verdad de la marca TGE: azul de acción, verde de marca, estados y neutros, en claro y oscuro.
+ * No se edita aquí: si TGE UI cambia, se vuelve a copiar. Lo propio de SAC Condomia (acento naranja,
+ * nombres de siempre como --ink o --green) vive en globals.css y toma sus valores de estas variables.
+ * Solo se copian las variables: la letra (Inter) y las reglas base de TGE UI quedan para otro paso.
+ */
+
+:root {
+  /* Marca */
+  --tge-color-primary: #003A71;        /* Azul TGE: acción principal, enlaces, menú activo (11.39:1 con blanco) */
+  --tge-color-primary-hover: #002C57;
+  --tge-color-primary-soft: #E6EEF7;   /* Fondos de selección y filas activas */
+  --tge-color-on-primary: #FFFFFF;
+  --tge-color-brand-green: #0A9643;    /* Verde TGE: logotipo, iconos y texto grande (3.85:1, no para texto chico) */
+  --tge-color-accent: #087A37;         /* Verde para botones con texto blanco (5.46:1) */
+  --tge-color-on-accent: #FFFFFF;
+  --tge-color-client-accent: var(--tge-color-primary); /* Cada app cliente puede cambiar solo este */
+
+  /* Estados */
+  --tge-color-success: #087A37;
+  --tge-color-success-soft: #E7F5EC;
+  --tge-color-warning: #B45309;        /* No usar sobre --tge-color-primary-soft */
+  --tge-color-warning-soft: #FEF3E2;
+  --tge-color-danger: #B91C1C;
+  --tge-color-danger-soft: #FDECEC;
+  --tge-color-info: #1D4ED8;
+  --tge-color-info-soft: #E8EEFC;
+
+  /* Neutros */
+  --tge-color-bg: #F8FAFC;
+  --tge-color-surface: #FFFFFF;
+  --tge-color-border: #E2E8F0;
+  --tge-color-text: #0F172A;
+  --tge-color-text-muted: #475569;     /* 7.58:1 */
+  --tge-color-text-subtle: #64748B;    /* 4.76:1, el gris más claro permitido para texto */
+  --tge-color-focus: #003A71;
+
+  /* Letra */
+  --tge-font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --tge-font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --tge-text-xs: 0.75rem;   /* 12 */
+  --tge-text-sm: 0.875rem;  /* 14 */
+  --tge-text-base: 1rem;    /* 16 */
+  --tge-text-lg: 1.125rem;  /* 18 */
+  --tge-text-xl: 1.25rem;   /* 20 */
+  --tge-text-2xl: 1.5rem;   /* 24 */
+  --tge-text-3xl: 1.875rem; /* 30 */
+  --tge-text-4xl: 2.25rem;  /* 36 */
+  --tge-weight-regular: 400;
+  --tge-weight-medium: 500;
+  --tge-weight-semibold: 600;
+  --tge-weight-bold: 700;
+
+  /* Espaciado (múltiplos de 4 px) */
+  --tge-space-1: 4px;  --tge-space-2: 8px;  --tge-space-3: 12px; --tge-space-4: 16px;
+  --tge-space-5: 20px; --tge-space-6: 24px; --tge-space-8: 32px; --tge-space-10: 40px;
+  --tge-space-12: 48px; --tge-space-16: 64px;
+
+  /* Radios */
+  --tge-radius-sm: 4px;    /* etiquetas */
+  --tge-radius-md: 8px;    /* botones y campos */
+  --tge-radius-lg: 12px;   /* tarjetas */
+  --tge-radius-xl: 16px;   /* ventanas */
+  --tge-radius-full: 9999px;
+
+  /* Sombras */
+  --tge-shadow-sm: 0 1px 2px rgb(15 23 42 / 0.06), 0 1px 3px rgb(15 23 42 / 0.08);
+  --tge-shadow-md: 0 4px 12px rgb(15 23 42 / 0.10);
+  --tge-shadow-lg: 0 12px 32px rgb(15 23 42 / 0.16);
+
+  /* Tamaño mínimo táctil */
+  --tge-touch-min: 44px;
+}
+
+[data-theme="dark"] {
+  --tge-color-primary: #7FB2E5;
+  --tge-color-primary-hover: #A3C8EE;
+  --tge-color-primary-soft: #13294A;
+  --tge-color-on-primary: #0B1220;
+  --tge-color-brand-green: #3FBF7A;
+  --tge-color-accent: #3FBF7A;
+  --tge-color-on-accent: #0B1220;
+
+  --tge-color-success: #3FBF7A;
+  --tge-color-success-soft: #0F2E1F;
+  --tge-color-warning: #F59E0B;
+  --tge-color-warning-soft: #33240A;
+  --tge-color-danger: #F87171;
+  --tge-color-danger-soft: #3A1414;
+  --tge-color-info: #7FB2E5;
+  --tge-color-info-soft: #13294A;
+
+  --tge-color-bg: #0B1220;
+  --tge-color-surface: #111A2E;
+  --tge-color-border: #1E293B;
+  --tge-color-text: #E2E8F0;
+  --tge-color-text-muted: #94A3B8;
+  --tge-color-text-subtle: #94A3B8;
+  --tge-color-focus: #7FB2E5;
+
+  --tge-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
+  --tge-shadow-md: 0 4px 12px rgb(0 0 0 / 0.45);
+  --tge-shadow-lg: 0 12px 32px rgb(0 0 0 / 0.5);
+}

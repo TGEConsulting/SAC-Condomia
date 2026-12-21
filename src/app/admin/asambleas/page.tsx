@@ -5,6 +5,8 @@ import { crearAsamblea } from "../asambleas-acciones";
 import { BotonEnvio } from "../componentes";
 import { Aviso, botonPrimario, campo, celda, Etiqueta, Tabla, Titulo } from "../ui";
 
+export const metadata = { title: "Asambleas y votaciones · Administración" };
+
 const ESTADO: Record<string, [string, string]> = { programada: ["Programada", "ambar"], en_curso: ["En curso", "verde"], cerrada: ["Cerrada", "gris"], cancelada: ["Cancelada", "rojo"] };
 
 export default async function Asambleas({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {

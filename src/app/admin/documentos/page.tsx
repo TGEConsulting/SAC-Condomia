@@ -4,6 +4,8 @@ import { alternarVisible, eliminarDocumento, subirDocumento } from "../documento
 import { BotonConfirmar, BotonEnvio } from "../componentes";
 import { Aviso, botonPrimario, campo, celda, Etiqueta, Tabla, Titulo } from "../ui";
 
+export const metadata = { title: "Documentos · Administración" };
+
 const CATEGORIAS: Record<string, string> = { reglamento: "Reglamento", acta: "Acta", contrato: "Contrato", informe: "Informe", otro: "Otro" };
 
 export default async function Documentos({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {

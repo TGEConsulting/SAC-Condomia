@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { contextoAdmin } from "@/lib/contexto";
 import { correoConfigurado, enviarCorreo, plantillaInvitacion } from "@/lib/envio";
+import { responderA } from "@/lib/responder-a";
 import { pendientesDeInvitar } from "@/lib/invitar";
 
 const RUTA = "/admin/directorio";
@@ -36,7 +37,7 @@ export async function invitarDirectorio(formData: FormData) {
       continue;
     }
     const { asunto, html } = plantillaInvitacion({ condominio: condominio.nombre, nombre: g.nombre, unidades, dias: DIAS });
-    const r = await enviarCorreo([correo], asunto, html);
+    const r = await enviarCorreo([correo], asunto, html, undefined, await responderA(condominioId));
     if (r.ok) {
       enviados++;
       for (const u of unidades) await supabase.from("contactos_unidad").update({ invitado_en: new Date().toISOString(), invitacion_id: u.inv, codigo_invitacion: u.codigo }).eq("id", u.contacto);
@@ -75,7 +76,7 @@ export async function reenviarInvitacion(contactoId: string) {
     .single();
   if (!inv) aviso("error", "No se pudo crear la invitación.");
   const { asunto, html } = plantillaInvitacion({ condominio: condominio.nombre, nombre: c!.nombre, unidades: [{ unidad: c!.unidad, codigo: inv!.codigo }], dias: DIAS });
-  const r = await enviarCorreo([correo!], asunto, html);
+  const r = await enviarCorreo([correo!], asunto, html, undefined, await responderA(condominioId));
   if (!r.ok) {
     await supabase.from("invitaciones").delete().eq("id", inv!.id);
     aviso("error", `No se pudo enviar el correo a ${correo}. ${r.detalle ?? ""}`.trim());

@@ -460,14 +460,21 @@ export async function crearGasto(formData: FormData) {
 /** El Presidente aprueba el gasto y lo asigna a una categoría (gasto fijo o variable). */
 export async function aprobarGasto(id: string, formData: FormData) {
   const { supabase, user, condominioId } = await contextoPresidente();
-  const categoria = texto(formData, "categoria");
-  if (!categoria) aviso("/admin/gastos", "error", "Elige la categoría (gasto fijo o variable) antes de aprobar.");
-  const { data: cat } = await supabase.from("categorias_gasto").select("id").eq("id", categoria).eq("condominio_id", condominioId).maybeSingle();
-  if (!cat) aviso("/admin/gastos", "error", "La categoría no es de este condominio.");
-  const f = await fondoDe(supabase, condominioId, formData, "/admin/gastos");
+  const resuelto = { estado: "aprobado", resuelto_por: user.id, resuelto_en: new Date().toISOString() };
+  // Un gasto dividido toma categoría y fondo de sus partidas; solo se aprueba.
+  const { count: partidas } = await supabase.from("gasto_partidas").select("gasto_id", { count: "exact", head: true }).eq("gasto_id", id);
+  let cambios: Record<string, unknown> = resuelto;
+  if (!partidas) {
+    const categoria = texto(formData, "categoria");
+    if (!categoria) aviso("/admin/gastos", "error", "Elige la categoría (gasto fijo o variable) antes de aprobar.");
+    const { data: cat } = await supabase.from("categorias_gasto").select("id").eq("id", categoria).eq("condominio_id", condominioId).maybeSingle();
+    if (!cat) aviso("/admin/gastos", "error", "La categoría no es de este condominio.");
+    const f = await fondoDe(supabase, condominioId, formData, "/admin/gastos");
+    cambios = { ...resuelto, categoria_id: categoria, fondo: f.fondo, proyecto_id: f.proyecto_id };
+  }
   const { data, error } = await supabase
     .from("gastos")
-    .update({ estado: "aprobado", categoria_id: categoria, fondo: f.fondo, proyecto_id: f.proyecto_id, resuelto_por: user.id, resuelto_en: new Date().toISOString() })
+    .update(cambios)
     .eq("id", id)
     .eq("condominio_id", condominioId)
     .eq("estado", "pendiente")
@@ -616,6 +623,20 @@ export async function importarGastos(formData: FormData) {
   );
 }
 
+/** Adjunta (o cambia) la foto o el PDF del comprobante de un gasto ya registrado. `volver` conserva los filtros de la lista. */
+export async function adjuntarComprobante(gastoId: string, formData: FormData) {
+  const { supabase, condominioId } = await contextoAdmin();
+  const volver = texto(formData, "volver");
+  const ruta = /^\/admin\/gastos(\?[\w=&%.-]*)?$/.test(volver) ? volver : "/admin/gastos";
+  const archivo = rutaValida(texto(formData, "comprobante"), condominioId);
+  if (!archivo) aviso(ruta, "error", "Elige la foto o el PDF del comprobante y espera a que termine de subir.");
+  const { error } = await supabase.rpc("adjuntar_comprobante_gasto", { p_gasto: gastoId, p_ruta: archivo });
+  revalidatePath("/admin/gastos");
+  revalidatePath("/contador/gastos");
+  if (error) aviso(ruta, "error", mensajeDe(error));
+  aviso(ruta, "ok", "Comprobante adjuntado.");
+}
+
 // ---------------- Programa de gastos mensuales ----------------
 
 const RUTA_PROGRAMA = "/admin/gastos/programa";
@@ -728,6 +749,9 @@ export async function registrarProgramado(id: string, mes: string, formData: For
   aviso(ruta, "ok", "Gasto registrado y enviado al Presidente para su aprobación.");
 }
 
+const IVA = 0.16;
+const centavos = (n: number) => Math.round(n * 100) / 100;
+
 /**
  * Divide un gasto (una factura) en partidas, cada una con su monto, categoría y fondo o proyecto.
  * Las partidas deben sumar el total del gasto. Sin partidas, se quita la división.
@@ -737,15 +761,31 @@ export async function dividirGasto(gastoId: string, formData: FormData) {
   const ruta = `/admin/gastos/${gastoId}/dividir`;
   const filas = Math.min(20, Math.max(0, Number(formData.get("filas")) | 0));
   const partidas: { concepto: string; monto: number; categoria_id: string | null; fondo: string | null; proyecto_id: string | null }[] = [];
+  const conIva: number[] = [];
   for (let i = 0; i < filas; i++) {
     const montoTxt = texto(formData, `monto_${i}`);
     if (!montoTxt) continue;
-    const monto = numero(formData, `monto_${i}`);
+    let monto = numero(formData, `monto_${i}`);
     if (!(monto > 0)) aviso(ruta, "error", `Revisa el monto de la partida ${i + 1}.`);
+    // «+ IVA»: el monto capturado es el subtotal de la factura; la partida guarda el importe con IVA.
+    if (formData.get(`iva_${i}`)) {
+      monto = centavos(monto * (1 + IVA));
+      conIva.push(partidas.length);
+    }
     const f = leerFondo(texto(formData, `fondo_${i}`));
     partidas.push({ concepto: texto(formData, `concepto_${i}`).slice(0, 120), monto, categoria_id: texto(formData, `categoria_${i}`) || null, fondo: f.fondo, proyecto_id: f.proyecto_id });
   }
   if (partidas.length === 1) aviso(ruta, "error", "Para dividir el gasto captura al menos dos partidas, o quita la división.");
+  // La factura calcula el IVA sobre el subtotal completo; al calcularlo renglón por renglón puede diferir por centavos.
+  // Ese redondeo se ajusta en la partida con IVA más grande.
+  if (conIva.length) {
+    const { data: g } = await supabase.from("gastos").select("monto").eq("id", gastoId).maybeSingle();
+    const dif = centavos(Number(g?.monto ?? 0) - partidas.reduce((s, p) => s + p.monto, 0));
+    if (dif !== 0 && Math.abs(dif) <= 0.01 * conIva.length) {
+      const mayor = conIva.reduce((a, b) => (partidas[b].monto > partidas[a].monto ? b : a));
+      partidas[mayor].monto = centavos(partidas[mayor].monto + dif);
+    }
+  }
   const { error } = await supabase.rpc("guardar_partidas_gasto", { p_gasto: gastoId, p_partidas: partidas });
   revalidatePath("/admin/gastos");
   revalidatePath(ruta);

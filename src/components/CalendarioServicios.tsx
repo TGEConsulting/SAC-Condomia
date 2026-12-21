@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState, useTransition, useEffect } from "react";
+import { useMemo, useRef, useState, useTransition, useEffect } from "react";
+import { useAtraparFoco } from "@/lib/atrapar-foco";
 import { useRouter } from "next/navigation";
 import { ArrowUpDown, Bug, CalendarCheck, CalendarDays, ChevronLeft, ChevronRight, ClipboardCheck, Droplets, Gavel, Hammer, PaintRoller, PartyPopper, Pencil, Plus, Search, ShieldCheck, Sparkles, Trash2, Trees, Users, Waves, Wrench, X, Zap } from "lucide-react";
 import { infoServicio, RESERVACION, SERVICIOS, type EventoServicio, type RespuestaServicio } from "@/lib/servicios";
@@ -130,8 +131,10 @@ export function CalendarioServicios({ titulo, eventos, hoy, guardar, eliminar }:
     });
   }
 
-  // Escape cierra el diálogo de programar o editar.
+  // Escape cierra el diálogo de programar o editar; Tab no sale de él y al cerrar el foco vuelve a donde estaba.
   const abierto = !!forma;
+  const dialogo = useRef<HTMLDivElement>(null);
+  useAtraparFoco(dialogo, abierto && editable);
   useEffect(() => {
     if (!abierto) return;
     const alTeclear = (e: KeyboardEvent) => {
@@ -255,7 +258,7 @@ export function CalendarioServicios({ titulo, eventos, hoy, guardar, eliminar }:
                   aria-pressed={esSel}
                   className={`flex h-12 min-w-0 flex-col overflow-hidden border-b border-r border-line px-1 py-px text-left sm:h-[107px] sm:py-1 ${esSel ? "bg-green-soft" : ""} ${c.delMes ? "" : "opacity-45"}`}
                 >
-                  <span className={`grid size-5 shrink-0 place-items-center rounded-full text-xs font-extrabold ${esHoy ? "bg-navy text-bg" : ""}`}>{c.dia}</span>
+                  <span className={`grid size-5 shrink-0 place-items-center rounded-full text-xs font-extrabold ${esHoy ? "bg-primary text-bg" : ""}`}>{c.dia}</span>
                   {/* Móvil: solo iconos; escritorio: icono + título */}
                   <span className="flex gap-0.5 sm:hidden">
                     {lista.slice(0, lista.length > 3 ? 2 : 3).map((ev) => (
@@ -308,7 +311,7 @@ export function CalendarioServicios({ titulo, eventos, hoy, guardar, eliminar }:
       </ul>
 
       {forma && editable && (
-        <div role="dialog" aria-modal="true" aria-label={forma.evento ? "Editar servicio" : "Programar servicio"} className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 sm:items-center sm:p-4">
+        <div ref={dialogo} role="dialog" aria-modal="true" aria-label={forma.evento ? "Editar servicio" : "Programar servicio"} className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 sm:items-center sm:p-4">
           <form key={forma.evento?.id ?? "nuevo"} onSubmit={enviar} className="max-h-[92vh] w-full max-w-lg space-y-3 overflow-y-auto rounded-t-2xl border-2 border-navy bg-surface p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:rounded-2xl sm:pb-4">
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-extrabold">{forma.evento ? "Editar servicio" : "Programar servicio"}</h2>
