@@ -198,7 +198,7 @@ export default async function Landing({
           ))}
         </ul>
         <p className="mt-4">
-          <a href="#demo" className="font-extrabold underline">Pide tu prueba de 14 días</a> y te activamos la cuenta.
+          <Link href="/prueba" className="font-extrabold underline">Pide tu prueba de 14 días</Link>: tu cuenta queda lista en cuanto confirmas tu correo.
         </p>
 
         <h3 className="mt-12 text-2xl">Preguntas frecuentes</h3>
