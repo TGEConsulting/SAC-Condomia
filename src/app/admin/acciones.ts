@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { contextoAdmin } from "@/lib/contexto";
-import { hoyISO } from "@/lib/fechas";
+import { fechaCorta, hoyISO } from "@/lib/fechas";
 import { enviarPendientes } from "@/lib/recordatorios";
 import { despacharPush } from "@/lib/push";
 import { adminClient } from "@/lib/supabase/admin";
@@ -14,26 +14,47 @@ import { responderA } from "@/lib/responder-a";
 const ROLES = ["administrador", "vigilante", "residente", "comite", "proveedor", "contador"];
 const ESTADOS_INCIDENCIA = ["nueva", "asignada", "en_proceso", "resuelta", "cerrada"];
 
+/** Los comunicados programados salen con el envío automático diario de las 9:00 hora de México (15:00 UTC, ver vercel.json). */
+const HORA_PROGRAMADA_UTC = "15:00:00Z";
+
 export async function publicarComunicado(formData: FormData) {
   const { supabase, user, condominioId } = await contextoAdmin();
+  const volver = (tipo: "ok" | "error", mensaje: string): never => redirect(`/admin/comunicados?${tipo}=${encodeURIComponent(mensaje)}`);
   const titulo = String(formData.get("titulo") ?? "").trim();
   if (!titulo) return;
+  const fecha = String(formData.get("programar") ?? "").trim();
+  if (fecha && (!/^\d{4}-\d{2}-\d{2}$/.test(fecha) || Number.isNaN(Date.parse(fecha)))) volver("error", "Revisa la fecha de envío.");
+  if (fecha && fecha <= hoyISO()) volver("error", "La fecha de envío debe ser a partir de mañana. Para enviarlo hoy, deja la fecha vacía.");
   // Protección contra doble envío: el mismo título no se publica dos veces en un minuto.
   const { data: reciente } = await supabase.from("comunicados").select("id").eq("condominio_id", condominioId).eq("titulo", titulo).gte("creado_en", new Date(Date.now() - 60_000).toISOString()).limit(1);
   if (reciente?.length) return;
-  await supabase.from("comunicados").insert({
+  const { error } = await supabase.from("comunicados").insert({
     condominio_id: condominioId,
     autor_id: user.id,
     titulo,
     cuerpo: String(formData.get("cuerpo") ?? "").trim() || null,
     imagen_ruta: rutaValida(String(formData.get("imagen") ?? ""), condominioId),
     confirmar_lectura: formData.get("confirmar") === "on",
+    ...(fecha ? { programado_para: `${fecha}T${HORA_PROGRAMADA_UTC}`, programado_correo: formData.get("programar_correo") === "on" } : {}),
   });
+  if (error) volver("error", "No se pudo guardar el comunicado. Intenta de nuevo.");
+  if (fecha) {
+    revalidatePath("/admin/comunicados");
+    volver("ok", `Comunicado programado para el ${fechaCorta(`${fecha}T12:00:00Z`)} a las 9:00 a. m. Hasta entonces solo lo ve la administración.`);
+  }
   // Aviso dentro de la aplicación (y push al teléfono si está configurado)
   await supabase.rpc("notificar", { p_condominio: condominioId, p_titulo: `Nuevo comunicado: ${titulo}`, p_cuerpo: null, p_url: "/residente/comunidad", p_unidad: null });
   await despacharPush().catch(() => 0);
   revalidatePath("/admin/comunicados");
   revalidatePath("/admin");
+}
+
+/** Cancela un comunicado programado que aún no sale: se borra y nadie lo recibe. */
+export async function cancelarComunicadoProgramado(id: string) {
+  const { supabase, condominioId } = await contextoAdmin();
+  const { data } = await supabase.from("comunicados").delete().eq("id", id).eq("condominio_id", condominioId).not("programado_para", "is", null).select("id");
+  revalidatePath("/admin/comunicados");
+  redirect(`/admin/comunicados?${data?.length ? `ok=${encodeURIComponent("Envío cancelado. El comunicado se borró.")}` : `error=${encodeURIComponent("Ese comunicado ya se envió o ya no existe.")}`}`);
 }
 
 /** Un mismo comunicado no se puede enviar por correo más de una vez por minuto. */
@@ -45,8 +66,9 @@ export async function enviarComunicadoPorCorreo(id: string) {
   const db = adminClient();
   const volver = (tipo: "ok" | "error", mensaje: string): never => redirect(`/admin/comunicados?${tipo}=${encodeURIComponent(mensaje)}`);
   if (!correoConfigurado()) volver("error", "El envío de correos no está configurado.");
-  const { data: c } = await db.from("comunicados").select("titulo, cuerpo, imagen_ruta, correo_enviado_en").eq("id", id).eq("condominio_id", condominioId).maybeSingle();
+  const { data: c } = await db.from("comunicados").select("titulo, cuerpo, imagen_ruta, correo_enviado_en, programado_para").eq("id", id).eq("condominio_id", condominioId).maybeSingle();
   if (!c) volver("error", "El comunicado ya no existe.");
+  if (c!.programado_para) volver("error", "Este comunicado está programado: se enviará solo en su fecha.");
   const previo = c!.correo_enviado_en as string | null;
 
   // Se reclama el envío antes de mandar: con un doble clic solo uno pasa. Debe haber pasado al menos un minuto del envío anterior.

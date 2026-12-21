@@ -39,7 +39,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
   const aFavor = (favorData ?? []).reduce((s, x) => s + Number(x.monto) - Number(x.aplicado), 0);
 
   const [aviso, paquete, cuota, reserva, incidencia, contacto, avisoPriv, firmaPriv] = await Promise.all([
-    supabase.from("comunicados").select("titulo, creado_en").eq("condominio_id", condominioId).gte("creado_en", haceDias(30)).order("creado_en", { ascending: false }).limit(1),
+    supabase.from("comunicados").select("titulo, creado_en").eq("condominio_id", condominioId).is("programado_para", null).gte("creado_en", haceDias(30)).order("creado_en", { ascending: false }).limit(1),
     supabase.from("paquetes").select("id, mensajeria, estado, modo").or(`residente_id.eq.${user.id},unidad.eq.${unidad ?? "-"}`).in("estado", ["esperado", "recibido"]).order("creado_en", { ascending: false }).limit(1),
     supabase.from("cuotas").select("id, concepto, monto, recargo, monto_pagado, vence, estado, vence_efectiva").eq("condominio_id", condominioId).eq("unidad", unidad ?? "").not("estado", "in", "(pagada,cancelada)").order("vence").limit(1),
     supabase.from("reservaciones").select("area, fecha, estado").eq("residente_id", user.id).gte("fecha", hoy).order("fecha").limit(1),

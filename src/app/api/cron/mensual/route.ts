@@ -1,13 +1,13 @@
 import { timingSafeEqual } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { adminClient } from "@/lib/supabase/admin";
-import { correoConfigurado, enviarCorreo, enviarCorreosEnLote, plantillaComunicado, plantillaEstadoBancario, plantillaFirmaAviso } from "@/lib/envio";
+import { correoConfigurado, enviarCorreo, plantillaEstadoBancario, plantillaFirmaAviso } from "@/lib/envio";
 import { responderA } from "@/lib/responder-a";
+import { difundirComunicado } from "@/lib/difusion-comunicado";
 import { plantillaEstadoCuenta } from "@/lib/estado-cuenta-correo";
 import { prepararEstados } from "@/lib/estados";
 import { hoyISO } from "@/lib/fechas";
 import { MESES } from "@/lib/finanzas";
-import { urlImagenComunicado } from "@/lib/fotos";
 import { despacharPush } from "@/lib/push";
 import { avisarAdministradores } from "@/lib/aviso-admin";
 
@@ -63,34 +63,8 @@ async function enviarComunicado(db: SupabaseClient, condo: Condo, comunicadoId: 
     return { correos: 0, fallidos: 0 };
   }
   if (!(await reclamar(db, condo.id, "comunicado_enviado_mes", inicioMes))) return { correos: 0, fallidos: 0 };
-
-  const [{ data: insc }, { data: contactos }] = await Promise.all([
-    db.from("inscripciones").select("user_id").eq("condominio_id", condo.id).eq("estado", "activo"),
-    db.from("contactos_unidad").select("nombre, correo").eq("condominio_id", condo.id).not("correo", "is", null),
-  ]);
-  const ids = [...new Set((insc ?? []).map((i) => i.user_id as string))];
-  const { data: perfiles } = ids.length ? await db.from("perfiles").select("nombre, correo").in("id", ids) : { data: [] };
-
-  // La notificación en la aplicación llega a quien tiene cuenta
-  if (ids.length) {
-    await db.from("notificaciones").insert(ids.map((user_id) => ({ user_id, condominio_id: condo.id, titulo: c.titulo, cuerpo: c.cuerpo ? String(c.cuerpo).slice(0, 140) : "Entra a la aplicación para leer el comunicado.", url: "/residente/comunidad" })));
-  }
-  if (!correoConfigurado()) return { correos: 0, fallidos: 0, titulo: c.titulo as string, notificaciones: ids.length };
-
-  const destinos = new Map<string, string>();
-  for (const p of [...(perfiles ?? []), ...(contactos ?? [])]) {
-    const correo = String(p.correo ?? "").trim().toLowerCase();
-    if (CORREO_OK.test(correo) && !destinos.has(correo)) destinos.set(correo, String(p.nombre ?? ""));
-  }
-  const imagenUrl = urlImagenComunicado(c.imagen_ruta as string | null);
-  const { enviados, fallidos } = await enviarCorreosEnLote(
-    [...destinos].map(([para, nombre]) => {
-      const m = plantillaComunicado({ condominio: condo.nombre, nombre, titulo: c.titulo as string, cuerpo: c.cuerpo as string | null, imagenUrl });
-      return { para, asunto: m.asunto, html: m.html };
-    }),
-    await responderA(condo.id),
-  );
-  return { correos: enviados, fallidos, titulo: c.titulo as string, notificaciones: ids.length };
+  const x = await difundirComunicado(db, condo, { titulo: c.titulo as string, cuerpo: c.cuerpo as string | null, imagen_ruta: c.imagen_ruta as string | null });
+  return { ...x, titulo: c.titulo as string };
 }
 
 /** 2. Estado de cuenta de la unidad a quien debe 2 o más cuotas ordinarias o extraordinarias. */

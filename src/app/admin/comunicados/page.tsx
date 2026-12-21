@@ -1,9 +1,9 @@
 import { contextoAdmin } from "@/lib/contexto";
-import { fechaCorta } from "@/lib/fechas";
+import { fechaCorta, fechaHora, hoyISO } from "@/lib/fechas";
 import { urlImagenComunicado } from "@/lib/fotos";
 import { FotoInput } from "@/app/foto-input";
 import { ImagenAmpliable } from "@/components/ImagenAmpliable";
-import { enviarComunicadoPorCorreo, publicarComunicado } from "../acciones";
+import { cancelarComunicadoProgramado, enviarComunicadoPorCorreo, publicarComunicado } from "../acciones";
 import { Aviso, botonPrimario, campo, Etiqueta, Titulo } from "../ui";
 import { BotonConfirmar } from "../componentes";
 
@@ -12,6 +12,7 @@ export const metadata = { title: "Comunicados · Administración" };
 export default async function Comunicados({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { ok, error } = await searchParams;
   const { supabase, condominioId } = await contextoAdmin();
+  const manana = new Date(Date.parse(`${hoyISO()}T12:00:00Z`) + 86400000).toISOString().slice(0, 10);
   const { data } = await supabase
     .from("comunicados")
     .select("*")
@@ -55,7 +56,18 @@ export default async function Comunicados({ searchParams }: { searchParams: Prom
             <input type="checkbox" name="confirmar" className="size-5 accent-green" />
             Solicitar confirmación de lectura
           </label>
-          <BotonConfirmar className={botonPrimario} mensaje="¿Publicar el comunicado? Los residentes lo verán de inmediato en la app.">Publicar</BotonConfirmar>
+          <fieldset className="space-y-2 border border-line p-3">
+            <legend className="px-1 text-sm font-semibold">Programar envío (opcional)</legend>
+            <label className="block">
+              <span className="text-sm">Fecha de envío. Sale a las 9:00 a. m. de ese día; déjala vacía para publicar ahora.</span>
+              <input type="date" name="programar" min={manana} className={campo} />
+            </label>
+            <label className="flex min-h-11 items-center gap-3 text-sm font-semibold">
+              <input type="checkbox" name="programar_correo" defaultChecked className="size-5 accent-green" />
+              Ese día enviarlo también por correo a todos
+            </label>
+          </fieldset>
+          <BotonConfirmar className={botonPrimario} mensaje="¿Guardar el comunicado? Sin fecha, los residentes lo verán de inmediato en la app; con fecha, se enviará ese día a las 9:00 a. m.">Publicar o programar</BotonConfirmar>
         </form>
         </details>
 
@@ -69,12 +81,22 @@ export default async function Comunicados({ searchParams }: { searchParams: Prom
                 </div>
                 {c.cuerpo && <p className="mt-1 whitespace-pre-line text-sm">{c.cuerpo}</p>}
                 {c.imagen_ruta && <ImagenAmpliable url={urlImagenComunicado(c.imagen_ruta)!} alt={c.titulo} className="mt-2" />}
+                {c.programado_para ? (
+                <div className="mt-2">
+                  <Etiqueta tono="azul">Programado: {fechaHora(c.programado_para)} · app{c.programado_correo ? " y correo" : ""}</Etiqueta>
+                  <p className="mt-1 text-sm text-mute">Solo lo ve la administración hasta su fecha de envío.</p>
+                  <form action={cancelarComunicadoProgramado.bind(null, c.id)}>
+                    <BotonConfirmar className="min-h-11 text-left text-sm font-semibold text-red underline" mensaje={`¿Cancelar el envío de «${c.titulo}»? El comunicado se borrará.`}>Cancelar envío programado</BotonConfirmar>
+                  </form>
+                </div>
+                ) : (
                 <div className="mt-2">
                   {c.correo_enviado_en && <Etiqueta tono="verde">Enviado por correo el {fechaCorta(c.correo_enviado_en)}</Etiqueta>}
                   <form action={enviarComunicadoPorCorreo.bind(null, c.id)} className={c.correo_enviado_en ? "mt-2" : ""}>
                     <BotonConfirmar className="min-h-11 text-left text-sm font-semibold underline" mensaje={`¿Enviar «${c.titulo}» por correo a todos los usuarios?`}>{c.correo_enviado_en ? "Reenviar por correo (espera 1 minuto entre envíos)" : "Enviar por correo a todos los usuarios"}</BotonConfirmar>
                   </form>
                 </div>
+                )}
                 {c.confirmar_lectura && (() => {
                   const leyeron = (lecturas ?? []).filter((l) => l.comunicado_id === c.id);
                   const quienes = new Set(leyeron.map((l) => l.user_id));
