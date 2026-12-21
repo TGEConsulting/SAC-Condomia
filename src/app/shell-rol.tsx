@@ -14,7 +14,7 @@ export async function ShellRol({ supabase, userId, rol, condominio, logoUrl, not
   return (
     <div className="mx-auto min-h-dvh w-full max-w-[420px] bg-bg pb-[calc(6rem+env(safe-area-inset-bottom))]">
       <FondoTemporada />
-      <header style={{ viewTransitionName: "cabecera" }} className="sticky top-0 z-30 rounded-b-2xl border-b-2 border-navy bg-navy px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] pr-16 text-surface">
+      <header style={{ viewTransitionName: "cabecera" }} className="sticky top-0 z-30 rounded-b-2xl border-b-2 border-primary bg-primary px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] pr-16 text-surface">
         <div className="flex items-center gap-3">
           <Link href={notificaciones} aria-label={`Notificaciones${count ? `, ${count} sin leer` : ""}`} className="relative order-last ml-auto flex size-11 shrink-0 items-center justify-center">
             <Bell size={22} />

@@ -86,7 +86,7 @@ export default async function Landing({
         </div>
       </section>
 
-      <section className="border-y-2 border-navy bg-navy text-surface">
+      <section className="border-y-2 border-primary bg-primary text-surface">
         <div className="mx-auto grid w-full max-w-[1200px] gap-6 px-6 py-10 sm:grid-cols-2 lg:grid-cols-4">
           {CIFRAS.map((c) => (
             <div key={c.etiqueta}>
@@ -154,7 +154,7 @@ export default async function Landing({
           {(planes ?? []).map((p) => (
             <article
               key={p.id}
-              className={`flex flex-col border-2 border-navy p-6 shadow-[8px_8px_0_var(--navy)] ${p.destacado ? "bg-green text-[#132c4b]" : "bg-surface"}`}
+              className={`flex flex-col border-2 border-navy p-6 shadow-[8px_8px_0_var(--navy)] ${p.destacado ? "bg-green text-tinta-fija" : "bg-surface"}`}
             >
               <h3 className="text-2xl">{p.nombre}</h3>
               <p className="mt-3 text-4xl font-extrabold">{p.precio_mensual == null ? "A la medida" : MXN.format(Number(p.precio_mensual))}</p>
