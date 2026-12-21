@@ -205,13 +205,13 @@ export default async function Landing({
                   <Link href="/prueba" className={`inline-flex min-h-11 items-center justify-center border-2 border-navy bg-orange px-4 font-extrabold text-[#132c4b] ${p.destacado ? "dark:bg-bg dark:text-navy" : ""}`}>
                     Prueba gratis
                   </Link>
-                  <a href="#demo" className="mt-1 inline-flex min-h-11 items-center justify-center px-4 text-sm font-semibold underline">
+                  <a href="#demo" className="mt-1 inline-flex min-h-11 items-center justify-center px-4 text-center text-sm font-semibold underline">
                     Solicitar demostración
                   </a>
                 </div>
               ) : (
                 <div className="mt-auto flex flex-col pt-6">
-                  <a href="#demo" className="inline-flex min-h-11 items-center justify-center border-2 border-navy bg-bg px-4 font-extrabold text-navy">
+                  <a href="#demo" className="inline-flex min-h-11 items-center justify-center border-2 border-navy bg-bg px-4 text-center font-extrabold text-navy">
                     Solicitar demostración
                   </a>
                 </div>
