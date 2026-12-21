@@ -25,7 +25,7 @@ export function ImagenAmpliable({ url, alt = "Imagen del comunicado", className 
       </button>
       {abierta && (
         <div ref={dialogo} role="dialog" aria-modal="true" aria-label={alt} data-no-swipe onClick={() => setAbierta(false)} className="fixed inset-0 z-[60] flex items-center justify-center bg-black/85 p-3">
-          <button type="button" autoFocus onClick={() => setAbierta(false)} aria-label="Cerrar imagen" className="absolute right-3 top-3 grid size-11 place-items-center rounded-full bg-white/90 text-[#132c4b]">
+          <button type="button" autoFocus onClick={() => setAbierta(false)} aria-label="Cerrar imagen" className="absolute right-3 top-3 grid size-11 place-items-center rounded-full bg-white/90 text-tinta-fija">
             <X size={22} />
           </button>
           {/* eslint-disable-next-line @next/next/no-img-element */}

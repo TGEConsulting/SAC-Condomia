@@ -7,6 +7,7 @@ import { Bell, CalendarDays, ChevronDown, CreditCard, Settings } from "lucide-re
 import { cerrarSesion } from "../acciones";
 import { ITEMS } from "./menu";
 import { LogoCondominio } from "../navidad";
+import { Buscador } from "./buscador";
 
 interface Props {
   condominio: string;
@@ -17,10 +18,12 @@ interface Props {
   esSuperadmin: boolean;
   presidente?: boolean;
   apagados: string[];
+  /** Administra más de un condominio: el buscador ofrece «Mis condominios». */
+  varios?: boolean;
 }
 
 /** Barra superior fija del administrador en computadora: condominio, sección actual, accesos rápidos, avisos y cuenta. */
-export function BarraSuperior({ condominio, logo, navidad, nombre, sinLeer, esSuperadmin, presidente, apagados }: Props) {
+export function BarraSuperior({ condominio, logo, navidad, nombre, sinLeer, esSuperadmin, presidente, apagados, varios }: Props) {
   const ruta = usePathname();
   // El menú de la cuenta se cierra al tocar fuera de él o con la tecla Escape.
   const cuenta = useRef<HTMLDetailsElement>(null);
@@ -70,6 +73,7 @@ export function BarraSuperior({ condominio, logo, navidad, nombre, sinLeer, esSu
       )}
 
       <div className="ml-auto flex shrink-0 items-center gap-1 md:gap-2">
+        <Buscador apagados={apagados} varios={varios} />
         {hayCobranza && (
           <Link href="/admin/cobranza" className="hidden min-h-10 items-center gap-2 rounded-full bg-primary px-4 text-sm font-extrabold text-bg md:inline-flex">
             <CreditCard size={16} /> Cobranza

@@ -1,13 +1,15 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo } from "next/font/google";
+import { Inter } from "next/font/google";
 import "./globals.css";
 import { TemaToggle } from "./tema";
 import { AdornosNavidad } from "./navidad";
+import { Toaster } from "@/components/tge";
 
-const archivo = Archivo({
-  variable: "--font-archivo",
+// Letra de TGE UI. Se cargan también 700 (cifras) y 800 (los títulos y botones que ya usan font-extrabold).
+const inter = Inter({
+  variable: "--font-inter",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "800"],
+  weight: ["400", "500", "600", "700", "800"],
 });
 
 export const metadata: Metadata = {
@@ -33,7 +35,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="es-MX"
-      className={`${archivo.variable} h-full antialiased`}
+      className={`${inter.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <head>
@@ -47,6 +49,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <TemaToggle />
         <AdornosNavidad />
         {children}
+        <Toaster />
       </body>
     </html>
   );
