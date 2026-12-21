@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { BotonConfirmar, BotonEnvio } from "@/app/admin/componentes";
 import { Aviso } from "@/app/admin/ui";
-import { alternarModulo, cambiarPlan, crearInvitacion } from "../../acciones";
+import { alternarModulo, cambiarPlan, crearInvitacion, gestionarSuscripcion } from "../../acciones";
+import { ETIQUETA_ESTADO, leerSuscripcion, modoSuscripciones, suscripcionesConfiguradas, suscripcionViva } from "@/lib/suscripciones";
 import { CopiarEnlace } from "../../controles";
 
 import { MODULOS, moduloActivo } from "@/lib/modulos";
@@ -37,6 +38,8 @@ export default async function Detalle({ params, searchParams }: { params: Promis
       .limit(20),
   ]);
   if (!c) notFound();
+  const sus = await leerSuscripcion(id);
+  const viva = suscripcionViva(sus);
 
   const porRol: Record<string, number> = {};
   ins?.forEach((i) => (porRol[i.rol] = (porRol[i.rol] ?? 0) + 1));
@@ -113,6 +116,45 @@ export default async function Detalle({ params, searchParams }: { params: Promis
             ))}
           </ul>
         </div>
+      </section>
+
+      <section className="border-2 border-navy bg-surface p-5">
+        <h3 className="mb-3 text-xl">Suscripción</h3>
+        {!suscripcionesConfiguradas() ? (
+          <p className="text-sm text-mute">El cobro con Stripe aún no está configurado en el servidor (STRIPE_SUSCRIPCIONES_SECRET_KEY).</p>
+        ) : (
+          <>
+            <p className="text-sm text-mute">Cuenta de Stripe de TGE · {modoSuscripciones() === "prueba" ? "modo de prueba" : "producción"}. La administración del condominio paga y cancela desde su menú «Suscripción».</p>
+            <dl className="mt-3 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
+              <dt className="font-semibold">Estado</dt>
+              <dd>{ETIQUETA_ESTADO[sus?.estado ?? "sin_suscripcion"] ?? sus?.estado}{sus?.cancelar_al_final ? " · se cancela al final del periodo" : ""}{sus?.suspendido_por_pago ? " · suspendido por falta de pago" : ""}</dd>
+              <dt className="font-semibold">{sus?.periodicidad === "anual" ? "Pago anual" : "Mensualidad"}</dt>
+              <dd>{sus?.monto ? Number(sus.monto).toLocaleString("es-MX", { style: "currency", currency: "MXN" }) + " (IVA incluido)" : "—"}</dd>
+              <dt className="font-semibold">{sus?.cancelar_al_final ? "Termina" : "Próximo cobro"}</dt>
+              <dd>{sus?.periodo_fin && viva ? new Date(sus.periodo_fin).toLocaleDateString("es-MX", { timeZone: "America/Mexico_City" }) : "—"}</dd>
+            </dl>
+            {viva && (
+              <div className="mt-4 flex flex-wrap gap-2">
+                {sus?.cancelar_al_final ? (
+                  <form action={gestionarSuscripcion.bind(null, id, "reanudar")}>
+                    <BotonEnvio className="min-h-11 border-2 border-navy bg-surface px-3 font-extrabold">Reanudar</BotonEnvio>
+                  </form>
+                ) : (
+                  <form action={gestionarSuscripcion.bind(null, id, "al_final")}>
+                    <BotonConfirmar mensaje={`¿Cancelar la suscripción de ${c.nombre} al final del periodo pagado?`} className="min-h-11 border-2 border-navy bg-surface px-3 font-extrabold">
+                      Cancelar al final del periodo
+                    </BotonConfirmar>
+                  </form>
+                )}
+                <form action={gestionarSuscripcion.bind(null, id, "ahora")}>
+                  <BotonConfirmar mensaje={`¿Cancelar YA la suscripción de ${c.nombre}? El condominio queda suspendido de inmediato y no se devuelve lo ya cobrado.`} className="min-h-11 border-2 border-navy bg-surface px-3 font-extrabold text-red">
+                    Cancelar ya y suspender
+                  </BotonConfirmar>
+                </form>
+              </div>
+            )}
+          </>
+        )}
       </section>
 
       <section className="border-2 border-navy bg-surface p-5">

@@ -43,14 +43,32 @@ export default async function Seleccionar({
     (i) => (i.condominios as unknown as { estatus: string } | null)?.estatus !== "suspendido",
   );
 
-  if (perfil?.es_superadmin && lista.length === 0) redirect("/panel");
+  // Condominios suspendidos donde la cuenta es administradora: pueden pagar la suscripción para reactivarlos.
+  const suspendidos = (ins ?? []).filter((i) => i.rol === "administrador" && (i.condominios as unknown as { estatus: string } | null)?.estatus === "suspendido");
+
+  if (perfil?.es_superadmin && lista.length === 0 && suspendidos.length === 0) redirect("/panel");
   // Con una sola inscripción se entra directo; la cookie se fija en una ruta, no al dibujar la página
-  if (lista.length === 1 && !cambiar) redirect(`/seleccionar-condominio/elegir?id=${lista[0].id}`);
+  if (lista.length === 1 && suspendidos.length === 0 && !cambiar) redirect(`/seleccionar-condominio/elegir?id=${lista[0].id}`);
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-xl flex-col justify-center gap-6 p-6">
       <h1 className="text-3xl">Elige tu condominio</h1>
-      {lista.length === 0 ? (
+      {suspendidos.length > 0 && (
+        <section className="space-y-3 border-2 border-navy bg-amber-soft p-4">
+          <h2 className="text-lg text-amber">Condominios suspendidos</h2>
+          <ul className="space-y-2">
+            {suspendidos.map((i) => (
+              <li key={i.id}>
+                <Link href={`/seleccionar-condominio/elegir?id=${i.id}&destino=suscripcion`} className="flex min-h-11 items-center justify-between gap-3 border-2 border-navy bg-surface px-4 font-extrabold">
+                  {(i.condominios as unknown as { nombre: string }).nombre}
+                  <span className="text-sm underline">Ver suscripción</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {lista.length === 0 && suspendidos.length > 0 ? null : lista.length === 0 ? (
         <p className="bg-amber-soft p-4 font-semibold text-amber">
           Tu cuenta aún no tiene una inscripción activa. Pide a tu administrador un código de invitación.
         </p>

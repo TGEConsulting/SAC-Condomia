@@ -27,6 +27,7 @@ import {
   Layers,
   ChartColumn,
   ListChecks,
+  Receipt,
   Store,
 } from "lucide-react";
 
@@ -66,6 +67,7 @@ export const ITEMS: { href: string; etiqueta: string; icono: typeof LayoutDashbo
   { href: "/admin/mantenimiento", etiqueta: "Mantenimiento", icono: Wrench, grupo: "Administración" },
   { href: "/admin/auditoria", etiqueta: "Bitácora", icono: History, grupo: "Administración" },
   { href: "/admin/configuracion", etiqueta: "Configuración", icono: Settings, grupo: "Administración" },
+  { href: "/suscripcion", etiqueta: "Suscripción", icono: Receipt, grupo: "Administración" },
   { href: "/admin/soporte", etiqueta: "Soporte", icono: LifeBuoy, grupo: "Administración" },
 ];
 

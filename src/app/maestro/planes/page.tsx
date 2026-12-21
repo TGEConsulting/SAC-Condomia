@@ -2,13 +2,16 @@ import { createClient } from "@/lib/supabase/server";
 import { BotonEnvio } from "@/app/admin/componentes";
 import { Aviso, botonPrimario, campo } from "@/app/admin/ui";
 import { guardarPlan } from "../acciones";
+import { PLANES_CONDOMINIO } from "@/lib/modulos";
 
 export const metadata = { title: "Planes · Panel maestro" };
 
 type Plan = {
   id: string;
   nombre: string;
+  clave: string | null;
   precio_mensual: number | null;
+  precio_anual: number | null;
   nota: string;
   puntos: string[];
   destacado: boolean;
@@ -30,6 +33,21 @@ function FormularioPlan({ plan }: { plan?: Plan }) {
       <label className="block text-sm font-semibold">
         Precio mensual (MXN). Vacío = «a la medida»
         <input name="precio" type="number" min={0} step="0.01" defaultValue={plan?.precio_mensual ?? ""} className={campo} />
+      </label>
+      <label className="block text-sm font-semibold">
+        Precio anual (MXN, sin IVA). Vacío = sin pago anual
+        <input name="precio_anual" type="number" min={0} step="0.01" defaultValue={plan?.precio_anual ?? ""} className={campo} />
+      </label>
+      <label className="block text-sm font-semibold">
+        Paquete de módulos que se cobra con este precio
+        <select name="clave" defaultValue={plan?.clave ?? ""} className={campo}>
+          <option value="">Ninguno (solo se muestra en la landing)</option>
+          {PLANES_CONDOMINIO.map((k) => (
+            <option key={k} value={k} className="capitalize">
+              {k}
+            </option>
+          ))}
+        </select>
       </label>
       <label className="block text-sm font-semibold">
         Nota bajo el precio
@@ -66,7 +84,9 @@ export default async function Planes({ searchParams }: { searchParams: Promise<{
     <div className="space-y-6">
       <Aviso ok={ok} error={error} />
       <h2 className="sr-only">Planes</h2>
-      <p className="text-sm text-mute">Los cambios se reflejan de inmediato en la landing.</p>
+      <p className="text-sm text-mute">
+        Los cambios se reflejan de inmediato en la landing. En un plan ligado a un paquete, el precio mensual y el anual son lo que se cobra por la suscripción (más IVA); si los cambias, las suscripciones de ese paquete se cobran con el nuevo precio desde su siguiente periodo.
+      </p>
       {(data as Plan[] | null)?.map((p) => <FormularioPlan key={p.id} plan={p} />)}
       <FormularioPlan />
     </div>
