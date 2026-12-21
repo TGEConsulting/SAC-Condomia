@@ -33,10 +33,12 @@ export const metadata = {
 };
 
 const OFERTA: [string, string][] = [
-  ["14 días gratis", "Sin tarjeta. Cancela cuando quieras."],
   ["Precio fundador", "Los primeros 10 condominios que paguen el año completo tienen 30% menos el primer año."],
   ["Garantía de 30 días", "Si en tu primer mes pagado no te sirve, te devolvemos tu pago."],
 ];
+
+/** Nombre visible del plan que da acceso a la prueba (prueba_config.plan). */
+const NOMBRE_PLAN: Record<string, string> = { basico: "Básico", esencial: "Esencial", pro: "Pro", premium: "Premium", empresarial: "Empresarial" };
 
 const PREGUNTAS: [string, string][] = [
   ["¿Cada residente paga algo?", "No. El condominio paga un solo plan y todos los residentes entran con su propio acceso."],
@@ -56,7 +58,15 @@ export default async function Landing({
 }) {
   const { enviado, error } = await searchParams;
   const supabase = await createClient();
-  const { data: planes } = await supabase.from("planes").select("*").eq("activo", true).order("orden");
+  const [{ data: planes }, { data: prueba }] = await Promise.all([
+    supabase.from("planes").select("*").eq("activo", true).order("orden"),
+    supabase.from("prueba_config").select("dias, plan, abierta").eq("id", true).maybeSingle(),
+  ]);
+  // Mismo criterio que /prueba: si el superadministrador la cierra (Panel maestro › Pruebas), aquí solo queda la demostración.
+  const pruebaAbierta = prueba?.abierta ?? true;
+  const dias = prueba?.dias ?? 14;
+  const planPrueba = NOMBRE_PLAN[prueba?.plan ?? "premium"] ?? "Premium";
+  const oferta: [string, string][] = pruebaAbierta ? [[`${dias} días gratis`, "Sin tarjeta. Cancela cuando quieras."], ...OFERTA] : OFERTA;
   const MXN = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN", maximumFractionDigits: 0 });
 
   return (
@@ -91,9 +101,15 @@ export default async function Landing({
               informe del mes siempre disponible para el comité.
             </p>
             <div className="mt-7 flex flex-wrap gap-3 md:gap-4">
-              <a href="#demo" className={`${boton} bg-orange text-[#132c4b]`}>Solicitar demostración</a>
-              <a href="#modulos" className={`${boton} bg-white text-[#132c4b]`}>Ver módulos</a>
+              {pruebaAbierta && <Link href="/prueba" className={`${boton} bg-orange text-[#132c4b]`}>Prueba gratis</Link>}
+              <a href="#demo" className={`${boton} ${pruebaAbierta ? "bg-white" : "bg-orange"} text-[#132c4b]`}>Solicitar demostración</a>
+              {pruebaAbierta ? (
+                <a href="#modulos" className="inline-flex min-h-11 items-center px-2 font-extrabold text-white underline">Ver módulos</a>
+              ) : (
+                <a href="#modulos" className={`${boton} bg-white text-[#132c4b]`}>Ver módulos</a>
+              )}
             </div>
+            {pruebaAbierta && <p className="mt-4 text-sm text-[#e8eef5]">{dias} días gratis, sin tarjeta.</p>}
           </div>
           <ImagenesPortada />
         </div>
@@ -182,24 +198,40 @@ export default async function Landing({
                   </li>
                 ))}
               </ul>
-              <a href="#demo" className="mt-6 inline-flex min-h-11 items-center justify-center border-2 border-navy bg-bg px-4 font-extrabold text-navy">
-                Solicitar demostración
-              </a>
+              {/* Los planes con precio llevan a la prueba; el que se cotiza (sin precio) se queda con la demostración. */}
+              {pruebaAbierta && p.precio_mensual != null ? (
+                <div className="mt-auto flex flex-col pt-6">
+                  <Link href="/prueba" className="inline-flex min-h-11 items-center justify-center border-2 border-navy bg-orange px-4 font-extrabold text-[#132c4b]">
+                    Prueba gratis
+                  </Link>
+                  <a href="#demo" className="mt-1 inline-flex min-h-11 items-center justify-center px-4 text-sm font-semibold underline">
+                    Solicitar demostración
+                  </a>
+                </div>
+              ) : (
+                <div className="mt-auto flex flex-col pt-6">
+                  <a href="#demo" className="inline-flex min-h-11 items-center justify-center border-2 border-navy bg-bg px-4 font-extrabold text-navy">
+                    Solicitar demostración
+                  </a>
+                </div>
+              )}
             </article>
           ))}
         </div>
 
         <ul className="mt-10 grid gap-4 md:grid-cols-3">
-          {OFERTA.map(([titulo, detalle]) => (
+          {oferta.map(([titulo, detalle]) => (
             <li key={titulo} className="border-2 border-navy bg-surface p-5">
               <p className="font-extrabold">{titulo}</p>
               <p className="text-sm text-mute">{detalle}</p>
             </li>
           ))}
         </ul>
-        <p className="mt-4">
-          <Link href="/prueba" className="font-extrabold underline">Pide tu prueba de 14 días</Link>: tu cuenta queda lista en cuanto confirmas tu correo.
-        </p>
+        {pruebaAbierta && (
+          <p className="mt-4">
+            <Link href="/prueba" className="font-extrabold underline">Pide tu prueba de {dias} días</Link>: tu cuenta queda lista en cuanto confirmas tu correo. Durante la prueba usas el plan {planPrueba}, sin importar cuál contrates después.
+          </p>
+        )}
 
         <h3 className="mt-12 text-2xl">Preguntas frecuentes</h3>
         <dl className="mt-4 space-y-4">
