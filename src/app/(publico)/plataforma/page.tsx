@@ -201,7 +201,8 @@ export default async function Landing({
               {/* Los planes con precio llevan a la prueba; el que se cotiza (sin precio) se queda con la demostración. */}
               {pruebaAbierta && p.precio_mensual != null ? (
                 <div className="mt-auto flex flex-col pt-6">
-                  <Link href="/prueba" className="inline-flex min-h-11 items-center justify-center border-2 border-navy bg-orange px-4 font-extrabold text-[#132c4b]">
+                  {/* En modo oscuro la tarjeta destacada es azul claro y el naranja no se distingue: ahí el botón va oscuro. */}
+                  <Link href="/prueba" className={`inline-flex min-h-11 items-center justify-center border-2 border-navy bg-orange px-4 font-extrabold text-[#132c4b] ${p.destacado ? "dark:bg-bg dark:text-navy" : ""}`}>
                     Prueba gratis
                   </Link>
                   <a href="#demo" className="mt-1 inline-flex min-h-11 items-center justify-center px-4 text-sm font-semibold underline">
