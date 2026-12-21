@@ -169,6 +169,14 @@ export async function iniciarSuscripcion(condominioId: string, correo: string | 
       cliente = c.id;
       await db.from("suscripciones").upsert({ condominio_id: condominioId, stripe_customer_id: cliente, actualizado_en: new Date().toISOString() }, { onConflict: "condominio_id" });
     }
+    // Evita dos suscripciones: primero se cierran los pagos que quedaron abiertos (otra pestaña u otro administrador)
+    // y luego se pregunta a Stripe, no solo a la base, porque el aviso del pago anterior puede venir en camino.
+    await caducarPagosAbiertos(cliente);
+    const vivas = await suscripcionesVivasEnStripe(cliente);
+    if (vivas.length) {
+      await sincronizarSuscripcion(vivas[0].id).catch((e) => console.error("Suscripción: no se pudo sincronizar la existente", e));
+      return { ok: false, error: "Este condominio ya tiene una suscripción. Recarga la página para verla." };
+    }
     const producto = await productoDe(plan);
     const sesion = await stripe<{ url: string }>("POST", "/checkout/sessions", {
       mode: "subscription",
@@ -201,25 +209,131 @@ type SubStripe = {
   cancel_at_period_end: boolean;
   cancel_at: number | null;
   current_period_end?: number;
+  latest_invoice?: string | null;
   metadata?: { condominio_id?: string; plan?: string; periodicidad?: string };
   items: { data: { id: string; current_period_end?: number; price: { unit_amount: number | null; product: string; recurring?: { interval?: string } | null } }[] };
 };
 
+/** Suscripciones de un cliente que siguen vivas en Stripe (lo que manda Stripe, no lo que dice la base). */
+async function suscripcionesVivasEnStripe(cliente: string): Promise<SubStripe[]> {
+  const r = await stripe<{ data: SubStripe[] }>("GET", `/subscriptions?customer=${encodeURIComponent(cliente)}&status=all&limit=20`);
+  return (r.data ?? []).filter((s) => VIVA.includes(s.status));
+}
+
+/** Cierra los pagos de suscripción que el cliente dejó abiertos, para que solo se pueda pagar el más reciente. */
+async function caducarPagosAbiertos(cliente: string): Promise<void> {
+  const r = await stripe<{ data: { id: string }[] }>("GET", `/checkout/sessions?customer=${encodeURIComponent(cliente)}&status=open&limit=20`);
+  for (const s of r.data ?? []) {
+    try {
+      await stripe("POST", `/checkout/sessions/${encodeURIComponent(s.id)}/expire`);
+    } catch (e) {
+      // Si se acaba de pagar ya no se puede cerrar; la revisión de suscripciones vivas que sigue lo detecta.
+      console.error("Suscripción: no se pudo cerrar un pago abierto", s.id, e);
+    }
+  }
+}
+
+/** Pago (PaymentIntent) con que se cubrió una factura, o null si no se cobró nada. Sirve con versiones de la API viejas y nuevas. */
+async function pagoDeFactura(facturaId: string): Promise<string | null> {
+  const f = await stripe<{ amount_paid: number; payment_intent?: string | null }>("GET", `/invoices/${encodeURIComponent(facturaId)}`);
+  if (!(f.amount_paid > 0)) return null;
+  if (typeof f.payment_intent === "string") return f.payment_intent;
+  const pagos = await stripe<{ data: { status: string; payment?: { payment_intent?: string } }[] }>("GET", `/invoice_payments?invoice=${encodeURIComponent(facturaId)}`);
+  return pagos.data?.find((p) => p.status === "paid" && p.payment?.payment_intent)?.payment?.payment_intent ?? null;
+}
+
+/**
+ * Una segunda suscripción del mismo condominio (dos pagos abiertos a la vez) se anula: se reembolsa lo que cobró y se
+ * cancela. Primero el reembolso y después la cancelación, para que un reintento del aviso termine lo que faltó.
+ */
+async function anularDuplicada(sub: SubStripe, condominioId: string): Promise<void> {
+  console.error("Suscripción duplicada: se reembolsa y se cancela", { condominioId, suscripcion: sub.id });
+  const pago = sub.latest_invoice ? await pagoDeFactura(sub.latest_invoice) : null;
+  if (pago) {
+    const pi = await stripe<{ latest_charge?: { refunded?: boolean } | string | null }>("GET", `/payment_intents/${encodeURIComponent(pago)}?expand[]=latest_charge`);
+    const cargo = typeof pi.latest_charge === "object" ? pi.latest_charge : null;
+    if (!cargo?.refunded) {
+      await stripe(
+        "POST",
+        "/refunds",
+        { payment_intent: pago, reason: "duplicate", "metadata[condominio_id]": condominioId, "metadata[suscripcion_duplicada]": sub.id },
+        `reembolso-duplicada-${sub.id}`,
+      );
+    }
+  }
+  if (sub.status !== "canceled") await stripe("DELETE", `/subscriptions/${encodeURIComponent(sub.id)}`);
+}
+
+/** Lee una suscripción en Stripe; null si ya no existe (por ejemplo, datos de prueba borrados). */
+async function leerEnStripe(subId: string): Promise<SubStripe | null> {
+  try {
+    return await stripe<SubStripe>("GET", `/subscriptions/${encodeURIComponent(subId)}`);
+  } catch (e) {
+    if (e instanceof ErrorStripe && e.estatus === 404) return null;
+    throw e;
+  }
+}
+
+/**
+ * Prueba gratis (tabla altas_prueba, alta por cuenta propia): si el condominio entró por la prueba, pagar lo vuelve
+ * cliente y su prueba deja de vencer. Devuelve true si la prueba ya había vencido, porque entonces la suspensión del
+ * condominio fue por la prueba y se puede levantar. Si la tabla aún no existe en la base, no hace nada.
+ */
+async function convertirPrueba(condominioId: string): Promise<boolean> {
+  const db = adminClient();
+  const sinTabla = (codigo?: string) => codigo === "PGRST205" || codigo === "42P01";
+  const { data, error } = await db.from("altas_prueba").select("id, estado").eq("condominio_id", condominioId).in("estado", ["activa", "vencida"]);
+  if (error) {
+    if (sinTabla(error.code)) return false;
+    throw new Error(`No se pudo leer la prueba gratis: ${error.message}`);
+  }
+  if (!data?.length) return false;
+  const { error: e2 } = await db.from("altas_prueba").update({ estado: "convertida" }).in("id", data.map((p) => p.id));
+  if (e2) throw new Error(`No se pudo marcar la prueba como convertida: ${e2.message}`);
+  return data.some((p) => p.estado === "vencida");
+}
+
 /**
  * Lee la suscripción en Stripe y deja el condominio como corresponde. Se usa con cada aviso del webhook:
  * como siempre se consulta el estado actual en Stripe, no importa el orden ni si un aviso llega repetido.
+ * Si llega una segunda suscripción que cobra mientras la registrada sigue viva, la segunda se reembolsa y se cancela.
  */
-export async function sincronizarSuscripcion(subId: string): Promise<{ ok: boolean; estado?: string }> {
+export async function sincronizarSuscripcion(subId: string, intento = 0): Promise<{ ok: boolean; estado?: string }> {
   const sub = await stripe<SubStripe>("GET", `/subscriptions/${encodeURIComponent(subId)}`);
   const condominioId = sub.metadata?.condominio_id ?? "";
   if (!/^[0-9a-f-]{36}$/i.test(condominioId)) return { ok: false };
 
   const db = adminClient();
   const actual = await leerSuscripcion(condominioId);
-  // El cliente de Stripe debe ser el que este condominio tiene registrado.
-  if (!actual || actual.stripe_customer_id !== sub.customer) return { ok: false };
-  // Un aviso de una suscripción anterior (ya reemplazada) no toca a la vigente.
-  if (actual.stripe_subscription_id && actual.stripe_subscription_id !== sub.id && !CON_ACCESO.includes(sub.status)) return { ok: true, estado: actual.estado };
+  if (!actual) return { ok: false };
+  const registrada = actual.stripe_subscription_id;
+
+  if (registrada !== sub.id) {
+    // Un aviso de otra suscripción que ya no cobra (por ejemplo, una anterior cancelada) no toca a la vigente.
+    if (!CON_ACCESO.includes(sub.status)) return { ok: true, estado: actual.estado };
+    // Esta sí cobra. Si la registrada sigue viva en Stripe, esta es una duplicada: se reembolsa y se cancela.
+    const vigente = registrada ? await leerEnStripe(registrada) : null;
+    if (vigente && VIVA.includes(vigente.status)) {
+      await anularDuplicada(sub, condominioId);
+      return { ok: true, estado: "duplicada" };
+    }
+    // El cliente de Stripe debe ser el que este condominio tiene registrado.
+    if (actual.stripe_customer_id !== sub.customer) {
+      console.error("Suscripción de un cliente distinto al registrado; no se aplica", { condominioId, suscripcion: sub.id });
+      return { ok: false };
+    }
+    // Ocupa el lugar solo si nadie lo tomó en este instante (dos avisos de dos suscripciones a la vez).
+    const base = db.from("suscripciones").update({ stripe_subscription_id: sub.id, actualizado_en: new Date().toISOString() }).eq("condominio_id", condominioId);
+    const { data: tomada, error } = await (registrada ? base.eq("stripe_subscription_id", registrada) : base.is("stripe_subscription_id", null)).select("condominio_id");
+    if (error) throw new Error(`No se pudo registrar la suscripción: ${error.message}`);
+    if (!tomada?.length) {
+      // Otro aviso ganó: se vuelve a evaluar contra la que quedó registrada (que ahora sí sigue viva).
+      if (intento >= 3) throw new Error("La suscripción cambió varias veces seguidas; Stripe reintentará el aviso.");
+      return sincronizarSuscripcion(subId, intento + 1);
+    }
+  } else if (actual.stripe_customer_id !== sub.customer) {
+    return { ok: false };
+  }
 
   const item = sub.items.data[0];
   const fin = item?.current_period_end ?? sub.current_period_end ?? null;
@@ -236,8 +350,10 @@ export async function sincronizarSuscripcion(subId: string): Promise<{ ok: boole
 
   const { data: condo } = await db.from("condominios").select("estatus").eq("id", condominioId).single();
   if (CON_ACCESO.includes(sub.status)) {
-    // Solo se levanta sola una suspensión por falta de pago; una suspensión hecha a mano se queda.
-    if (actual.suspendido_por_pago && condo?.estatus === "suspendido") {
+    // Si entró por la prueba gratis, ya es cliente: su prueba deja de vencer.
+    const pruebaVencida = await convertirPrueba(condominioId);
+    // Se levanta sola la suspensión por falta de pago o por prueba vencida; una suspensión hecha a mano se queda.
+    if ((actual.suspendido_por_pago || pruebaVencida) && condo?.estatus === "suspendido") {
       await db.from("condominios").update({ estatus: "activo" }).eq("id", condominioId);
     }
     fila.suspendido_por_pago = false;

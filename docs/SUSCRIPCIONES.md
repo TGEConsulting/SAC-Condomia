@@ -13,6 +13,10 @@ Esto es el **cobro del servicio SAC Condomia a las administraciones**, con la cu
   - Sin pagar (`unpaid`), cancelada, pausada o pago inicial vencido: el condominio queda **suspendido**.
   - Cuando el pago se confirma, se **reactiva solo**, pero solo si lo suspendió la falta de pago. Una suspensión hecha a mano desde el Panel maestro no se levanta sola.
   - Los condominios que nunca se han suscrito no se tocan.
+  - **Prueba gratis:** si el condominio entró por la prueba gratis (tabla `altas_prueba`), al confirmarse el pago su prueba queda «convertida» y ya no se suspende al vencer. Si la prueba ya había vencido y por eso estaba suspendido, se reactiva solo. Si la tabla aún no existe en la base, esto no hace nada.
+- **Una sola suscripción por condominio:**
+  - Al abrir el pago se cierran los pagos de suscripción que el condominio dejó abiertos y se pregunta a Stripe si ya tiene una suscripción viva (no solo a la base, porque el aviso del pago anterior puede venir en camino). Si la tiene, no se abre otro pago.
+  - Si aun así se cobran dos (dos pagos casi al mismo tiempo), la segunda se **reembolsa completa y se cancela** sola, y queda en el registro del servidor («Suscripción duplicada»). La que quedó registrada primero sigue igual.
 - **Condominio suspendido:** sus usuarios ya no entran; el administrador ve el condominio en «Condominios suspendidos» al elegir condominio y puede **pagar y reactivar** desde ahí.
 - **Cancelación:** el administrador puede cancelar al final del periodo pagado (conserva el acceso hasta esa fecha) y arrepentirse antes. Desde la ficha del condominio en el Panel maestro también se puede cancelar al final del periodo, reanudar o **cancelar ya y suspender**.
 - **Cambiar tarjeta y ver recibos:** botón que abre el portal de clientes de Stripe.
