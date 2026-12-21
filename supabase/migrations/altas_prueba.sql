@@ -5,6 +5,9 @@
 -- se suspende (los datos se conservan) y el superadministrador lo reactiva si contrata.
 -- Cada alta queda registrada en public.altas_prueba, que solo ve el superadministrador.
 
+-- Si auth.users está ocupada, falla en 5 s en lugar de dejar en espera los inicios de sesión.
+set lock_timeout = '5s';
+
 -- 1) Ajustes de la prueba: una sola fila, editable desde Panel maestro › Pruebas.
 create table if not exists public.prueba_config (
   id boolean primary key default true check (id),
