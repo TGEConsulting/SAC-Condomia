@@ -39,7 +39,7 @@ export async function proxy(request: NextRequest) {
     response.cookies.getAll().forEach((c) => salida.cookies.set(c));
     return salida;
   }
-  if (!user && !PUBLICAS.includes(pathname) && !pathname.startsWith("/pase/") && !pathname.startsWith("/encuesta/") && !pathname.startsWith("/administracion-condominios/")) {
+  if (!user && !PUBLICAS.includes(pathname) && !pathname.startsWith("/pase/") && !pathname.startsWith("/encuesta/") && !pathname.startsWith("/administracion-condominios/") && pathname !== "/prueba") {
     // El login regresa a /invitacion después de entrar; sin esto se perdía el camino para usar el código.
     return NextResponse.redirect(new URL(pathname === "/invitacion" ? "/login?invitacion=1" : "/login", request.url));
   }

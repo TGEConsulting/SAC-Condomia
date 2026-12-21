@@ -95,7 +95,7 @@ export default function Login() {
   return (
     <main className="grid min-h-dvh grid-rows-[auto_1fr] md:grid-cols-2 md:grid-rows-1">
       {/* En celular la marca es una franja compacta para que el formulario quede a la vista; en computadora ocupa media pantalla. */}
-      <section className="flex flex-col justify-between gap-2 bg-[#132c4b] px-6 pb-4 pt-[calc(1rem+env(safe-area-inset-top))] pr-20 text-white md:gap-0 md:p-10">
+      <section className="flex flex-col justify-between gap-2 bg-marca-fija px-6 pb-4 pt-[calc(1rem+env(safe-area-inset-top))] pr-20 text-sobre-marca md:gap-0 md:p-10">
         <div className="flex items-center gap-3">
           <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white p-1 md:size-16 md:rounded-2xl md:p-1.5">
             <Image src="/logo.png" alt="" width={48} height={58} priority className="h-full w-auto" />
@@ -103,12 +103,12 @@ export default function Login() {
           <p className="text-xl font-extrabold">SAC Condomia</p>
         </div>
         <div>
-          <p className="text-sm font-semibold text-[#a9b6c9] md:text-5xl md:font-extrabold md:tracking-tight md:text-white">Tu condominio, bajo control.</p>
-          <p className="mt-4 hidden max-w-md text-[#a9b6c9] md:block">
+          <p className="text-sm font-semibold text-sobre-marca-suave md:text-5xl md:font-extrabold md:tracking-tight md:text-sobre-marca">Tu condominio, bajo control.</p>
+          <p className="mt-4 hidden max-w-md text-sobre-marca-suave md:block">
             Visitas, paquetería, incidencias y cobranza en un solo lugar.
           </p>
         </div>
-        <p className="hidden text-sm text-[#a9b6c9] md:block">Una solución de TGE Consulting</p>
+        <p className="hidden text-sm text-sobre-marca-suave md:block">Una solución de TGE Consulting</p>
       </section>
 
       <section className="flex items-start justify-center p-6 md:items-center">

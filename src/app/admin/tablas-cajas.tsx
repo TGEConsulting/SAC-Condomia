@@ -9,7 +9,8 @@ export function TablasCajas() {
     if (!raiz) return;
     const etiquetar = () => {
       raiz.querySelectorAll("table").forEach((t) => {
-        const cabezas = [...t.querySelectorAll("thead th")].map((th) => th.textContent?.trim() ?? "");
+        // Los encabezados que ordenan traen texto extra para lectores de pantalla: se usa su data-etiqueta.
+        const cabezas = [...t.querySelectorAll<HTMLElement>("thead th")].map((th) => th.dataset.etiqueta ?? th.textContent?.trim() ?? "");
         t.querySelectorAll("tbody tr").forEach((tr) => {
           [...tr.children].forEach((td, i) => {
             if (td instanceof HTMLElement && td.dataset.label === undefined) td.dataset.label = cabezas[i] ?? "";

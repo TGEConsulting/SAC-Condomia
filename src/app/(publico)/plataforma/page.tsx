@@ -32,6 +32,19 @@ export const metadata = {
   openGraph: { title: TITULO, description: DESCRIPCION, url: "/plataforma", siteName: "Condomia", locale: "es_MX", type: "website", images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "Condomia: administración de condominios en Querétaro" }] },
 };
 
+const OFERTA: [string, string][] = [
+  ["14 días gratis", "Sin tarjeta. Cancela cuando quieras."],
+  ["Precio fundador", "Los primeros 10 condominios que paguen el año completo tienen 30% menos el primer año."],
+  ["Garantía de 30 días", "Si en tu primer mes pagado no te sirve, te devolvemos tu pago."],
+];
+
+const PREGUNTAS: [string, string][] = [
+  ["¿Cada residente paga algo?", "No. El condominio paga un solo plan y todos los residentes entran con su propio acceso."],
+  ["¿Los precios incluyen IVA?", "No. Los precios son en pesos mexicanos más IVA."],
+  ["¿Puedo empezar con el Excel que ya tengo?", "Sí. Te ayudamos a cargar viviendas y saldos sin costo."],
+  ["¿Puedo cambiar de plan?", "Sí, cuando crezca o se reduzca el número de viviendas."],
+];
+
 const campo = "mt-1 min-h-11 w-full border-2 border-navy bg-surface px-3";
 const boton =
   "inline-flex min-h-11 items-center border-2 border-navy px-6 py-3 font-extrabold shadow-[6px_6px_0_var(--navy)]";
@@ -86,7 +99,7 @@ export default async function Landing({
         </div>
       </section>
 
-      <section className="border-y-2 border-navy bg-navy text-surface">
+      <section className="border-y-2 border-primary bg-primary text-surface">
         <div className="mx-auto grid w-full max-w-[1200px] gap-6 px-6 py-10 sm:grid-cols-2 lg:grid-cols-4">
           {CIFRAS.map((c) => (
             <div key={c.etiqueta}>
@@ -150,11 +163,14 @@ export default async function Landing({
 
       <section id="planes" className="mx-auto w-full max-w-[1200px] px-6 py-16">
         <h2 className="text-4xl">Planes</h2>
+        <p className="mt-3 max-w-3xl text-mute">
+          Pagas por tamaño del condominio, no por usuario: residentes, vigilantes y contador entran sin costo extra. Precios en pesos más IVA; el pago anual equivale a 10 meses. Hecho por quien administra un condominio en Querétaro.
+        </p>
         <div className="mt-8 grid gap-6 md:grid-cols-3">
           {(planes ?? []).map((p) => (
             <article
               key={p.id}
-              className={`flex flex-col border-2 border-navy p-6 shadow-[8px_8px_0_var(--navy)] ${p.destacado ? "bg-green text-[#132c4b]" : "bg-surface"}`}
+              className={`flex flex-col border-2 border-navy p-6 shadow-[8px_8px_0_var(--navy)] ${p.destacado ? "bg-green text-tinta-fija" : "bg-surface"}`}
             >
               <h3 className="text-2xl">{p.nombre}</h3>
               <p className="mt-3 text-4xl font-extrabold">{p.precio_mensual == null ? "A la medida" : MXN.format(Number(p.precio_mensual))}</p>
@@ -172,6 +188,28 @@ export default async function Landing({
             </article>
           ))}
         </div>
+
+        <ul className="mt-10 grid gap-4 md:grid-cols-3">
+          {OFERTA.map(([titulo, detalle]) => (
+            <li key={titulo} className="border-2 border-navy bg-surface p-5">
+              <p className="font-extrabold">{titulo}</p>
+              <p className="text-sm text-mute">{detalle}</p>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-4">
+          <Link href="/prueba" className="font-extrabold underline">Pide tu prueba de 14 días</Link>: tu cuenta queda lista en cuanto confirmas tu correo.
+        </p>
+
+        <h3 className="mt-12 text-2xl">Preguntas frecuentes</h3>
+        <dl className="mt-4 space-y-4">
+          {PREGUNTAS.map(([pregunta, respuesta]) => (
+            <div key={pregunta}>
+              <dt className="font-extrabold">{pregunta}</dt>
+              <dd className="text-mute">{respuesta}</dd>
+            </div>
+          ))}
+        </dl>
       </section>
 
       <section className="mx-auto w-full max-w-[1200px] px-6 pb-16">
