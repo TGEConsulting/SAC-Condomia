@@ -22,6 +22,10 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    lint {
+        textReport = true
+        textOutput = file("/dev/stdout")
+    }
     buildTypes {
         debug {
             // Se instala junto a la de la tienda, sin reemplazarla.

@@ -29,4 +29,5 @@ adb logcat -c
 adb shell am instrument -w -r -e additionalTestOutputDir "$fotos" "$paquete.test/androidx.test.runner.AndroidJUnitRunner" | tee resultados/pruebas.txt
 adb logcat -d >resultados/registro.txt || true
 adb pull "$fotos" resultados/ || true
+adb logcat -d -s Pantalla:I | cut -c 32- || true
 grep -E '^OK \(' resultados/pruebas.txt

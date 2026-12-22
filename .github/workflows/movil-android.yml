@@ -20,6 +20,14 @@ jobs:
   compilar:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - parte: prueba
+            tareas: :app:assembleDebug :app:assembleDebugAndroidTest
+          - parte: tienda
+            tareas: :app:assembleRelease :app:lintDebug
     defaults:
       run:
         working-directory: movil
@@ -36,21 +44,16 @@ jobs:
           java-version: 21
       - run: npm ci --ignore-scripts
       - run: npx cap sync android
-      - name: Compilar y revisar
+      - name: Compilar (${{ matrix.parte }})
         working-directory: movil/android
-        run: ./gradlew --no-daemon assembleDebug assembleRelease assembleDebugAndroidTest lintDebug
+        run: ./gradlew --no-daemon ${{ matrix.tareas }} --stacktrace
       - uses: actions/upload-artifact@v5
+        if: matrix.parte == 'prueba'
         with:
           name: app
           path: |
             movil/android/app/build/outputs/apk/debug/app-debug.apk
             movil/android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-      - uses: actions/upload-artifact@v5
-        if: always()
-        with:
-          name: revision
-          path: movil/android/app/build/reports/lint-results-debug.txt
-          if-no-files-found: ignore
 
   probar:
     needs: compilar

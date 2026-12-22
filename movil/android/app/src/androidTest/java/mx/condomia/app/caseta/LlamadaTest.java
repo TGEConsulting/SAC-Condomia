@@ -268,7 +268,18 @@ public class LlamadaTest {
     private void foto(String nombre) {
         Bundle a = InstrumentationRegistry.getArguments();
         String carpeta = a.getString("additionalTestOutputDir");
-        if (carpeta != null) cel.takeScreenshot(new File(carpeta, Build.VERSION.SDK_INT + "-" + nombre + ".png"));
+        if (carpeta == null) return;
+        cel.takeScreenshot(new File(carpeta, Build.VERSION.SDK_INT + "-" + nombre + ".png"));
+        // Lo mismo en texto: qué se lee y en qué lugar de la pantalla.
+        StringBuilder texto = new StringBuilder(nombre + " " + cel.getDisplayWidth() + "x" + cel.getDisplayHeight());
+        for (UiObject2 o : cel.findObjects(By.text(java.util.regex.Pattern.compile("(?s).+")))) {
+            try {
+                texto.append("\n  ").append(o.getText()).append(" ").append(o.getVisibleBounds().toShortString()).append(o.isEnabled() ? "" : " (apagado)");
+            } catch (androidx.test.uiautomator.StaleObjectException e) {
+                // Cambió mientras se leía.
+            }
+        }
+        android.util.Log.i("Pantalla", texto.toString());
     }
 
     private void orden(String comando) {
