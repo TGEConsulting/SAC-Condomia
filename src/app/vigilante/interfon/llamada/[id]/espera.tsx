@@ -95,7 +95,7 @@ export function EsperaRespuesta({ inicial, ahoraServidor, registro, sinRespuesta
         <div className="space-y-3 border-2 border-navy bg-green-soft p-4 text-center">
           <p className="text-xl font-extrabold">Contestó la casa {l.unidad}</p>
           {voz && <Conversacion key={l.intentos} id={id} lado="caseta" />}
-          <p className="text-sm">Todavía no autoriza. Espera su respuesta en esta pantalla: quedan {Math.floor(quedan / 60)}:{String(quedan % 60).padStart(2, "0")}.</p>
+          <p className="text-sm">Todavía no autoriza. Espera su respuesta en esta pantalla.<span aria-hidden> Quedan {Math.floor(quedan / 60)}:{String(quedan % 60).padStart(2, "0")}.</span></p>
           <button type="button" disabled={ocupado} onClick={() => void hacer(() => cerrarLlamada(id, true))} className={`${buttonVariants({ variant: "secondary", size: "lg" })} w-full`}>
             Terminar la llamada
           </button>

@@ -120,16 +120,18 @@ export function Conversacion({ id, lado, alColgar }: { id: string; lado: Lado; a
   const texto: Record<Fase, string> = {
     conectando: "Conectando la voz…",
     esperando: `Esperando a ${OTRO[lado]}…`,
-    hablando: seOye ? `Habla ${OTRO[lado]}` : `Ya puedes hablar con ${OTRO[lado]}`,
+    hablando: `Ya puedes hablar con ${OTRO[lado]}`,
     solo: "La casa colgó. Falta que autorice o no.",
     fin: "La conversación terminó.",
   };
   return (
     <div data-voz={fase} data-se-oye={seOye || undefined} className="space-y-3 rounded-xl border-2 border-navy bg-blue-soft p-3">
-      <p role="status" className="flex items-center gap-2 font-extrabold">
-        <Volume2 aria-hidden size={22} className={`shrink-0 ${seOye ? "text-accent" : "text-mute"}`} />
-        {texto[fase]}
+      {/* Quién habla cambia a cada momento: se ve, pero el lector de pantalla solo anuncia los cambios de fase. */}
+      <p aria-hidden className="flex items-center gap-2 font-extrabold">
+        <Volume2 size={22} className={`shrink-0 ${seOye ? "text-accent" : "text-mute"}`} />
+        {seOye ? `Habla ${OTRO[lado]}` : texto[fase]}
       </p>
+      <p role="status" className="sr-only">{texto[fase]}</p>
       <div ref={bocina} hidden />
       {aviso && <p role="alert" className="rounded-lg bg-amber-soft p-3 text-sm font-semibold">{aviso}</p>}
       {sinSonido && fase !== "fin" && (
