@@ -80,8 +80,8 @@ export function Conversacion({ id, lado, alColgar }: { id: string; lado: Lado; a
       const room = (propia = sala.current = new Room({ audioCaptureDefaults: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }));
       const contar = () => vivo && setFase((f) => (room.remoteParticipants.size ? "hablando" : f === "hablando" || f === "solo" ? "solo" : "esperando"));
       room
-        .on(RoomEvent.TrackSubscribed, (pista) => bocinas?.append(pista.attach()))
-        .on(RoomEvent.TrackUnsubscribed, (pista) => pista.detach().forEach((e) => e.remove()))
+        // Solo hay una persona del otro lado: si vuelve a entrar, su audio reemplaza al anterior.
+        .on(RoomEvent.TrackSubscribed, (pista) => bocinas?.replaceChildren(pista.attach()))
         .on(RoomEvent.ParticipantConnected, contar)
         // La caseta espera por si la casa vuelve a entrar; si se va la caseta, ya no hay con quién hablar.
         .on(RoomEvent.ParticipantDisconnected, () => (lado === "casa" ? terminar("La caseta colgó.") : contar()))
