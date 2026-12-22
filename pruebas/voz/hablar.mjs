@@ -20,17 +20,17 @@ const hasta = async (que, f, seg = 15) => {
   return r;
 };
 const b64 = (o) => Buffer.from(typeof o === "string" ? o : JSON.stringify(o)).toString("base64url");
-function cookies(n, url) {
+function cookies(n, url, ins = n) {
   const sub = `00000000-0000-0000-0000-0000000000${n}`, exp = Math.floor(Date.now() / 1000) + 86400;
   const access_token = `${b64({ alg: "HS256", typ: "JWT" })}.${b64({ sub, exp, role: "authenticated", aud: "authenticated" })}.${b64("x")}`;
   const sesion = { access_token, refresh_token: "x", token_type: "bearer", expires_in: 86400, expires_at: exp, user: { id: sub, email: "persona@ejemplo.test", aud: "authenticated", app_metadata: {}, user_metadata: {} } };
   return [
     { name: "sb-localhost-auth-token", value: "base64-" + b64(sesion), url },
-    { name: "inscripcion_activa", value: `b0000000-0000-0000-0000-0000000000${n}`, url },
+    { name: "inscripcion_activa", value: `b0000000-0000-0000-0000-0000000000${ins}`, url },
   ];
 }
-const pedir = async (n, cuerpo, { base = CON, origin = base } = {}) => {
-  const r = await fetch(base + "/api/interfon/voz", { method: "POST", redirect: "manual", headers: { "content-type": "application/json", origin, ...(n ? { cookie: cookies(n, base).map((c) => `${c.name}=${c.value}`).join("; ") } : {}) }, body: JSON.stringify(cuerpo) });
+const pedir = async (n, cuerpo, { base = CON, origin = base, ins = n } = {}) => {
+  const r = await fetch(base + "/api/interfon/voz", { method: "POST", redirect: "manual", headers: { "content-type": "application/json", origin, ...(n ? { cookie: cookies(n, base, ins).map((c) => `${c.name}=${c.value}`).join("; ") } : {}) }, body: JSON.stringify(cuerpo) });
   return { c: r.status, j: await r.json().catch(() => null) };
 };
 const salas = new RoomServiceClient("http://localhost:7880", "devkey", "secret");
@@ -52,11 +52,11 @@ const VOZ = "/tmp/voz-simulada.wav";
   writeFileSync(VOZ, wav);
 }
 const navegadores = [];
-async function persona(n, base = CON) {
+async function persona(n, base = CON, ins = n) {
   const nav = await chromium.launch({ channel: "chrome", args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", `--use-file-for-fake-audio-capture=${VOZ}`] });
   navegadores.push(nav);
   const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, locale: "es-MX" });
-  await ctx.addCookies(cookies(n, base));
+  await ctx.addCookies(cookies(n, base, ins));
   const p = await ctx.newPage();
   p.on("pageerror", (e) => console.log(`  [${n}] error de página:`, String(e).slice(0, 300)));
   return p;
@@ -79,9 +79,9 @@ const volumen = (p) =>
     await ctx.close();
     return mayor;
   });
-const llamar = async (p, base, quien) => {
+const llamar = async (p, base, quien, casa = "104") => {
   await p.goto(base + "/vigilante/interfon");
-  await p.getByLabel("Número de casa").fill("104");
+  await p.getByLabel("Número de casa").fill(casa);
   await p.getByLabel("Quién llega").fill(quien);
   await p.getByRole("button", { name: "Llamar a la casa" }).click();
   await p.waitForURL(/\/llamada\//, { timeout: 20000 });
@@ -114,6 +114,7 @@ try {
   await hasta("y no puede entrar a oír", () => luis.getByText("Otra persona de tu casa ya está hablando con la caseta.").isVisible());
   for (const [n, q] of [["03", "otra cuenta de la casa"], ["05", "otra casa"], ["06", "la caseta de otro condominio"], ["04", "la administración"]]) ok((await pedir(n, { llamada: id })).c === 409, `${q} no recibe pase`);
   ok((await pedir("05", { llamada: id, contestar: true })).c === 409, "otra casa no puede contestar");
+  ok((await pedir("01", { llamada: id }, { ins: "09" })).c === 409, "un vigilante con su perfil de residente no entra a la llamada de otra casa");
   ok((await pedir("02", { llamada: id }, { origin: "https://otra.example" })).c === 403, "otra página no puede pedir pase");
   ok((await pedir(null, { llamada: id })).c !== 200, "sin sesión no hay pase");
   ok((await pedir("02", { llamada: "x" })).c === 400, "dato inválido");
@@ -152,6 +153,26 @@ try {
   await boton(caseta, "Terminar la llamada").click();
   await hasta("si la caseta termina, la casa deja de estar en línea", async () => !(await ana.locator("[data-voz]").count()));
   ok((await pedir("02", { llamada: dos, contestar: true })).j.resultado === "cancelada", "y ya no puede volver a entrar");
+
+  // Una sola cuenta en los dos equipos: en uno con el rol de vigilante y en el otro como residente de la casa.
+  const propia = await persona("01", CON, "09");
+  await propia.goto(CON + "/residente");
+  const propiaId = await llamar(caseta, CON, "Misma Cuenta", "110");
+  await hasta("misma cuenta en los dos equipos: suena en la casa", () => boton(propia, "Contestar y hablar").isVisible(), 12);
+  await propia.waitForTimeout(700);
+  await boton(propia, "Contestar y hablar").click();
+  await hasta("misma cuenta: la caseta puede hablar", voz(caseta, "hablando"));
+  await caseta.waitForTimeout(4000);
+  ok((await voz(caseta, "hablando")()) && (await voz(propia, "hablando")()), "misma cuenta: ninguno saca al otro");
+  await hasta("misma cuenta: la caseta oye a la casa", async () => (await volumen(caseta)) > 0.01);
+  await hasta("misma cuenta: la casa oye a la caseta", async () => (await volumen(propia)) > 0.01);
+  // Cada quien entra solo con el perfil que le toca, aunque la cuenta tenga otro.
+  const suLado = async (r) => (r.j?.pase ? JSON.parse(Buffer.from(r.j.pase.split(".")[1], "base64url")).sub : r.c);
+  ok((await suLado(await pedir("01", { llamada: propiaId }))) === "caseta" && (await suLado(await pedir("01", { llamada: propiaId }, { ins: "09" }))) === "casa", "misma cuenta: el lado lo da el perfil que usa el equipo");
+  ok((await suLado(await pedir("01", { llamada: propiaId }, { ins: "08" }))) !== "caseta", "con el perfil de vigilante de otro condominio no entra como caseta");
+  ok((await suLado(await pedir("03", { llamada: propiaId }, { ins: "01" }))) === 409, "con el perfil de otra persona no entra");
+  await boton(propia, "Autorizar").click();
+  await hasta("misma cuenta: la caseta ve AUTORIZADO", () => caseta.getByText("AUTORIZADO", { exact: true }).isVisible());
 
   const [caseta2, ana2] = await Promise.all([persona("01", SIN), persona("02", SIN)]);
   await ana2.goto(SIN + "/residente");

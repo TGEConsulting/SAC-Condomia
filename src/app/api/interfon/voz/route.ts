@@ -1,9 +1,20 @@
 import { NextResponse, type NextRequest } from "next/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { paseDeVoz, vozConfigurada } from "@/lib/voz";
 import type { Lado } from "@/lib/interfon";
 
 const error = (texto: string, status: number) => NextResponse.json({ error: texto }, { status });
+
+/** ¿Este equipo usa ahora el perfil de vigilante del condominio de la llamada? */
+async function conPerfilDeVigilante(supabase: SupabaseClient, usuario: string, inscripcion: string | undefined, llamada: string) {
+  if (!inscripcion) return false;
+  const [l, i] = await Promise.all([
+    supabase.from("interfon_llamadas").select("condominio_id").eq("id", llamada).maybeSingle(),
+    supabase.from("inscripciones").select("condominio_id").eq("id", inscripcion).eq("user_id", usuario).eq("estado", "activo").eq("rol", "vigilante").maybeSingle(),
+  ]);
+  return !!l.data && l.data.condominio_id === i.data?.condominio_id;
+}
 
 /**
  * Hablar en una llamada de la caseta. Con `contestar`, el residente la contesta y recibe su pase; sin él, pide pase quien ya
@@ -35,6 +46,13 @@ export async function POST(request: NextRequest) {
   if (fallo) return error("Sin respuesta", 503);
   const turno = (data as { lado: Lado; segundos: number }[] | null)?.[0];
   if (!turno) return NextResponse.json({ resultado: "terminada" }, { status: 409 });
-  const pase = await paseDeVoz(llamada, turno.lado, turno.segundos);
+  // La base decide si la cuenta puede hablar; el lado lo da el perfil que usa este equipo. Quien es vigilante y también vive en la
+  // casa que contestó sería «la casa» en sus dos equipos, y al entrar el segundo saldría el primero.
+  let lado = turno.lado;
+  if (cuerpo?.contestar !== true) {
+    if (await conPerfilDeVigilante(supabase, user.id, request.cookies.get("inscripcion_activa")?.value, llamada)) lado = "caseta";
+    else if (lado === "caseta") return NextResponse.json({ resultado: "terminada" }, { status: 409 });
+  }
+  const pase = await paseDeVoz(llamada, lado, turno.segundos);
   return NextResponse.json({ resultado: "ok", ...pase }, { headers: { "Cache-Control": "no-store" } });
 }
