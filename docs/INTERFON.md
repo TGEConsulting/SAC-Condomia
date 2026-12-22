@@ -70,7 +70,8 @@ Cada casa elige su regla en **Residente › Caseta › Si nadie contesta**, una 
 - **Quién las cambia:** cualquier cuenta de residente activa de la casa. Las demás cuentas reciben un aviso y ven quién las cambió y cuándo. La administración las ve en Administración › Interfón, sin poder cambiarlas.
 - **Si se va quien puso la regla** (su cuenta deja de estar activa en esa casa), esa regla deja de valer y vuelve a «No dejar pasar».
 - **Paquetería bloqueada por adeudo:** manda sobre «Recibirlo en caseta»: el paquete no se recibe y la caseta ve por qué.
-- **Modos de entrega y entregas esperadas:** siguen igual. «Recibirlo en caseta» solo aplica cuando la caseta llamó y nadie contestó.
+- **Entregas avisadas con «Llamar cuando llegue»:** manda ese aviso y no la regla de la casa: si nadie contesta, no se recibe. La llamada no dice de qué entrega se trata, así que la caseta ve las que avisó esa casa (primero las de la misma empresa) y elige una, o «Ninguna de estas», y entonces sí aplica la regla.
+- **Los otros modos de entrega y las entregas sin aviso:** aplica la regla de la casa cuando la caseta llamó y nadie contestó.
 - **Qué ve la caseta:** solo la regla de la casa a la que llamó y para ese tipo de llegada.
 - **Registro de cambios:** se borra a los mismos días que las bitácoras, menos la última regla de cada tipo, que se queda mientras valga.
 
