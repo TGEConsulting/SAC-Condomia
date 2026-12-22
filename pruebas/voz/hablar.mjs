@@ -191,6 +191,10 @@ try {
   await caseta.screenshot({ path: `${FOTOS}/5-caseta-sin-decidir.png` });
   await ana.goto(`${CON}/residente/interfon/${cuatro}`);
   await hasta("la casa todavía puede decidir unos minutos", () => boton(ana, "Autorizar").isVisible());
+  base(`update public.interfon_llamadas set expira_en = now() - interval '6 minutes' where id = '${cuatro}'`);
+  await ana.reload();
+  await hasta("después, la casa ve que faltó decidir", () => ana.getByText("Faltó autorizar o no", { exact: true }).isVisible());
+  ok(!(await ana.getByText("Llamada perdida").count()), "y no «Llamada perdida»");
   await caseta.goto(`${CON}/vigilante/sin-qr?sin_respuesta=${cuatro}`);
   ok(!(await caseta.getByText("no contestó").count()), "el registro no abre con esa llamada");
   await caseta.goto(`${CON}/vigilante/interfon/llamada/${cuatro}`);
@@ -200,6 +204,14 @@ try {
   await ana.waitForTimeout(700);
   await boton(ana, "No autorizar").click();
   await hasta("y la casa ya puede decidir", () => caseta.getByText("NO AUTORIZADO", { exact: true }).isVisible());
+
+  // Nadie contesta: eso sí es una llamada perdida.
+  await ana.goto(CON + "/residente");
+  await ana.waitForTimeout(4000);
+  const cinco = await llamar(caseta, CON, "Quinta Persona");
+  base(`update public.interfon_llamadas set expira_en = now() - interval '6 minutes' where id = '${cinco}'`);
+  await ana.goto(`${CON}/residente/interfon/${cinco}`);
+  await hasta("si nadie contestó, la casa sigue viendo «Llamada perdida»", () => ana.getByText("Llamada perdida", { exact: true }).isVisible());
 
   const [caseta2, ana2] = await Promise.all([persona("01", SIN), persona("02", SIN)]);
   await ana2.goto(SIN + "/residente");
