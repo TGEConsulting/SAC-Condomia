@@ -44,3 +44,6 @@ next-env.d.ts
 .vercel
 .env*
 !.env.example
+
+# pruebas/voz y movil/pruebas-emulador.sh
+/resultados

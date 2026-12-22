@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { contextoRol } from "@/lib/contexto";
 import { ahoraMs, fechaHora } from "@/lib/fechas";
 import { COLUMNAS_LLAMADA, MARGEN_TARDE_MS, type Llamada } from "@/lib/interfon";
+import { vozConfigurada } from "@/lib/voz";
 import { ChatCaseta } from "@/app/interfon/chat";
 import { mensajesDeCasa } from "@/app/interfon/datos";
 import { Regreso } from "../../regreso";
@@ -28,7 +29,7 @@ export default async function LlamadaResidente({ params }: { params: Promise<{ i
       <Regreso href="/residente/interfon">Caseta</Regreso>
       <EnPantalla key={l.id} id={l.id} intentos={l.intentos} />
       <Tarjeta titulo="Llaman de la caseta" principal>
-        <ResponderLlamada key={`${l.id}/${l.intentos}/${l.estado}`} id={l.id} visitante={l.visitante} motivo={l.motivo} estado={l.estado} abierta={abierta} />
+        <ResponderLlamada key={`${l.id}/${l.intentos}/${l.estado}`} id={l.id} visitante={l.visitante} motivo={l.motivo} estado={l.estado} abierta={abierta} voz={vozConfigurada()} contestada={!!l.contestada_en} />
         <p className="mt-3 text-sm text-mute">{abierta ? "" : `${l.visitante} · `}{fechaHora(l.creado_en)}</p>
       </Tarjeta>
       <ChatCaseta condominioId={condominioId} unidad={unidad} lado="casa" iniciales={await mensajesDeCasa(supabase, condominioId, unidad)} enviar={enviarDesdeCasa} leer={leerEnCasa} />

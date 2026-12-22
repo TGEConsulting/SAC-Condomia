@@ -54,11 +54,11 @@ fotos=/sdcard/Android/media/$paquete/fotos
 adb shell mkdir -p "$fotos"
 adb logcat -c
 if [ "$api" -lt 31 ]; then
-  # Control: ¿suena un aviso del propio sistema, sin nada de Condomia? En la imagen de Android 11 no sonó en 90 segundos,
-  # así que ahí las pruebas del tono fallan hasta que el emulador empieza a sonar. No dicen si falla en un celular real.
-  adb shell cmd notification post -t Control control prueba >/dev/null
-  sleep 5
-  adb shell dumpsys audio | grep -q 'new player.*USAGE_NOTIFICATION' && echo "Control: el sistema suena" || echo "Control: el sistema tampoco suena"
+  # Android 11 arranca por primera vez con los sonidos de avisos apagados hasta que termina el asistente de configuración,
+  # que cambia una vez este ajuste de la barra de estado. La imagen del emulador no trae asistente: aquí se hace ese cambio.
+  adb shell cmd statusbar send-disable-flag notification-alerts
+  adb shell cmd statusbar send-disable-flag none
+  sleep 2
   estado_del_sonido "antes de las pruebas"
 fi
 timeout 420 adb shell am instrument -w -r -e additionalTestOutputDir "$fotos" "$paquete.test/androidx.test.runner.AndroidJUnitRunner" | tee resultados/pruebas.txt || echo "Las pruebas no terminaron a tiempo"

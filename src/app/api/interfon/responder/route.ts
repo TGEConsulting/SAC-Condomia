@@ -1,6 +1,7 @@
 import { after, NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { despacharPush } from "@/lib/push";
+import { terminarVoz } from "@/lib/voz";
 
 /**
  * Respuesta desde los botones de la notificación (public/sw.js), sin abrir la app. Usa la sesión de quien responde:
@@ -22,6 +23,7 @@ export async function POST(request: NextRequest) {
   if (!user) return NextResponse.json({ error: "Sin sesión" }, { status: 401 });
   const { data, error } = await supabase.rpc("interfon_responder", { p_llamada: cuerpo.llamada, p_autoriza: cuerpo.autoriza });
   if (error) return NextResponse.json({ error: "No se pudo responder" }, { status: 409 });
-  after(() => despacharPush().catch(() => 0));
+  const { llamada } = cuerpo;
+  after(() => Promise.all([despacharPush().catch(() => 0), terminarVoz(llamada)]));
   return NextResponse.json(data);
 }

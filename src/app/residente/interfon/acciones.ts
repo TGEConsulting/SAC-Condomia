@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { contextoRol } from "@/lib/contexto";
 import { despacharPush } from "@/lib/push";
+import { terminarVoz } from "@/lib/voz";
 import { mensajeDeError } from "@/app/interfon/datos";
 import { esReglaCasa, TIPOS_REGLA, type EstadoLlamada } from "@/lib/interfon";
 
@@ -15,7 +16,7 @@ export async function responderLlamada(id: string, autoriza: boolean): Promise<R
   if (typeof autoriza !== "boolean") return { error: "Falta la respuesta." };
   const { data, error } = await supabase.rpc("interfon_responder", { p_llamada: id, p_autoriza: autoriza });
   if (error) return { error: mensajeDeError(error, "No se pudo enviar tu respuesta. Intenta de nuevo.") };
-  after(() => despacharPush().catch(() => 0));
+  after(() => Promise.all([despacharPush().catch(() => 0), terminarVoz(id)]));
   return data as Respuesta;
 }
 

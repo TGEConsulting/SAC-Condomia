@@ -4,6 +4,7 @@ import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { contextoRol } from "@/lib/contexto";
 import { despacharPush } from "@/lib/push";
+import { terminarVoz } from "@/lib/voz";
 import { mensajeDeError } from "@/app/interfon/datos";
 
 const RUTA = "/vigilante/interfon";
@@ -37,7 +38,9 @@ export async function repetirLlamada(id: string, reintento: boolean): Promise<st
 export async function cerrarLlamada(id: string, cancelar: boolean): Promise<string | null> {
   const { supabase } = await caseta();
   const { error } = await supabase.rpc("interfon_cerrar", { p_llamada: id, p_cancelar: cancelar === true });
-  return error ? mensajeDeError(error, "No se pudo cancelar. Intenta de nuevo.") : null;
+  if (error) return mensajeDeError(error, "No se pudo cancelar. Intenta de nuevo.");
+  after(() => terminarVoz(id));
+  return null;
 }
 
 export async function enviarDesdeCaseta(unidad: string, texto: string): Promise<string | null> {
