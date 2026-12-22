@@ -36,6 +36,27 @@ public final class Servidor {
 
     enum Respuesta { AUTORIZADA, NO_AUTORIZADA, YA_TERMINO, SIN_SESION }
 
+    /** El permiso para entrar a una conversación, o por qué no se pudo contestar. */
+    public static final class Pase {
+
+        /** ok, ya_contestada, ya_respondida, cancelada, tarde, terminada, sin_voz o sin_sesion. */
+        final String resultado;
+        final String url;
+        final String pase;
+        final int segundos;
+
+        Pase(String resultado, String url, String pase, int segundos) {
+            this.resultado = resultado;
+            this.url = url;
+            this.pase = pase;
+            this.segundos = segundos;
+        }
+
+        boolean listo() {
+            return resultado.equals("ok") && !url.isEmpty() && !pase.isEmpty();
+        }
+    }
+
     /** ¿La llamada sigue sonando? No pide sesión: el celular tiene que callarse aunque la suya haya vencido. */
     static Estado preguntar(String llamada) throws IOException {
         HttpURLConnection c = abrir("/api/interfon/suena?id=" + llamada, 2000);
@@ -53,33 +74,65 @@ public final class Servidor {
 
     /** Manda la respuesta de la casa con la sesión de la app. La base comprueba que la persona viva en esa casa. */
     static Respuesta responder(String llamada, boolean autoriza) throws IOException {
-        CookieManager galletas = CookieManager.getInstance();
-        HttpURLConnection c = abrir("/api/interfon/responder", 8000);
         try {
-            c.setRequestMethod("POST");
-            c.setDoOutput(true);
-            c.setRequestProperty("Content-Type", "application/json");
-            c.setRequestProperty("Origin", base); // la ruta solo acepta respuestas de la propia Condomia
-            String sesion = galletas.getCookie(base);
-            if (sesion != null) c.setRequestProperty("Cookie", sesion);
-            c.getOutputStream().write(new JSONObject().put("llamada", llamada).put("autoriza", autoriza).toString().getBytes(StandardCharsets.UTF_8));
-            int codigo = c.getResponseCode();
-            // El servidor pudo renovar la sesión: si no se guarda la nueva, la app quedaría con una que ya no sirve.
-            for (Map.Entry<String, List<String>> h : c.getHeaderFields().entrySet()) {
-                if ("Set-Cookie".equalsIgnoreCase(h.getKey())) for (String g : h.getValue()) galletas.setCookie(base, g);
+            HttpURLConnection c = mandar("/api/interfon/responder", new JSONObject().put("llamada", llamada).put("autoriza", autoriza));
+            try {
+                int codigo = c.getResponseCode();
+                if (sinSesion(codigo)) return Respuesta.SIN_SESION;
+                if (codigo != 200) throw new IOException("Respuesta no aceptada: " + codigo);
+                String estado = new JSONObject(leer(c)).optString("estado");
+                if (estado.equals("autorizada")) return Respuesta.AUTORIZADA;
+                if (estado.equals("no_autorizada")) return Respuesta.NO_AUTORIZADA;
+                return Respuesta.YA_TERMINO;
+            } finally {
+                c.disconnect();
             }
-            galletas.flush();
-            if (codigo == 401 || (codigo >= 300 && codigo < 400)) return Respuesta.SIN_SESION; // proxy.ts manda a iniciar sesión
-            if (codigo != 200) throw new IOException("Respuesta no aceptada: " + codigo);
-            String estado = new JSONObject(leer(c)).optString("estado");
-            if (estado.equals("autorizada")) return Respuesta.AUTORIZADA;
-            if (estado.equals("no_autorizada")) return Respuesta.NO_AUTORIZADA;
-            return Respuesta.YA_TERMINO;
         } catch (JSONException e) {
             throw new IOException(e);
-        } finally {
-            c.disconnect();
         }
+    }
+
+    /** Contesta para hablar. No autoriza nada: el servidor avisa a la caseta y da un pase que solo sirve para esta llamada. */
+    static Pase contestar(String llamada) throws IOException {
+        try {
+            HttpURLConnection c = mandar("/api/interfon/voz", new JSONObject().put("llamada", llamada).put("contestar", true));
+            try {
+                int codigo = c.getResponseCode();
+                if (sinSesion(codigo)) return new Pase("sin_sesion", "", "", 0);
+                if (codigo == 404) return new Pase("sin_voz", "", "", 0);
+                if (codigo != 200 && codigo != 409) throw new IOException("No se pudo contestar: " + codigo);
+                JSONObject d = new JSONObject(leer(c));
+                return new Pase(d.optString("resultado", "terminada"), d.optString("url"), d.optString("pase"), d.optInt("segundos"));
+            } finally {
+                c.disconnect();
+            }
+        } catch (JSONException e) {
+            throw new IOException(e);
+        }
+    }
+
+    /** proxy.ts manda a iniciar sesión con una redirección. */
+    private static boolean sinSesion(int codigo) {
+        return codigo == 401 || (codigo >= 300 && codigo < 400);
+    }
+
+    private static HttpURLConnection mandar(String ruta, JSONObject cuerpo) throws IOException {
+        CookieManager galletas = CookieManager.getInstance();
+        HttpURLConnection c = abrir(ruta, 8000);
+        c.setRequestMethod("POST");
+        c.setDoOutput(true);
+        c.setRequestProperty("Content-Type", "application/json");
+        c.setRequestProperty("Origin", base); // las rutas solo aceptan a la propia Condomia
+        String sesion = galletas.getCookie(base);
+        if (sesion != null) c.setRequestProperty("Cookie", sesion);
+        c.getOutputStream().write(cuerpo.toString().getBytes(StandardCharsets.UTF_8));
+        c.getResponseCode();
+        // El servidor pudo renovar la sesión: si no se guarda la nueva, la app quedaría con una que ya no sirve.
+        for (Map.Entry<String, List<String>> h : c.getHeaderFields().entrySet()) {
+            if ("Set-Cookie".equalsIgnoreCase(h.getKey())) for (String g : h.getValue()) galletas.setCookie(base, g);
+        }
+        galletas.flush();
+        return c;
     }
 
     private static HttpURLConnection abrir(String ruta, int ms) throws IOException {
@@ -92,7 +145,7 @@ public final class Servidor {
     }
 
     private static String leer(HttpURLConnection c) throws IOException {
-        try (InputStream in = c.getInputStream()) {
+        try (InputStream in = c.getResponseCode() < 400 ? c.getInputStream() : c.getErrorStream()) {
             ByteArrayOutputStream todo = new ByteArrayOutputStream();
             byte[] parte = new byte[4096];
             for (int n; (n = in.read(parte)) > 0; ) todo.write(parte, 0, n);

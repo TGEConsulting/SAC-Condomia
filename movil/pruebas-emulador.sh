@@ -61,6 +61,8 @@ if [ "$api" -lt 31 ]; then
   sleep 2
   estado_del_sonido "antes de las pruebas"
 fi
+# El servicio de voz corre en esta computadora; el emulador lo ve como si fuera suyo.
+adb reverse tcp:7880 tcp:7880
 timeout 420 adb shell am instrument -w -r -e additionalTestOutputDir "$fotos" "$paquete.test/androidx.test.runner.AndroidJUnitRunner" | tee resultados/pruebas.txt || echo "Las pruebas no terminaron a tiempo"
 [ "$api" -ge 31 ] || estado_del_sonido "después de las pruebas"
 adb logcat -d >resultados/registro.txt || true

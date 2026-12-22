@@ -18,7 +18,7 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import mx.condomia.app.R;
 
-/** Revisa los dos permisos que necesita la llamada y deja oírla con la app cerrada, sin que nadie llame de la caseta. */
+/** Revisa los permisos que necesita la llamada y deja oírla con la app cerrada, sin que nadie llame de la caseta. */
 public class AjustesTimbreActivity extends AppCompatActivity {
 
     private static final int ESPERA_SEG = 10;
@@ -27,6 +27,13 @@ public class AjustesTimbreActivity extends AppCompatActivity {
     private final ActivityResultLauncher<String> permiso = registerForActivityResult(new ActivityResultContracts.RequestPermission(), dado -> {
         // Tras negarlo dos veces Android ya no pregunta: solo queda abrir los ajustes.
         if (!dado && Build.VERSION.SDK_INT >= 33 && !shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)) abrirAjustesDeAvisos();
+    });
+
+    // Se pide aquí y no al contestar: con el celular bloqueado Android no puede mostrar la pregunta.
+    private final ActivityResultLauncher<String> microfono = registerForActivityResult(new ActivityResultContracts.RequestPermission(), dado -> {
+        if (!dado && !shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO)) {
+            startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
+        }
     });
 
     @Override
@@ -40,6 +47,7 @@ public class AjustesTimbreActivity extends AppCompatActivity {
             return todo;
         });
         findViewById(R.id.activar_avisos).setOnClickListener(v -> pedirAvisos());
+        findViewById(R.id.activar_micro).setOnClickListener(v -> microfono.launch(Manifest.permission.RECORD_AUDIO));
         findViewById(R.id.activar_pantalla).setOnClickListener(v -> abrirAjustesDePantalla());
         findViewById(R.id.probar).setOnClickListener(v -> {
             TimbreService.probar(getApplicationContext(), ESPERA_SEG, DURACION_SEG);
@@ -53,10 +61,12 @@ public class AjustesTimbreActivity extends AppCompatActivity {
         NotificationManager nm = getSystemService(NotificationManager.class);
         boolean avisos = nm.areNotificationsEnabled();
         boolean pantalla = Build.VERSION.SDK_INT < 34 || nm.canUseFullScreenIntent();
+        boolean micro = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+        findViewById(R.id.activar_micro).setVisibility(micro ? View.GONE : View.VISIBLE);
         findViewById(R.id.activar_avisos).setVisibility(avisos ? View.GONE : View.VISIBLE);
         findViewById(R.id.activar_pantalla).setVisibility(pantalla ? View.GONE : View.VISIBLE);
         findViewById(R.id.probar).setEnabled(avisos);
-        ((TextView) findViewById(R.id.permisos)).setText(avisos && pantalla ? R.string.permisos_listos : R.string.permisos_faltan);
+        ((TextView) findViewById(R.id.permisos)).setText(avisos && pantalla && micro ? R.string.permisos_listos : R.string.permisos_faltan);
     }
 
     private void pedirAvisos() {

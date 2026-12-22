@@ -24,6 +24,7 @@ final class Avisos {
     static final int SONANDO = 1;
     static final int EN_SILENCIO = 2;
     static final int PERDIDA = 3;
+    static final int HABLANDO = 4;
 
     private static final int FIJO = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
 
@@ -65,6 +66,18 @@ final class Avisos {
     /** La misma llamada, ya sin sonido: mientras la persona decide, o en la cuenta regresiva de la prueba. */
     static Notification enSilencio(Context c, Llamada l, String cuerpo) {
         return basica(c, CANAL_SILENCIO, l).setContentText(cuerpo).setOngoing(true).setContentIntent(pantalla(c, l, true)).build();
+    }
+
+    /** Mientras se habla: deja volver a la pantalla o colgar desde cualquier lado. */
+    static Notification hablando(Context c, Llamada l) {
+        PendingIntent colgar = PendingIntent.getService(c, 1, new Intent(c, VozService.class).setAction(VozService.COLGAR), FIJO);
+        Person caseta = new Person.Builder().setName(c.getString(R.string.en_llamada)).setImportant(true).build();
+        return basica(c, CANAL_SILENCIO, l)
+            .setCategory(NotificationCompat.CATEGORY_CALL)
+            .setOngoing(true)
+            .setStyle(NotificationCompat.CallStyle.forOngoingCall(caseta, colgar))
+            .setContentIntent(pantalla(c, l, false))
+            .build();
     }
 
     static void avisarPerdida(Context c, Llamada l) {

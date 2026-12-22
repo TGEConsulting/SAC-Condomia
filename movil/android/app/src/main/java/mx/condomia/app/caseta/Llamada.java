@@ -6,7 +6,7 @@ import androidx.annotation.Nullable;
 import java.util.Map;
 
 /** Una llamada de la caseta, como llega en el aviso. */
-final class Llamada {
+public final class Llamada {
 
     static final String ID = "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$";
     private static final int MAX_SEGUNDOS = 60;
@@ -19,14 +19,17 @@ final class Llamada {
     final long venceEn;
     /** Prueba del timbre desde el propio celular: suena igual, pero no pregunta ni contesta nada a la caseta. */
     final boolean prueba;
+    /** La caseta puede hablar: «Contestar» abre la conversación. Sin esto, solo hay botones para autorizar o no. */
+    final boolean voz;
 
-    private Llamada(String id, String intento, String titulo, String cuerpo, long venceEn, boolean prueba) {
+    private Llamada(String id, String intento, String titulo, String cuerpo, long venceEn, boolean prueba, boolean voz) {
         this.id = id;
         this.intento = intento;
         this.titulo = titulo;
         this.cuerpo = cuerpo;
         this.venceEn = venceEn;
         this.prueba = prueba;
+        this.voz = voz;
     }
 
     /** Mismos datos que manda src/lib/push.ts a los avisos web. Null si no es una llamada que deba sonar. */
@@ -41,11 +44,11 @@ final class Llamada {
             return null;
         }
         if (segundos <= 0) return null;
-        return new Llamada(id, o(d.get("intento"), "1"), o(d.get("titulo"), "Llaman de la caseta"), o(d.get("cuerpo"), ""), SystemClock.elapsedRealtime() + Math.min(segundos, MAX_SEGUNDOS) * 1000L, false);
+        return new Llamada(id, o(d.get("intento"), "1"), o(d.get("titulo"), "Llaman de la caseta"), o(d.get("cuerpo"), ""), SystemClock.elapsedRealtime() + Math.min(segundos, MAX_SEGUNDOS) * 1000L, false, "1".equals(d.get("voz")));
     }
 
     static Llamada dePrueba(int segundos) {
-        return new Llamada("prueba", String.valueOf(SystemClock.elapsedRealtime()), "Prueba de la caseta", "Así sonará cuando llamen de la caseta.", SystemClock.elapsedRealtime() + segundos * 1000L, true);
+        return new Llamada("prueba", String.valueOf(SystemClock.elapsedRealtime()), "Prueba de la caseta", "Así sonará cuando llamen de la caseta.", SystemClock.elapsedRealtime() + segundos * 1000L, true, false);
     }
 
     /** Cada intento de la caseta suena de nuevo, aunque sea la misma visita. */
@@ -62,13 +65,13 @@ final class Llamada {
     }
 
     Intent en(Intent i) {
-        return i.putExtra("id", id).putExtra("intento", intento).putExtra("titulo", titulo).putExtra("cuerpo", cuerpo).putExtra("venceEn", venceEn).putExtra("prueba", prueba);
+        return i.putExtra("id", id).putExtra("intento", intento).putExtra("titulo", titulo).putExtra("cuerpo", cuerpo).putExtra("venceEn", venceEn).putExtra("prueba", prueba).putExtra("voz", voz);
     }
 
     @Nullable
     static Llamada de(@Nullable Intent i) {
         if (i == null || i.getStringExtra("id") == null) return null;
-        return new Llamada(i.getStringExtra("id"), i.getStringExtra("intento"), i.getStringExtra("titulo"), i.getStringExtra("cuerpo"), i.getLongExtra("venceEn", 0), i.getBooleanExtra("prueba", false));
+        return new Llamada(i.getStringExtra("id"), i.getStringExtra("intento"), i.getStringExtra("titulo"), i.getStringExtra("cuerpo"), i.getLongExtra("venceEn", 0), i.getBooleanExtra("prueba", false), i.getBooleanExtra("voz", false));
     }
 
     private static String o(@Nullable String valor, String siFalta) {

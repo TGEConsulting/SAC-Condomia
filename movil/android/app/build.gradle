@@ -46,6 +46,8 @@ dependencies {
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     implementation project(':capacitor-android')
     implementation "com.google.firebase:firebase-messaging:26.0.3"
+    implementation "io.livekit:livekit-android:2.26.1" // la voz del interfón
+    implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
     androidTestImplementation "androidx.test.uiautomator:uiautomator:2.3.0"

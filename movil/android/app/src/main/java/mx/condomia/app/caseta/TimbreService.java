@@ -30,7 +30,7 @@ public class TimbreService extends Service {
     static final String RECHAZAR = "rechazar";
     private static final String ESPERA = "espera";
 
-    enum Fin { RECHAZADA, RESPONDIDA, TERMINADA, PERDIDA }
+    enum Fin { RECHAZADA, RESPONDIDA, CONTESTADA, TERMINADA, PERDIDA }
 
     interface Oyente {
         void termino(Llamada llamada, Fin fin);
@@ -101,6 +101,12 @@ public class TimbreService extends Service {
     static void respondida(Llamada l) {
         atender(l);
         if (servicio != null && activa(l)) servicio.acabar(Fin.RESPONDIDA);
+    }
+
+    /** Se contestó en este celular y empieza la conversación: desde aquí la cuida VozService. */
+    static void contestada(Llamada l) {
+        atender(l);
+        if (servicio != null && activa(l)) servicio.acabar(Fin.CONTESTADA);
     }
 
     @Override

@@ -87,10 +87,8 @@ public class LlamadaTest {
     @Test
     public void contestarAbreLaPantallaYNoAutorizaNada() {
         llega(id, 1, 30);
-        UiObject2 contestar = cel.wait(Until.findObject(boton("Answer|Contestar|Responder")), 8000);
-        assertNotNull("el aviso sale arriba con el celular en uso", contestar);
-        espera("el tono", 5000, this::sonandoTono);
-        contestar.click();
+        espera("el tono", 8000, this::sonandoTono);
+        tocarEnElAviso("Answer|Contestar|Responder");
         assertNotNull(cel.wait(Until.findObject(By.text("Autorizar").enabled(true)), 5000));
         espera("que deje de sonar al contestar", 3000, () -> !sonandoTono());
         SystemClock.sleep(1000);
@@ -101,9 +99,7 @@ public class LlamadaTest {
     @Test
     public void rechazarSoloCallaEsteCelular() {
         llega(id, 1, 30);
-        UiObject2 rechazar = cel.wait(Until.findObject(boton("Decline|Rechazar")), 8000);
-        assertNotNull(rechazar);
-        rechazar.click();
+        tocarEnElAviso("Decline|Rechazar");
         calladoYa();
         SystemClock.sleep(1000);
         assertTrue("rechazar no le responde a la caseta", caseta.respuestas.isEmpty());
@@ -250,6 +246,15 @@ public class LlamadaTest {
         d.put("tipo", "fin");
         d.put("llamada", id);
         return d;
+    }
+
+    /** Toca un botón del aviso cuando ya terminó de bajar: a media animación el toque cae donde ya no está. */
+    private void tocarEnElAviso(String texto) {
+        assertNotNull("el aviso sale arriba con el celular en uso", cel.wait(Until.findObject(boton(texto)), 8000));
+        SystemClock.sleep(1500);
+        UiObject2 b = cel.findObject(boton(texto));
+        assertNotNull("el aviso sigue arriba", b);
+        b.click();
     }
 
     private static BySelector boton(String texto) {

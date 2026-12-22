@@ -1,0 +1,235 @@
+package mx.condomia.app.caseta
+
+import android.Manifest
+import android.app.Notification
+import android.app.NotificationManager
+import android.content.Context
+import android.os.Build
+import android.os.SystemClock
+import android.util.Base64
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.Until
+import io.livekit.android.LiveKit
+import io.livekit.android.audio.AudioBufferCallback
+import io.livekit.android.room.Room
+import io.livekit.android.room.track.LocalAudioTrack
+import io.livekit.android.room.track.RemoteAudioTrack
+import io.livekit.android.room.track.Track
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.util.UUID
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.regex.Pattern
+import javax.crypto.Mac
+import javax.crypto.spec.SecretKeySpec
+import kotlin.math.PI
+import kotlin.math.sin
+import kotlinx.coroutines.runBlocking
+import livekit.org.webrtc.AudioTrackSink
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** Contestar y hablar, contra un LiveKit de prueba en 127.0.0.1:7880 (`livekit-server --dev`). La caseta es otra conexión real. */
+@RunWith(AndroidJUnit4::class)
+class VozTest {
+
+    private val ins = InstrumentationRegistry.getInstrumentation()
+    private val c: Context = ins.targetContext
+    private val cel = UiDevice.getInstance(ins)
+    private val nm = c.getSystemService(NotificationManager::class.java)
+    private val caseta = CasetaSimulada()
+    private val id = UUID.randomUUID().toString()
+    private var sala: Room? = null
+
+    @Before
+    fun preparar() {
+        Servidor.usar(caseta.base())
+        ins.uiAutomation.grantRuntimePermission(c.packageName, Manifest.permission.RECORD_AUDIO)
+        if (Build.VERSION.SDK_INT >= 33) ins.uiAutomation.grantRuntimePermission(c.packageName, Manifest.permission.POST_NOTIFICATIONS)
+        cel.wakeUp()
+        cel.executeShellCommand("wm dismiss-keyguard")
+        cel.pressHome()
+        SystemClock.sleep(500)
+    }
+
+    @After
+    fun limpiar() {
+        ins.runOnMainSync { VozService.colgar() }
+        TimbreService.terminar(id)
+        sala?.disconnect()
+        sala?.release()
+        caseta.close()
+        SystemClock.sleep(1000)
+    }
+
+    @Test
+    fun hablaConLaCasetaYLuegoAutoriza() {
+        daPase()
+        entraLaCaseta()
+        contesta()
+        assertNotNull("conecta", texto("Ya puedes hablar|Habla la caseta", 20000))
+        assertNull("deja de sonar", aviso(Avisos.SONANDO))
+        assertNotNull("sigue como llamada en curso", aviso(Avisos.HABLANDO))
+        assertTrue("no autoriza al contestar", caseta.respuestas.isEmpty())
+        val peticion = caseta.contestadas.single()
+        assertTrue(peticion, peticion.contains("\"llamada\":\"$id\"") && peticion.contains("\"contestar\":true") && peticion.contains("Origin: ${caseta.base()}"))
+
+        assertNotNull("se oye a la caseta", texto("Habla la caseta", 15000))
+        val recibido = oirALaCasa()
+        espera("que a la caseta le llegue el audio de la casa", 15000) { recibido.get() > 50 }
+
+        cel.findObject(By.text("Silenciarme")).click()
+        assertNotNull(cel.wait(Until.findObject(By.text("Activar micrófono")), 5000))
+        espera("que el micrófono quede en silencio", 5000) { sala!!.remoteParticipants.values.first().getTrackPublication(Track.Source.MICROPHONE)!!.muted }
+
+        cel.findObject(By.text("Autorizar")).click()
+        assertNotNull(texto("Entrada autorizada", 5000))
+        assertEquals(1, caseta.respuestas.size)
+        espera("que la casa salga de la conversación", 8000) { sala!!.remoteParticipants.isEmpty() }
+        espera("que se quite el aviso de llamada en curso", 3000) { aviso(Avisos.HABLANDO) == null }
+    }
+
+    @Test
+    fun sigueHablandoConLaPantallaApagadaYPuedeColgar() {
+        daPase()
+        entraLaCaseta()
+        contesta()
+        assertNotNull(texto("Ya puedes hablar|Habla la caseta", 20000))
+        cel.sleep()
+        SystemClock.sleep(6000)
+        assertFalse("la casa sigue en la conversación", sala!!.remoteParticipants.isEmpty())
+        val recibido = oirALaCasa()
+        espera("que siga llegando audio con la pantalla apagada", 10000) { recibido.get() > 50 }
+        cel.wakeUp()
+        cel.executeShellCommand("wm dismiss-keyguard")
+        cel.wait(Until.findObject(By.text("Colgar")), 8000).click()
+        assertNotNull("colgar no decide nada", texto("La conversación terminó", 5000))
+        assertNotNull(cel.findObject(By.text("Autorizar").enabled(true)))
+        assertTrue(caseta.respuestas.isEmpty())
+        espera("que la casa salga", 8000) { sala!!.remoteParticipants.isEmpty() }
+    }
+
+    @Test
+    fun siLaCasetaCuelgaLoDice() {
+        daPase()
+        entraLaCaseta()
+        contesta()
+        assertNotNull(texto("Ya puedes hablar|Habla la caseta", 20000))
+        sala!!.disconnect()
+        assertNotNull(texto("La conversación terminó", 10000))
+        espera("que suelte el micrófono", 3000) { aviso(Avisos.HABLANDO) == null }
+    }
+
+    @Test
+    fun seAcabaElTiempoParaHablar() {
+        daPase(segundos = 8)
+        entraLaCaseta()
+        contesta()
+        assertNotNull(texto("La conversación terminó", 20000))
+    }
+
+    @Test
+    fun siOtraPersonaContestoNoEntra() {
+        caseta.codigoVoz = "409 Conflict"
+        caseta.cuerpoVoz = "{\"resultado\":\"ya_contestada\"}"
+        contesta()
+        assertNotNull(texto("Otra persona de tu casa", 8000))
+        assertNull(aviso(Avisos.HABLANDO))
+    }
+
+    @Test
+    fun siLaVozNoEstaActivaQuedanLosBotones() {
+        contesta()
+        assertNotNull(texto("Autoriza o no con los botones", 8000))
+        assertNotNull(cel.findObject(By.text("Autorizar").enabled(true)))
+        assertNull(cel.findObject(By.text("Contestar y hablar")))
+    }
+
+    @Test
+    fun siLaVozFallaQuedanLosBotones() {
+        caseta.codigoVoz = "200 OK"
+        caseta.cuerpoVoz = "{\"resultado\":\"ok\",\"url\":\"ws://127.0.0.1:9\",\"pase\":\"x\",\"segundos\":60}"
+        contesta()
+        assertNotNull(texto("No se pudo conectar la voz", 40000))
+        assertNotNull(cel.wait(Until.findObject(By.text("Autorizar").enabled(true)), 3000))
+    }
+
+    /** Llega la llamada y se toca «Contestar» en el aviso, como con cualquier llamada. */
+    private fun contesta() {
+        AvisosService.atender(c, mapOf("llamada" to id, "intento" to "1", "segundos" to "40", "titulo" to "Llaman de la caseta", "cuerpo" to "Visita: Persona de Prueba", "voz" to "1"))
+        val contestar = By.text(Pattern.compile("(?s).*(Answer|Contestar|Responder).*", Pattern.CASE_INSENSITIVE))
+        assertNotNull("el aviso con Contestar", cel.wait(Until.findObject(contestar), 10000))
+        SystemClock.sleep(1500) // que termine de bajar: a media animación el toque cae donde ya no está
+        cel.findObject(contestar).click()
+    }
+
+    private fun daPase(segundos: Int = 120) {
+        caseta.codigoVoz = "200 OK"
+        caseta.cuerpoVoz = "{\"resultado\":\"ok\",\"url\":\"$SERVIDOR\",\"pase\":\"${pase("casa")}\",\"segundos\":$segundos}"
+    }
+
+    /** El vigilante: entra a la misma conversación y su micrófono emite un tono. */
+    private fun entraLaCaseta() = runBlocking {
+        val s = LiveKit.create(c)
+        sala = s
+        s.connect(SERVIDOR, pase("caseta"))
+        s.localParticipant.setMicrophoneEnabled(true)
+        val pista = s.localParticipant.getTrackPublication(Track.Source.MICROPHONE)!!.track as LocalAudioTrack
+        pista.setAudioBufferCallback(object : AudioBufferCallback {
+            var n = 0
+            override fun onBuffer(buffer: ByteBuffer, audioFormat: Int, channelCount: Int, sampleRate: Int, bytesRead: Int, captureTimeNs: Long): Long {
+                val muestras = buffer.order(ByteOrder.nativeOrder()).asShortBuffer()
+                for (i in 0 until bytesRead / 2) muestras.put(i, (9000 * sin(2 * PI * 440 * (n++ / channelCount) / sampleRate)).toInt().toShort())
+                return captureTimeNs
+            }
+        })
+    }
+
+    /** Cuenta los pedazos de audio que le van llegando a la caseta desde la app. */
+    private fun oirALaCasa(): AtomicInteger {
+        val cuantos = AtomicInteger()
+        var pista: RemoteAudioTrack? = null
+        espera("la pista de la casa", 10000) {
+            pista = sala!!.remoteParticipants.values.firstOrNull()?.getTrackPublication(Track.Source.MICROPHONE)?.track as? RemoteAudioTrack
+            pista != null
+        }
+        pista!!.addSink(AudioTrackSink { _, _, _, _, _, _ -> cuantos.incrementAndGet() })
+        return cuantos
+    }
+
+    /** Un pase como el de src/lib/voz.ts, firmado con las llaves públicas de `livekit-server --dev`. */
+    private fun pase(quien: String): String {
+        fun b64(b: ByteArray) = Base64.encodeToString(b, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
+        val ahora = System.currentTimeMillis() / 1000
+        val datos = "{\"iss\":\"devkey\",\"sub\":\"$quien\",\"nbf\":${ahora - 60},\"exp\":${ahora + 180},\"video\":{\"roomJoin\":true,\"room\":\"interfon-$id\",\"canSubscribe\":true,\"canPublish\":true,\"canPublishSources\":[\"microphone\"],\"canPublishData\":false}}"
+        val texto = b64("{\"alg\":\"HS256\",\"typ\":\"JWT\"}".toByteArray()) + "." + b64(datos.toByteArray())
+        val firma = Mac.getInstance("HmacSHA256").apply { init(SecretKeySpec("secret".toByteArray(), "HmacSHA256")) }.doFinal(texto.toByteArray())
+        return "$texto.${b64(firma)}"
+    }
+
+    private fun texto(empieza: String, ms: Long) = cel.wait(Until.findObject(By.text(Pattern.compile("(?s)($empieza).*"))), ms)
+
+    private fun aviso(cual: Int): Notification? = nm.activeNotifications.firstOrNull { it.tag == null && it.id == cual }?.notification
+
+    private fun espera(que: String, ms: Long, listo: () -> Boolean) {
+        val fin = SystemClock.elapsedRealtime() + ms
+        while (!listo()) {
+            assertTrue("No pasó a tiempo: $que", SystemClock.elapsedRealtime() < fin)
+            SystemClock.sleep(100)
+        }
+    }
+
+    private companion object {
+        const val SERVIDOR = "ws://127.0.0.1:7880"
+    }
+}
