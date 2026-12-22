@@ -48,5 +48,5 @@ timeout 420 adb shell am instrument -w -r -e additionalTestOutputDir "$fotos" "$
 adb logcat -d >resultados/registro.txt || true
 adb pull "$fotos" resultados/ || true
 adb logcat -d -s Pantalla:I | cut -c 32- || true
-adb logcat -d -s Caseta NotificationService:W RingtonePlayer Ringtone MediaPlayer | cut -c 1-220 | tail -40 || true
+adb logcat -d -s Caseta TestRunner:I NotificationService RingtonePlayer Ringtone:W MediaPlayer:W MediaPlayerNative:W | cut -c 1-220 | tail -120 || true
 grep -E '^OK \(' resultados/pruebas.txt

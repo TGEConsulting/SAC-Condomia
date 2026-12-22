@@ -253,7 +253,7 @@ public class LlamadaTest {
     }
 
     private static BySelector boton(String texto) {
-        return By.text(Pattern.compile(texto, Pattern.CASE_INSENSITIVE));
+        return By.text(Pattern.compile("(?s).*(" + texto + ").*", Pattern.CASE_INSENSITIVE)); // Android 16 le pone un ícono al texto
     }
 
     /** Pantalla de inicio, sin bloqueo: como un celular que alguien trae en la mano. */
@@ -300,9 +300,14 @@ public class LlamadaTest {
     private void espera(String que, long ms, BooleanSupplier listo) {
         long fin = SystemClock.elapsedRealtime() + ms;
         while (!listo.getAsBoolean()) {
-            assertTrue("No pasó a tiempo: " + que, SystemClock.elapsedRealtime() < fin);
+            assertTrue("No pasó a tiempo: " + que + estado(), SystemClock.elapsedRealtime() < fin);
             SystemClock.sleep(100);
         }
+    }
+
+    private String estado() {
+        AudioManager audio = c.getSystemService(AudioManager.class);
+        return " [aviso que suena: " + hayAviso(Avisos.SONANDO) + ", aviso en silencio: " + hayAviso(Avisos.EN_SILENCIO) + ", tono: " + sonandoTono() + ", volumen: " + audio.getStreamVolume(AudioManager.STREAM_RING) + ", modo: " + audio.getRingerMode() + "]";
     }
 
     private void foto(String nombre) {
