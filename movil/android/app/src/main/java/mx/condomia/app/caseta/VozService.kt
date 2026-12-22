@@ -76,7 +76,7 @@ class VozService : Service() {
         tareas.launch {
             s.events.collect { e ->
                 when (e) {
-                    is RoomEvent.ParticipantConnected -> pasarA(Fase.HABLANDO)
+                    is RoomEvent.TrackSubscribed -> pasarA(Fase.HABLANDO)
                     is RoomEvent.ParticipantDisconnected, is RoomEvent.Disconnected -> terminar(Fase.TERMINO)
                     is RoomEvent.ActiveSpeakersChanged -> {
                         seOye = e.speakers.any { it is RemoteParticipant }
@@ -89,7 +89,7 @@ class VozService : Service() {
         try {
             s.connect(url, pase)
             if (!sinPermiso) s.localParticipant.setMicrophoneEnabled(!mudo)
-            pasarA(if (s.remoteParticipants.isEmpty()) Fase.ESPERANDO else Fase.HABLANDO)
+            pasarA(Fase.ESPERANDO) // pasa a hablar cuando llega el audio de la caseta
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

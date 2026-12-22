@@ -43,6 +43,8 @@ public class LlamadaActivity extends AppCompatActivity implements TimbreService.
     private Button micro;
     /** Ya se pidió contestar y falta la respuesta del servidor. */
     private boolean contestando;
+    /** La caseta puede hablar. Se apaga si al contestar el servidor dice que la voz no está activa. */
+    private boolean hayVoz;
 
     @Override
     protected void onCreate(Bundle guardado) {
@@ -94,6 +96,7 @@ public class LlamadaActivity extends AppCompatActivity implements TimbreService.
             reloj.removeCallbacksAndMessages(null);
             respondiendo = false;
             contestando = false;
+            hayVoz = llamada.voz;
             controles.setVisibility(View.GONE);
             hablar.setText(R.string.contestar_y_hablar);
             ((TextView) findViewById(R.id.titulo)).setText(llamada.titulo);
@@ -112,7 +115,7 @@ public class LlamadaActivity extends AppCompatActivity implements TimbreService.
     /** Contestar calla el timbre y, si la caseta tiene voz, abre la conversación. Nunca autoriza la entrada. */
     private void contestar() {
         TimbreService.callar(llamada);
-        if (!llamada.voz || contestando || respondiendo || VozService.activa(llamada)) return;
+        if (!hayVoz || contestando || respondiendo || VozService.activa(llamada)) return;
         contestando = true;
         hablar.setEnabled(false);
         estado.setText(R.string.conectando_voz);
@@ -145,6 +148,7 @@ public class LlamadaActivity extends AppCompatActivity implements TimbreService.
                 cerrarCon(getString(p.resultado.equals("ya_contestada") ? R.string.ya_contestaron : R.string.ya_termino));
             }
             case "sin_voz" -> {
+                hayVoz = false;
                 hablar.setVisibility(View.GONE);
                 estado.setText(R.string.solo_botones);
             }
@@ -268,7 +272,7 @@ public class LlamadaActivity extends AppCompatActivity implements TimbreService.
         no.setVisibility(View.VISIBLE);
         si.setEnabled(activos);
         no.setEnabled(activos);
-        hablar.setVisibility(llamada.voz && controles.getVisibility() != View.VISIBLE ? View.VISIBLE : View.GONE);
+        hablar.setVisibility(hayVoz && controles.getVisibility() != View.VISIBLE ? View.VISIBLE : View.GONE);
         hablar.setEnabled(activos && !contestando);
     }
 

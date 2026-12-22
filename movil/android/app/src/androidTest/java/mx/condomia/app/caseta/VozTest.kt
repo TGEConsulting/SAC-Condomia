@@ -178,7 +178,7 @@ class VozTest {
         caseta.cuerpoVoz = "{\"resultado\":\"ok\",\"url\":\"$SERVIDOR\",\"pase\":\"${pase("casa")}\",\"segundos\":$segundos}"
     }
 
-    /** El vigilante: entra a la misma conversación y su micrófono emite un tono. */
+    /** El vigilante: entra a la misma conversación y su micrófono emite algo parecido a una voz. */
     private fun entraLaCaseta() = runBlocking {
         val s = LiveKit.create(c)
         sala = s
@@ -186,10 +186,24 @@ class VozTest {
         s.localParticipant.setMicrophoneEnabled(true)
         val pista = s.localParticipant.getTrackPublication(Track.Source.MICROPHONE)!!.track as LocalAudioTrack
         pista.setAudioBufferCallback(object : AudioBufferCallback {
-            var n = 0
+            var n = 0L
+            var fase = 0.0
+
+            /** Sílabas graves, parecidas al habla: un tono fijo se trata como ruido y se quita. */
+            fun muestra(hz: Int): Short {
+                val t = n++.toDouble() / hz
+                val silaba = (t * 4) % 1
+                fase += 2 * PI * (130 + 40 * sin(t * 2.3) + 25 * sin(t * 7.1)) / hz
+                val v = if (silaba < 0.77) (1..18).sumOf { sin(it * fase) / it } * sin(PI * silaba / 0.77) else 0.0
+                return (v.coerceIn(-1.5, 1.5) * 14000).toInt().toShort()
+            }
+
             override fun onBuffer(buffer: ByteBuffer, audioFormat: Int, channelCount: Int, sampleRate: Int, bytesRead: Int, captureTimeNs: Long): Long {
                 val muestras = buffer.order(ByteOrder.nativeOrder()).asShortBuffer()
-                for (i in 0 until bytesRead / 2) muestras.put(i, (9000 * sin(2 * PI * 440 * (n++ / channelCount) / sampleRate)).toInt().toShort())
+                for (cuadro in 0 until bytesRead / 2 / channelCount) {
+                    val m = muestra(sampleRate)
+                    for (canal in 0 until channelCount) muestras.put(cuadro * channelCount + canal, m)
+                }
                 return captureTimeNs
             }
         })
