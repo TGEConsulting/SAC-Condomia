@@ -42,7 +42,18 @@ En las tres la llamada queda «Sin respuesta» en la bitácora y la entrada no q
 
 ## En qué paquetes va
 
-Pro, Premium y Empresarial. Los condominios nuevos con esos planes lo traen prendido, igual que las pruebas gratis que se abran después de la migración. Los que ya existen siguen con él apagado hasta prenderlo en el Panel maestro. Volver a aplicar un plan pone los módulos como los trae ese plan.
+Pro, Premium y Empresarial. **Mientras esté en piloto** (`piloto: true` en `src/lib/modulos.ts`) ningún plan lo prende solo: queda apagado en los condominios que ya existen, en los nuevos y en las pruebas gratis, y se prende uno por uno en el Panel maestro. Volver a aplicar un plan lo apaga.
+
+Para lanzarlo:
+
+1. Quitar `piloto: true`.
+2. Incluirlo en las pruebas gratis: Panel maestro › Pruebas › Guardar, que vuelve a calcular los módulos del plan.
+3. Agregar el texto de abajo al aviso de privacidad y avisar a los condominios.
+4. Agregar «Interfón de caseta» a la descripción de Pro y Premium en Panel maestro › Planes.
+
+### Texto propuesto para el aviso de privacidad (por aprobar)
+
+> Interfón de caseta, si tu condominio lo usa: guardamos las llamadas de la caseta a tu casa (quién llega, motivo, hora, respuesta y qué cuenta respondió) y los mensajes entre la caseta y tu casa, para autorizar entradas y comunicarte con la caseta. Los mensajes los leen la caseta, las cuentas de tu casa y la administración de tu condominio; el comité no. Se conservan 90 días. El interfón no usa ni muestra tu teléfono.
 
 ## Quién ve qué
 
@@ -63,9 +74,9 @@ Se borran a los mismos días que las bitácoras (hoy 90). Los mensajes no se cop
 
 1. Aplicar `supabase/migrations/interfon_caseta.sql` **antes** de publicar el código.
 2. Publicar.
-3. Aviso de privacidad de la plataforma (`/privacidad`): el texto ya incluye las llamadas y los mensajes; poner en `ULTIMA_ACTUALIZACION` la fecha del día en que se publica. El aviso propio que firman los residentes de cada condominio se cambia aparte, en su panel.
-4. Prenderlo en Panel maestro › condominio › Interfón de caseta.
-5. Agregar «Interfón de caseta» a la descripción de Pro y Premium en Panel maestro › Planes, para que aparezca en la página pública.
+3. Prenderlo en Panel maestro › condominio › Interfón de caseta. El condominio necesita sus casas dadas de alta y una cuenta de vigilante.
+
+Para revertir: primero volver a la publicación anterior en Vercel y después correr los pasos que están al inicio de la migración.
 
 No necesita llaves ni servicios nuevos: usa las VAPID y `SUPABASE_SERVICE_ROLE_KEY` que ya están en Vercel (ver `NOTIFICACIONES.md`).
 

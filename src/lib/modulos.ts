@@ -5,7 +5,7 @@
  * Un módulo que no aparece en `condominios.modulos` se considera activo, salvo los marcados `apagadoSinDato`
  * (módulos nuevos que cada condominio decide prender: no aparecen solos en los condominios que ya existían).
  */
-export const MODULOS: { clave: string; etiqueta: string; rutas: string[]; apagadoSinDato?: boolean }[] = [
+export const MODULOS: { clave: string; etiqueta: string; rutas: string[]; apagadoSinDato?: boolean; piloto?: boolean }[] = [
   { clave: "visitas", etiqueta: "Visitas", rutas: ["/admin/visitas", "/residente/visitas", "/vigilante/visitas", "/vigilante/validar", "/vigilante/sin-qr"] },
   { clave: "paqueteria", etiqueta: "Entregas / Servicios", rutas: ["/admin/paqueteria", "/vigilante/paquetes", "/vigilante/paquetes-esperados"] },
   { clave: "incidencias", etiqueta: "Incidencias", rutas: ["/admin/incidencias", "/residente/reportar", "/vigilante/incidencias"] },
@@ -24,8 +24,8 @@ export const MODULOS: { clave: string; etiqueta: string; rutas: string[]; apagad
   { clave: "mantenimiento", etiqueta: "Mantenimiento", rutas: ["/admin/mantenimiento"] },
   { clave: "asambleas", etiqueta: "Asambleas y votaciones", rutas: ["/admin/asambleas", "/residente/asambleas"] },
   { clave: "documentos", etiqueta: "Documentos", rutas: ["/admin/documentos", "/residente/documentos"] },
-  // Interfón: va desde Pro. Los condominios que ya existían siguen con él apagado hasta prenderlo en Panel maestro.
-  { clave: "interfon", etiqueta: "Interfón de caseta", rutas: ["/admin/interfon", "/residente/interfon", "/vigilante/interfon"], apagadoSinDato: true },
+  // Interfón: va desde Pro, pero está en piloto: por ahora ningún plan lo prende solo, se prende por condominio en Panel maestro.
+  { clave: "interfon", etiqueta: "Interfón de caseta", rutas: ["/admin/interfon", "/residente/interfon", "/vigilante/interfon"], apagadoSinDato: true, piloto: true },
   { clave: "mercado", etiqueta: "Mercado vecinal", rutas: ["/admin/mercado", "/residente/mercado"], apagadoSinDato: true },
 ];
 
@@ -43,7 +43,7 @@ export const PLANES_CONDOMINIO = ["basico", "esencial", "pro", "premium", "empre
 /** Interruptores completos (todos los módulos, sí/no) que corresponden a un plan. */
 export function modulosDePlan(plan: string): Record<string, boolean> {
   const incluidos = MODULOS_POR_PLAN[plan] ?? CLAVES_MODULOS;
-  return Object.fromEntries(CLAVES_MODULOS.map((k) => [k, incluidos.includes(k)]));
+  return Object.fromEntries(MODULOS.map((m) => [m.clave, incluidos.includes(m.clave) && !m.piloto]));
 }
 
 const APAGADOS_SIN_DATO = new Set(MODULOS.filter((m) => m.apagadoSinDato).map((m) => m.clave));

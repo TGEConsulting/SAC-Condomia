@@ -2,8 +2,8 @@
 -- y los dos pueden enviarse mensajes cortos. Sin voz.
 --
 -- Aplicar ANTES de publicar el código. Solo agrega: tres tablas nuevas y una columna opcional en `visitas`.
--- El módulo «interfon» va en Pro, Premium y Empresarial (src/lib/modulos.ts), pero en los condominios que ya existen
--- sigue apagado hasta prenderlo en el Panel maestro. Las funciones lo comprueban aquí, en la base.
+-- El módulo «interfon» queda apagado en todos los condominios, también en los nuevos y en las pruebas gratis, hasta
+-- prenderlo en el Panel maestro. Las funciones lo comprueban aquí, en la base.
 -- No se guarda ni se muestra ningún teléfono: el aviso va a las cuentas de residente de la casa.
 --
 -- Para deshacer (con el código ya retirado):
@@ -12,8 +12,10 @@
 --   alter table public.visitas drop column interfon_llamada_id;
 --   drop function private.interfon_llamada_de_caseta(uuid);  -- devuelve un renglón de la tabla: va antes que ella
 --   drop table public.interfon_mensajes, public.interfon_llamadas, public.interfon_config;
---   update public.prueba_config set modulos = modulos - 'interfon';
---   y las demás funciones public.interfon_* y private.interfon_*, private.visitas_validar_interfon.
+--   do $$ declare f regprocedure; begin
+--     for f in select p.oid::regprocedure from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+--       where n.nspname in ('public', 'private') and p.proname like '%interfon%' loop execute 'drop function ' || f; end loop;
+--   end $$;
 
 -- Si `visitas` o auth.users están ocupadas, falla en 5 s en lugar de dejar en espera a la caseta y los inicios de sesión.
 set lock_timeout = '5s';
@@ -461,9 +463,6 @@ begin
     and (url like '/residente/interfon%' or url like '/vigilante/interfon%');
 end $$;
 select cron.schedule('interfon-diario', '40 12 * * *', 'select private.interfon_diario()');
-
--- Las pruebas gratis que se abran desde ahora incluyen el interfón si su plan lo trae. No cambia las que ya están abiertas.
-update public.prueba_config set modulos = modulos || '{"interfon": true}'::jsonb where plan in ('pro', 'premium', 'empresarial');
 
 -- ---------------------------------------------------------------------------------------------------------
 -- Quién puede ejecutar cada función

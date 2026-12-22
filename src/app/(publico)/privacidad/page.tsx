@@ -66,10 +66,6 @@ export default function Privacidad() {
             leídos, asistencia y votos en asambleas, rondas de vigilancia, mantenimiento y documentos.
           </li>
           <li>
-            Interfón de caseta, si tu condominio lo usa: las llamadas de la caseta a tu casa (quién llega, motivo, hora, respuesta
-            y qué cuenta respondió) y los mensajes que se escriben la caseta y tu casa. No usa ni muestra tu teléfono.
-          </li>
-          <li>
             Encuestas: las respuestas que das a las encuestas del condominio, <strong>asociadas a tu unidad y a tu cuenta, por lo que no son anónimas</strong>.
             Si contestas por el enlace público o en un formato impreso que captura la administración, se registra la unidad y tus respuestas.
           </li>
@@ -100,7 +96,7 @@ export default function Privacidad() {
       <Seccion titulo="3. Finalidades">
         <p>
           <strong>Necesarias para el servicio:</strong> crear y administrar tu cuenta e inscripción; controlar accesos,
-          visitas y proveedores, incluida la autorización de entradas y los mensajes con la caseta por el interfón, así como la verificación de identidad de visitantes sin pase por motivos de seguridad;
+          visitas y proveedores, incluida la verificación de identidad de visitantes sin pase por motivos de seguridad;
           gestionar paquetería, incidencias, reservaciones, asambleas, encuestas, mantenimiento y documentos; llevar la
           cobranza, emitir recibos y estados de cuenta y conciliar pagos; enviarte avisos y recordatorios (en la
           aplicación, por notificaciones al teléfono y por correo); generar bitácoras de seguridad y de auditoría; dar
@@ -118,8 +114,7 @@ export default function Privacidad() {
           administración ve las inscripciones, el directorio, la cobranza y la bitácora completa de visitas de su
           condominio. El comité y el contador (solo lectura) ven la información financiera y la bitácora de cambios, no
           el directorio. El vigilante ve únicamente las visitas por entrar o que están dentro ese día, y los paquetes. El
-          residente ve únicamente lo de su unidad. En el interfón, <strong>los mensajes los leen la caseta, las cuentas de tu casa y la administración
-          de tu condominio</strong>; el comité no. <strong>La fotografía de la INE solo puede verla la administración.</strong> Ningún condominio puede
+          residente ve únicamente lo de su unidad. <strong>La fotografía de la INE solo puede verla la administración.</strong> Ningún condominio puede
           ver los datos de otro. El personal de TGE puede acceder para dar soporte y administrar la plataforma.
         </p>
       </Seccion>
@@ -136,7 +131,7 @@ export default function Privacidad() {
       <Seccion titulo="6. Conservación">
         <ul className="list-disc space-y-1 pl-6">
           <li>Cuenta e inscripciones: mientras estén activas, y hasta 12 meses después de la baja.</li>
-          <li>Bitácoras de visitas, paquetería y rondas, alertas SOS, y llamadas y mensajes del interfón: 90 días.</li>
+          <li>Bitácoras de visitas, paquetería y rondas, y alertas SOS: 90 días.</li>
           <li>Fotografías de placas, de la INE de visitantes sin pase, de incidencias, de paquetería y de rondas: 90 días.</li>
           <li>Registros de cobranza, pagos y estados de cuenta: 5 años, por obligaciones contables.</li>
           <li>Recordatorios de cobranza: 12 meses.</li>
