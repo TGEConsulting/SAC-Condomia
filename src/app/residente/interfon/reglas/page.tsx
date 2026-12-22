@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { contextoRol } from "@/lib/contexto";
 import { fechaHora } from "@/lib/fechas";
+import { moduloActivo } from "@/lib/modulos";
 import { nombreRegla, reglasPara, TIPOS_REGLA, type ReglasDeCasa } from "@/lib/interfon";
 import { BotonEnvio } from "@/app/admin/componentes";
 import { Regreso } from "../../regreso";
@@ -14,8 +15,9 @@ const NOMBRE_TIPO = Object.fromEntries(TIPOS_REGLA.map((t) => [t.motivo, t.titul
 /** Las reglas de la casa para cuando nadie contesta el interfón. Las ven todas las cuentas de la casa, con quién las cambió. */
 export default async function ReglasCasa({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { ok, error } = await searchParams;
-  const { supabase, condominioId, unidad } = await contextoRol(["residente"]);
+  const { supabase, condominioId, unidad, condominio } = await contextoRol(["residente"]);
   if (!unidad) redirect("/residente/interfon");
+  const recibeEnCaseta = moduloActivo(condominio.modulos, "recibir_en_caseta");
   const { data } = await supabase.rpc("interfon_reglas_de_casa", { p_condominio: condominioId, p_unidad: unidad });
   const r = data as ReglasDeCasa | null;
   return (
@@ -36,13 +38,17 @@ export default async function ReglasCasa({ searchParams }: { searchParams: Promi
               {r.reglas.map(({ motivo, regla, por, cuando }) => (
                 <fieldset key={motivo} className="space-y-2">
                   <legend className="font-extrabold">{NOMBRE_TIPO[motivo]}</legend>
-                  {reglasPara(motivo).map((x) => (
+                  {reglasPara(motivo, recibeEnCaseta).map((x) => (
                     <label key={x} className="flex min-h-11 touch-manipulation items-center gap-3 rounded-lg border border-mute p-2 px-3 text-sm has-[:checked]:bg-green-soft has-[:checked]:font-semibold">
                       <input type="radio" name={motivo} value={x} required defaultChecked={x === regla} className="size-4 shrink-0 accent-green" />
                       {nombreRegla(x, motivo)}
                     </label>
                   ))}
-                  {motivo === "entrega" && <p className="text-xs text-mute">En caseta reciben el paquete y te avisan; nadie entra. Si la casa tiene la paquetería bloqueada, no se recibe.</p>}
+                  {motivo === "entrega" && (
+                    <p className="text-xs text-mute">
+                      {recibeEnCaseta ? "En caseta reciben el paquete y te avisan; nadie entra. Si la casa tiene la paquetería bloqueada, no se recibe." : "La caseta no recibe ni guarda paquetes. Si contestas, puedes bajar por él."}
+                    </p>
+                  )}
                   {cuando && <p className="text-xs text-mute">La eligió {por ?? "alguien de tu casa"} · {fechaHora(cuando)}</p>}
                 </fieldset>
               ))}

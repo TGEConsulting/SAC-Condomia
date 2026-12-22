@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { contextoRol } from "@/lib/contexto";
+import { moduloActivo } from "@/lib/modulos";
 import { ahoraMs, fechaHora } from "@/lib/fechas";
 import { COLUMNAS_LLAMADA, ESTADO_LLAMADA, estadoVisible, MOTIVOS, type Llamada } from "@/lib/interfon";
 import { Etiqueta } from "@/app/admin/ui";
@@ -15,7 +16,7 @@ export const metadata = { title: "Caseta · Residente" };
 export const maxDuration = 60;
 
 export default async function Caseta() {
-  const { supabase, condominioId, unidad } = await contextoRol(["residente"]);
+  const { supabase, condominioId, unidad, condominio } = await contextoRol(["residente"]);
   if (!unidad) {
     return (
       <>
@@ -38,7 +39,7 @@ export default async function Caseta() {
       <h1 className="text-2xl">Caseta</h1>
       {/* Sin los avisos encendidos, la llamada solo se ve con la app abierta. Con ellos encendidos queda la prueba con la app cerrada. */}
       <PushBoton soloActivar conPrueba />
-      <ChatCaseta condominioId={condominioId} unidad={unidad} lado="casa" iniciales={mensajes} enviar={enviarDesdeCasa} leer={leerEnCasa} />
+      <ChatCaseta condominioId={condominioId} unidad={unidad} lado="casa" recibeEnCaseta={moduloActivo(condominio.modulos, "recibir_en_caseta")} iniciales={mensajes} enviar={enviarDesdeCasa} leer={leerEnCasa} />
       <Link href="/residente/interfon/reglas" className="flex min-h-14 touch-manipulation items-center justify-between gap-3 border-2 border-navy bg-surface px-4 py-2 active:bg-track">
         <span>
           <span className="block font-extrabold">Si nadie contesta</span>

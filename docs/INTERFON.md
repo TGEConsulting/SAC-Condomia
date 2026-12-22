@@ -21,7 +21,7 @@ Solo se puede comprobar en celulares reales: si el timbre respeta el modo silenc
 
 ## Probarlo en celulares sin tocar producción
 
-1. Crear un proyecto de Supabase aparte, con la estructura de la base y sin datos, y aplicarle `interfon_caseta.sql` e `interfon_reglas_casa.sql`.
+1. Crear un proyecto de Supabase aparte, con la estructura de la base y sin datos, y aplicarle `interfon_caseta.sql`, `interfon_reglas_casa.sql` e `interfon_recibir_en_caseta.sql`.
 2. Publicar esta rama en Vercel como vista previa, con variables propias de Preview que apunten a ese proyecto y llaves VAPID nuevas. Nunca las de producción.
 3. Crear un condominio de prueba con una casa, un vigilante, dos residentes y un administrador, con datos inventados.
 4. Un Android y un iPhone como residentes y otro celular como caseta. En iPhone, agregar Condomia a la pantalla de inicio; en los dos, encender los avisos.
@@ -35,12 +35,13 @@ Cada casa elige su regla en **Residente › Caseta › Si nadie contesta**, una 
 | Opción | Para | Qué ve la caseta |
 |---|---|---|
 | No dejar pasar (en paquetes, «No recibirlo») | Todo | La instrucción, sin botón para registrar |
-| Recibirlo en caseta | Paquetes | Un botón para registrarlo en vigilancia, con la casa y el modo ya puestos; nadie entra |
+| Recibirlo en caseta (solo donde el condominio la enciende) | Paquetes | Un botón para registrarlo en vigilancia, con la casa y el modo ya puestos; nadie entra |
 | Preguntar a la administración | Todo | La instrucción de preguntar, y un botón para registrar si la administración aceptó |
 | Que decida el vigilante | Todo | Un botón para registrar con los datos y fotos de siempre |
 
 - **Quién las cambia:** cualquier cuenta de residente activa de la casa. Las demás cuentas reciben un aviso y ven quién las cambió y cuándo. La administración las ve en Administración › Interfón, sin poder cambiarlas.
 - **Si se va quien puso la regla** (su cuenta deja de estar activa en esa casa), esa regla deja de valer y vuelve a «No dejar pasar».
+- **«Recibirlo en caseta» es opción de cada condominio,** apagada mientras nadie la encienda en Panel maestro › condominio › «Interfón: recibir paquetes en caseta». Volver a aplicar un plan la apaga. Apagada, no aparece, la base no la acepta y los mensajes de un toque no dan a entender que la caseta recibe. Una casa que ya la tenía queda en «No recibirlo»; si la opción se enciende otra vez, su elección vuelve a valer, salvo que haya guardado otra.
 - **Paquetería bloqueada por adeudo:** manda sobre «Recibirlo en caseta»: no se recibe y la caseta ve por qué.
 - **Modos de entrega y entregas esperadas:** siguen igual. «Recibirlo en caseta» solo aplica cuando la caseta llamó y nadie contestó.
 - **Qué ve la caseta:** solo la regla de la casa a la que llamó y para ese tipo de llegada.
@@ -90,7 +91,7 @@ Se borran a los mismos días que las bitácoras (hoy 90). Los mensajes no se cop
 
 ## Para ponerlo en marcha
 
-1. Aplicar `supabase/migrations/interfon_caseta.sql` y después `interfon_reglas_casa.sql`, **antes** de publicar el código.
+1. Aplicar `supabase/migrations/interfon_caseta.sql` después `interfon_reglas_casa.sql` y después `interfon_recibir_en_caseta.sql`, **antes** de publicar el código.
 2. Publicar.
 3. Prenderlo en Panel maestro › condominio › Interfón de caseta. El condominio necesita sus casas dadas de alta y una cuenta de vigilante.
 

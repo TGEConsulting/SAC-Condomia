@@ -62,8 +62,8 @@ const NOMBRE_REGLA: Record<ReglaCasa, string> = {
 export const esReglaCasa = (r: unknown): r is ReglaCasa => typeof r === "string" && Object.hasOwn(NOMBRE_REGLA, r);
 /** La que vale mientras la casa no elija. */
 export const REGLA_INICIAL: ReglaCasa = "no_entra";
-/** «Recibir en caseta» es solo para entregas: nadie entra. */
-export const reglasPara = (motivo: Motivo) => (Object.keys(NOMBRE_REGLA) as ReglaCasa[]).filter((r) => r !== "caseta" || motivo === "entrega");
+/** «Recibir en caseta» es solo para entregas, y solo donde el condominio la tiene encendida (módulo `recibir_en_caseta`). */
+export const reglasPara = (motivo: Motivo, recibeEnCaseta: boolean) => (Object.keys(NOMBRE_REGLA) as ReglaCasa[]).filter((r) => r !== "caseta" || (motivo === "entrega" && recibeEnCaseta));
 export const nombreRegla = (r: ReglaCasa, motivo: Motivo) => (r === "no_entra" && motivo === "entrega" ? "No recibirlo" : NOMBRE_REGLA[r]);
 
 /** La regla que manda en una llamada sin respuesta, y si la casa la eligió o es la inicial. */
@@ -96,10 +96,13 @@ export type ReglasDeCasa = {
 };
 
 /** Mensajes de un toque. Ninguno autoriza una entrada: para eso están los botones de la llamada. */
-export const RAPIDOS: Record<Lado, string[]> = {
+const RAPIDOS: Record<Lado, string[]> = {
   casa: ["Voy para allá", "Dame un momento", "Que lo deje en la caseta", "No espero a nadie"],
   caseta: ["¿Puedes venir a la caseta?", "Responde la llamada, por favor", "Tu entrega está en la caseta"],
 };
+/** Donde la caseta no recibe paquetes, ningún mensaje de un toque da a entender que sí. */
+const SIN_RECIBIR: Record<string, string> = { "Que lo deje en la caseta": "Bajo por mi paquete", "Tu entrega está en la caseta": "Tu repartidor está en la caseta" };
+export const rapidosPara = (lado: Lado, recibeEnCaseta: boolean) => (recibeEnCaseta ? RAPIDOS[lado] : RAPIDOS[lado].map((r) => SIN_RECIBIR[r] ?? r));
 
 /** Una llamada sigue «llamando» en la base hasta que alguien la cierra; si su tiempo ya pasó, para quien mira es sin respuesta. */
 export function estadoVisible(l: { estado: EstadoLlamada; expira_en: string }, ahora: number): EstadoLlamada {

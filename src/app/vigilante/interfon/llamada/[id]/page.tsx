@@ -39,7 +39,7 @@ export default async function LlamadaCaseta({ params }: { params: Promise<{ id: 
       <h1 className="text-2xl">Casa {l.unidad}</h1>
       <p className="font-semibold [overflow-wrap:anywhere]">{l.visitante} · {MOTIVOS[l.motivo]}</p>
       <EsperaRespuesta key={l.id} inicial={l} ahoraServidor={ahoraMs()} registro={registro} sinRespuesta={sinRespuesta} />
-      <ChatCaseta condominioId={condominioId} unidad={l.unidad} lado="caseta" iniciales={await mensajesDeCasa(supabase, condominioId, l.unidad)} enviar={enviarDesdeCaseta} leer={leerEnCaseta} />
+      <ChatCaseta condominioId={condominioId} unidad={l.unidad} lado="caseta" recibeEnCaseta={moduloActivo(condominio.modulos, "recibir_en_caseta")} iniciales={await mensajesDeCasa(supabase, condominioId, l.unidad)} enviar={enviarDesdeCaseta} leer={leerEnCaseta} />
     </>
   );
 }

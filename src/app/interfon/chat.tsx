@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { AVISO_LECTURA, NOMBRE_LADO, RAPIDOS, type Lado, type Mensaje } from "@/lib/interfon";
+import { AVISO_LECTURA, NOMBRE_LADO, rapidosPara, type Lado, type Mensaje } from "@/lib/interfon";
 import { campo } from "@/app/admin/ui";
 import { buttonVariants, cn } from "@/components/tge";
 
@@ -14,10 +14,11 @@ const hora = (iso: string) => new Date(iso).toLocaleString("es-MX", { timeZone: 
  * Hilo de mensajes entre la caseta y una casa. Consulta los nuevos cada pocos segundos mientras la pantalla está a la vista.
  * `enviar` y `leer` son acciones del servidor de cada lado; la lectura va directo a la base, con las reglas de acceso de la tabla.
  */
-export function ChatCaseta({ condominioId, unidad, lado, iniciales, enviar, leer }: {
+export function ChatCaseta({ condominioId, unidad, lado, recibeEnCaseta, iniciales, enviar, leer }: {
   condominioId: string;
   unidad: string;
   lado: Lado;
+  recibeEnCaseta: boolean;
   iniciales: Mensaje[];
   enviar: (unidad: string, texto: string) => Promise<string | null>;
   leer: (unidad: string) => Promise<void>;
@@ -93,7 +94,7 @@ export function ChatCaseta({ condominioId, unidad, lado, iniciales, enviar, leer
         <p className="text-sm text-mute">Aún no hay mensajes.</p>
       )}
       <div className="flex flex-wrap gap-2" role="group" aria-label="Mensajes rápidos">
-        {RAPIDOS[lado].map((r) => (
+        {rapidosPara(lado, recibeEnCaseta).map((r) => (
           <button key={r} type="button" disabled={enviando} onClick={() => void mandar(r)} className={buttonVariants({ variant: "secondary" })}>
             {r}
           </button>

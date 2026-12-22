@@ -78,13 +78,13 @@ export default async function Detalle({ params, searchParams }: { params: Promis
           </form>
           <p className="mb-3 text-xs text-mute">Al aplicar un plan, los módulos se ajustan a lo que incluye. Después puedes encender o apagar cada uno.</p>
           <ul className="space-y-2">
-            {MODULOS.map(({ clave: k, etiqueta }) => (
+            {MODULOS.map(({ clave: k, etiqueta, rutas }) => (
               <li key={k}>
                 <form action={alternarModulo.bind(null, id, k, !moduloActivo(modulos, k))}>
                   {/* Apagar un módulo bloquea sus pantallas a todo el condominio: se confirma. Encenderlo no. */}
                   {moduloActivo(modulos, k) ? (
                     <BotonConfirmar
-                      mensaje={`¿Apagar «${etiqueta}» en ${c.nombre}? Sus pantallas dejarán de estar disponibles para todo el condominio hasta que lo enciendas de nuevo.`}
+                      mensaje={`¿Apagar «${etiqueta}» en ${c.nombre}? ${rutas.length ? "Sus pantallas dejarán de estar disponibles" : "La opción dejará de estar disponible"} para todo el condominio hasta que lo enciendas de nuevo.`}
                       className="flex min-h-11 w-full touch-manipulation items-center justify-between gap-3 border-2 border-navy px-3 text-left font-semibold active:brightness-95"
                     >
                       {etiqueta}
