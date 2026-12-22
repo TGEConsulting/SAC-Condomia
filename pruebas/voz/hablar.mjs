@@ -191,9 +191,6 @@ try {
   await caseta.screenshot({ path: `${FOTOS}/5-caseta-sin-decidir.png` });
   await ana.goto(`${CON}/residente/interfon/${cuatro}`);
   await hasta("la casa todavía puede decidir unos minutos", () => boton(ana, "Autorizar").isVisible());
-  base(`update public.interfon_llamadas set expira_en = now() - interval '6 minutes' where id = '${cuatro}'`);
-  await ana.reload();
-  await hasta("después, la casa ve que faltó decidir", () => ana.getByText("Faltó autorizar o no", { exact: true }).isVisible());
   await caseta.goto(`${CON}/vigilante/sin-qr?sin_respuesta=${cuatro}`);
   ok(!(await caseta.getByText("no contestó").count()), "el registro no abre con esa llamada");
   await caseta.goto(`${CON}/vigilante/interfon/llamada/${cuatro}`);

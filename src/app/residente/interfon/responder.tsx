@@ -16,9 +16,6 @@ const FINAL: Record<Exclude<EstadoLlamada, "llamando">, { titulo: string; texto:
   cancelada: { titulo: "La caseta canceló la llamada", texto: "Ya no hace falta responder.", clase: "bg-track" },
 };
 
-/** La casa habló y nadie tocó un botón: no se le perdió la llamada, faltó decidir. */
-const SIN_DECIDIR = { titulo: "Faltó autorizar o no", texto: "Tu casa contestó, pero nadie tocó un botón, así que la caseta no deja pasar. Si esperabas a alguien, escribe a la caseta.", clase: "bg-amber-soft" };
-
 /** Quién llega y los dos botones de respuesta. `abierta`: todavía se puede responder. Con `voz`, además puede contestar y hablar
  *  antes de decidir; `contestada`: alguien de la casa ya contestó. Hablar no autoriza: eso solo lo hacen los botones. */
 export function ResponderLlamada({ id, visitante, motivo, estado, abierta, voz = false, contestada = false, alResponder, alEnviar }: { id: string; visitante: string; motivo: string; estado: EstadoLlamada; abierta: boolean; voz?: boolean; contestada?: boolean; alResponder?: () => void; alEnviar?: (enviando: boolean) => void }) {
@@ -54,7 +51,7 @@ export function ResponderLlamada({ id, visitante, motivo, estado, abierta, voz =
 
   const mostrado = final ?? (abierta ? null : estado === "llamando" ? "sin_respuesta" : estado);
   if (mostrado) {
-    const f = mostrado === "sin_respuesta" && contestada ? SIN_DECIDIR : FINAL[mostrado];
+    const f = FINAL[mostrado];
     return (
       <div role="status" className={`rounded-xl border-2 border-navy p-4 ${f.clase}`}>
         <p className="text-xl font-extrabold">{f.titulo}</p>
