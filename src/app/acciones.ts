@@ -3,6 +3,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { opcionesInscripcion } from "@/lib/sesion";
 
 /** Fija la inscripción activa de la sesión (validada contra la BD) y entra al panel. */
 export async function elegirCondominio(inscripcionId: string) {
@@ -14,7 +15,7 @@ export async function elegirCondominio(inscripcionId: string) {
 
   const { data } = await supabase
     .from("inscripciones")
-    .select("id")
+    .select("id, rol")
     .eq("id", inscripcionId)
     .eq("user_id", user.id)
     .eq("estado", "activo")
@@ -22,11 +23,7 @@ export async function elegirCondominio(inscripcionId: string) {
   if (!data) redirect("/seleccionar-condominio");
   await supabase.rpc("registrar_ingreso", { p_inscripcion: inscripcionId });
 
-  (await cookies()).set("inscripcion_activa", inscripcionId, {
-    httpOnly: true,
-    sameSite: "lax",
-    path: "/",
-  });
+  (await cookies()).set("inscripcion_activa", inscripcionId, opcionesInscripcion(data.rol));
   redirect("/panel");
 }
 

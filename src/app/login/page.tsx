@@ -23,7 +23,8 @@ export default function Login() {
   useEffect(() => {
     const parametros = new URLSearchParams(location.search);
     // eslint-disable-next-line react-hooks/set-state-in-effect -- lee la URL del navegador tras montar
-    if (parametros.has("expirada")) setAviso("Tu sesión se cerró automáticamente después de 24 horas. Inicia sesión de nuevo.");
+    if (parametros.has("expirada")) setAviso("Tu sesión se cerró automáticamente por seguridad. Inicia sesión de nuevo.");
+    else if (parametros.has("reintentar")) setAviso("No pudimos comprobar tu sesión. Vuelve a abrir la app en un momento o inicia sesión de nuevo.");
     else if (parametros.has("invitacion")) setAviso("Inicia sesión con tu cuenta y enseguida podrás escribir tu código de invitación.");
   }, []);
 
