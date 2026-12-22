@@ -27,6 +27,7 @@ begin
   perform pg_temp.ok(not exists (select 1 from public.notificaciones where url like '%' || l and push_enviado_en is null), 'mientras hablan no se vuelve a avisar');
   perform pg_temp.soy('03'); perform public.interfon_responder(l, true);
   perform pg_temp.ok((select estado = 'autorizada' from public.interfon_llamadas where id = l), 'cualquiera de la casa autoriza con el botón');
+  perform pg_temp.ok((select expira_en <= now() from public.interfon_llamadas where id = l), 'al responder se acaba el tiempo, para no tapar a la siguiente visita');
   perform pg_temp.ok(pg_temp.lado('02', l) is null and pg_temp.lado('01', l) is null, 'al autorizar se acaban los pases');
   perform pg_temp.ok(pg_temp.contesta('02', l) = 'ya_respondida', 'ya respondida: no se contesta');
 

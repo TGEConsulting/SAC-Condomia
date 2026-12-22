@@ -1,12 +1,13 @@
 -- Interfón de caseta con voz: un residente contesta y habla con la caseta antes de autorizar o no.
 --
--- Aplicar ANTES de publicar el código que la usa. Solo agrega dos columnas opcionales y dos funciones, y reemplaza
+-- Aplicar ANTES de publicar el código que la usa. Solo agrega dos columnas opcionales, dos funciones y un disparador, y reemplaza
 -- interfon_repetir con la misma versión más una condición. Sin las llaves del servicio de voz nada cambia en la app.
 -- La voz no autoriza nada: la entrada se sigue decidiendo con los botones. No se graba ni se guarda la conversación;
 -- aquí solo queda a qué hora se contestó y qué cuenta lo hizo. No se usa ningún teléfono.
 --
 -- Para deshacer (con el código ya retirado):
---   drop function public.interfon_contestar(uuid), public.interfon_voz(uuid), private.interfon_charla();
+--   drop trigger interfon_fin_de_charla on public.interfon_llamadas;
+--   drop function public.interfon_contestar(uuid), public.interfon_voz(uuid), private.interfon_charla(), private.interfon_fin_de_charla();
 --   volver a crear public.interfon_repetir como está en interfon_caseta.sql;
 --   alter table public.interfon_llamadas drop column contestada_en, drop column contestada_por;
 
@@ -21,6 +22,18 @@ grant select (contestada_en) on public.interfon_llamadas to authenticated;
 -- Lo más que dura una conversación. También pone tope a lo que puede costar cada llamada.
 create function private.interfon_charla() returns interval
 language sql immutable set search_path to '' as $$ select interval '3 minutes' $$;
+
+-- Al responder o cancelar se acaba también el tiempo para hablar. Sin esto, una llamada ya resuelta seguiría siendo la que
+-- vence más tarde de esa casa, y taparía a la siguiente visita en la pantalla del residente, que muestra esa.
+create function private.interfon_fin_de_charla() returns trigger
+language plpgsql set search_path to '' as $$
+begin
+  new.expira_en := least(new.expira_en, now());
+  return new;
+end $$;
+create trigger interfon_fin_de_charla before update of estado on public.interfon_llamadas for each row
+  when (old.estado = 'llamando' and new.estado in ('autorizada', 'no_autorizada', 'cancelada') and new.contestada_en is not null)
+  execute function private.interfon_fin_de_charla();
 
 -- Contesta la llamada: el primero de la casa que contesta habla, y los demás celulares dejan de sonar.
 -- La llamada sigue «llamando» (en curso) hasta que alguien autoriza o no, o se acaba el tiempo para hablar.
@@ -85,6 +98,6 @@ begin
   where n.user_id in (select private.residentes_de_unidad(l.condominio_id, l.unidad)) and n.url = '/residente/interfon/' || l.id;
 end $$;
 
-revoke all on function private.interfon_charla() from public, anon, authenticated;
+revoke all on function private.interfon_charla(), private.interfon_fin_de_charla() from public, anon, authenticated;
 revoke all on function public.interfon_contestar(uuid), public.interfon_voz(uuid) from public, anon;
 grant execute on function public.interfon_contestar(uuid), public.interfon_voz(uuid) to authenticated;

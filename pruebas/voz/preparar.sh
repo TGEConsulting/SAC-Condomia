@@ -10,4 +10,4 @@ export PGDATABASE=prueba_voz
 sed "${sin_roles:+s/^create role .*//}" base.sql | psql -qX -v ON_ERROR_STOP=1 >/dev/null
 for m in interfon_caseta interfon_reglas_casa interfon_voz; do psql -qX -1 -v ON_ERROR_STOP=1 -f "../../supabase/migrations/$m.sql" >/dev/null; done
 psql -qX -f voz.sql 2>&1 | grep -E 'ok  |FALLA|ERROR' | sed -E 's/^psql:voz.sql:[0-9]+: NOTICE: +//' | tee /tmp/voz-sql.txt
-! grep -qE 'FALLA|ERROR' /tmp/voz-sql.txt && [ "$(grep -c '^ok' /tmp/voz-sql.txt)" -eq 26 ]
+! grep -qE 'FALLA|ERROR' /tmp/voz-sql.txt && [ "$(grep -c '^ok' /tmp/voz-sql.txt)" -eq 27 ]

@@ -2,7 +2,7 @@
 // Necesita: preparar.sh, puente.mjs, livekit-server --dev y Condomia en :3100 (con voz) y :3101 (sin voz). Ver correr.sh.
 import { chromium } from "playwright-core";
 import { RoomServiceClient } from "livekit-server-sdk";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 
 const CON = "http://localhost:3100", SIN = "http://localhost:3101", FOTOS = process.env.FOTOS ?? "resultados";
 mkdirSync(FOTOS, { recursive: true });
@@ -35,10 +35,25 @@ const pedir = async (n, cuerpo, { base = CON, origin = base } = {}) => {
 };
 const salas = new RoomServiceClient("http://localhost:7880", "devkey", "secret");
 
-// Cada persona en su propio navegador: el micrófono simulado emite un pitido, y así se sabe si se oye.
+// Cada persona en su propio navegador. El micrófono simulado repite una «voz» de sílabas graves, parecida al habla: a un tono
+// fijo el navegador lo trata como ruido y lo quita.
+const VOZ = "/tmp/voz-simulada.wav";
+{
+  const hz = 48000, n = hz * 6, wav = Buffer.alloc(44 + n * 2);
+  wav.write("RIFF", 0); wav.writeUInt32LE(36 + n * 2, 4); wav.write("WAVEfmt ", 8); wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22);
+  wav.writeUInt32LE(hz, 24); wav.writeUInt32LE(hz * 2, 28); wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write("data", 36); wav.writeUInt32LE(n * 2, 40);
+  for (let i = 0, fase = 0; i < n; i++) {
+    const t = i / hz, silaba = (t * 4) % 1, fuerza = Math.sin(Math.PI * Math.min(1, silaba * 1.3)) ** 0.7;
+    fase += (2 * Math.PI * (130 + 40 * Math.sin(t * 2.3) + 25 * Math.sin(t * 7.1))) / hz;
+    let v = 0;
+    for (let k = 1; k <= 18; k++) v += (Math.sin(k * fase) / k) * (1 + 1.5 * Math.exp(-(((k * 140 - 600 - 300 * Math.sin(t * 5)) / 250) ** 2)));
+    wav.writeInt16LE(Math.round(Math.max(-1, Math.min(1, v * 0.3 * (silaba < 0.77 ? fuerza : 0))) * 28000), 44 + i * 2);
+  }
+  writeFileSync(VOZ, wav);
+}
 const navegadores = [];
 async function persona(n, base = CON) {
-  const nav = await chromium.launch({ channel: "chrome", args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] });
+  const nav = await chromium.launch({ channel: "chrome", args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", `--use-file-for-fake-audio-capture=${VOZ}`] });
   navegadores.push(nav);
   const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, locale: "es-MX" });
   await ctx.addCookies(cookies(n, base));
@@ -117,7 +132,10 @@ try {
   await ana.screenshot({ path: `${FOTOS}/3-casa-colgo.png` });
   await boton(ana, "Volver a hablar").click();
   await hasta("la casa puede volver", voz(ana, "hablando"));
-  await hasta("y se vuelven a oír", async () => (await volumen(caseta)) > 0.01);
+  if (!(await hasta("y se vuelven a oír", async () => (await volumen(caseta)) > 0.01))) {
+    console.log("   caseta:", await caseta.evaluate(() => [...document.querySelectorAll("audio")].map((a) => ({ pausa: a.paused, listo: a.readyState, pistas: a.srcObject?.getTracks().map((t) => [t.readyState, t.muted, t.enabled]) }))));
+    console.log("   sala:", JSON.stringify((await salas.listParticipants(`interfon-${id}`)).map((x) => [x.identity, x.tracks.map((t) => [t.sid, t.muted])])));
+  }
 
   await boton(ana, "Autorizar").click();
   await hasta("la caseta ve AUTORIZADO", () => caseta.getByText("AUTORIZADO", { exact: true }).isVisible());
