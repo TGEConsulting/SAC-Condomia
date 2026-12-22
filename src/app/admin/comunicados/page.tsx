@@ -13,11 +13,14 @@ export default async function Comunicados({ searchParams }: { searchParams: Prom
   const { ok, error } = await searchParams;
   const { supabase, condominioId } = await contextoAdmin();
   const manana = new Date(Date.parse(`${hoyISO()}T12:00:00Z`) + 86400000).toISOString().slice(0, 10);
-  const { data } = await supabase
+  const { data: todos } = await supabase
     .from("comunicados")
     .select("*")
     .eq("condominio_id", condominioId)
     .order("creado_en", { ascending: false });
+  // Arriba los programados, del envío más próximo al más lejano; debajo los publicados, del más reciente al más antiguo.
+  const programados = (todos ?? []).filter((c) => c.programado_para).sort((x, y) => String(x.programado_para).localeCompare(String(y.programado_para)));
+  const data = [...programados, ...(todos ?? []).filter((c) => !c.programado_para)];
 
   // Confirmaciones de lectura: quién ya confirmó y quién falta entre los residentes activos
   const conLectura = (data ?? []).filter((c) => c.confirmar_lectura).map((c) => c.id);
