@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { contextoRol } from "@/lib/contexto";
+import { respuestaTardia } from "@/app/interfon/datos";
 import { hoyISO } from "@/lib/fechas";
 import { rutaValida } from "@/lib/fotos";
 import { despacharPush } from "@/lib/push";
@@ -11,6 +12,7 @@ import { correoConfigurado, enviarCorreo, escapar, URL_SITIO } from "@/lib/envio
 import { enviarSOSWhatsApp } from "@/lib/whatsapp";
 
 const POR_VIGILANTE = ["vigilante"] as const;
+const ES_ID = /^[0-9a-f-]{36}$/i;
 const PUNTOS_RONDA = [
   "Acceso principal",
   "Estacionamiento",
@@ -89,7 +91,13 @@ export async function visitaSinQr(formData: FormData) {
   const unidad = String(formData.get("unidad") ?? "").trim();
   const aPie = formData.get("a_pie") === "on";
   const placa = String(formData.get("vehiculo") ?? "").trim().toUpperCase().replace(/\s+/g, " ");
-  const error = (m: string) => redirect("/vigilante/sin-qr?error=" + encodeURIComponent(m));
+  // Llamada del interfón con la que la casa autorizó. La base comprueba que sea de esa casa, vigente y sin usar.
+  let llamada = String(formData.get("llamada") ?? "");
+  // Nadie contestó y la regla del condominio deja registrar: se lleva la llamada para comprobar al final si contestaron tarde.
+  const perdida = String(formData.get("sin_respuesta") ?? "");
+  const conPerdida = ES_ID.test(perdida);
+  let conLlamada = ES_ID.test(llamada);
+  const error = (m: string) => redirect("/vigilante/sin-qr?error=" + encodeURIComponent(m) + (conLlamada ? `&llamada=${llamada}` : conPerdida ? `&sin_respuesta=${perdida}` : ""));
   if (!visitante || !unidad) error("Faltan el nombre del visitante o el número de casa.");
   if (visitante.split(" ").filter((p) => p.length >= 2).length < 2) error("Escribe el nombre y el apellido del visitante.");
   if (!aPie && !/^[A-Z0-9\- ]{5,10}$/.test(placa)) error("Falta el número de placa. Si la visita llega a pie, márcalo en el formulario.");
@@ -98,7 +106,13 @@ export async function visitaSinQr(formData: FormData) {
   if (!((validas ?? []) as string[]).map(String).includes(unidad)) error(`La unidad ${unidad} no existe en este condominio.`);
   // Sin QR no hay pase que respalde al visitante: la foto de su INE es obligatoria
   const ine = rutaValida(String(formData.get("foto_ine") ?? ""), condominioId);
-  if (!ine) redirect("/vigilante/sin-qr?error=" + encodeURIComponent("Falta la foto de la INE del visitante. Tómala antes de registrar la entrada."));
+  if (!ine) error("Falta la foto de la INE del visitante. Tómala antes de registrar la entrada.");
+  if (conPerdida && !conLlamada) {
+    const tarde = await respuestaTardia(supabase, condominioId, perdida);
+    if (tarde?.estado === "no_autorizada") redirect(`/vigilante/interfon/llamada/${perdida}`);
+    // Autorizó tarde: la entrada gasta esa autorización, para que no sirva para alguien más.
+    if (tarde?.estado === "autorizada" && tarde.unidad === unidad) [llamada, conLlamada] = [perdida, true];
+  }
   const { error: fallo } = await supabase.from("visitas").insert({
     condominio_id: condominioId,
     registrada_por: user.id,
@@ -111,8 +125,9 @@ export async function visitaSinQr(formData: FormData) {
     fecha: hoyISO(),
     estado: "ingreso",
     ingreso_en: new Date().toISOString(),
+    ...(conLlamada ? { interfon_llamada_id: llamada } : {}),
   });
-  if (fallo) error("No se pudo registrar la entrada. Intenta de nuevo.");
+  if (fallo) error(conLlamada && fallo.code === "P0001" ? fallo.message : "No se pudo registrar la entrada. Intenta de nuevo.");
   await despacharPush().catch(() => 0);
   revalidatePath("/vigilante/bitacora");
   redirect("/vigilante/sin-qr?ok=1");
@@ -162,14 +177,26 @@ export async function registrarLlegada(id: string, formData: FormData) {
 /** Paquete que llega a la caseta para una o más unidades: se registra y se avisa a los residentes de cada una. */
 export async function registrarPaqueteCaseta(formData: FormData) {
   const { supabase, condominioId } = await contextoRol([...POR_VIGILANTE]);
+  // Autorizada por el interfón: la casa y el «sí» salen de la llamada, no del formulario.
+  const llamada = String(formData.get("llamada") ?? "");
+  if (ES_ID.test(llamada)) return registrarEntregaConLlamada(llamada, formData);
+  const perdida = String(formData.get("sin_respuesta") ?? "");
+  const conPerdida = ES_ID.test(perdida);
+  if (conPerdida) {
+    const tarde = await respuestaTardia(supabase, condominioId, perdida);
+    if (tarde?.estado === "no_autorizada") redirect(`/vigilante/interfon/llamada/${perdida}`);
+    if (tarde?.estado === "autorizada") return registrarEntregaConLlamada(perdida, formData);
+  }
+  const conError = `/vigilante/paquetes?${conPerdida ? `sin_respuesta=${perdida}&` : ""}error=`;
   const unidades = [...new Set(formData.getAll("unidades").map(String).filter(Boolean))];
-  if (!unidades.length) redirect("/vigilante/paquetes?error=" + encodeURIComponent("Agrega al menos una unidad."));
-  const autorizada = String(formData.get("autorizada") ?? "");
+  if (!unidades.length) redirect(conError + encodeURIComponent("Agrega al menos una unidad."));
+  // Nadie contestó: no se puede marcar como autorizada por la casa, aunque el formulario lo diga.
+  const autorizada = conPerdida ? "no" : String(formData.get("autorizada") ?? "");
   const modo = String(formData.get("modo") ?? "");
-  if (autorizada !== "si" && autorizada !== "no") redirect("/vigilante/paquetes?error=" + encodeURIComponent("Indica si el residente autorizó la entrega."));
-  if (!["puerta", "vigilancia", "llamar"].includes(modo)) redirect("/vigilante/paquetes?error=" + encodeURIComponent("Indica el modo de entrega."));
+  if (autorizada !== "si" && autorizada !== "no") redirect(conError + encodeURIComponent("Indica si el residente autorizó la entrega."));
+  if (!["puerta", "vigilancia", "llamar"].includes(modo)) redirect(conError + encodeURIComponent("Indica el modo de entrega."));
   const { falta, ...repartidor } = datosRepartidor(formData, condominioId);
-  if (falta) redirect("/vigilante/paquetes?error=" + encodeURIComponent(falta));
+  if (falta) redirect(conError + encodeURIComponent(falta));
   const { data, error } = await supabase.rpc("registrar_paquete_caseta", {
     p_autorizada: autorizada === "si",
     p_modo: modo,
@@ -183,7 +210,22 @@ export async function registrarPaqueteCaseta(formData: FormData) {
   await despacharPush().catch(() => 0);
   revalidatePath("/vigilante/paquetes");
   revalidatePath("/vigilante");
-  if (error) redirect("/vigilante/paquetes?error=" + encodeURIComponent(error.code === "P0001" ? error.message : "No se pudo registrar el paquete."));
+  if (error) redirect(conError + encodeURIComponent(error.code === "P0001" ? error.message : "No se pudo registrar el paquete."));
+  redirect(`/vigilante/paquetes?ok=${encodeURIComponent(resumenAviso({ avisados: 0, extra: data }))}`);
+}
+
+async function registrarEntregaConLlamada(llamada: string, formData: FormData) {
+  const { supabase, condominioId } = await contextoRol([...POR_VIGILANTE]);
+  const fallar = (m: string): never => redirect(`/vigilante/paquetes?llamada=${llamada}&error=${encodeURIComponent(m)}`);
+  const modo = String(formData.get("modo") ?? "");
+  if (!["puerta", "vigilancia", "llamar"].includes(modo)) fallar("Indica el modo de entrega.");
+  const { falta, ...repartidor } = datosRepartidor(formData, condominioId);
+  if (falta) fallar(falta);
+  const texto = (campo: string) => String(formData.get(campo) ?? "").trim() || null;
+  const { data, error } = await supabase.rpc("interfon_registrar_entrega", { p_llamada: llamada, p_mensajeria: texto("mensajeria"), p_guia: texto("guia"), p_nota: texto("nota"), p_modo: modo, ...repartidor });
+  if (error) fallar(error.code === "P0001" ? error.message : "No se pudo registrar el paquete.");
+  await despacharPush().catch(() => 0);
+  revalidatePath("/vigilante");
   redirect(`/vigilante/paquetes?ok=${encodeURIComponent(resumenAviso({ avisados: 0, extra: data }))}`);
 }
 

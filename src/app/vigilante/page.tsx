@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { QrCode, UserRound, Package, Flag, TriangleAlert, ShieldAlert, HardHat } from "lucide-react";
+import { QrCode, UserRound, Package, Flag, TriangleAlert, ShieldAlert, HardHat, BellRing } from "lucide-react";
 import { contextoRol } from "@/lib/contexto";
 import { moduloActivo } from "@/lib/modulos";
 import { hoyISO } from "@/lib/fechas";
@@ -14,6 +14,7 @@ const HORAS_PARA_PREGUNTAR = 3;
 const desdeHace = (horas: number) => new Date(Date.now() - horas * 3600000).toISOString();
 
 const BOTONES = [
+  { href: "/vigilante/interfon", etiqueta: "Llamar a una casa", icono: BellRing, modulo: "interfon" },
   { href: "/vigilante/validar", etiqueta: "Validar QR", icono: QrCode, modulo: "visitas" },
   { href: "/vigilante/sin-qr", etiqueta: "Visita sin QR", icono: UserRound, modulo: "visitas" },
   { href: "/vigilante/proveedores", etiqueta: "Proveedores", icono: HardHat, modulo: "proveedores" },
@@ -73,9 +74,13 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
     return dia === hoy ? `hoy a las ${hora}` : `el ${d.toLocaleDateString("es-MX", { day: "numeric", month: "long", timeZone: "America/Mexico_City" })} a las ${hora}`;
   };
 
-  // Burbujas de los botones: visitas esperadas hoy y entregas esperadas.
-  const burbujas: Record<string, number> = { "/vigilante/validar": visitasEsperadas ?? 0, "/vigilante/paquetes": count ?? 0 };
-  const textoBurbuja: Record<string, string> = { "/vigilante/validar": "visitas esperadas", "/vigilante/paquetes": "entregas esperadas" };
+  const { count: mensajesSinLeer } = on("interfon")
+    ? await supabase.from("interfon_mensajes").select("id", { count: "exact", head: true }).eq("condominio_id", condominioId).eq("de", "casa").is("leido_en", null)
+    : { count: 0 };
+
+  // Burbujas de los botones: visitas esperadas hoy, entregas esperadas y mensajes de las casas sin leer.
+  const burbujas: Record<string, number> = { "/vigilante/validar": visitasEsperadas ?? 0, "/vigilante/paquetes": count ?? 0, "/vigilante/interfon": mensajesSinLeer ?? 0 };
+  const textoBurbuja: Record<string, string> = { "/vigilante/validar": "visitas esperadas", "/vigilante/paquetes": "entregas esperadas", "/vigilante/interfon": "mensajes sin leer" };
 
   return (
     <>

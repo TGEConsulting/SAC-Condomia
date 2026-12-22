@@ -5,16 +5,21 @@ import { BotonEnvio } from "@/app/admin/componentes";
 import { SelectorUnidades } from "../selector-unidades";
 import { DatosRepartidor } from "../datos-repartidor";
 import { Regreso } from "../regreso";
+import { llamadaSinRespuesta, llamadaVigente } from "@/app/interfon/datos";
 import { MODO_ENTREGA } from "@/lib/entregas";
 
 export const metadata = { title: "Entregas / Servicios · Vigilancia" };
 
-export default async function RegistrarPaquete({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
-  const { ok, error } = await searchParams;
+export default async function RegistrarPaquete({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; llamada?: string; sin_respuesta?: string }> }) {
+  const { ok, error, llamada: llamadaId, sin_respuesta: perdidaId } = await searchParams;
   const { supabase, condominioId } = await contextoRol(["vigilante"]);
   // El vigilante no puede leer la tabla de unidades (tiene datos del propietario); la función solo devuelve los números
   const { data } = await supabase.rpc("numeros_de_unidad", { p_condominio: condominioId });
   const validas = ((data ?? []) as string[]).map(String);
+  // Viene de una llamada del interfón: solo si esa casa la autorizó se llenan la unidad y la autorización.
+  const llamada = llamadaId ? await llamadaVigente(supabase, condominioId, llamadaId) : null;
+  // Nadie contestó y la regla del condominio permite recibirla: queda como no autorizada por la casa.
+  const perdida = !llamada && perdidaId ? await llamadaSinRespuesta(supabase, condominioId, perdidaId) : null;
   // Las unidades bloqueadas por adeudo no reciben paquetería: se avisa al agregarlas, antes de tomar las fotos.
   const { data: adeudo } = await supabase.rpc("unidades_bloqueadas_caseta", { p_condominio: condominioId });
   const bloqueadas = (Array.isArray(adeudo) ? adeudo : []).map(String);
@@ -40,10 +45,23 @@ export default async function RegistrarPaquete({ searchParams }: { searchParams:
       <section className="space-y-3 rounded-xl border border-navy bg-surface p-4">
         <p className="text-sm text-mute">Registra lo que llegó a la caseta para una o más unidades: un paquete, comida a domicilio o una compañía de servicios (Telmex, CFE, gas, agua, internet…). Se avisa a los residentes de cada unidad.</p>
         <form action={registrarPaqueteCaseta} className="space-y-3">
-          <div>
-            <p className="mb-1 text-sm font-semibold">Unidades (obligatorio)</p>
-            <SelectorUnidades validas={validas} bloqueadas={bloqueadas} requerida esperadas={esperadasPorUnidad} />
-          </div>
+          {llamada ? (
+            <>
+              <input type="hidden" name="llamada" value={llamada.id} />
+              <p role="status" className="rounded-lg bg-green-soft p-3 text-sm font-semibold">La casa {llamada.unidad} autorizó esta entrega: {llamada.visitante}.</p>
+            </>
+          ) : (
+            <div>
+              {perdida && (
+                <p role="status" className="mb-3 rounded-lg bg-amber-soft p-3 text-sm font-semibold">
+                  La casa {perdida.unidad} no contestó: {perdida.visitante}. {perdida.regla === "administracion" ? "Regístrala solo si la administración ya aceptó." : "Tu condominio te deja decidir."} Queda como no autorizada por la casa.
+                  <input type="hidden" name="sin_respuesta" value={perdida.id} />
+                </p>
+              )}
+              <p className="mb-1 text-sm font-semibold">Unidades (obligatorio)</p>
+              <SelectorUnidades validas={validas} bloqueadas={bloqueadas} requerida esperadas={esperadasPorUnidad} inicial={perdida ? [perdida.unidad] : undefined} />
+            </div>
+          )}
           <label className="block text-sm font-semibold">
             Empresa
             <input name="mensajeria" maxLength={60} autoComplete="off" placeholder="DHL, Uber Eats, Telmex, CFE…" className="mt-1 min-h-11 w-full rounded-lg border border-line bg-bg px-3 font-normal" />
@@ -56,17 +74,19 @@ export default async function RegistrarPaquete({ searchParams }: { searchParams:
             Nota (opcional)
             <input name="nota" maxLength={200} placeholder="Caja grande, pedido de comida, instalación…" className="mt-1 min-h-11 w-full rounded-lg border border-line bg-bg px-3 font-normal" />
           </label>
-          <fieldset className="space-y-2">
-            <legend className="text-sm font-semibold">¿El residente autorizó la entrega? (obligatorio)</legend>
-            <div className="grid grid-cols-2 gap-2">
-              {[["si", "Sí, autorizada"], ["no", "No autorizada"]].map(([v, t]) => (
-                <label key={v} className="flex min-h-11 items-center gap-2 rounded-lg border border-mute bg-surface p-2 text-sm has-[:checked]:bg-green-soft has-[:checked]:font-semibold">
-                  <input type="radio" name="autorizada" value={v} required className="size-4 shrink-0 accent-green" />
-                  {t}
-                </label>
-              ))}
-            </div>
-          </fieldset>
+          {!llamada && !perdida && (
+            <fieldset className="space-y-2">
+              <legend className="text-sm font-semibold">¿El residente autorizó la entrega? (obligatorio)</legend>
+              <div className="grid grid-cols-2 gap-2">
+                {[["si", "Sí, autorizada"], ["no", "No autorizada"]].map(([v, t]) => (
+                  <label key={v} className="flex min-h-11 items-center gap-2 rounded-lg border border-mute bg-surface p-2 text-sm has-[:checked]:bg-green-soft has-[:checked]:font-semibold">
+                    <input type="radio" name="autorizada" value={v} required className="size-4 shrink-0 accent-green" />
+                    {t}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          )}
           <fieldset className="space-y-2">
             <legend className="text-sm font-semibold">Modo de entrega (obligatorio)</legend>
             {Object.entries(MODO_ENTREGA).map(([v, t]) => (

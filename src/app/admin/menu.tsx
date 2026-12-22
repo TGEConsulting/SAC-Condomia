@@ -28,6 +28,7 @@ import {
   ChartColumn,
   ListChecks,
   Store,
+  BellRing,
 } from "lucide-react";
 
 /** Grupos del menú, según quién usa cada módulo en el día a día. */
@@ -47,6 +48,7 @@ export const ITEMS: { href: string; etiqueta: string; icono: typeof LayoutDashbo
   { href: "/admin/visitas", etiqueta: "Visitas", icono: QrCode, grupo: "Vigilancia" },
   { href: "/admin/tags", etiqueta: "Tags de acceso", icono: Nfc, grupo: "Vigilancia" },
   { href: "/admin/paqueteria", etiqueta: "Entregas / Servicios", icono: Package, grupo: "Vigilancia" },
+  { href: "/admin/interfon", etiqueta: "Interfón", icono: BellRing, grupo: "Vigilancia" },
   { href: "/admin/rondas", etiqueta: "Rondas", icono: Flag, grupo: "Vigilancia" },
   { href: "/admin/incidencias", etiqueta: "Incidencias", icono: TriangleAlert, grupo: "Vigilancia" },
   { href: "/admin/proveedores", etiqueta: "Proveedores", icono: HardHat, grupo: "Vigilancia" },

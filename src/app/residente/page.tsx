@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { conVenceEfectivo } from "@/lib/cuotas";
-import { UserRound, Package, CalendarDays, TriangleAlert, HandCoins, ChevronRight, ChartColumn } from "lucide-react";
+import { UserRound, Package, CalendarDays, TriangleAlert, HandCoins, ChevronRight, ChartColumn, BellRing } from "lucide-react";
 import { contextoRol } from "@/lib/contexto";
 import { moduloActivo } from "@/lib/modulos";
 import { fechaCorta, haceDias, hoyISO } from "@/lib/fechas";
@@ -51,6 +51,9 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
   const propietario = ((contacto.data ?? []) as { tipo: string }[])[0]?.tipo === "propietario";
   const avisoPorFirmar = !!unidad && propietario && !!avisoPriv.data && !(firmaPriv.data ?? []).some((f) => f.aviso_id === avisoPriv.data!.id);
   const bloqueo = await cargarBloqueo(supabase, condominioId, unidad);
+  const { count: mensajesCaseta } = on("interfon") && unidad
+    ? await supabase.from("interfon_mensajes").select("id", { count: "exact", head: true }).eq("condominio_id", condominioId).eq("unidad", unidad).eq("de", "caseta").is("leido_en", null)
+    : { count: 0 };
   const faltanDatos = !!unidad && !((contacto.data ?? []) as { confirmado: boolean }[])[0]?.confirmado;
 
   const a = aviso.data?.[0];
@@ -218,6 +221,17 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
           </Link>
         )}
       </div>
+
+      {on("interfon") && !!unidad && (
+        <Link href="/residente/interfon" className={`flex min-h-16 items-center gap-3 border-2 border-navy bg-surface p-3 shadow-[6px_6px_0_var(--navy)] ${PRESION}`}>
+          <BellRing size={28} aria-hidden className="shrink-0" />
+          <span className="flex-1">
+            <span className="block font-extrabold">Caseta</span>
+            <span className="block text-sm text-mute">{mensajesCaseta ? `${mensajesCaseta} mensaje${mensajesCaseta === 1 ? "" : "s"} sin leer` : "Llamadas y mensajes con vigilancia"}</span>
+          </span>
+          <ChevronRight size={20} aria-hidden />
+        </Link>
+      )}
 
       {comite && (
         <Link href="/residente/comite" className={`flex min-h-16 items-center gap-3 border-2 border-navy bg-surface p-3 shadow-[6px_6px_0_var(--navy)] ${PRESION}`}>

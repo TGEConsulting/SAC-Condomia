@@ -1,0 +1,88 @@
+# Interfón de caseta (fase 1)
+
+El vigilante llama a una casa, un residente autoriza o no desde su celular, y los dos pueden escribirse. Sin voz todavía. No se guardan ni se muestran teléfonos: el aviso va a las cuentas de residente de la casa.
+
+## Cómo funciona
+
+1. **Caseta › Llamar a una casa:** número de casa, quién llega y motivo. Antes de llamar, la pantalla dice si la casa tiene los avisos encendidos, si no los tiene o si no tiene cuenta.
+2. **Aviso a la casa:** llega a todas sus cuentas de residente y se repite durante 40 segundos. Con Condomia abierta, la llamada aparece encima de cualquier pantalla. En Android el aviso trae los botones Autorizar y No autorizar; en iPhone se toca y se responde en la app.
+3. **Respuesta:** vale la primera de la casa. Se admite hasta 5 minutos después de la espera, para quien tarda en abrir el celular.
+4. **Registro:** con la autorización, la entrada o la entrega de siempre se abre con la casa ya puesta. Cada autorización sirve para un registro y dura 2 horas.
+5. **Sin respuesta:** nunca cuenta como autorizada. La caseta ve la regla que eligió su condominio (abajo). Se puede intentar hasta 3 veces y la casa ve la llamada perdida.
+6. **Mensajes:** un hilo por casa, con texto libre y mensajes de un toque. Un mensaje no autoriza una entrada.
+
+## Cómo suena
+
+- **Con Condomia abierta:** un timbre propio, generado en código (`residente/interfon/timbre.ts`), y vibración donde el celular la admite. Suena hasta que alguien de la casa responde, se cierra la hoja o se acaban los 40 segundos. Si responde otra persona de la casa, se calla en unos 2 segundos.
+- **Con la app cerrada o el celular bloqueado:** la notificación, con el sonido que el celular use para sus avisos. Se manda al llamar y se repite cada 11 segundos dentro de los 40, mientras la caseta siga en la pantalla de la llamada. Deja de repetirse en cuanto alguien responde.
+- **Si el navegador bloquea el sonido:** pasa cuando la persona abrió Condomia y todavía no la ha tocado. La llamada se ve igual y un texto lo explica; al primer toque empieza a sonar. Un toque anterior en cualquier pantalla ya lo deja listo.
+
+Solo se puede comprobar en celulares reales: si el timbre respeta el modo silencio, qué tan fuerte suena, si el celular vuelve a sonar con cada repetición, si el ahorro de batería o No molestar la retrasan, y si llega con la app cerrada. En iPhone los avisos web solo funcionan con Condomia agregada a la pantalla de inicio, sin botones en la notificación y sin vibración desde la página.
+
+## Probarlo en celulares sin tocar producción
+
+1. Crear un proyecto de Supabase aparte, con la estructura de la base y sin datos, y aplicarle `interfon_caseta.sql`.
+2. Publicar esta rama en Vercel como vista previa, con variables propias de Preview que apunten a ese proyecto y llaves VAPID nuevas. Nunca las de producción.
+3. Crear un condominio de prueba con una casa, un vigilante, dos residentes y un administrador, con datos inventados.
+4. Un Android y un iPhone como residentes y otro celular como caseta. En iPhone, agregar Condomia a la pantalla de inicio; en los dos, encender los avisos.
+5. Llamar con: la app abierta, la app en segundo plano, la app cerrada, el celular bloqueado, en silencio, en No molestar y con ahorro de batería. En cada caso anotar si suena, cuántas veces y cuánto tarda.
+6. Comprobar que al responder en un celular el otro se calla, y que la llamada sin respuesta muestra la regla del condominio.
+
+## Si nadie contesta
+
+Cada condominio elige su regla en Administración › Interfón. Mientras no elija, vale la primera.
+
+| Regla | Qué ve la caseta |
+|---|---|
+| No dejar pasar | La instrucción de no dejar pasar, sin botón para registrar |
+| Preguntar a la administración | La instrucción de preguntar, y un botón para registrar si la administración aceptó |
+| Que decida el vigilante | Un botón para registrar la entrada con los datos y fotos de siempre |
+
+En las tres la llamada queda «Sin respuesta» en la bitácora y la entrada no queda ligada a una autorización. Si la casa contesta tarde, mientras el vigilante llena el registro, manda su respuesta: con un no, la entrada no se guarda; con un sí, queda ligada a esa autorización. Es una instrucción, no un candado: «Visita sin QR» sigue disponible en la caseta como siempre.
+
+## En qué paquetes va
+
+Pro, Premium y Empresarial. **Mientras esté en piloto** (`piloto: true` en `src/lib/modulos.ts`) ningún plan lo prende solo: queda apagado en los condominios que ya existen, en los nuevos y en las pruebas gratis, y se prende uno por uno en el Panel maestro. Volver a aplicar un plan lo apaga.
+
+Para lanzarlo:
+
+1. Quitar `piloto: true`.
+2. Incluirlo en las pruebas gratis: Panel maestro › Pruebas › Guardar, que vuelve a calcular los módulos del plan.
+3. Agregar el texto de abajo al aviso de privacidad y avisar a los condominios.
+4. Agregar «Interfón de caseta» a la descripción de Pro y Premium en Panel maestro › Planes.
+
+### Texto propuesto para el aviso de privacidad (por aprobar)
+
+> Interfón de caseta, si tu condominio lo usa: guardamos las llamadas de la caseta a tu casa (quién llega, motivo, hora, respuesta y qué cuenta respondió) y los mensajes entre la caseta y tu casa, para autorizar entradas y comunicarte con la caseta. Los mensajes los leen la caseta, las cuentas de tu casa y la administración de tu condominio; el comité no. Se conservan 90 días. El interfón no usa ni muestra tu teléfono.
+
+## Quién ve qué
+
+| | Llamadas | Mensajes | Quién respondió |
+|---|---|---|---|
+| Residentes de la casa | Las suyas, desde que tienen cuenta en ella | Los suyos | No |
+| Vigilancia | Últimos 7 días | Últimos 7 días | No |
+| Administración (rol administrador) | Todas (Administración › Interfón) | Todos, solo lectura | Sí |
+| Comité | No | No | No |
+
+El Presidente cuenta como administración, porque su cuenta es de administrador.
+
+El chat dice siempre, de los dos lados, que la administración también puede leer los mensajes. Cuando ella los lee no se marcan como leídos.
+
+Se borran a los mismos días que las bitácoras (hoy 90). Los mensajes no se copian a los respaldos semanales.
+
+## Para ponerlo en marcha
+
+1. Aplicar `supabase/migrations/interfon_caseta.sql` **antes** de publicar el código.
+2. Publicar.
+3. Prenderlo en Panel maestro › condominio › Interfón de caseta. El condominio necesita sus casas dadas de alta y una cuenta de vigilante.
+
+Para revertir: primero volver a la publicación anterior en Vercel y después correr los pasos que están al inicio de la migración.
+
+No necesita llaves ni servicios nuevos: usa las VAPID y `SUPABASE_SERVICE_ROLE_KEY` que ya están en Vercel (ver `NOTIFICACIONES.md`).
+
+## Límites conocidos
+
+- La sesión dura 24 horas (`src/proxy.ts`). A quien no haya entrado ese día, el aviso le llega, pero tiene que iniciar sesión para responder.
+- Con el celular bloqueado es una notificación que se repite, no un timbre continuo como el de una llamada. Eso necesita una app de tienda.
+- En Android, según los ajustes del celular, los botones del aviso podrían usarse sin desbloquearlo.
+- La respuesta se consulta cada 2 segundos; no usa Supabase Realtime.

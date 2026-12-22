@@ -1,0 +1,71 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { buttonVariants } from "@/components/tge";
+import { MOTIVOS, type EstadoLlamada } from "@/lib/interfon";
+import { responderLlamada } from "./acciones";
+
+/** Lo que ve la casa cuando la llamada ya terminó, la haya respondido esta persona u otra de la misma casa. */
+const FINAL: Record<Exclude<EstadoLlamada, "llamando">, { titulo: string; texto: string; clase: string }> = {
+  autorizada: { titulo: "Entrada autorizada", texto: "La caseta ya lo sabe.", clase: "bg-green-soft" },
+  no_autorizada: { titulo: "Entrada no autorizada", texto: "La caseta ya lo sabe.", clase: "bg-red-soft" },
+  sin_respuesta: { titulo: "Llamada perdida", texto: "Ya pasó el tiempo para responder. Si esperabas a alguien, escribe a la caseta.", clase: "bg-amber-soft" },
+  cancelada: { titulo: "La caseta canceló la llamada", texto: "Ya no hace falta responder.", clase: "bg-track" },
+};
+
+/** Quién llega y los dos botones de respuesta. `abierta`: todavía se puede responder. */
+export function ResponderLlamada({ id, visitante, motivo, estado, abierta, alResponder, alEnviar }: { id: string; visitante: string; motivo: string; estado: EstadoLlamada; abierta: boolean; alResponder?: () => void; alEnviar?: (enviando: boolean) => void }) {
+  const router = useRouter();
+  const [final, setFinal] = useState<Exclude<EstadoLlamada, "llamando"> | null>(null);
+  const [yaEstaba, setYaEstaba] = useState(false);
+  const [ocupado, setOcupado] = useState<boolean | null>(null);
+  const [fallo, setFallo] = useState("");
+
+  // La hoja puede aparecer justo donde ya se iba a tocar otra cosa, o cambiar de visitante: los botones esperan un instante.
+  const [listo, setListo] = useState(false);
+  useEffect(() => {
+    const reloj = setTimeout(() => setListo(true), 600);
+    return () => clearTimeout(reloj);
+  }, []);
+
+  async function responder(autoriza: boolean) {
+    setOcupado(autoriza);
+    alEnviar?.(true);
+    setFallo("");
+    const r = await responderLlamada(id, autoriza).catch(() => ({ error: "No se pudo enviar tu respuesta. Revisa tu conexión e intenta de nuevo." }));
+    setOcupado(null);
+    alEnviar?.(false);
+    if ("error" in r) return setFallo(r.error);
+    setFinal(r.estado === "llamando" ? "sin_respuesta" : r.estado);
+    setYaEstaba(r.resultado === "ya_respondida");
+    alResponder?.();
+    router.refresh(); // la campana y las llamadas recientes
+  }
+
+  const mostrado = final ?? (abierta ? null : estado === "llamando" ? "sin_respuesta" : estado);
+  if (mostrado) {
+    const f = FINAL[mostrado];
+    return (
+      <div role="status" className={`rounded-xl border-2 border-navy p-4 ${f.clase}`}>
+        <p className="text-xl font-extrabold">{f.titulo}</p>
+        <p className="text-sm">{yaEstaba ? "Otra persona de tu casa respondió antes. " : ""}{f.texto}</p>
+      </div>
+    );
+  }
+  return (
+    <div className="space-y-3">
+      <div>
+        <p className="text-2xl font-extrabold [overflow-wrap:anywhere]">{visitante}</p>
+        <p className="font-semibold text-mute">{MOTIVOS[motivo] ?? motivo} · espera en la caseta</p>
+      </div>
+      <button type="button" disabled={!listo || ocupado !== null} aria-busy={ocupado === true} onClick={() => void responder(true)} className={`${buttonVariants({ variant: "accent", size: "lg" })} min-h-16 w-full text-lg`}>
+        {ocupado === true ? "Enviando…" : "Autorizar"}
+      </button>
+      <button type="button" disabled={!listo || ocupado !== null} aria-busy={ocupado === false} onClick={() => void responder(false)} className={`${buttonVariants({ variant: "danger", size: "lg" })} min-h-16 w-full text-lg`}>
+        {ocupado === false ? "Enviando…" : "No autorizar"}
+      </button>
+      {fallo && <p role="alert" className="rounded-lg bg-red-soft p-3 text-sm font-semibold text-red">{fallo}</p>}
+    </div>
+  );
+}
