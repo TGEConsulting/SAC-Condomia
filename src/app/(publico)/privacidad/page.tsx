@@ -121,7 +121,11 @@ export default function Privacidad() {
           Dentro de cada condominio, tus datos solo son visibles para las personas que su rol necesita. La
           administración ve las inscripciones, el directorio, la cobranza y la bitácora completa de visitas de su
           condominio. El comité y el contador (solo lectura) ven la información financiera y la bitácora de cambios, no
-          el directorio. El vigilante ve únicamente las visitas por entrar o que están dentro ese día, y los paquetes. El
+          el directorio. El vigilante ve los pases de visita pendientes, las visitas que están dentro y las que ingresaron
+          en los últimos 7 días, con la fotografía de la placa; los paquetes; los proveedores autorizados; y qué casas
+          tienen restringidos los pases y la paquetería, sin ver saldos. Si tu condominio usa el interfón, también ve las
+          llamadas y los mensajes entre la caseta y las casas, qué casas tienen cuenta y avisos activados, y la regla que
+          aplica a cada llamada. El
           residente ve únicamente lo de su unidad. <strong>La fotografía de la INE solo puede verla la administración.</strong> Ningún condominio puede
           ver los datos de otro. El personal de TGE puede acceder para dar soporte y administrar la plataforma.
         </p>
