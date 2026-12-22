@@ -2,7 +2,6 @@
 // Necesita: preparar.sh, puente.mjs, livekit-server --dev y Condomia en :3100 (con voz) y :3101 (sin voz). Ver correr.sh.
 import { chromium } from "playwright-core";
 import { RoomServiceClient } from "livekit-server-sdk";
-import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 
 const CON = "http://localhost:3100", SIN = "http://localhost:3101", FOTOS = process.env.FOTOS ?? "resultados";
@@ -30,8 +29,8 @@ function cookies(n, url, ins = n) {
     { name: "inscripcion_activa", value: `b0000000-0000-0000-0000-0000000000${ins}`, url },
   ];
 }
-const pedir = async (n, cuerpo, { base = CON, origin = base } = {}) => {
-  const r = await fetch(base + "/api/interfon/voz", { method: "POST", redirect: "manual", headers: { "content-type": "application/json", origin, ...(n ? { cookie: cookies(n, base).map((c) => `${c.name}=${c.value}`).join("; ") } : {}) }, body: JSON.stringify(cuerpo) });
+const pedir = async (n, cuerpo, { base = CON, origin = base, ins = n } = {}) => {
+  const r = await fetch(base + "/api/interfon/voz", { method: "POST", redirect: "manual", headers: { "content-type": "application/json", origin, ...(n ? { cookie: cookies(n, base, ins).map((c) => `${c.name}=${c.value}`).join("; ") } : {}) }, body: JSON.stringify(cuerpo) });
   return { c: r.status, j: await r.json().catch(() => null) };
 };
 const salas = new RoomServiceClient("http://localhost:7880", "devkey", "secret");
@@ -115,6 +114,7 @@ try {
   await hasta("y no puede entrar a oír", () => luis.getByText("Otra persona de tu casa ya está hablando con la caseta.").isVisible());
   for (const [n, q] of [["03", "otra cuenta de la casa"], ["05", "otra casa"], ["06", "la caseta de otro condominio"], ["04", "la administración"]]) ok((await pedir(n, { llamada: id })).c === 409, `${q} no recibe pase`);
   ok((await pedir("05", { llamada: id, contestar: true })).c === 409, "otra casa no puede contestar");
+  ok((await pedir("01", { llamada: id }, { ins: "09" })).c === 409, "un vigilante con su perfil de residente no entra a la llamada de otra casa");
   ok((await pedir("02", { llamada: id }, { origin: "https://otra.example" })).c === 403, "otra página no puede pedir pase");
   ok((await pedir(null, { llamada: id })).c !== 200, "sin sesión no hay pase");
   ok((await pedir("02", { llamada: "x" })).c === 400, "dato inválido");
@@ -157,7 +157,7 @@ try {
   // Una sola cuenta en los dos equipos: en uno con el rol de vigilante y en el otro como residente de la casa.
   const propia = await persona("01", CON, "09");
   await propia.goto(CON + "/residente");
-  await llamar(caseta, CON, "Misma Cuenta", "110");
+  const propiaId = await llamar(caseta, CON, "Misma Cuenta", "110");
   await hasta("misma cuenta en los dos equipos: suena en la casa", () => boton(propia, "Contestar y hablar").isVisible(), 12);
   await propia.waitForTimeout(700);
   await boton(propia, "Contestar y hablar").click();
@@ -166,34 +166,13 @@ try {
   ok((await voz(caseta, "hablando")()) && (await voz(propia, "hablando")()), "misma cuenta: ninguno saca al otro");
   await hasta("misma cuenta: la caseta oye a la casa", async () => (await volumen(caseta)) > 0.01);
   await hasta("misma cuenta: la casa oye a la caseta", async () => (await volumen(propia)) > 0.01);
+  // Cada quien entra solo con el perfil que le toca, aunque la cuenta tenga otro.
+  const suLado = async (r) => (r.j?.pase ? JSON.parse(Buffer.from(r.j.pase.split(".")[1], "base64url")).sub : r.c);
+  ok((await suLado(await pedir("01", { llamada: propiaId }))) === "caseta" && (await suLado(await pedir("01", { llamada: propiaId }, { ins: "09" }))) === "casa", "misma cuenta: el lado lo da el perfil que usa el equipo");
+  ok((await suLado(await pedir("01", { llamada: propiaId }, { ins: "08" }))) !== "caseta", "con el perfil de vigilante de otro condominio no entra como caseta");
+  ok((await suLado(await pedir("03", { llamada: propiaId }, { ins: "01" }))) === 409, "con el perfil de otra persona no entra");
   await boton(propia, "Autorizar").click();
   await hasta("misma cuenta: la caseta ve AUTORIZADO", () => caseta.getByText("AUTORIZADO", { exact: true }).isVisible());
-
-  // Hablan, nadie decide y se acaba el tiempo. La regla de esta casa deja registrar si «nadie contesta»: aquí no debe aplicar.
-  const base = (sql) => execFileSync("psql", ["-X", "-q", "-v", "ON_ERROR_STOP=1", "-c", sql]);
-  base("insert into public.interfon_reglas_casa (condominio_id, unidad, motivo, regla, puesta_por) select condominio_id, unidad, 'visita', 'vigilante', '00000000-0000-0000-0000-000000000002' from public.interfon_llamadas order by creado_en desc limit 1");
-  await ana.waitForTimeout(4000);
-  const cuatro = await llamar(caseta, CON, "Cuarta Persona");
-  await hasta("hablar sin decidir: suena", () => boton(ana, "Contestar y hablar").isVisible(), 12);
-  await ana.waitForTimeout(700);
-  await boton(ana, "Contestar y hablar").click();
-  await hasta("hablar sin decidir: hablan", voz(caseta, "hablando"));
-  base(`update public.interfon_llamadas set expira_en = now() - interval '1 second' where id = '${cuatro}'`);
-  await hasta("la caseta lee que contestó sin decidir", () => caseta.getByText("Contestó sin decidir", { exact: true }).isVisible());
-  ok(await caseta.getByText("No dejes pasar, aunque te lo hayan dicho al hablar.").isVisible(), "y que no deje pasar");
-  ok(!(await caseta.getByText("Nadie contestó").count()) && !(await caseta.getByText("Dejar pasar y registrar").count()), "sin «Nadie contestó» ni la regla de la casa");
-  await caseta.screenshot({ path: `${FOTOS}/5-caseta-sin-decidir.png` });
-  await ana.goto(`${CON}/residente/interfon/${cuatro}`);
-  await hasta("la casa ve que faltó decidir", () => ana.getByText("Faltó autorizar o no", { exact: true }).isVisible());
-  await caseta.goto(`${CON}/vigilante/sin-qr?sin_respuesta=${cuatro}`);
-  ok(!(await caseta.getByText("no contestó").count()), "el registro no abre con esa llamada");
-  await caseta.goto(`${CON}/vigilante/interfon/llamada/${cuatro}`);
-  await boton(caseta, "Volver a llamar").click();
-  await ana.goto(CON + "/residente");
-  await hasta("volver a llamar suena otra vez", () => boton(ana, "Contestar y hablar").isVisible(), 20);
-  await ana.waitForTimeout(700);
-  await boton(ana, "No autorizar").click();
-  await hasta("y la casa ya puede decidir", () => caseta.getByText("NO AUTORIZADO", { exact: true }).isVisible());
 
   const [caseta2, ana2] = await Promise.all([persona("01", SIN), persona("02", SIN)]);
   await ana2.goto(SIN + "/residente");

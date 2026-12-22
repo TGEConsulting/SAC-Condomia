@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { contextoRol } from "@/lib/contexto";
 import { ahoraMs, fechaHora } from "@/lib/fechas";
-import { COLUMNAS_LLAMADA, etiquetaLlamada, MOTIVOS, type Llamada } from "@/lib/interfon";
+import { COLUMNAS_LLAMADA, ESTADO_LLAMADA, estadoVisible, MOTIVOS, type Llamada } from "@/lib/interfon";
 import { Etiqueta } from "@/app/admin/ui";
 import { ChatCaseta } from "@/app/interfon/chat";
 import { mensajesDeCasa } from "@/app/interfon/datos";
@@ -50,7 +50,7 @@ export default async function Caseta() {
         {llamadas.length ? (
           <ul className="divide-y divide-line">
             {llamadas.map((l) => {
-              const e = etiquetaLlamada(l, ahora);
+              const e = ESTADO_LLAMADA[estadoVisible(l, ahora)];
               return (
                 <li key={l.id}>
                   <Link href={`/residente/interfon/${l.id}`} className="flex min-h-14 touch-manipulation items-center justify-between gap-3 py-2">

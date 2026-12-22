@@ -28,11 +28,11 @@ Solo se puede comprobar en celulares reales: si el timbre respeta el modo silenc
 5. Llamar con: la app abierta, la app en segundo plano, la app cerrada, el celular bloqueado, en silencio, en No molestar y con ahorro de batería. En cada caso anotar si suena, cuántas veces y cuánto tarda.
 6. Comprobar que al responder en un celular el otro se calla, y que la llamada sin respuesta muestra la regla de la casa.
 
-## Voz (encendida solo en el Condominio Demo)
+## Voz (borrador, apagada)
 
 Con la voz encendida, la casa ve además **Contestar y hablar**. El primero que contesta habla con la caseta y los demás celulares de la casa dejan de sonar. Hablar no autoriza: la entrada se decide con los mismos botones, antes o después de colgar.
 
-- **Cuánto dura:** 3 minutos como máximo. Si se acaba sin que nadie toque un botón, la caseta lee «Contestó sin decidir»: no se deja pasar y se puede volver a llamar. La regla de la casa no aplica, porque es para cuando nadie contesta.
+- **Cuánto dura:** 3 minutos como máximo. Si se acaba sin autorizar, cuenta como sin respuesta y manda la regla de la casa.
 - **Quién oye:** solo quien contestó y la caseta que atiende ese condominio. Otra persona de la casa, otra casa, la administración u otra caseta no reciben pase (`interfon_voz` en la base y `/api/interfon/voz`).
 - **Qué se guarda:** a qué hora se contestó y qué cuenta lo hizo. La conversación no se graba ni pasa por la base. No se usa ningún teléfono.
 - **Si falla la voz,** los botones y los mensajes siguen sirviendo.

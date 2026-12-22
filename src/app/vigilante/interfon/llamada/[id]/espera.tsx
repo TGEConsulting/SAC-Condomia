@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CircleCheck, CircleX, PhoneMissed, PhoneOff } from "lucide-react";
+import { CircleCheck, CircleX, PhoneMissed } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { buttonVariants } from "@/components/tge";
-import { autorizacionVigente, AVISO_RECIBIR, COLUMNAS_LLAMADA, ESPERA_SEG, estadoVisible, instruccionSinDecidir, MARGEN_TARDE_MS, MAX_INTENTOS, type Llamada } from "@/lib/interfon";
+import { autorizacionVigente, AVISO_RECIBIR, COLUMNAS_LLAMADA, ESPERA_SEG, estadoVisible, MARGEN_TARDE_MS, MAX_INTENTOS, type Llamada } from "@/lib/interfon";
 import { Conversacion, usePrepararVoz } from "@/app/interfon/voz";
 import { cerrarLlamada, enviarDesdeCaseta, repetirLlamada } from "../../acciones";
 
@@ -20,7 +20,7 @@ export function EsperaRespuesta({ inicial, ahoraServidor, registro, sinRespuesta
   inicial: Llamada;
   ahoraServidor: number;
   registro: { href: string; texto: string } | null;
-  /** Lo que manda la regla de la casa cuando nadie contesta. No aplica si contestaron y no decidieron. */
+  /** Lo que manda la regla de la casa cuando nadie contesta. */
   sinRespuesta: { texto: string; avisar: boolean; registro: { href: string; texto: string } | null };
   /** La casa puede contestar y hablar antes de autorizar. */
   voz?: boolean;
@@ -65,9 +65,6 @@ export function EsperaRespuesta({ inicial, ahoraServidor, registro, sinRespuesta
   }, [llamando, contestada, id, l.intentos]);
 
   const visible = estadoVisible(l, ahora);
-  // Contestó y habló, pero nadie tocó un botón: no es «nadie contestó», y la regla de la casa no aplica.
-  const sinDecidir = visible === "sin_respuesta" && !!l.contestada_en;
-  const quedanIntentos = l.intentos < MAX_INTENTOS;
   const cerrada = useRef(0);
   useEffect(() => {
     // Al llegar a cero, una sola vez por intento: el residente ve la llamada perdida.
@@ -156,20 +153,20 @@ export function EsperaRespuesta({ inicial, ahoraServidor, registro, sinRespuesta
       {visible === "sin_respuesta" && (
         <>
           <div className="flex items-center gap-4 border-2 border-navy bg-amber-soft p-4">
-            {sinDecidir ? <PhoneOff aria-hidden size={40} className="shrink-0 text-amber" /> : <PhoneMissed aria-hidden size={40} className="shrink-0 text-amber" />}
+            <PhoneMissed aria-hidden size={40} className="shrink-0 text-amber" />
             <div>
-              <p className="text-xl font-extrabold">{sinDecidir ? "Contestó sin decidir" : "Sin respuesta"}</p>
-              <p className="text-sm">{sinDecidir ? instruccionSinDecidir(l.unidad, l.motivo, quedanIntentos) : sinRespuesta.texto}</p>
+              <p className="text-xl font-extrabold">Sin respuesta</p>
+              <p className="text-sm">{sinRespuesta.texto}</p>
             </div>
           </div>
-          {quedanIntentos ? (
+          {l.intentos < MAX_INTENTOS ? (
             <button type="button" disabled={ocupado} onClick={() => void hacer(() => repetirLlamada(id, true))} className={`${buttonVariants({ size: "lg" })} w-full`}>
-              {sinDecidir ? "Volver a llamar" : "Intentar otra vez"}
+              Intentar otra vez
             </button>
           ) : (
             <p className="text-sm text-mute">Ya se intentó {MAX_INTENTOS} veces.</p>
           )}
-          {!sinDecidir && sinRespuesta.avisar &&
+          {sinRespuesta.avisar &&
             (avisada ? (
               <p role="status" className="rounded-lg bg-green-soft p-3 font-semibold">Aviso enviado a la casa {l.unidad}.</p>
             ) : (
@@ -177,7 +174,7 @@ export function EsperaRespuesta({ inicial, ahoraServidor, registro, sinRespuesta
                 Avisar que lo reciba en caseta
               </button>
             ))}
-          {!sinDecidir && sinRespuesta.registro && <Link href={sinRespuesta.registro.href} className={`${buttonVariants({ variant: "secondary", size: "lg" })} w-full`}>{sinRespuesta.registro.texto}</Link>}
+          {sinRespuesta.registro && <Link href={sinRespuesta.registro.href} className={`${buttonVariants({ variant: "secondary", size: "lg" })} w-full`}>{sinRespuesta.registro.texto}</Link>}
           {otraVez}
         </>
       )}

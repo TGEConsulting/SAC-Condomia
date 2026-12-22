@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { contextoRol } from "@/lib/contexto";
 import { ahoraMs, fechaHora } from "@/lib/fechas";
-import { COLUMNAS_LLAMADA, etiquetaLlamada, MOTIVOS, type AvisoCasa, type Lado, type Llamada } from "@/lib/interfon";
+import { COLUMNAS_LLAMADA, ESTADO_LLAMADA, estadoVisible, MOTIVOS, type AvisoCasa, type Lado, type Llamada } from "@/lib/interfon";
 import { Etiqueta } from "@/app/admin/ui";
 import { Regreso } from "../regreso";
 import { FormularioLlamada } from "./formulario";
@@ -63,7 +63,7 @@ export default async function Interfon({ searchParams }: { searchParams: Promise
           <h2 id="recientes" className="px-4 pt-4 text-lg">Llamadas recientes</h2>
           <ul className="divide-y divide-line">
             {llamadas.map((l) => {
-              const e = etiquetaLlamada(l, ahora);
+              const e = ESTADO_LLAMADA[estadoVisible(l, ahora)];
               return (
                 <li key={l.id}>
                   <Link href={`/vigilante/interfon/llamada/${l.id}`} className={fila}>
