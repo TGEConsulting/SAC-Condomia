@@ -44,30 +44,56 @@ export const VIGENCIA_MS = 2 * 3600_000;
 export const autorizacionVigente = (l: { estado: string; usada_en: string | null; respondida_en: string | null }, ahora: number) =>
   l.estado === "autorizada" && !l.usada_en && !!l.respondida_en && Date.parse(l.respondida_en) > ahora - VIGENCIA_MS;
 
-/** Qué hace la caseta si nadie contesta: lo elige cada condominio en Administración › Interfón. Ninguna regla autoriza por la casa. */
-export type ReglaSinRespuesta = "no_entra" | "administracion" | "vigilante";
-export const REGLA_INICIAL: ReglaSinRespuesta = "no_entra";
-export const REGLAS_SIN_RESPUESTA: Record<ReglaSinRespuesta, { titulo: string; detalle: string; caseta: string; registro: string | null }> = {
-  no_entra: {
-    titulo: "No dejar pasar",
-    detalle: "Sin respuesta de la casa no hay entrada. Es la regla mientras no elijas otra.",
-    caseta: "Nadie contestó, así que no está autorizado. Regla de tu condominio: no dejar pasar.",
-    registro: null,
-  },
-  administracion: {
-    titulo: "Preguntar a la administración",
-    detalle: "La caseta te consulta por el medio que ya usan y registra la entrada solo si aceptas.",
-    caseta: "Nadie contestó, así que no está autorizado. Regla de tu condominio: pregunta a la administración antes de dejar pasar.",
-    registro: "La administración aceptó: registrar",
-  },
-  vigilante: {
-    titulo: "Que decida el vigilante",
-    detalle: "El vigilante puede registrar la entrada con los datos y fotos de siempre.",
-    caseta: "Nadie contestó, así que la casa no lo autorizó. Regla de tu condominio: tú decides si pasa.",
-    registro: "Dejar pasar y registrar",
-  },
+/** Qué hace la caseta si nadie contesta: lo elige cada casa, por tipo de llegada, en Residente › Caseta › Si nadie contesta.
+ *  Ninguna regla autoriza por la casa. Va con supabase/migrations/interfon_reglas_casa.sql. */
+export type Motivo = "visita" | "entrega" | "servicio";
+export type ReglaCasa = "no_entra" | "caseta" | "administracion" | "vigilante";
+export const TIPOS_REGLA: { motivo: Motivo; titulo: string }[] = [
+  { motivo: "visita", titulo: "Visitas" },
+  { motivo: "entrega", titulo: "Paquetes y entregas" },
+  { motivo: "servicio", titulo: "Proveedores y servicios" },
+];
+const NOMBRE_REGLA: Record<ReglaCasa, string> = {
+  no_entra: "No dejar pasar",
+  caseta: "Recibirlo en caseta",
+  administracion: "Preguntar a la administración",
+  vigilante: "Que decida el vigilante",
 };
-export const esRegla = (r: unknown): r is ReglaSinRespuesta => typeof r === "string" && Object.hasOwn(REGLAS_SIN_RESPUESTA, r);
+export const esReglaCasa = (r: unknown): r is ReglaCasa => typeof r === "string" && Object.hasOwn(NOMBRE_REGLA, r);
+/** La que vale mientras la casa no elija. */
+export const REGLA_INICIAL: ReglaCasa = "no_entra";
+/** «Recibir en caseta» es solo para entregas: nadie entra. */
+export const reglasPara = (motivo: Motivo) => (Object.keys(NOMBRE_REGLA) as ReglaCasa[]).filter((r) => r !== "caseta" || motivo === "entrega");
+export const nombreRegla = (r: ReglaCasa, motivo: Motivo) => (r === "no_entra" && motivo === "entrega" ? "No recibirlo" : NOMBRE_REGLA[r]);
+
+/** La regla que manda en una llamada sin respuesta, y si la casa la eligió o es la inicial. */
+export type ReglaVigente = { regla: ReglaCasa; elegida: boolean; bloqueada: boolean };
+
+/** Lo que lee el vigilante cuando nadie contestó y el texto del botón para registrar, si la regla lo permite. */
+export function instruccionCaseta({ regla, elegida, bloqueada }: ReglaVigente, motivo: string): { texto: string; registro: string | null } {
+  const no = motivo === "entrega" ? "No recibas la entrega." : "No dejes pasar.";
+  switch (regla) {
+    case "caseta":
+      return bloqueada
+        ? { texto: "Nadie contestó. La casa pidió recibir sus entregas en caseta, pero tiene la paquetería bloqueada: no la recibas.", registro: null }
+        : { texto: "Nadie contestó. Regla de la casa: recibe la entrega en caseta, sin dejar pasar a nadie.", registro: "Recibir en caseta" };
+    case "administracion":
+      return { texto: "Nadie contestó, así que no está autorizado. Regla de la casa: pregunta a la administración antes de dejar pasar.", registro: "La administración aceptó: registrar" };
+    case "vigilante":
+      return { texto: "Nadie contestó, así que la casa no lo autorizó. Regla de la casa: tú decides si pasa.", registro: "Dejar pasar y registrar" };
+    default:
+      return { texto: `Nadie contestó, así que no está autorizado. ${elegida ? `Regla de la casa: ${no[0].toLowerCase()}${no.slice(1)}` : no}`, registro: null };
+  }
+}
+/** Recordatorio en la pantalla de registro, cuando se llega por una llamada sin respuesta. */
+export const recordatorioRegistro = ({ regla }: { regla: ReglaCasa }) =>
+  regla === "administracion" ? "Registra solo si la administración ya aceptó." : regla === "caseta" ? "La casa pidió recibirla en caseta: nadie entra." : "La casa dejó dicho que tú decidas.";
+
+export type ReglasDeCasa = {
+  /** Las tres, siempre: sin elegir viene la inicial, sin quién ni cuándo. */
+  reglas: { motivo: Motivo; regla: ReglaCasa; por: string | null; cuando: string | null }[];
+  cambios: { motivo: Motivo; regla: ReglaCasa; por: string | null; cuando: string }[];
+};
 
 /** Mensajes de un toque. Ninguno autoriza una entrada: para eso están los botones de la llamada. */
 export const RAPIDOS: Record<Lado, string[]> = {

@@ -3,7 +3,7 @@ import { CONTACTO, DATOS_LEGALES } from "../contenido";
 
 export const metadata = { title: "Aviso de privacidad | Condomia", alternates: { canonical: "/privacidad" } };
 
-const ULTIMA_ACTUALIZACION = "10 de noviembre de 2026";
+const ULTIMA_ACTUALIZACION = "22 de diciembre de 2026";
 
 function Seccion({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
@@ -56,6 +56,14 @@ export default function Privacidad() {
             Control de acceso: nombre del visitante, unidad que visita, vehículo, hora de entrada y de salida, y
             fotografía de la placa del vehículo. A los visitantes que llegan <strong>sin pase con código QR</strong> se
             les toma además una <strong>fotografía de su identificación oficial (INE)</strong>.
+          </li>
+          <li>
+            Interfón de caseta, si tu condominio lo usa: guardamos las llamadas de la caseta a tu casa (quién llega, motivo, hora,
+            respuesta y qué cuenta respondió) y los mensajes entre la caseta y tu casa, para autorizar entradas y comunicarte con la
+            caseta. Los mensajes los leen la caseta, las cuentas de tu casa y la administración de tu condominio; el comité no. Se
+            conservan 90 días. El interfón no usa ni muestra tu teléfono. También guardamos las reglas que tu casa elige para cuando
+            nadie contesta, quién las cambió y cuándo. Las ven las cuentas de tu casa y la administración; la caseta ve solo la
+            regla que aplica a cada llamada. La regla vigente se conserva mientras tu casa la use.
           </li>
           <li>
             Proveedores autorizados: nombre, empresa, servicio, teléfono, número de identificación o gafete, unidades
@@ -113,7 +121,11 @@ export default function Privacidad() {
           Dentro de cada condominio, tus datos solo son visibles para las personas que su rol necesita. La
           administración ve las inscripciones, el directorio, la cobranza y la bitácora completa de visitas de su
           condominio. El comité y el contador (solo lectura) ven la información financiera y la bitácora de cambios, no
-          el directorio. El vigilante ve únicamente las visitas por entrar o que están dentro ese día, y los paquetes. El
+          el directorio. El vigilante ve los pases de visita pendientes, las visitas que están dentro y las que ingresaron
+          en los últimos 7 días, con la fotografía de la placa; los paquetes; los proveedores autorizados; y qué casas
+          tienen restringidos los pases y la paquetería, sin ver saldos. Si tu condominio usa el interfón, también ve las
+          llamadas y los mensajes entre la caseta y las casas, qué casas tienen cuenta y avisos activados, y la regla que
+          aplica a cada llamada. El
           residente ve únicamente lo de su unidad. <strong>La fotografía de la INE solo puede verla la administración.</strong> Ningún condominio puede
           ver los datos de otro. El personal de TGE puede acceder para dar soporte y administrar la plataforma.
         </p>

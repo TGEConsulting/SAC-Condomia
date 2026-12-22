@@ -1,22 +1,18 @@
 import Link from "next/link";
 import { contextoAdmin } from "@/lib/contexto";
 import { ahoraMs, fechaHora } from "@/lib/fechas";
-import { COLUMNAS_LLAMADA, ESTADO_LLAMADA, estadoVisible, MOTIVOS, NOMBRE_LADO, REGLAS_SIN_RESPUESTA, type Lado, type Llamada } from "@/lib/interfon";
-import { reglaSinRespuesta } from "@/app/interfon/datos";
-import { BotonEnvio } from "../componentes";
-import { guardarRegla } from "./acciones";
-import { Aviso, botonPrimario, celda, enlaceTactil, Etiqueta, Paginas, Tabla, Titulo } from "../ui";
+import { COLUMNAS_LLAMADA, ESTADO_LLAMADA, estadoVisible, MOTIVOS, nombreRegla, NOMBRE_LADO, TIPOS_REGLA, type Lado, type Llamada, type Motivo, type ReglaCasa } from "@/lib/interfon";
+import { celda, enlaceTactil, Etiqueta, Paginas, Tabla, Titulo } from "../ui";
 
 export const metadata = { title: "Interfón de caseta · Administración" };
 
 const POR_PAGINA = 50;
 
 /** Bitácora de llamadas (quién respondió y cuándo) y mensajes por casa. La administración solo lee. */
-export default async function BitacoraInterfon({ searchParams }: { searchParams: Promise<{ pagina?: string; ok?: string; error?: string }> }) {
+export default async function BitacoraInterfon({ searchParams }: { searchParams: Promise<{ pagina?: string }> }) {
   const pagina = Math.max(1, Number.parseInt((await searchParams).pagina ?? "1", 10) || 1);
   const { supabase, condominioId } = await contextoAdmin();
-  const { ok, error } = await searchParams;
-  const [{ data, count }, hilosR, regla] = await Promise.all([
+  const [{ data, count }, hilosR, casasR] = await Promise.all([
     supabase
       .from("interfon_llamadas")
       .select(COLUMNAS_LLAMADA, { count: "exact" })
@@ -24,8 +20,9 @@ export default async function BitacoraInterfon({ searchParams }: { searchParams:
       .order("creado_en", { ascending: false })
       .range((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA - 1),
     supabase.rpc("interfon_hilos", { p_condominio: condominioId }),
-    reglaSinRespuesta(supabase, condominioId),
+    supabase.rpc("interfon_reglas_de_casas", { p_condominio: condominioId }),
   ]);
+  const casas = (casasR.data ?? []) as { unidad: string; motivo: Motivo; regla: ReglaCasa; por: string | null; cuando: string }[];
   const hilos = ((hilosR.data ?? []) as { unidad: string; de: Lado; texto: string; creado_en: string }[]).sort((a, b) => b.creado_en.localeCompare(a.creado_en));
   const llamadas = (data ?? []) as unknown as Llamada[];
   const ids = llamadas.map((l) => l.id);
@@ -42,26 +39,22 @@ export default async function BitacoraInterfon({ searchParams }: { searchParams:
   return (
     <>
       <Titulo>Interfón de caseta</Titulo>
-      <Aviso ok={ok} error={error} />
-      <section className="mb-8 max-w-xl border-2 border-navy bg-surface p-5">
-        <form key={regla} action={guardarRegla} className="space-y-3">
-          <fieldset className="space-y-2">
-            <legend className="text-xl font-extrabold">Si nadie contesta en la casa</legend>
-            <p className="text-sm text-mute">Es la instrucción que ve la caseta. Una llamada sin respuesta nunca queda como autorizada.</p>
-            {Object.entries(REGLAS_SIN_RESPUESTA).map(([clave, r]) => (
-              <label key={clave} className="flex min-h-11 items-start gap-3 rounded-lg border border-mute p-3 text-sm has-[:checked]:bg-green-soft">
-                <input type="radio" name="regla" value={clave} required defaultChecked={clave === regla} className="mt-0.5 size-4 shrink-0 accent-green" />
-                <span>
-                  <span className="block font-extrabold">{r.titulo}</span>
-                  {r.detalle}
-                </span>
-              </label>
-            ))}
-          </fieldset>
-          <BotonEnvio className={botonPrimario} pendiente="Guardando…">Guardar regla</BotonEnvio>
-        </form>
-      </section>
-      <h2 className="mb-3 text-xl">Llamadas</h2>
+      <h2 className="mb-1 text-xl">Si nadie contesta: reglas de las casas</h2>
+      <p className="mb-3 max-w-xl text-sm text-mute">
+        Cada casa elige qué hace la caseta con sus visitas, paquetes y proveedores cuando nadie contesta. La que no elige se queda en «No dejar pasar». Con «Preguntar a la administración», la caseta te consulta por el medio que ya usan. Una llamada sin respuesta nunca queda como autorizada.
+      </p>
+      <Tabla columnas={["Casa", "Para", "Si nadie contesta", "La puso", "Desde"]} vacio={casasR.error ? "No se pudieron leer las reglas. Vuelve a cargar la página." : "Ninguna casa ha elegido su regla: en todas es «No dejar pasar»."}>
+        {casas.map((c) => (
+          <tr key={`${c.unidad}/${c.motivo}`}>
+            <td className={`${celda} font-extrabold`}>{c.unidad}</td>
+            <td className={celda}>{TIPOS_REGLA.find((t) => t.motivo === c.motivo)?.titulo ?? c.motivo}</td>
+            <td className={celda}>{nombreRegla(c.regla, c.motivo)}</td>
+            <td className={celda}>{c.por ?? "Residente"}</td>
+            <td className={celda}>{fechaHora(c.cuando)}</td>
+          </tr>
+        ))}
+      </Tabla>
+      <h2 className="mb-3 mt-8 text-xl">Llamadas</h2>
       <Tabla columnas={["Fecha", "Casa", "Quién llega", "Motivo", "Respuesta", "Respondió", "Entrada registrada", "Llamó"]} vacio="Aún no hay llamadas.">
         {llamadas.map((l) => {
           const e = ESTADO_LLAMADA[estadoVisible(l, ahora)];
