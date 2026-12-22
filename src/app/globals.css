@@ -67,6 +67,7 @@
   --sobre-marca-suave: #c6d4e6; /* texto secundario sobre --marca-fija (7.6:1) */
   --peligro-fijo: #b91c1c;      /* = --tge-color-danger en claro: botón y avisos SOS, con texto blanco (6.5:1) */
   --peligro-fijo-activo: #991b1b;
+  --verde-acceso: #8cc56f;      /* accesos grandes del inicio de Residente y Vigilante, con --tinta-fija (8.8:1) */
 }
 
 [data-theme="dark"] {
@@ -96,6 +97,7 @@
   --color-orange-dark: var(--orange-dark);
   --color-green: var(--green);
   --color-green-soft: var(--green-soft);
+  --color-acceso: var(--verde-acceso);
   --color-blue: var(--blue);
   --color-blue-soft: var(--blue-soft);
   --color-red: var(--red);
@@ -267,9 +269,10 @@ h1, h2, h3 {
 .suave .border-r-2 { border-right-width: var(--borde-fino); }
 .suave .border-navy { border-color: var(--borde-tarjeta); }
 .suave .bg-green.border-navy,
-.suave .bg-orange.border-navy { border-color: transparent; }
+.suave .bg-orange.border-navy,
+.suave .bg-acceso.border-navy { border-color: transparent; }
 /* Botones, enlaces y etiquetas que actúan como control y solo tienen borde: conservan un contorno visible (≥ 3:1). */
-.suave :is(button, a, label, summary).border-navy:not(.bg-green, .bg-orange) { border-color: var(--borde-control); }
+.suave :is(button, a, label, summary).border-navy:not(.bg-green, .bg-orange, .bg-acceso) { border-color: var(--borde-control); }
 .suave [class*="shadow-["] { box-shadow: var(--sombra-tarjeta); }
 .suave nav a,
 .suave nav button { border-radius: var(--radio-control); }
