@@ -69,4 +69,8 @@ adb logcat -d >resultados/registro.txt || true
 adb pull "$fotos" resultados/ || true
 adb logcat -d -s Pantalla:I | cut -c 32- || true
 adb logcat -d -s Caseta TestRunner:I NotificationService RingtonePlayer Ringtone:W MediaPlayer:W MediaPlayerNative:W | cut -c 1-220 | tail -120 || true
-grep -E '^OK \(' resultados/pruebas.txt
+if ! grep -qE '^OK \(' resultados/pruebas.txt; then
+  echo '== Cierres inesperados'
+  adb logcat -d -b crash | cut -c 1-260 | head -120
+  exit 1
+fi
