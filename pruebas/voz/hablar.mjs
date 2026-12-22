@@ -213,6 +213,19 @@ try {
   await ana.goto(`${CON}/residente/interfon/${cinco}`);
   await hasta("si nadie contestó, la casa sigue viendo «Llamada perdida»", () => ana.getByText("Llamada perdida", { exact: true }).isVisible());
 
+  // Con las llaves puestas, pero con la voz apagada en ese condominio: solo botones.
+  base("update public.condominios set modulos = modulos - 'interfon_voz' where id = 'a0000000-0000-0000-0000-000000000001'");
+  await ana.goto(CON + "/residente");
+  await ana.waitForTimeout(4000);
+  const seis = await llamar(caseta, CON, "Sexta Persona");
+  await hasta("voz apagada en el condominio: la llamada llega con botones", () => boton(ana, "Autorizar").isVisible(), 12);
+  ok(!(await boton(ana, "Contestar y hablar").count()), "voz apagada en el condominio: no aparece el botón de voz");
+  ok((await pedir("02", { llamada: seis, contestar: true })).c === 404 && (await pedir("01", { llamada: seis })).c === 404, "voz apagada en el condominio: la ruta no da pase a nadie");
+  await ana.waitForTimeout(700);
+  await boton(ana, "Autorizar").click();
+  await hasta("voz apagada en el condominio: los botones funcionan igual", () => caseta.getByText("AUTORIZADO", { exact: true }).isVisible());
+  base("update public.condominios set modulos = modulos || '{\"interfon_voz\":true}' where id = 'a0000000-0000-0000-0000-000000000001'");
+
   const [caseta2, ana2] = await Promise.all([persona("01", SIN), persona("02", SIN)]);
   await ana2.goto(SIN + "/residente");
   const tres = await llamar(caseta2, SIN, "Tercera Persona");

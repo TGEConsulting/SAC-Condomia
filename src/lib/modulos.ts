@@ -26,6 +26,8 @@ export const MODULOS: { clave: string; etiqueta: string; rutas: string[]; apagad
   { clave: "documentos", etiqueta: "Documentos", rutas: ["/admin/documentos", "/residente/documentos"] },
   // Interfón: va desde Pro, pero está en piloto: por ahora ningún plan lo prende solo, se prende por condominio en Panel maestro.
   { clave: "interfon", etiqueta: "Interfón de caseta", rutas: ["/admin/interfon", "/residente/interfon", "/vigilante/interfon"], apagadoSinDato: true, piloto: true },
+  // Hablar con la caseta: aparte de las llamadas con botones, porque la conversación pasa por otro proveedor. Solo cuenta con el interfón encendido.
+  { clave: "interfon_voz", etiqueta: "Voz del interfón", rutas: [], apagadoSinDato: true, piloto: true },
   { clave: "mercado", etiqueta: "Mercado vecinal", rutas: ["/admin/mercado", "/residente/mercado"], apagadoSinDato: true },
 ];
 

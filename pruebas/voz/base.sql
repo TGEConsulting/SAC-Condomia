@@ -50,7 +50,7 @@ create policy visitas_upd on public.visitas for update to authenticated using (p
 -- Datos inventados
 insert into auth.users select ('00000000-0000-0000-0000-0000000000'||n)::uuid, 'persona'||n||'@ejemplo.test' from unnest(array['01','02','03','04','05','06','07']) n;
 insert into public.perfiles(id,nombre,correo) select u.id, x.nombre, u.email from auth.users u join (values ('01','Vigilante Uno'),('02','Ana Ejemplo'),('03','Luis Ejemplo'),('04','Admin Ejemplo'),('05','Vecina Ejemplo'),('06','Vigilante Otro'),('07','Residente Otro')) x(n,nombre) on right(u.id::text,2)=x.n;
-insert into public.condominios(id,nombre,modulos) values ('a0000000-0000-0000-0000-000000000001','Residencial Ejemplo','{"interfon":true,"recibir_en_caseta":true}'),('a0000000-0000-0000-0000-000000000002','Otro Condominio','{"interfon":true}'),('a0000000-0000-0000-0000-000000000003','Sin Módulo','{}');
+insert into public.condominios(id,nombre,modulos) values ('a0000000-0000-0000-0000-000000000001','Residencial Ejemplo','{"interfon":true,"interfon_voz":true,"recibir_en_caseta":true}'),('a0000000-0000-0000-0000-000000000002','Otro Condominio','{"interfon":true}'),('a0000000-0000-0000-0000-000000000003','Sin Módulo','{}');
 insert into public.unidades(condominio_id,numero) select 'a0000000-0000-0000-0000-000000000001', n::text from generate_series(101,112) n;
 insert into public.unidades(condominio_id,numero) values ('a0000000-0000-0000-0000-000000000002','101'),('a0000000-0000-0000-0000-000000000003','101');
 insert into public.inscripciones(id,user_id,condominio_id,rol,unidad,comite) values

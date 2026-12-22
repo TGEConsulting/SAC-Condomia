@@ -1,16 +1,20 @@
 import "server-only";
 import { AccessToken, RoomConfiguration, RoomServiceClient, TrackSource } from "livekit-server-sdk";
 import type { Lado } from "@/lib/interfon";
+import { moduloActivo } from "@/lib/modulos";
 
 /**
- * Voz del interfón (LiveKit). Se activa solo si existen LIVEKIT_URL (wss://…), LIVEKIT_API_KEY y LIVEKIT_API_SECRET;
- * sin ellas el interfón funciona como siempre, con botones. Va con supabase/migrations/interfon_voz.sql.
+ * Voz del interfón (LiveKit). Se activa solo si existen LIVEKIT_URL (wss://…), LIVEKIT_API_KEY y LIVEKIT_API_SECRET, y solo en
+ * los condominios que tienen encendidos «Interfón de caseta» y «Voz del interfón» en el Panel maestro. Donde falte algo, el
+ * interfón funciona como siempre, con botones. Va con supabase/migrations/interfon_voz.sql.
  */
 function servicio() {
   const { LIVEKIT_URL: url, LIVEKIT_API_KEY: llave, LIVEKIT_API_SECRET: secreto } = process.env;
   return url && llave && secreto ? { url, llave, secreto } : null;
 }
 export const vozConfigurada = () => servicio() !== null;
+/** ¿Se puede hablar en este condominio? */
+export const vozActiva = (modulos: Record<string, boolean> | null | undefined) => vozConfigurada() && moduloActivo(modulos, "interfon") && moduloActivo(modulos, "interfon_voz");
 
 const sala = (llamada: string) => `interfon-${llamada}`;
 
