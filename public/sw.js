@@ -29,6 +29,8 @@ self.addEventListener("push", (event) => {
       ],
     });
   }
+  // La prueba suena igual que una llamada, sin botones: no hay nada que autorizar.
+  if (d.prueba) Object.assign(opciones, { tag: "interfon-prueba", renotify: true, vibrate: [400, 200, 400, 200, 400] });
   event.waitUntil(
     Promise.all([
       self.registration.showNotification(d.titulo || "SAC Condomia", opciones),

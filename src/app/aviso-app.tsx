@@ -2,12 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PushBoton, type EstadoPush } from "@/app/residente/push-boton";
+import { admiteAvisos, avisosActivos } from "@/app/residente/push-cliente";
 
 type EventoInstalar = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
 const DESCARTE = "app:aviso-descartado";
 const SIETE_DIAS = 7 * 86400000;
 const ESPERA_MANUAL_MS = 4000;
-const LLAVE = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "";
 
 /**
  * Invita a instalar la aplicación y, ya instalada, a activar los avisos en el teléfono.
@@ -22,7 +22,9 @@ export function AvisoApp() {
     // Se decide después del primer dibujo: depende del navegador y del dispositivo.
     const mostrar = (m: typeof modo) => queueMicrotask(() => setModo(m));
     const standalone = window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
-    if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => null);
+    // Además repone en la base el registro de este teléfono si se perdió: sin él no llega ningún aviso.
+    if (admiteAvisos()) avisosActivos().catch(() => null);
+    else if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => null);
     let descartado = 0;
     try {
       descartado = Number(localStorage.getItem(DESCARTE) ?? 0);
@@ -33,7 +35,7 @@ export function AvisoApp() {
 
     if (standalone) {
       // Instalada: si el teléfono admite avisos y aún no se activan, se invita a activarlos.
-      if (LLAVE && "PushManager" in window && "Notification" in window && Notification.permission === "default") mostrar("avisos");
+      if (admiteAvisos() && Notification.permission === "default") mostrar("avisos");
       return;
     }
     const ua = navigator.userAgent;

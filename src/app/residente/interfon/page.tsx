@@ -11,6 +11,8 @@ import { Tarjeta } from "../tarjeta";
 import { enviarDesdeCasa, leerEnCasa } from "./acciones";
 
 export const metadata = { title: "Caseta · Residente" };
+// El segundo aviso de prueba sale 15 segundos después de tocar el botón.
+export const maxDuration = 60;
 
 export default async function Caseta() {
   const { supabase, condominioId, unidad } = await contextoRol(["residente"]);
@@ -34,8 +36,8 @@ export default async function Caseta() {
     <>
       <Regreso href="/residente">Inicio</Regreso>
       <h1 className="text-2xl">Caseta</h1>
-      {/* Sin los avisos encendidos, la llamada solo se ve con la app abierta. El botón se oculta si ya están encendidos. */}
-      <PushBoton soloActivar />
+      {/* Sin los avisos encendidos, la llamada solo se ve con la app abierta. Con ellos encendidos queda la prueba con la app cerrada. */}
+      <PushBoton soloActivar conPrueba />
       <ChatCaseta condominioId={condominioId} unidad={unidad} lado="casa" iniciales={mensajes} enviar={enviarDesdeCasa} leer={leerEnCasa} />
       <Tarjeta titulo="Llamadas de la caseta">
         {llamadas.length ? (
