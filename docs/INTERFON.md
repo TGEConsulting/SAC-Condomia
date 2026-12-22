@@ -64,9 +64,9 @@ Cada casa elige su regla en **Residente › Caseta › Si nadie contesta**, una 
 |---|---|---|
 | No dejar pasar (en paquetes, «No recibirlo») | Todo | La instrucción, sin botón para registrar |
 | Recibirlo en caseta (lo recibe el residente) | Paquetes | Que el residente recibe ahí su paquete: el vigilante no lo recibe ni deja pasar. Un botón avisa a la casa. El repartidor espera; si nadie llega, se lleva el paquete. No hay botón para registrarlo |
-| Preguntar a la administración | Todo | La instrucción de preguntar, y un botón para registrar si la administración aceptó |
 | Que decida el vigilante | Todo | Un botón para registrar con los datos y fotos de siempre |
 
+- **Opción retirada:** «Preguntar a la administración» ya no se ofrece. La base todavía admite ese valor; si una casa lo tuviera, vale como si no hubiera elegido: no se deja pasar.
 - **Quién las cambia:** cualquier cuenta de residente activa de la casa. Las demás cuentas reciben un aviso y ven quién las cambió y cuándo. La administración las ve en Administración › Interfón, sin poder cambiarlas.
 - **Si se va quien puso la regla** (su cuenta deja de estar activa en esa casa), esa regla deja de valer y vuelve a «No dejar pasar».
 - **Paquetería bloqueada por adeudo:** manda sobre «Recibirlo en caseta»: el paquete no se recibe y la caseta ve por qué.

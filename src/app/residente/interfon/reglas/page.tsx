@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { contextoRol } from "@/lib/contexto";
 import { fechaHora } from "@/lib/fechas";
-import { nombreRegla, reglasPara, TIPOS_REGLA, type ReglasDeCasa } from "@/lib/interfon";
+import { esReglaCasa, nombreRegla, REGLA_INICIAL, reglasPara, TIPOS_REGLA, type ReglasDeCasa } from "@/lib/interfon";
 import { BotonEnvio } from "@/app/admin/componentes";
 import { Regreso } from "../../regreso";
 import { Tarjeta } from "../../tarjeta";
@@ -17,7 +17,9 @@ export default async function ReglasCasa({ searchParams }: { searchParams: Promi
   const { supabase, condominioId, unidad } = await contextoRol(["residente"]);
   if (!unidad) redirect("/residente/interfon");
   const { data } = await supabase.rpc("interfon_reglas_de_casa", { p_condominio: condominioId, p_unidad: unidad });
-  const r = data as ReglasDeCasa | null;
+  const leidas = data as ReglasDeCasa | null;
+  // Una opción retirada ya no vale: esa casa está como si no hubiera elegido.
+  const r = leidas && { ...leidas, reglas: leidas.reglas.map((x) => (esReglaCasa(x.regla) ? x : { ...x, regla: REGLA_INICIAL, por: null, cuando: null })) };
   return (
     <>
       <Regreso href="/residente/interfon">Caseta</Regreso>

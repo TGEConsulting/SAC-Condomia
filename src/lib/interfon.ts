@@ -49,7 +49,7 @@ export const autorizacionVigente = (l: { estado: string; usada_en: string | null
 /** Qué hace la caseta si nadie contesta: lo elige cada casa, por tipo de llegada, en Residente › Caseta › Si nadie contesta.
  *  Ninguna regla autoriza por la casa. Va con supabase/migrations/interfon_reglas_casa.sql. */
 export type Motivo = "visita" | "entrega" | "servicio";
-export type ReglaCasa = "no_entra" | "caseta" | "administracion" | "vigilante";
+export type ReglaCasa = "no_entra" | "caseta" | "vigilante";
 export const TIPOS_REGLA: { motivo: Motivo; titulo: string }[] = [
   { motivo: "visita", titulo: "Visitas" },
   { motivo: "entrega", titulo: "Paquetes y entregas" },
@@ -58,7 +58,6 @@ export const TIPOS_REGLA: { motivo: Motivo; titulo: string }[] = [
 const NOMBRE_REGLA: Record<ReglaCasa, string> = {
   no_entra: "No dejar pasar",
   caseta: "Recibirlo en caseta (lo recibe el residente)",
-  administracion: "Preguntar a la administración",
   vigilante: "Que decida el vigilante",
 };
 export const esReglaCasa = (r: unknown): r is ReglaCasa => typeof r === "string" && Object.hasOwn(NOMBRE_REGLA, r);
@@ -66,7 +65,8 @@ export const esReglaCasa = (r: unknown): r is ReglaCasa => typeof r === "string"
 export const REGLA_INICIAL: ReglaCasa = "no_entra";
 /** «Recibirlo en caseta» es solo para entregas: las recibe ahí el residente. El vigilante no recibe el paquete y nadie entra. */
 export const reglasPara = (motivo: Motivo) => (Object.keys(NOMBRE_REGLA) as ReglaCasa[]).filter((r) => r !== "caseta" || motivo === "entrega");
-export const nombreRegla = (r: ReglaCasa, motivo: Motivo) => (r === "no_entra" && motivo === "entrega" ? "No recibirlo" : NOMBRE_REGLA[r]);
+/** La base todavía puede traer una opción retirada («preguntar a la administración»): no vale, y en el historial se dice así. */
+export const nombreRegla = (r: string, motivo: Motivo) => (!esReglaCasa(r) ? "Opción retirada" : r === "no_entra" && motivo === "entrega" ? "No recibirlo" : NOMBRE_REGLA[r]);
 
 /** La regla que manda en una llamada sin respuesta, y si la casa la eligió o es la inicial. */
 export type ReglaVigente = { regla: ReglaCasa; elegida: boolean; bloqueada: boolean };
@@ -86,8 +86,6 @@ export function instruccionCaseta({ regla, elegida, bloqueada }: ReglaVigente, m
             registro: null,
             avisar: true,
           };
-    case "administracion":
-      return { texto: "Nadie contestó, así que no está autorizado. Regla de la casa: pregunta a la administración antes de dejar pasar.", registro: "La administración aceptó: registrar" };
     case "vigilante":
       return { texto: "Nadie contestó, así que la casa no lo autorizó. Regla de la casa: tú decides si pasa.", registro: "Dejar pasar y registrar" };
     default:
@@ -99,13 +97,12 @@ export function instruccionCaseta({ regla, elegida, bloqueada }: ReglaVigente, m
 export const instruccionSinDecidir = (unidad: string, motivo: string, otraVez: boolean) =>
   `La casa ${unidad} contestó, pero no tocó Autorizar ni No autorizar, así que no está autorizado. ${motivo === "entrega" ? "No recibas la entrega ni dejes pasar" : "No dejes pasar"}, aunque te lo hayan dicho al hablar.${otraVez ? " Vuelve a llamar y pide que toquen uno de los dos botones." : ""}`;
 /** Recordatorio en la pantalla de registro, cuando se llega por una llamada sin respuesta. */
-export const recordatorioRegistro = ({ regla }: { regla: ReglaCasa }) =>
-  regla === "administracion" ? "Registra solo si la administración ya aceptó." : "La casa dejó dicho que tú decidas.";
+export const RECORDATORIO_REGISTRO = "La casa dejó dicho que tú decidas.";
 
 export type ReglasDeCasa = {
   /** Las tres, siempre: sin elegir viene la inicial, sin quién ni cuándo. */
-  reglas: { motivo: Motivo; regla: ReglaCasa; por: string | null; cuando: string | null }[];
-  cambios: { motivo: Motivo; regla: ReglaCasa; por: string | null; cuando: string }[];
+  reglas: { motivo: Motivo; regla: string; por: string | null; cuando: string | null }[];
+  cambios: { motivo: Motivo; regla: string; por: string | null; cuando: string }[];
 };
 
 /** Mensajes de un toque. Ninguno autoriza una entrada: para eso están los botones de la llamada. */
