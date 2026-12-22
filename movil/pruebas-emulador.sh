@@ -45,14 +45,11 @@ fotos=/sdcard/Android/media/$paquete/fotos
 adb shell mkdir -p "$fotos"
 adb logcat -c
 if [ "$api" -lt 31 ]; then
-  # En este emulador, el primer sonido de cualquier aviso tarda más de un minuto en arrancar. Se le da ese minuto con un
-  # aviso del propio sistema, sin nada de Condomia, y se espera a que de verdad suene.
-  for i in $(seq 90); do
-    [ $((i % 10)) = 1 ] && adb shell cmd notification post -t Control "control$i" prueba >/dev/null
-    adb shell dumpsys audio | grep -E 'state:started' && echo "El sistema ya suena (vuelta $i)" && break
-    sleep 1
-  done
-  adb shell dumpsys audio | grep -iE 'piid|state:' | tail -8 || true
+  # Control: ¿suena un aviso del propio sistema, sin nada de Condomia? En la imagen de Android 11 no sonó en 90 segundos,
+  # así que ahí las pruebas del tono fallan hasta que el emulador empieza a sonar. No dicen si falla en un celular real.
+  adb shell cmd notification post -t Control control prueba >/dev/null
+  sleep 5
+  adb shell dumpsys audio | grep -q 'new player.*USAGE_NOTIFICATION' && echo "Control: el sistema suena" || echo "Control: el sistema tampoco suena"
 fi
 timeout 420 adb shell am instrument -w -r -e additionalTestOutputDir "$fotos" "$paquete.test/androidx.test.runner.AndroidJUnitRunner" | tee resultados/pruebas.txt || echo "Las pruebas no terminaron a tiempo"
 adb logcat -d >resultados/registro.txt || true

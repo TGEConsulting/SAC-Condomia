@@ -38,6 +38,8 @@ npx cap sync android
 cd android && ./gradlew assembleDebug
 ```
 
+En Android 11 fallan las pruebas que revisan el tono: en ese emulador tampoco suenan los avisos del propio sistema. Falta comprobarlo en un celular real con esa versión.
+
 La versión de prueba instala dos íconos: «Condomia (prueba)» y «Probar timbre». El segundo sirve sin Firebase ni caseta. La firma cambia en cada compilación: para instalar una nueva hay que quitar la anterior.
 
 ## Lo que falta para que llame la caseta
