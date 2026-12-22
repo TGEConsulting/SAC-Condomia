@@ -263,8 +263,9 @@ public class LlamadaTest {
     /** La página de Condomia dentro de la app: sabe que está en la app, pide el registro y calla el tono al atender. */
     @Test
     public void laPaginaDeCondomiaHablaConLaApp() {
+        // Con <head>, como las páginas de Condomia: en un motor viejo (Android 11 de fábrica) ahí mete Capacitor lo de la app.
         caseta.pagina =
-            "<!doctype html><title>Condomia</title><p>Panel de prueba</p><script>(async () => {" +
+            "<!doctype html><html><head><title>Condomia</title></head><p>Panel de prueba</p><script>(async () => {" +
             "const app = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Caseta;" +
             "const contar = (o) => fetch('/resultado', { method: 'POST', body: JSON.stringify(o) });" +
             "if (!app) return contar({ sin: 'app' });" +
@@ -287,7 +288,7 @@ public class LlamadaTest {
     /** Android cierra el motor de la página cuando le falta memoria: la llamada no se puede cortar por eso. */
     @Test
     public void siSeCierraElMotorDeLaPaginaLaLlamadaSigue() {
-        caseta.pagina = "<!doctype html><title>Condomia</title><p>Panel de prueba</p>";
+        caseta.pagina = "<!doctype html><html><head><title>Condomia</title></head><p>Panel de prueba</p>";
         Instrumentation.ActivityMonitor abiertas = in.addMonitor(MainActivity.class.getName(), null, false);
         c.startActivity(new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         MainActivity app = (MainActivity) abiertas.waitForActivityWithTimeout(10000);
