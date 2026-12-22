@@ -89,8 +89,16 @@ No necesita llaves ni servicios nuevos: usa las VAPID y `SUPABASE_SERVICE_ROLE_K
 - En Android, según los ajustes del celular, los botones del aviso podrían usarse sin desbloquearlo.
 - La respuesta se consulta cada 2 segundos; no usa Supabase Realtime.
 
+## Cómo suena con la app cerrada
+
+- **Android y computadora:** llega un solo aviso y el propio celular lo repite cada 2 segundos (`public/sw.js`). Antes de cada repetición pregunta a `/api/interfon/suena` si la llamada sigue en espera: si ya contestaron, la cancelaron o venció, se calla. Si no puede preguntar, no suena.
+- El servidor sigue mandando un aviso cada 11 segundos, por si el celular durmió la repetición. No se manda uno cada 2 segundos porque el servicio de Google frena los avisos que se reemplazan entre sí (20 seguidos y después uno cada 3 minutos por celular).
+- **iPhone:** Safari no permite volver a sonar sobre el mismo aviso; se queda en un sonido por envío, cada 11 segundos.
+- Android admite un sonido por segundo por app. Desde Android 15 o 16, «Enfriamiento de notificaciones» puede bajar el volumen de avisos seguidos hasta por 2 minutos; se apaga en Ajustes › Notificaciones.
+- El patrón de vibración no se puede alargar: Android 8 o posterior usa el del celular.
+
 ## Si a una casa no le llega la llamada
 
-1. En ese celular: Residente › Caseta › **Probar el aviso de la caseta**. Sale un aviso al momento y otro a los 15 segundos, para oírlo con la app cerrada.
+1. En ese celular: Residente › Caseta › **Probar el aviso de la caseta**. Sale un aviso al momento y otro a los 15 segundos, que suena seguido, para oírlo con la app cerrada.
 2. Si aparece **Activar avisos en este teléfono**, el celular no estaba registrado con esa cuenta: hay que tocarlo. La app también repone sola el registro cuando se perdió en la base.
 3. En los registros de Vercel, `interfon: avisos de llamada` dice cuántos equipos aceptaron cada llamada (201) y `push: aviso rechazado`, el código de los que no. No llevan nombres, casas ni direcciones de equipos.
