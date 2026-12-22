@@ -35,7 +35,7 @@ Cada casa elige su regla en **Residente › Caseta › Si nadie contesta**, una 
 | Opción | Para | Qué ve la caseta |
 |---|---|---|
 | No dejar pasar (en paquetes, «No recibirlo») | Todo | La instrucción, sin botón para registrar |
-| Recibirlo en caseta (baja el residente) | Paquetes | Que el residente baja por su paquete: no lo recibe ni deja pasar. Un botón avisa a la casa que baje. El repartidor espera; si nadie baja, se lleva el paquete. No hay botón para registrarlo |
+| Recibirlo en caseta (lo recibe el residente) | Paquetes | Que el residente recibe ahí su paquete: el vigilante no lo recibe ni deja pasar. Un botón avisa a la casa. El repartidor espera; si nadie llega, se lleva el paquete. No hay botón para registrarlo |
 | Preguntar a la administración | Todo | La instrucción de preguntar, y un botón para registrar si la administración aceptó |
 | Que decida el vigilante | Todo | Un botón para registrar con los datos y fotos de siempre |
 

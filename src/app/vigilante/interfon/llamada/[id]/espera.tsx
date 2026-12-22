@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { CircleCheck, CircleX, PhoneMissed } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { buttonVariants } from "@/components/tge";
-import { autorizacionVigente, AVISO_BAJAR, COLUMNAS_LLAMADA, ESPERA_SEG, estadoVisible, MARGEN_TARDE_MS, MAX_INTENTOS, type Llamada } from "@/lib/interfon";
+import { autorizacionVigente, AVISO_RECIBIR, COLUMNAS_LLAMADA, ESPERA_SEG, estadoVisible, MARGEN_TARDE_MS, MAX_INTENTOS, type Llamada } from "@/lib/interfon";
 import { cerrarLlamada, enviarDesdeCaseta, repetirLlamada } from "../../acciones";
 
 const CONSULTA_MS = 2000;
@@ -75,9 +75,9 @@ export function EsperaRespuesta({ inicial, ahoraServidor, registro, sinRespuesta
     setOcupado(false);
   }
 
-  /** El residente baja por su paquete: se le avisa por el chat, y aquí no se registra nada. */
-  async function avisarQueBaje() {
-    const error = await enviarDesdeCaseta(l.unidad, AVISO_BAJAR);
+  /** El residente recibe su paquete en la caseta: se le avisa por el chat, y aquí no se registra nada. */
+  async function avisarQueReciba() {
+    const error = await enviarDesdeCaseta(l.unidad, AVISO_RECIBIR);
     if (!error) setAvisada(true);
     return error;
   }
@@ -151,8 +151,8 @@ export function EsperaRespuesta({ inicial, ahoraServidor, registro, sinRespuesta
             (avisada ? (
               <p role="status" className="rounded-lg bg-green-soft p-3 font-semibold">Aviso enviado a la casa {l.unidad}.</p>
             ) : (
-              <button type="button" disabled={ocupado} onClick={() => void hacer(avisarQueBaje)} className={`${buttonVariants({ variant: "secondary", size: "lg" })} w-full`}>
-                Avisar a la casa que baje
+              <button type="button" disabled={ocupado} onClick={() => void hacer(avisarQueReciba)} className={`${buttonVariants({ variant: "secondary", size: "lg" })} w-full`}>
+                Avisar que lo reciba en caseta
               </button>
             ))}
           {sinRespuesta.registro && <Link href={sinRespuesta.registro.href} className={`${buttonVariants({ variant: "secondary", size: "lg" })} w-full`}>{sinRespuesta.registro.texto}</Link>}

@@ -186,7 +186,7 @@ export async function registrarPaqueteCaseta(formData: FormData) {
     const tarde = await respuestaTardia(supabase, condominioId, perdida);
     if (tarde?.estado === "no_autorizada") redirect(`/vigilante/interfon/llamada/${perdida}`);
     if (tarde?.estado === "autorizada") return registrarEntregaConLlamada(perdida, formData);
-    // La casa baja por su paquete: el vigilante no lo recibe, así que no hay nada que registrar.
+    // La casa recibe su paquete en la caseta: el vigilante no lo recibe, así que no hay nada que registrar.
     if ((await reglaDeLlamada(supabase, perdida)).regla === "caseta") redirect(`/vigilante/interfon/llamada/${perdida}`);
   }
   const conError = `/vigilante/paquetes?${conPerdida ? `sin_respuesta=${perdida}&` : ""}error=`;
