@@ -27,6 +27,13 @@ if [ -z "${encendio:-}" ]; then
   tail -40 resultados/emulador.txt
   exit 1
 fi
+# Recién encendido, Android todavía no tiene su tono de llamada y no sonaría nada.
+for _ in $(seq 60); do
+  tono=$(adb shell settings get system ringtone | tr -d '\r')
+  [ -n "$tono" ] && [ "$tono" != null ] && break
+  sleep 2
+done
+echo "Tono del celular: $tono"
 adb shell settings put global window_animation_scale 0
 adb shell settings put global transition_animation_scale 0
 adb shell settings put global animator_duration_scale 0
@@ -41,4 +48,5 @@ timeout 420 adb shell am instrument -w -r -e additionalTestOutputDir "$fotos" "$
 adb logcat -d >resultados/registro.txt || true
 adb pull "$fotos" resultados/ || true
 adb logcat -d -s Pantalla:I | cut -c 32- || true
+adb logcat -d -s Caseta NotificationService:W RingtonePlayer Ringtone MediaPlayer | cut -c 1-220 | tail -40 || true
 grep -E '^OK \(' resultados/pruebas.txt

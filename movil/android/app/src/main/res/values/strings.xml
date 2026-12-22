@@ -2,8 +2,6 @@
 <resources>
     <string name="app_name">Condomia</string>
     <string name="title_activity_main">Condomia</string>
-    <string name="package_name">mx.condomia.app</string>
-    <string name="custom_url_scheme">mx.condomia.app</string>
 
     <string name="canal_llamada">Llamadas de la caseta</string>
     <string name="canal_llamada_detalle">Suena como una llamada cuando alguien te busca en la entrada.</string>

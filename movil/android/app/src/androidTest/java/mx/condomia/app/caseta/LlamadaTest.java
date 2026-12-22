@@ -7,6 +7,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Instrumentation;
+import android.app.KeyguardManager;
 import android.app.Notification;
 import android.app.NotificationManager;
 import android.content.Context;
@@ -22,6 +23,7 @@ import android.webkit.CookieManager;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.uiautomator.By;
+import androidx.test.uiautomator.BySelector;
 import androidx.test.uiautomator.UiDevice;
 import androidx.test.uiautomator.UiObject2;
 import androidx.test.uiautomator.Until;
@@ -31,6 +33,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
+import java.util.regex.Pattern;
 import mx.condomia.app.MainActivity;
 import org.junit.After;
 import org.junit.Before;
@@ -54,9 +57,7 @@ public class LlamadaTest {
         Servidor.usar(caseta.base());
         id = UUID.randomUUID().toString();
         if (Build.VERSION.SDK_INT >= 33) orden("pm grant " + c.getPackageName() + " android.permission.POST_NOTIFICATIONS");
-        cel.wakeUp();
-        orden("wm dismiss-keyguard");
-        cel.pressHome();
+        desbloquear();
         nm.cancelAll();
     }
 
@@ -66,10 +67,7 @@ public class LlamadaTest {
         espera("que se calle", 5000, () -> !hayAviso(Avisos.SONANDO) && !hayAviso(Avisos.EN_SILENCIO));
         caseta.close();
         orden("locksettings clear --old 1234");
-        cel.wakeUp();
-        orden("wm dismiss-keyguard");
-        cel.pressHome();
-        SystemClock.sleep(500);
+        desbloquear();
     }
 
     @Test
@@ -84,6 +82,31 @@ public class LlamadaTest {
         SystemClock.sleep(6000);
         assertTrue("sigue sonando sin que nadie toque nada", sonandoTono());
         foto("1-en-uso");
+    }
+
+    @Test
+    public void contestarAbreLaPantallaYNoAutorizaNada() {
+        llega(id, 1, 30);
+        UiObject2 contestar = cel.wait(Until.findObject(boton("Answer|Contestar|Responder")), 8000);
+        assertNotNull("el aviso sale arriba con el celular en uso", contestar);
+        espera("el tono", 5000, this::sonandoTono);
+        contestar.click();
+        assertNotNull(cel.wait(Until.findObject(By.text("Autorizar").enabled(true)), 5000));
+        espera("que deje de sonar al contestar", 3000, () -> !sonandoTono());
+        SystemClock.sleep(1000);
+        assertTrue("contestar no manda ninguna respuesta", caseta.respuestas.isEmpty());
+        foto("6-contestada");
+    }
+
+    @Test
+    public void rechazarSoloCallaEsteCelular() {
+        llega(id, 1, 30);
+        UiObject2 rechazar = cel.wait(Until.findObject(boton("Decline|Rechazar")), 8000);
+        assertNotNull(rechazar);
+        rechazar.click();
+        calladoYa();
+        SystemClock.sleep(1000);
+        assertTrue("rechazar no le responde a la caseta", caseta.respuestas.isEmpty());
     }
 
     @Test
@@ -229,6 +252,23 @@ public class LlamadaTest {
         return d;
     }
 
+    private static BySelector boton(String texto) {
+        return By.text(Pattern.compile(texto, Pattern.CASE_INSENSITIVE));
+    }
+
+    /** Pantalla de inicio, sin bloqueo: como un celular que alguien trae en la mano. */
+    private void desbloquear() {
+        KeyguardManager candado = c.getSystemService(KeyguardManager.class);
+        espera("que se desbloquee", 15000, () -> {
+            orden("input keyevent KEYCODE_WAKEUP");
+            orden("wm dismiss-keyguard");
+            SystemClock.sleep(500);
+            return !candado.isKeyguardLocked();
+        });
+        cel.pressHome();
+        SystemClock.sleep(500);
+    }
+
     private void apagar() {
         orden("input keyevent KEYCODE_SLEEP");
         espera("que se apague", 8000, () -> !c.getSystemService(PowerManager.class).isInteractive());
@@ -272,7 +312,7 @@ public class LlamadaTest {
         cel.takeScreenshot(new File(carpeta, Build.VERSION.SDK_INT + "-" + nombre + ".png"));
         // Lo mismo en texto: qué se lee y en qué lugar de la pantalla.
         StringBuilder texto = new StringBuilder(nombre + " " + cel.getDisplayWidth() + "x" + cel.getDisplayHeight());
-        for (UiObject2 o : cel.findObjects(By.text(java.util.regex.Pattern.compile("(?s).+")))) {
+        for (UiObject2 o : cel.findObjects(By.text(Pattern.compile("(?s).+")))) {
             try {
                 texto.append("\n  ").append(o.getText()).append(" ").append(o.getVisibleBounds().toShortString()).append(o.isEnabled() ? "" : " (apagado)");
             } catch (androidx.test.uiautomator.StaleObjectException e) {

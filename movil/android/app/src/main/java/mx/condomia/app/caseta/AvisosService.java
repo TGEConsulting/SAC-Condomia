@@ -17,6 +17,10 @@ public class AvisosService extends FirebaseMessagingService {
         atender(this, mensaje.getData());
     }
 
+    /** Falta mandarlo a condomia.mx (ver README): sin eso, la caseta no sabe a qué celular llamar. */
+    @Override
+    public void onNewToken(@NonNull String registro) {}
+
     static void atender(Context c, Map<String, String> datos) {
         if ("fin".equals(datos.get("tipo"))) {
             String id = datos.get("llamada");
