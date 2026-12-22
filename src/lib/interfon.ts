@@ -92,6 +92,10 @@ export function instruccionCaseta({ regla, elegida, bloqueada }: ReglaVigente, m
       return { texto: `Nadie contestó, así que no está autorizado. ${elegida ? `Regla de la casa: ${no[0].toLowerCase()}${no.slice(1)}` : no}`, registro: null };
   }
 }
+/** Lo que lee el vigilante si la casa contestó y habló, pero nadie tocó un botón. La regla de «si nadie contesta» no aplica: sí contestaron.
+ *  `otraVez`: todavía quedan intentos. */
+export const instruccionSinDecidir = (unidad: string, motivo: string, otraVez: boolean) =>
+  `La casa ${unidad} contestó, pero no tocó Autorizar ni No autorizar, así que no está autorizado. ${motivo === "entrega" ? "No recibas la entrega ni dejes pasar" : "No dejes pasar"}, aunque te lo hayan dicho al hablar.${otraVez ? " Vuelve a llamar y pide que toquen uno de los dos botones." : ""}`;
 /** Recordatorio en la pantalla de registro, cuando se llega por una llamada sin respuesta. */
 export const RECORDATORIO_REGISTRO = "La casa dejó dicho que tú decidas.";
 
@@ -110,4 +114,9 @@ export const RAPIDOS: Record<Lado, string[]> = {
 /** Una llamada sigue «llamando» en la base hasta que alguien la cierra; si su tiempo ya pasó, para quien mira es sin respuesta. */
 export function estadoVisible(l: { estado: EstadoLlamada; expira_en: string }, ahora: number): EstadoLlamada {
   return l.estado === "llamando" && Date.parse(l.expira_en) <= ahora ? "sin_respuesta" : l.estado;
+}
+/** Cómo se nombra en las listas. Si la casa habló y no decidió, no fue «sin respuesta». */
+export function etiquetaLlamada(l: { estado: EstadoLlamada; expira_en: string; contestada_en: string | null }, ahora: number) {
+  const e = estadoVisible(l, ahora);
+  return e === "sin_respuesta" && l.contestada_en ? { texto: "Contestó sin decidir", tono: "ambar" } : ESTADO_LLAMADA[e];
 }
