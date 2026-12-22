@@ -11,6 +11,15 @@ export PATH="$sdk/platform-tools:$sdk/emulator:$bin:$PATH"
 export ANDROID_AVD_HOME=$HOME/.android/avd # sin esto, avdmanager y emulator pueden usar carpetas distintas
 mkdir -p resultados "$ANDROID_AVD_HOME"
 
+# Lo que Android consulta para decidir si un aviso suena.
+estado_del_sonido() {
+  echo "== Estado del sonido: $1"
+  adb shell dumpsys notification | grep -iE 'mDisableNotificationEffects|mCallState|mZenMode|mSoundNotificationKey|mSystemReady|mInCall|disableEffects' | head -12 || true
+  adb shell dumpsys statusbar | grep -iE 'mDisabled|disabled|what=|pkg=' | head -12 || true
+  adb shell dumpsys audio | grep -iE 'ringer mode:|mode \(|mRingerMode|audio focus|source:|RingtonePlayer|STREAM_RING' -A1 | head -24 || true
+  adb shell 'settings get global device_provisioned; settings get secure user_setup_complete; settings get global zen_mode; dumpsys activity services com.android.systemui | grep -c ServiceRecord' || true
+}
+
 yes | sdkmanager --licenses >/dev/null || true
 sdkmanager --install emulator platform-tools "$imagen" >/dev/null
 echo no | avdmanager create avd --force --name caseta --package "$imagen" --device pixel_6 >/dev/null
@@ -50,8 +59,10 @@ if [ "$api" -lt 31 ]; then
   adb shell cmd notification post -t Control control prueba >/dev/null
   sleep 5
   adb shell dumpsys audio | grep -q 'new player.*USAGE_NOTIFICATION' && echo "Control: el sistema suena" || echo "Control: el sistema tampoco suena"
+  estado_del_sonido "antes de las pruebas"
 fi
 timeout 420 adb shell am instrument -w -r -e additionalTestOutputDir "$fotos" "$paquete.test/androidx.test.runner.AndroidJUnitRunner" | tee resultados/pruebas.txt || echo "Las pruebas no terminaron a tiempo"
+[ "$api" -ge 31 ] || estado_del_sonido "después de las pruebas"
 adb logcat -d >resultados/registro.txt || true
 adb pull "$fotos" resultados/ || true
 adb logcat -d -s Pantalla:I | cut -c 32- || true
