@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="colorPrimary">#003A71</color>
+    <color name="colorPrimaryDark">#132C4B</color>
+    <color name="colorAccent">#003A71</color>
+    <color name="azul">#003A71</color>
+    <color name="noche">#132C4B</color>
+    <color name="papel">#F3F2F2</color>
+    <color name="verde">#087A37</color>
+    <color name="rojo">#B3261E</color>
+</resources>

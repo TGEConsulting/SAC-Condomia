@@ -1,0 +1,281 @@
+package mx.condomia.app.caseta;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+import android.app.Instrumentation;
+import android.app.Notification;
+import android.app.NotificationManager;
+import android.content.Context;
+import android.media.AudioAttributes;
+import android.media.AudioManager;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.ParcelFileDescriptor;
+import android.os.PowerManager;
+import android.os.SystemClock;
+import android.service.notification.StatusBarNotification;
+import android.webkit.CookieManager;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+import androidx.test.uiautomator.By;
+import androidx.test.uiautomator.UiDevice;
+import androidx.test.uiautomator.UiObject2;
+import androidx.test.uiautomator.Until;
+import java.io.File;
+import java.io.FileInputStream;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+import java.util.function.BooleanSupplier;
+import mx.condomia.app.MainActivity;
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+/** La llamada completa en un Android de verdad (emulador): suena, se ve, se contesta y se calla. Datos inventados. */
+@RunWith(AndroidJUnit4.class)
+public class LlamadaTest {
+
+    private final Instrumentation in = InstrumentationRegistry.getInstrumentation();
+    private final Context c = in.getTargetContext();
+    private final NotificationManager nm = c.getSystemService(NotificationManager.class);
+    private final UiDevice cel = UiDevice.getInstance(in);
+    private CasetaSimulada caseta;
+    private String id;
+
+    @Before
+    public void preparar() throws Exception {
+        caseta = new CasetaSimulada();
+        Servidor.usar(caseta.base());
+        id = UUID.randomUUID().toString();
+        if (Build.VERSION.SDK_INT >= 33) orden("pm grant " + c.getPackageName() + " android.permission.POST_NOTIFICATIONS");
+        cel.wakeUp();
+        orden("wm dismiss-keyguard");
+        cel.pressHome();
+        nm.cancelAll();
+    }
+
+    @After
+    public void limpiar() throws Exception {
+        TimbreService.terminar(id);
+        espera("que se calle", 5000, () -> !hayAviso(Avisos.SONANDO) && !hayAviso(Avisos.EN_SILENCIO));
+        caseta.close();
+        orden("locksettings clear --old 1234");
+        cel.wakeUp();
+        orden("wm dismiss-keyguard");
+        cel.pressHome();
+        SystemClock.sleep(500);
+    }
+
+    @Test
+    public void suenaComoLlamadaYNoComoAviso() {
+        llega(id, 1, 30);
+        espera("el aviso de llamada", 5000, () -> hayAviso(Avisos.SONANDO));
+        Notification n = aviso(Avisos.SONANDO).getNotification();
+        assertEquals(Notification.CATEGORY_CALL, n.category);
+        assertTrue("repite el tono hasta que se quite", (n.flags & Notification.FLAG_INSISTENT) != 0);
+        assertNotNull("abre la pantalla completa", n.fullScreenIntent);
+        espera("el tono de llamada", 5000, this::sonandoTono);
+        SystemClock.sleep(6000);
+        assertTrue("sigue sonando sin que nadie toque nada", sonandoTono());
+        foto("1-en-uso");
+    }
+
+    @Test
+    public void bloqueadoYApagadoEnciendeLaPantallaYAutoriza() throws Exception {
+        apagar();
+        llega(id, 1, 30);
+        espera("que se encienda la pantalla", 8000, () -> c.getSystemService(PowerManager.class).isInteractive());
+        assertNotNull("la pantalla de la llamada", cel.wait(Until.findObject(By.text("Autorizar").enabled(true)), 8000));
+        assertTrue("suena con la pantalla abierta", sonandoTono());
+        foto("2-bloqueado");
+        CookieManager.getInstance().setCookie(caseta.base(), "sb-prueba-auth-token=vieja");
+        cel.findObject(By.text("Autorizar")).click();
+        assertNotNull(cel.wait(Until.findObject(By.textStartsWith("Entrada autorizada")), 5000));
+        foto("3-autorizada");
+        assertEquals(1, caseta.respuestas.size());
+        String peticion = caseta.respuestas.get(0);
+        assertTrue(peticion, peticion.contains("\"llamada\":\"" + id + "\"") && peticion.contains("\"autoriza\":true"));
+        assertTrue(peticion, peticion.contains("Origin: " + caseta.base()) && peticion.contains("sb-prueba-auth-token=vieja"));
+        assertTrue("guarda la sesión renovada", CookieManager.getInstance().getCookie(caseta.base()).contains("renovada"));
+        calladoYa();
+        assertNull("no queda como perdida", perdida());
+    }
+
+    @Test
+    public void conClaveNoAutorizaSinDesbloquear() throws Exception {
+        orden("locksettings set-pin 1234");
+        apagar();
+        llega(id, 1, 30);
+        UiObject2 si = cel.wait(Until.findObject(By.text("Autorizar").enabled(true)), 10000);
+        assertNotNull("la llamada se ve sobre el bloqueo con clave", si);
+        si.click();
+        SystemClock.sleep(3000);
+        foto("4-pide-desbloquear");
+        assertTrue("sin la clave no se autoriza", caseta.respuestas.isEmpty());
+    }
+
+    @Test
+    public void noAutorizarNoPideDesbloquear() throws Exception {
+        orden("locksettings set-pin 1234");
+        caseta.cuerpoRespuesta = "{\"resultado\":\"ok\",\"estado\":\"no_autorizada\"}";
+        apagar();
+        llega(id, 1, 30);
+        UiObject2 no = cel.wait(Until.findObject(By.text("No autorizar").enabled(true)), 10000);
+        assertNotNull(no);
+        no.click();
+        assertNotNull(cel.wait(Until.findObject(By.textStartsWith("Entrada no autorizada")), 5000));
+        assertTrue(caseta.respuestas.get(0).contains("\"autoriza\":false"));
+        calladoYa();
+    }
+
+    @Test
+    public void seCallaSiRespondeOtraPersonaDeLaCasa() {
+        llega(id, 1, 30);
+        espera("el tono", 8000, this::sonandoTono);
+        caseta.suena = "{\"suena\":false,\"perdida\":false}";
+        calladoYa();
+        assertNull(perdida());
+    }
+
+    @Test
+    public void seCallaSiLaCasetaCancela() {
+        llega(id, 1, 30);
+        espera("el tono", 8000, this::sonandoTono);
+        Map<String, String> fin = new HashMap<>();
+        fin.put("tipo", "fin");
+        fin.put("llamada", id);
+        AvisosService.atender(c, fin);
+        calladoYa();
+    }
+
+    @Test
+    public void venceYQuedaComoPerdida() {
+        llega(id, 1, 5);
+        espera("el tono", 4000, this::sonandoTono);
+        espera("que termine a su tiempo", 8000, () -> !hayAviso(Avisos.SONANDO));
+        espera("el aviso de perdida", 3000, () -> perdida() != null);
+        espera("silencio", 3000, () -> !sonandoTono());
+    }
+
+    @Test
+    public void elAvisoRepetidoNoVuelveASonarPeroOtroIntentoSi() {
+        llega(id, 1, 30);
+        espera("el tono", 8000, this::sonandoTono);
+        AvisosService.atender(c, fin());
+        calladoYa();
+        llega(id, 1, 30);
+        SystemClock.sleep(3000);
+        assertFalse("el mismo intento no vuelve a sonar", hayAviso(Avisos.SONANDO));
+        llega(id, 2, 30);
+        espera("el segundo intento", 5000, () -> hayAviso(Avisos.SONANDO));
+    }
+
+    @Test
+    public void sinSesionAbreCondomiaEnLaLlamada() {
+        caseta.respuesta = "HTTP/1.1 307 Temporary Redirect\r\nLocation: /login\r\n";
+        // Se intercepta la apertura para no cargar condomia.mx desde la prueba.
+        Instrumentation.ActivityMonitor abre = in.addMonitor(MainActivity.class.getName(), null, true);
+        apagar();
+        llega(id, 1, 30);
+        UiObject2 no = cel.wait(Until.findObject(By.text("No autorizar").enabled(true)), 10000);
+        assertNotNull(no);
+        no.click();
+        espera("que abra Condomia", 5000, () -> abre.getHits() == 1);
+        in.removeMonitor(abre);
+        calladoYa();
+    }
+
+    @Test
+    public void siFallaLaRedDejaIntentarDeNuevo() throws Exception {
+        apagar();
+        llega(id, 1, 30);
+        UiObject2 no = cel.wait(Until.findObject(By.text("No autorizar").enabled(true)), 10000);
+        assertNotNull(no);
+        caseta.respuesta = "HTTP/1.1 500 Error\r\n";
+        no.click();
+        assertNotNull(cel.wait(Until.findObject(By.textStartsWith("No se pudo enviar")), 5000));
+        assertNotNull("los botones vuelven", cel.wait(Until.findObject(By.text("No autorizar").enabled(true)), 3000));
+        foto("5-sin-conexion");
+    }
+
+    @Test
+    public void datosRarosNoSuenan() {
+        llega("../../etc", 1, 30);
+        llega(id, 1, 0);
+        SystemClock.sleep(2000);
+        assertFalse(hayAviso(Avisos.SONANDO));
+    }
+
+    private void llega(String llamada, int intento, int segundos) {
+        Map<String, String> d = new HashMap<>();
+        d.put("llamada", llamada);
+        d.put("intento", String.valueOf(intento));
+        d.put("segundos", String.valueOf(segundos));
+        d.put("titulo", "Llaman de la caseta");
+        d.put("cuerpo", "Visita: Persona de Prueba");
+        AvisosService.atender(c, d);
+    }
+
+    private Map<String, String> fin() {
+        Map<String, String> d = new HashMap<>();
+        d.put("tipo", "fin");
+        d.put("llamada", id);
+        return d;
+    }
+
+    private void apagar() {
+        orden("input keyevent KEYCODE_SLEEP");
+        espera("que se apague", 8000, () -> !c.getSystemService(PowerManager.class).isInteractive());
+        SystemClock.sleep(1500);
+    }
+
+    private void calladoYa() {
+        espera("que se calle", 6000, () -> !hayAviso(Avisos.SONANDO) && !sonandoTono());
+    }
+
+    private boolean sonandoTono() {
+        return c.getSystemService(AudioManager.class).getActivePlaybackConfigurations().stream().anyMatch(p -> p.getAudioAttributes().getUsage() == AudioAttributes.USAGE_NOTIFICATION_RINGTONE);
+    }
+
+    private boolean hayAviso(int cual) {
+        return aviso(cual) != null;
+    }
+
+    private StatusBarNotification aviso(int cual) {
+        for (StatusBarNotification s : nm.getActiveNotifications()) if (s.getTag() == null && s.getId() == cual) return s;
+        return null;
+    }
+
+    private StatusBarNotification perdida() {
+        for (StatusBarNotification s : nm.getActiveNotifications()) if (id.equals(s.getTag())) return s;
+        return null;
+    }
+
+    private void espera(String que, long ms, BooleanSupplier listo) {
+        long fin = SystemClock.elapsedRealtime() + ms;
+        while (!listo.getAsBoolean()) {
+            assertTrue("No pasó a tiempo: " + que, SystemClock.elapsedRealtime() < fin);
+            SystemClock.sleep(100);
+        }
+    }
+
+    private void foto(String nombre) {
+        Bundle a = InstrumentationRegistry.getArguments();
+        String carpeta = a.getString("additionalTestOutputDir");
+        if (carpeta != null) cel.takeScreenshot(new File(carpeta, Build.VERSION.SDK_INT + "-" + nombre + ".png"));
+    }
+
+    private void orden(String comando) {
+        try (ParcelFileDescriptor f = in.getUiAutomation().executeShellCommand(comando); FileInputStream sale = new FileInputStream(f.getFileDescriptor())) {
+            while (sale.read() >= 0) ; // espera a que termine
+        } catch (java.io.IOException e) {
+            throw new AssertionError(e);
+        }
+    }
+}
