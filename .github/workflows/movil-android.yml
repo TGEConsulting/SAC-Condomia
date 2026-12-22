@@ -1,0 +1,110 @@
+# Compila la app de Android y prueba la llamada de la caseta en emuladores. No publica nada ni usa llaves.
+name: App de Android
+
+on:
+  push:
+    paths:
+      - "movil/**"
+      - ".github/workflows/movil-android.yml"
+    branches-ignore:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: movil-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compilar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: movil
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+          cache-dependency-path: movil/android/**/*.gradle
+      - run: npm ci --ignore-scripts
+      - run: npx cap sync android
+      - name: Compilar la versión de prueba
+        working-directory: movil/android
+        run: ./gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest
+      - uses: actions/upload-artifact@v5
+        with:
+          name: app
+          path: |
+            movil/android/app/build/outputs/apk/debug/app-debug.apk
+            movil/android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+
+  revisar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: movil
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+          cache-dependency-path: movil/android/**/*.gradle
+      - run: npm ci --ignore-scripts
+      - run: npx cap sync android
+      - name: Compilar la versión de tienda y revisar el código
+        working-directory: movil/android
+        run: ./gradlew --no-daemon :app:assembleRelease :app:lintDebug
+      - name: Observaciones
+        if: always()
+        run: cat android/app/build/reports/lint-results-debug.txt
+
+  probar:
+    needs: compilar
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        android: [30, 34, 36]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: app
+          path: app
+      - name: Permitir la aceleración del emulador
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      # Un servicio de voz local, con sus llaves públicas de prueba.
+      - name: Encender el servicio de voz local
+        run: docker run -d --name voz --network host livekit/livekit-server:v1.14.1 --dev --bind 0.0.0.0
+      - name: Probar en Android ${{ matrix.android }}
+        run: bash movil/pruebas-emulador.sh ${{ matrix.android }} app
+      - if: failure()
+        run: docker logs voz 2>&1 | tail -60
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: pruebas-${{ matrix.android }}
+          path: resultados

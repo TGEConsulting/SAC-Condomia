@@ -1,0 +1,59 @@
+# Prueba que la caseta y la casa se oigan: dos navegadores contra un servicio de voz local. Sin cuentas, llaves ni datos reales.
+name: Voz del interfón
+
+on:
+  push:
+    paths:
+      - "src/**/interfon/**"
+      - "src/lib/interfon.ts"
+      - "src/lib/voz.ts"
+      - "supabase/migrations/interfon_*.sql"
+      - "pruebas/voz/**"
+      - ".github/workflows/interfon-voz.yml"
+    branches-ignore:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: interfon-voz-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  hablar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: prueba
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 3s --health-retries 20
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: prueba
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm install --no-save --ignore-scripts playwright-core@1.63.0
+      - name: Encender el servicio de voz local
+        run: docker run -d --name voz --network host livekit/livekit-server:v1.14.1 --dev --bind 127.0.0.1 --node-ip 127.0.0.1
+      - run: npx next typegen && npx tsc --noEmit
+      - name: Hablar entre la caseta y la casa
+        run: bash pruebas/voz/correr.sh
+      - if: failure()
+        run: docker logs voz 2>&1 | tail -60
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: voz
+          path: resultados

@@ -6,19 +6,24 @@ import { CircleCheck, CircleX, PhoneMissed } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { buttonVariants } from "@/components/tge";
 import { autorizacionVigente, AVISO_RECIBIR, COLUMNAS_LLAMADA, ESPERA_SEG, estadoVisible, MARGEN_TARDE_MS, MAX_INTENTOS, type Llamada } from "@/lib/interfon";
+import { Conversacion, usePrepararVoz } from "@/app/interfon/voz";
 import { cerrarLlamada, enviarDesdeCaseta, repetirLlamada } from "../../acciones";
 
 const CONSULTA_MS = 2000;
+/** Con voz se consulta más seguido: la casa ya contestó y espera oír a la caseta. */
+const CONSULTA_VOZ_MS = 1000;
 const REPETIR_MS = 11_000;
 const hora = (iso: string) => new Date(iso).toLocaleTimeString("es-MX", { timeZone: "America/Mexico_City", hour: "2-digit", minute: "2-digit", hour12: false });
 
 /** La espera del vigilante: cuenta regresiva, repetición del aviso y la respuesta de la casa, que se consulta cada 2 segundos. */
-export function EsperaRespuesta({ inicial, ahoraServidor, registro, sinRespuesta }: {
+export function EsperaRespuesta({ inicial, ahoraServidor, registro, sinRespuesta, voz = false }: {
   inicial: Llamada;
   ahoraServidor: number;
   registro: { href: string; texto: string } | null;
   /** Lo que manda la regla de la casa cuando nadie contesta. */
   sinRespuesta: { texto: string; avisar: boolean; registro: { href: string; texto: string } | null };
+  /** La casa puede contestar y hablar antes de autorizar. */
+  voz?: boolean;
 }) {
   const [l, setL] = useState(inicial);
   const [ahora, setAhora] = useState(ahoraServidor);
@@ -42,20 +47,22 @@ export function EsperaRespuesta({ inicial, ahoraServidor, registro, sinRespuesta
   }, [ahoraServidor]);
 
   const llamando = l.estado === "llamando";
+  const contestada = llamando && !!l.contestada_en;
+  const sinMicrofono = usePrepararVoz(voz && llamando);
   // Se sigue consultando un rato después de la espera, por si la casa contesta tarde.
   const pendiente = (llamando || l.estado === "sin_respuesta") && ahora < Date.parse(l.expira_en) + MARGEN_TARDE_MS;
   useEffect(() => {
     if (!pendiente) return;
-    const reloj = setInterval(() => void consultar(), CONSULTA_MS);
+    const reloj = setInterval(() => void consultar(), voz && llamando ? CONSULTA_VOZ_MS : CONSULTA_MS);
     return () => clearInterval(reloj);
-  }, [pendiente, consultar]);
+  }, [pendiente, consultar, voz, llamando]);
 
   // El aviso se repite solo durante la espera; la base ignora las repeticiones de más.
   useEffect(() => {
-    if (!llamando) return;
+    if (!llamando || contestada) return;
     const reloj = setInterval(() => void repetirLlamada(id, false).catch(() => null), REPETIR_MS);
     return () => clearInterval(reloj);
-  }, [llamando, id, l.intentos]);
+  }, [llamando, contestada, id, l.intentos]);
 
   const visible = estadoVisible(l, ahora);
   const cerrada = useRef(0);
@@ -82,7 +89,8 @@ export function EsperaRespuesta({ inicial, ahoraServidor, registro, sinRespuesta
     return error;
   }
 
-  const restan = Math.max(0, Math.min(ESPERA_SEG, Math.ceil((Date.parse(l.expira_en) - ahora) / 1000)));
+  const quedan = Math.max(0, Math.ceil((Date.parse(l.expira_en) - ahora) / 1000));
+  const restan = Math.min(ESPERA_SEG, quedan);
   const otraVez = (
     <Link href="/vigilante/interfon" className={`${buttonVariants({ variant: "secondary", size: "lg" })} w-full`}>
       Llamar a otra casa
@@ -91,11 +99,22 @@ export function EsperaRespuesta({ inicial, ahoraServidor, registro, sinRespuesta
 
   return (
     <section aria-live="assertive" className="space-y-3">
-      {visible === "llamando" && (
+      {visible === "llamando" && contestada && (
+        <div className="space-y-3 border-2 border-navy bg-green-soft p-4 text-center">
+          <p className="text-xl font-extrabold">Contestó la casa {l.unidad}</p>
+          {voz && <Conversacion key={l.intentos} id={id} lado="caseta" />}
+          <p className="text-sm">Todavía no autoriza. Espera su respuesta en esta pantalla.<span aria-hidden> Quedan {Math.floor(quedan / 60)}:{String(quedan % 60).padStart(2, "0")}.</span></p>
+          <button type="button" disabled={ocupado} onClick={() => void hacer(() => cerrarLlamada(id, true))} className={`${buttonVariants({ variant: "secondary", size: "lg" })} w-full`}>
+            Terminar la llamada
+          </button>
+        </div>
+      )}
+      {visible === "llamando" && !contestada && (
         <div className="space-y-3 border-2 border-navy bg-blue-soft p-4 text-center">
           <p className="text-xl font-extrabold">Llamando a la casa {l.unidad}…</p>
           <p aria-hidden className="text-5xl font-extrabold tabular-nums">{restan}</p>
           <progress aria-label="Tiempo de espera" max={ESPERA_SEG} value={restan} className="h-2 w-full accent-green" />
+          {sinMicrofono && <p role="alert" className="rounded-lg bg-amber-soft p-3 text-sm font-semibold">Permite el micrófono en este equipo para que la casa te oiga.</p>}
           <p className="text-sm">El aviso se repite solo mientras esperas.{l.intentos > 1 ? ` Intento ${l.intentos} de ${MAX_INTENTOS}.` : ""}</p>
           <button type="button" disabled={ocupado} onClick={() => void hacer(() => cerrarLlamada(id, true))} className={`${buttonVariants({ variant: "secondary", size: "lg" })} w-full`}>
             Cancelar la llamada

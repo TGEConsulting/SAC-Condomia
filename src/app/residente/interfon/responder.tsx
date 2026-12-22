@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Phone } from "lucide-react";
 import { buttonVariants } from "@/components/tge";
 import { MOTIVOS, type EstadoLlamada } from "@/lib/interfon";
+import { Conversacion } from "@/app/interfon/voz";
 import { responderLlamada } from "./acciones";
 
 /** Lo que ve la casa cuando la llamada ya terminó, la haya respondido esta persona u otra de la misma casa. */
@@ -14,13 +16,16 @@ const FINAL: Record<Exclude<EstadoLlamada, "llamando">, { titulo: string; texto:
   cancelada: { titulo: "La caseta canceló la llamada", texto: "Ya no hace falta responder.", clase: "bg-track" },
 };
 
-/** Quién llega y los dos botones de respuesta. `abierta`: todavía se puede responder. */
-export function ResponderLlamada({ id, visitante, motivo, estado, abierta, alResponder, alEnviar }: { id: string; visitante: string; motivo: string; estado: EstadoLlamada; abierta: boolean; alResponder?: () => void; alEnviar?: (enviando: boolean) => void }) {
+/** Quién llega y los dos botones de respuesta. `abierta`: todavía se puede responder. Con `voz`, además puede contestar y hablar
+ *  antes de decidir; `contestada`: alguien de la casa ya contestó. Hablar no autoriza: eso solo lo hacen los botones. */
+export function ResponderLlamada({ id, visitante, motivo, estado, abierta, voz = false, contestada = false, alResponder, alEnviar }: { id: string; visitante: string; motivo: string; estado: EstadoLlamada; abierta: boolean; voz?: boolean; contestada?: boolean; alResponder?: () => void; alEnviar?: (enviando: boolean) => void }) {
   const router = useRouter();
   const [final, setFinal] = useState<Exclude<EstadoLlamada, "llamando"> | null>(null);
   const [yaEstaba, setYaEstaba] = useState(false);
   const [ocupado, setOcupado] = useState<boolean | null>(null);
   const [fallo, setFallo] = useState("");
+  const [habla, setHabla] = useState(false);
+  const [avisoVoz, setAvisoVoz] = useState("");
 
   // La hoja puede aparecer justo donde ya se iba a tocar otra cosa, o cambiar de visitante: los botones esperan un instante.
   const [listo, setListo] = useState(false);
@@ -39,6 +44,7 @@ export function ResponderLlamada({ id, visitante, motivo, estado, abierta, alRes
     if ("error" in r) return setFallo(r.error);
     setFinal(r.estado === "llamando" ? "sin_respuesta" : r.estado);
     setYaEstaba(r.resultado === "ya_respondida");
+    setHabla(false);
     alResponder?.();
     router.refresh(); // la campana y las llamadas recientes
   }
@@ -59,6 +65,35 @@ export function ResponderLlamada({ id, visitante, motivo, estado, abierta, alRes
         <p className="text-2xl font-extrabold [overflow-wrap:anywhere]">{visitante}</p>
         <p className="font-semibold text-mute">{MOTIVOS[motivo] ?? motivo} · espera en la caseta</p>
       </div>
+      {voz && habla && (
+        <Conversacion
+          id={id}
+          lado="casa"
+          alColgar={(motivo) => {
+            setHabla(false);
+            setAvisoVoz(motivo ?? "La conversación terminó.");
+            alEnviar?.(false);
+          }}
+        />
+      )}
+      {voz && !habla && (
+        <>
+          {(avisoVoz || contestada) && <p role="status" className="rounded-lg bg-track p-3 text-sm font-semibold">{avisoVoz || "Tu casa ya contestó esta llamada."} Falta autorizar o no.</p>}
+          <button
+            type="button"
+            disabled={!listo || ocupado !== null}
+            onClick={() => {
+              alEnviar?.(true); // el timbre se calla al contestar
+              setAvisoVoz("");
+              setHabla(true);
+            }}
+            className={`${buttonVariants({ size: "lg" })} min-h-16 w-full text-lg`}
+          >
+            <Phone aria-hidden size={22} />
+            {avisoVoz ? "Volver a hablar" : contestada ? "Hablar con la caseta" : "Contestar y hablar"}
+          </button>
+        </>
+      )}
       <button type="button" disabled={!listo || ocupado !== null} aria-busy={ocupado === true} onClick={() => void responder(true)} className={`${buttonVariants({ variant: "accent", size: "lg" })} min-h-16 w-full text-lg`}>
         {ocupado === true ? "Enviando…" : "Autorizar"}
       </button>

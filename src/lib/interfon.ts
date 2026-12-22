@@ -12,12 +12,14 @@ export type Llamada = {
   estado: EstadoLlamada;
   intentos: number;
   expira_en: string;
+  /** Cuándo la casa contestó para hablar; mientras tanto la llamada sigue «llamando» (lib/voz.ts). */
+  contestada_en: string | null;
   respondida_en: string | null;
   usada_en: string | null;
   creado_en: string;
 };
 /** Columnas de `Llamada`, para pedirlas por nombre. */
-export const COLUMNAS_LLAMADA = "id, unidad, visitante, motivo, estado, intentos, expira_en, respondida_en, usada_en, creado_en";
+export const COLUMNAS_LLAMADA = "id, unidad, visitante, motivo, estado, intentos, expira_en, contestada_en, respondida_en, usada_en, creado_en";
 
 export type Mensaje = { id: string; de: Lado; texto: string; leido_en: string | null; creado_en: string };
 

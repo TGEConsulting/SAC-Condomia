@@ -1,0 +1,10 @@
+{
+  "appId": "mx.condomia.app",
+  "appName": "Condomia",
+  "webDir": "www",
+  "server": {
+    "url": "https://condomia.mx/panel",
+    "errorPath": "sin-conexion.html"
+  },
+  "appendUserAgent": "CondomiaApp/1"
+}
