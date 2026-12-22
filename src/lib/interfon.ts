@@ -96,6 +96,22 @@ export function instruccionCaseta({ regla, elegida, bloqueada }: ReglaVigente, m
  *  `otraVez`: todavía quedan intentos. */
 export const instruccionSinDecidir = (unidad: string, motivo: string, otraVez: boolean) =>
   `La casa ${unidad} contestó, pero no tocó Autorizar ni No autorizar, así que no está autorizado. ${motivo === "entrega" ? "No recibas la entrega ni dejes pasar" : "No dejes pasar"}, aunque te lo hayan dicho al hablar.${otraVez ? " Vuelve a llamar y pide que toquen uno de los dos botones." : ""}`;
+/** Entrega que el residente avisó con «Llamar cuando llegue» y todavía se espera. */
+export type EntregaAvisada = { id: string; mensajeria: string | null; guia: string | null; fecha_estimada: string | null };
+/** Lo que lee el vigilante si la entrega es una de esas: manda lo que el residente pidió para ella, no la regla de la casa. */
+export const NO_CONTESTO_AVISADA = "Nadie contestó. El residente avisó esta entrega y pidió: «Llamar cuando llegue. Si no contestas, no se recibe». No la recibas ni dejes pasar.";
+
+/** Primero las que nombran a la misma empresa que escribió la caseta. Solo ordena: cuál es, lo dice el vigilante. */
+export function ordenarAvisadas(avisadas: EntregaAvisada[], quienLlega: string): EntregaAvisada[] {
+  const limpio = (t: string) => t.normalize("NFD").replace(/[^a-zA-Z0-9]/g, "").toLowerCase();
+  const llega = limpio(quienLlega);
+  const coincide = (e: EntregaAvisada) => {
+    const empresa = limpio(e.mensajeria ?? "");
+    return empresa.length > 1 && (llega.includes(empresa) || empresa.includes(llega));
+  };
+  return [...avisadas].sort((a, b) => Number(coincide(b)) - Number(coincide(a)));
+}
+
 /** Recordatorio en la pantalla de registro, cuando se llega por una llamada sin respuesta. */
 export const RECORDATORIO_REGISTRO = "La casa dejó dicho que tú decidas.";
 
