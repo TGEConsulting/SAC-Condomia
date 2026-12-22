@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { contextoAdmin } from "@/lib/contexto";
 import { ahoraMs, fechaHora } from "@/lib/fechas";
-import { COLUMNAS_LLAMADA, ESTADO_LLAMADA, estadoVisible, MOTIVOS, nombreRegla, NOMBRE_LADO, TIPOS_REGLA, type Lado, type Llamada, type Motivo, type ReglaCasa } from "@/lib/interfon";
+import { COLUMNAS_LLAMADA, esReglaCasa, ESTADO_LLAMADA, estadoVisible, MOTIVOS, nombreRegla, NOMBRE_LADO, TIPOS_REGLA, type Lado, type Llamada, type Motivo } from "@/lib/interfon";
 import { celda, enlaceTactil, Etiqueta, Paginas, Tabla, Titulo } from "../ui";
 
 export const metadata = { title: "Interfón de caseta · Administración" };
@@ -22,7 +22,7 @@ export default async function BitacoraInterfon({ searchParams }: { searchParams:
     supabase.rpc("interfon_hilos", { p_condominio: condominioId }),
     supabase.rpc("interfon_reglas_de_casas", { p_condominio: condominioId }),
   ]);
-  const casas = (casasR.data ?? []) as { unidad: string; motivo: Motivo; regla: ReglaCasa; por: string | null; cuando: string }[];
+  const casas = ((casasR.data ?? []) as { unidad: string; motivo: Motivo; regla: string; por: string | null; cuando: string }[]).filter((c) => esReglaCasa(c.regla));
   const hilos = ((hilosR.data ?? []) as { unidad: string; de: Lado; texto: string; creado_en: string }[]).sort((a, b) => b.creado_en.localeCompare(a.creado_en));
   const llamadas = (data ?? []) as unknown as Llamada[];
   const ids = llamadas.map((l) => l.id);
@@ -41,7 +41,7 @@ export default async function BitacoraInterfon({ searchParams }: { searchParams:
       <Titulo>Interfón de caseta</Titulo>
       <h2 className="mb-1 text-xl">Si nadie contesta: reglas de las casas</h2>
       <p className="mb-3 max-w-xl text-sm text-mute">
-        Cada casa elige qué hace la caseta con sus visitas, paquetes y proveedores cuando nadie contesta. La que no elige se queda en «No dejar pasar». Con «Recibirlo en caseta», el residente recibe ahí su paquete: el vigilante no lo recibe ni lo guarda. Con «Preguntar a la administración», la caseta te consulta por el medio que ya usan. Una llamada sin respuesta nunca queda como autorizada.
+        Cada casa elige qué hace la caseta con sus visitas, paquetes y proveedores cuando nadie contesta. La que no elige se queda en «No dejar pasar». Con «Recibirlo en caseta», el residente recibe ahí su paquete: el vigilante no lo recibe ni lo guarda. Una llamada sin respuesta nunca queda como autorizada.
       </p>
       <Tabla columnas={["Casa", "Para", "Si nadie contesta", "La puso", "Desde"]} vacio={casasR.error ? "No se pudieron leer las reglas. Vuelve a cargar la página." : "Ninguna casa ha elegido su regla: en todas es «No dejar pasar»."}>
         {casas.map((c) => (

@@ -7,7 +7,7 @@ import { DatosRepartidor } from "../datos-repartidor";
 import { Regreso } from "../regreso";
 import { llamadaSinRespuesta, llamadaVigente } from "@/app/interfon/datos";
 import { MODO_ENTREGA } from "@/lib/entregas";
-import { recordatorioRegistro } from "@/lib/interfon";
+import { RECORDATORIO_REGISTRO } from "@/lib/interfon";
 
 export const metadata = { title: "Entregas / Servicios · Vigilancia" };
 
@@ -55,7 +55,7 @@ export default async function RegistrarPaquete({ searchParams }: { searchParams:
             <div>
               {perdida && (
                 <p role="status" className="mb-3 rounded-lg bg-amber-soft p-3 text-sm font-semibold">
-                  La casa {perdida.unidad} no contestó: {perdida.visitante}. {recordatorioRegistro(perdida)} Queda como no autorizada por la casa.
+                  La casa {perdida.unidad} no contestó: {perdida.visitante}. {RECORDATORIO_REGISTRO} Queda como no autorizada por la casa.
                   <input type="hidden" name="sin_respuesta" value={perdida.id} />
                 </p>
               )}
