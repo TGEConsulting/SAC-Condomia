@@ -61,7 +61,9 @@ insert into public.inscripciones(id,user_id,condominio_id,rol,unidad,comite) val
 ('b0000000-0000-0000-0000-000000000005','00000000-0000-0000-0000-000000000005','a0000000-0000-0000-0000-000000000001','residente','107',true),
 ('b0000000-0000-0000-0000-000000000006','00000000-0000-0000-0000-000000000006','a0000000-0000-0000-0000-000000000002','vigilante',null,false),
 ('b0000000-0000-0000-0000-000000000007','00000000-0000-0000-0000-000000000007','a0000000-0000-0000-0000-000000000002','residente','101',false),
-('b0000000-0000-0000-0000-000000000008','00000000-0000-0000-0000-000000000001','a0000000-0000-0000-0000-000000000003','vigilante',null,false);
+('b0000000-0000-0000-0000-000000000008','00000000-0000-0000-0000-000000000001','a0000000-0000-0000-0000-000000000003','vigilante',null,false),
+-- La misma cuenta es vigilante y vive en la 110.
+('b0000000-0000-0000-0000-000000000009','00000000-0000-0000-0000-000000000001','a0000000-0000-0000-0000-000000000001','residente','110',false);
 update public.inscripciones set creado_en=now()-interval '1 year';
 insert into public.suscripciones_push(user_id,endpoint,p256dh,auth) values ('00000000-0000-0000-0000-000000000002','https://ejemplo.test/1','x','x');
 create table public.paquetes(id uuid primary key default gen_random_uuid(), condominio_id uuid, unidad text, mensajeria text, autorizada boolean, modo text, estado text not null default 'recibido', creado_en timestamptz default now());

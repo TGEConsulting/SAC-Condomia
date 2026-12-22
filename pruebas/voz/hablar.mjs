@@ -21,13 +21,13 @@ const hasta = async (que, f, seg = 15) => {
   return r;
 };
 const b64 = (o) => Buffer.from(typeof o === "string" ? o : JSON.stringify(o)).toString("base64url");
-function cookies(n, url) {
+function cookies(n, url, ins = n) {
   const sub = `00000000-0000-0000-0000-0000000000${n}`, exp = Math.floor(Date.now() / 1000) + 86400;
   const access_token = `${b64({ alg: "HS256", typ: "JWT" })}.${b64({ sub, exp, role: "authenticated", aud: "authenticated" })}.${b64("x")}`;
   const sesion = { access_token, refresh_token: "x", token_type: "bearer", expires_in: 86400, expires_at: exp, user: { id: sub, email: "persona@ejemplo.test", aud: "authenticated", app_metadata: {}, user_metadata: {} } };
   return [
     { name: "sb-localhost-auth-token", value: "base64-" + b64(sesion), url },
-    { name: "inscripcion_activa", value: `b0000000-0000-0000-0000-0000000000${n}`, url },
+    { name: "inscripcion_activa", value: `b0000000-0000-0000-0000-0000000000${ins}`, url },
   ];
 }
 const pedir = async (n, cuerpo, { base = CON, origin = base } = {}) => {
@@ -53,11 +53,11 @@ const VOZ = "/tmp/voz-simulada.wav";
   writeFileSync(VOZ, wav);
 }
 const navegadores = [];
-async function persona(n, base = CON) {
+async function persona(n, base = CON, ins = n) {
   const nav = await chromium.launch({ channel: "chrome", args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", `--use-file-for-fake-audio-capture=${VOZ}`] });
   navegadores.push(nav);
   const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, locale: "es-MX" });
-  await ctx.addCookies(cookies(n, base));
+  await ctx.addCookies(cookies(n, base, ins));
   const p = await ctx.newPage();
   p.on("pageerror", (e) => console.log(`  [${n}] error de página:`, String(e).slice(0, 300)));
   return p;
@@ -80,9 +80,9 @@ const volumen = (p) =>
     await ctx.close();
     return mayor;
   });
-const llamar = async (p, base, quien) => {
+const llamar = async (p, base, quien, casa = "104") => {
   await p.goto(base + "/vigilante/interfon");
-  await p.getByLabel("Número de casa").fill("104");
+  await p.getByLabel("Número de casa").fill(casa);
   await p.getByLabel("Quién llega").fill(quien);
   await p.getByRole("button", { name: "Llamar a la casa" }).click();
   await p.waitForURL(/\/llamada\//, { timeout: 20000 });
@@ -153,6 +153,21 @@ try {
   await boton(caseta, "Terminar la llamada").click();
   await hasta("si la caseta termina, la casa deja de estar en línea", async () => !(await ana.locator("[data-voz]").count()));
   ok((await pedir("02", { llamada: dos, contestar: true })).j.resultado === "cancelada", "y ya no puede volver a entrar");
+
+  // Una sola cuenta en los dos equipos: en uno con el rol de vigilante y en el otro como residente de la casa.
+  const propia = await persona("01", CON, "09");
+  await propia.goto(CON + "/residente");
+  await llamar(caseta, CON, "Misma Cuenta", "110");
+  await hasta("misma cuenta en los dos equipos: suena en la casa", () => boton(propia, "Contestar y hablar").isVisible(), 12);
+  await propia.waitForTimeout(700);
+  await boton(propia, "Contestar y hablar").click();
+  await hasta("misma cuenta: la caseta puede hablar", voz(caseta, "hablando"));
+  await caseta.waitForTimeout(4000);
+  ok((await voz(caseta, "hablando")()) && (await voz(propia, "hablando")()), "misma cuenta: ninguno saca al otro");
+  await hasta("misma cuenta: la caseta oye a la casa", async () => (await volumen(caseta)) > 0.01);
+  await hasta("misma cuenta: la casa oye a la caseta", async () => (await volumen(propia)) > 0.01);
+  await boton(propia, "Autorizar").click();
+  await hasta("misma cuenta: la caseta ve AUTORIZADO", () => caseta.getByText("AUTORIZADO", { exact: true }).isVisible());
 
   // Hablan, nadie decide y se acaba el tiempo. La regla de esta casa deja registrar si «nadie contesta»: aquí no debe aplicar.
   const base = (sql) => execFileSync("psql", ["-X", "-q", "-v", "ON_ERROR_STOP=1", "-c", sql]);
