@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { contextoAdmin } from "@/lib/contexto";
 import { ahoraMs, fechaHora } from "@/lib/fechas";
-import { COLUMNAS_LLAMADA, ESTADO_LLAMADA, estadoVisible, MOTIVOS, nombreRegla, NOMBRE_LADO, TIPOS_REGLA, type Lado, type Llamada, type Motivo, type ReglaCasa } from "@/lib/interfon";
+import { COLUMNAS_LLAMADA, etiquetaLlamada, MOTIVOS, nombreRegla, NOMBRE_LADO, TIPOS_REGLA, type Lado, type Llamada, type Motivo, type ReglaCasa } from "@/lib/interfon";
 import { celda, enlaceTactil, Etiqueta, Paginas, Tabla, Titulo } from "../ui";
 
 export const metadata = { title: "Interfón de caseta · Administración" };
@@ -57,7 +57,7 @@ export default async function BitacoraInterfon({ searchParams }: { searchParams:
       <h2 className="mb-3 mt-8 text-xl">Llamadas</h2>
       <Tabla columnas={["Fecha", "Casa", "Quién llega", "Motivo", "Respuesta", "Respondió", "Entrada registrada", "Llamó"]} vacio="Aún no hay llamadas.">
         {llamadas.map((l) => {
-          const e = ESTADO_LLAMADA[estadoVisible(l, ahora)];
+          const e = etiquetaLlamada(l, ahora);
           return (
             <tr key={l.id}>
               <td className={celda}>{fechaHora(l.creado_en)}</td>
