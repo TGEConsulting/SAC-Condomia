@@ -20,14 +20,6 @@ jobs:
   compilar:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - parte: prueba
-            tareas: :app:assembleDebug :app:assembleDebugAndroidTest
-          - parte: tienda
-            tareas: :app:assembleRelease :app:lintDebug
     defaults:
       run:
         working-directory: movil
@@ -44,16 +36,38 @@ jobs:
           java-version: 21
       - run: npm ci --ignore-scripts
       - run: npx cap sync android
-      - name: Compilar (${{ matrix.parte }})
+      - name: Compilar la versión de prueba
         working-directory: movil/android
-        run: ./gradlew --no-daemon ${{ matrix.tareas }} --stacktrace
+        run: ./gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest
       - uses: actions/upload-artifact@v5
-        if: matrix.parte == 'prueba'
         with:
           name: app
           path: |
             movil/android/app/build/outputs/apk/debug/app-debug.apk
             movil/android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+
+  revisar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: movil
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci --ignore-scripts
+      - run: npx cap sync android
+      - name: Compilar la versión de tienda y revisar el código
+        working-directory: movil/android
+        run: ./gradlew --no-daemon :app:assembleRelease :app:lintDebug
 
   probar:
     needs: compilar
