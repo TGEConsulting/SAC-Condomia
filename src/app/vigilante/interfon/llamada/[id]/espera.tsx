@@ -5,9 +5,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { CircleCheck, CircleX, PhoneMissed } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { buttonVariants } from "@/components/tge";
-import { autorizacionVigente, COLUMNAS_LLAMADA, ESPERA_SEG, estadoVisible, MARGEN_TARDE_MS, MAX_INTENTOS, type Llamada } from "@/lib/interfon";
+import { autorizacionVigente, AVISO_RECIBIR, COLUMNAS_LLAMADA, ESPERA_SEG, estadoVisible, MARGEN_TARDE_MS, MAX_INTENTOS, type Llamada } from "@/lib/interfon";
 import { Conversacion, usePrepararVoz } from "@/app/interfon/voz";
-import { cerrarLlamada, repetirLlamada } from "../../acciones";
+import { cerrarLlamada, enviarDesdeCaseta, repetirLlamada } from "../../acciones";
 
 const CONSULTA_MS = 2000;
 /** Con voz se consulta más seguido: la casa ya contestó y espera oír a la caseta. */
@@ -21,7 +21,7 @@ export function EsperaRespuesta({ inicial, ahoraServidor, registro, sinRespuesta
   ahoraServidor: number;
   registro: { href: string; texto: string } | null;
   /** Lo que manda la regla de la casa cuando nadie contesta. */
-  sinRespuesta: { texto: string; registro: { href: string; texto: string } | null };
+  sinRespuesta: { texto: string; avisar: boolean; registro: { href: string; texto: string } | null };
   /** La casa puede contestar y hablar antes de autorizar. */
   voz?: boolean;
 }) {
@@ -30,6 +30,7 @@ export function EsperaRespuesta({ inicial, ahoraServidor, registro, sinRespuesta
   const [ocupado, setOcupado] = useState(false);
   const [fallo, setFallo] = useState("");
   const [sinRed, setSinRed] = useState(false);
+  const [avisada, setAvisada] = useState(false);
   const id = inicial.id;
 
   const consultar = useCallback(async () => {
@@ -79,6 +80,13 @@ export function EsperaRespuesta({ inicial, ahoraServidor, registro, sinRespuesta
     if (error) setFallo(error);
     await consultar();
     setOcupado(false);
+  }
+
+  /** El residente recibe su paquete en la caseta: se le avisa por el chat, y aquí no se registra nada. */
+  async function avisarQueReciba() {
+    const error = await enviarDesdeCaseta(l.unidad, AVISO_RECIBIR);
+    if (!error) setAvisada(true);
+    return error;
   }
 
   const quedan = Math.max(0, Math.ceil((Date.parse(l.expira_en) - ahora) / 1000));
@@ -158,6 +166,14 @@ export function EsperaRespuesta({ inicial, ahoraServidor, registro, sinRespuesta
           ) : (
             <p className="text-sm text-mute">Ya se intentó {MAX_INTENTOS} veces.</p>
           )}
+          {sinRespuesta.avisar &&
+            (avisada ? (
+              <p role="status" className="rounded-lg bg-green-soft p-3 font-semibold">Aviso enviado a la casa {l.unidad}.</p>
+            ) : (
+              <button type="button" disabled={ocupado} onClick={() => void hacer(avisarQueReciba)} className={`${buttonVariants({ variant: "secondary", size: "lg" })} w-full`}>
+                Avisar que lo reciba en caseta
+              </button>
+            ))}
           {sinRespuesta.registro && <Link href={sinRespuesta.registro.href} className={`${buttonVariants({ variant: "secondary", size: "lg" })} w-full`}>{sinRespuesta.registro.texto}</Link>}
           {otraVez}
         </>

@@ -42,7 +42,7 @@ export default async function ReglasCasa({ searchParams }: { searchParams: Promi
                       {nombreRegla(x, motivo)}
                     </label>
                   ))}
-                  {motivo === "entrega" && <p className="text-xs text-mute">En caseta reciben el paquete y te avisan; nadie entra. Si la casa tiene la paquetería bloqueada, no se recibe.</p>}
+                  {motivo === "entrega" && <p className="text-xs text-mute">Con «Recibirlo en caseta», el repartidor te espera en la caseta y tú recibes ahí tu paquete. El vigilante no lo recibe ni lo guarda, y nadie entra. Si nadie llega a recibirlo, el repartidor se lo lleva. Con la paquetería bloqueada, no aplica.</p>}
                   {cuando && <p className="text-xs text-mute">La eligió {por ?? "alguien de tu casa"} · {fechaHora(cuando)}</p>}
                 </fieldset>
               ))}

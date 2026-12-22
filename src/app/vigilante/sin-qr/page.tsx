@@ -20,8 +20,7 @@ export default async function SinQr({ searchParams }: { searchParams: Promise<{ 
   // Viene de una llamada del interfón que la casa ya autorizó: la entrada queda ligada a esa autorización.
   const llamada = llamadaId ? await llamadaVigente(supabase, condominioId, llamadaId) : null;
   // Nadie contestó y la regla permite registrarla: se llenan casa y nombre, pero la entrada no queda como autorizada por la casa.
-  const sinContestar = !llamada && perdidaId ? await llamadaSinRespuesta(supabase, condominioId, perdidaId) : null;
-  const perdida = sinContestar?.regla === "caseta" ? null : sinContestar; // «recibir en caseta» no es una entrada
+  const perdida = !llamada && perdidaId ? await llamadaSinRespuesta(supabase, condominioId, perdidaId) : null;
   return (
     <>
       <Regreso />

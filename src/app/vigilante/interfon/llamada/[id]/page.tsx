@@ -28,11 +28,10 @@ export default async function LlamadaCaseta({ params }: { params: Promise<{ id: 
   // Si nadie contesta, manda la regla que dejó la casa; si no eligió, no se deja pasar.
   const vigente = await reglaDeLlamada(supabase, l.id);
   const regla = instruccionCaseta(vigente, l.motivo);
-  // «Recibir en caseta» solo se registra como entrega, nunca como entrada.
-  const seRegistra = vigente.regla !== "caseta" || registro?.href.startsWith("/vigilante/paquetes");
   const sinRespuesta = {
     texto: regla.texto,
-    registro: regla.registro && registro && seRegistra ? { href: registro.href.replace("?llamada=", "?sin_respuesta="), texto: regla.registro } : null,
+    avisar: regla.avisar === true,
+    registro: regla.registro && registro ? { href: registro.href.replace("?llamada=", "?sin_respuesta="), texto: regla.registro } : null,
   };
   return (
     <>

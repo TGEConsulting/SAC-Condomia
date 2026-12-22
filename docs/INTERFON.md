@@ -63,13 +63,13 @@ Cada casa elige su regla en **Residente › Caseta › Si nadie contesta**, una 
 | Opción | Para | Qué ve la caseta |
 |---|---|---|
 | No dejar pasar (en paquetes, «No recibirlo») | Todo | La instrucción, sin botón para registrar |
-| Recibirlo en caseta | Paquetes | Un botón para registrarlo en vigilancia, con la casa y el modo ya puestos; nadie entra |
+| Recibirlo en caseta (lo recibe el residente) | Paquetes | Que el residente recibe ahí su paquete: el vigilante no lo recibe ni deja pasar. Un botón avisa a la casa. El repartidor espera; si nadie llega, se lleva el paquete. No hay botón para registrarlo |
 | Preguntar a la administración | Todo | La instrucción de preguntar, y un botón para registrar si la administración aceptó |
 | Que decida el vigilante | Todo | Un botón para registrar con los datos y fotos de siempre |
 
 - **Quién las cambia:** cualquier cuenta de residente activa de la casa. Las demás cuentas reciben un aviso y ven quién las cambió y cuándo. La administración las ve en Administración › Interfón, sin poder cambiarlas.
 - **Si se va quien puso la regla** (su cuenta deja de estar activa en esa casa), esa regla deja de valer y vuelve a «No dejar pasar».
-- **Paquetería bloqueada por adeudo:** manda sobre «Recibirlo en caseta»: no se recibe y la caseta ve por qué.
+- **Paquetería bloqueada por adeudo:** manda sobre «Recibirlo en caseta»: el paquete no se recibe y la caseta ve por qué.
 - **Modos de entrega y entregas esperadas:** siguen igual. «Recibirlo en caseta» solo aplica cuando la caseta llamó y nadie contestó.
 - **Qué ve la caseta:** solo la regla de la casa a la que llamó y para ese tipo de llegada.
 - **Registro de cambios:** se borra a los mismos días que las bitácoras, menos la última regla de cada tipo, que se queda mientras valga.
