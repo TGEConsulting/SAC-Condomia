@@ -55,28 +55,35 @@ export const TIPOS_REGLA: { motivo: Motivo; titulo: string }[] = [
 ];
 const NOMBRE_REGLA: Record<ReglaCasa, string> = {
   no_entra: "No dejar pasar",
-  caseta: "Recibirlo en caseta",
+  caseta: "Recibirlo en caseta (lo recibe el residente)",
   administracion: "Preguntar a la administración",
   vigilante: "Que decida el vigilante",
 };
 export const esReglaCasa = (r: unknown): r is ReglaCasa => typeof r === "string" && Object.hasOwn(NOMBRE_REGLA, r);
 /** La que vale mientras la casa no elija. */
 export const REGLA_INICIAL: ReglaCasa = "no_entra";
-/** «Recibir en caseta» es solo para entregas: nadie entra. */
+/** «Recibirlo en caseta» es solo para entregas: las recibe ahí el residente. El vigilante no recibe el paquete y nadie entra. */
 export const reglasPara = (motivo: Motivo) => (Object.keys(NOMBRE_REGLA) as ReglaCasa[]).filter((r) => r !== "caseta" || motivo === "entrega");
 export const nombreRegla = (r: ReglaCasa, motivo: Motivo) => (r === "no_entra" && motivo === "entrega" ? "No recibirlo" : NOMBRE_REGLA[r]);
 
 /** La regla que manda en una llamada sin respuesta, y si la casa la eligió o es la inicial. */
 export type ReglaVigente = { regla: ReglaCasa; elegida: boolean; bloqueada: boolean };
 
-/** Lo que lee el vigilante cuando nadie contestó y el texto del botón para registrar, si la regla lo permite. */
-export function instruccionCaseta({ regla, elegida, bloqueada }: ReglaVigente, motivo: string): { texto: string; registro: string | null } {
+/** El aviso que la caseta manda a la casa, con un toque, para que reciba ahí su paquete. */
+export const AVISO_RECIBIR = "Tu repartidor te espera en la caseta. Recibe ahí tu paquete.";
+
+/** Lo que lee el vigilante cuando nadie contestó, el texto del botón para registrar si la regla lo permite, y si toca avisar a la casa. */
+export function instruccionCaseta({ regla, elegida, bloqueada }: ReglaVigente, motivo: string): { texto: string; registro: string | null; avisar?: boolean } {
   const no = motivo === "entrega" ? "No recibas la entrega." : "No dejes pasar.";
   switch (regla) {
     case "caseta":
       return bloqueada
-        ? { texto: "Nadie contestó. La casa pidió recibir sus entregas en caseta, pero tiene la paquetería bloqueada: no la recibas.", registro: null }
-        : { texto: "Nadie contestó. Regla de la casa: recibe la entrega en caseta, sin dejar pasar a nadie.", registro: "Recibir en caseta" };
+        ? { texto: "Nadie contestó. La casa recibe sus entregas en la caseta, pero tiene la paquetería bloqueada: no la recibas ni dejes pasar.", registro: null }
+        : {
+            texto: "Nadie contestó. Regla de la casa: el residente recibe su paquete en la caseta. No lo recibas ni dejes pasar. Avisa a la casa y pide al repartidor que espere; si nadie llega, que se lleve el paquete.",
+            registro: null,
+            avisar: true,
+          };
     case "administracion":
       return { texto: "Nadie contestó, así que no está autorizado. Regla de la casa: pregunta a la administración antes de dejar pasar.", registro: "La administración aceptó: registrar" };
     case "vigilante":
@@ -87,7 +94,7 @@ export function instruccionCaseta({ regla, elegida, bloqueada }: ReglaVigente, m
 }
 /** Recordatorio en la pantalla de registro, cuando se llega por una llamada sin respuesta. */
 export const recordatorioRegistro = ({ regla }: { regla: ReglaCasa }) =>
-  regla === "administracion" ? "Registra solo si la administración ya aceptó." : regla === "caseta" ? "La casa pidió recibirla en caseta: nadie entra." : "La casa dejó dicho que tú decidas.";
+  regla === "administracion" ? "Registra solo si la administración ya aceptó." : "La casa dejó dicho que tú decidas.";
 
 export type ReglasDeCasa = {
   /** Las tres, siempre: sin elegir viene la inicial, sin quién ni cuándo. */
@@ -97,8 +104,8 @@ export type ReglasDeCasa = {
 
 /** Mensajes de un toque. Ninguno autoriza una entrada: para eso están los botones de la llamada. */
 export const RAPIDOS: Record<Lado, string[]> = {
-  casa: ["Voy para allá", "Dame un momento", "Que lo deje en la caseta", "No espero a nadie"],
-  caseta: ["¿Puedes venir a la caseta?", "Responde la llamada, por favor", "Tu entrega está en la caseta"],
+  casa: ["Voy para allá", "Dame un momento", "Yo recibo mi paquete en la caseta", "No espero a nadie"],
+  caseta: ["¿Puedes venir a la caseta?", "Responde la llamada, por favor", AVISO_RECIBIR],
 };
 
 /** Una llamada sigue «llamando» en la base hasta que alguien la cierra; si su tiempo ya pasó, para quien mira es sin respuesta. */

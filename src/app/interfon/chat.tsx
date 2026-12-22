@@ -94,7 +94,7 @@ export function ChatCaseta({ condominioId, unidad, lado, iniciales, enviar, leer
       )}
       <div className="flex flex-wrap gap-2" role="group" aria-label="Mensajes rápidos">
         {RAPIDOS[lado].map((r) => (
-          <button key={r} type="button" disabled={enviando} onClick={() => void mandar(r)} className={buttonVariants({ variant: "secondary" })}>
+          <button key={r} type="button" disabled={enviando} onClick={() => void mandar(r)} className={`${buttonVariants({ variant: "secondary" })} max-w-full whitespace-normal! py-1`}>
             {r}
           </button>
         ))}
