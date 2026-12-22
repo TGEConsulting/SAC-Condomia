@@ -41,7 +41,7 @@ export default async function ResidenteLayout({ children }: { children: React.Re
       {moduloActivo(condominio.modulos, "visitas") && <AvisosVisita userId={user.id} condominioId={condominioId} />}
       {moduloActivo(condominio.modulos, "interfon") && unidad && <LlamadaEntrante condominioId={condominioId} unidad={unidad} ahoraServidor={ahoraMs()} voz={vozConfigurada()} />}
       <div className="space-y-4 p-4">
-        <AvisoApp />
+        <AvisoApp timbre={moduloActivo(condominio.modulos, "interfon") && !!unidad} />
         {children}
       </div>
       <NavInferior apagados={CLAVES_MODULOS.filter((k) => !moduloActivo(condominio.modulos, k))} />

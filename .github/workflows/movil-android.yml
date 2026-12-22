@@ -1,4 +1,4 @@
-# Compila la app de Android y prueba la llamada de la caseta en emuladores. No publica nada ni usa llaves.
+# Compila la app de Android y prueba la llamada de la caseta en emuladores. No publica nada.
 name: App de Android
 
 on:
@@ -38,6 +38,11 @@ jobs:
           cache-dependency-path: movil/android/**/*.gradle
       - run: npm ci --ignore-scripts
       - run: npx cap sync android
+      # Sin este dato la app compila igual, pero no le llegan avisos (movil/README.md).
+      - name: Conectar con Firebase, si ya está su archivo
+        env:
+          ARCHIVO: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: if [ -n "$ARCHIVO" ]; then printf '%s' "$ARCHIVO" > android/app/google-services.json; else echo "Falta GOOGLE_SERVICES_JSON"; fi
       - name: Compilar la versión de prueba
         working-directory: movil/android
         run: ./gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest
@@ -69,6 +74,11 @@ jobs:
           cache-dependency-path: movil/android/**/*.gradle
       - run: npm ci --ignore-scripts
       - run: npx cap sync android
+      # Sin este dato la app compila igual, pero no le llegan avisos (movil/README.md).
+      - name: Conectar con Firebase, si ya está su archivo
+        env:
+          ARCHIVO: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: if [ -n "$ARCHIVO" ]; then printf '%s' "$ARCHIVO" > android/app/google-services.json; else echo "Falta GOOGLE_SERVICES_JSON"; fi
       - name: Compilar la versión de tienda y revisar el código
         working-directory: movil/android
         run: ./gradlew --no-daemon :app:assembleRelease :app:lintDebug

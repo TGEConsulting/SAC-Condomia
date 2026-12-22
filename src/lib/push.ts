@@ -1,10 +1,14 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import webpush from "web-push";
+import { appConfigurada, mandarACelular, type Entrega } from "@/lib/firebase";
 import { adminClient } from "@/lib/supabase/admin";
+import { vozConfigurada } from "@/lib/voz";
 
 /**
- * Notificaciones push al teléfono (Web Push). Se activan solo si existen las llaves VAPID:
- * NEXT_PUBLIC_VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY (y opcionalmente VAPID_SUBJECT).
+ * Notificaciones push al teléfono: al navegador (Web Push) y a la app de Condomia para celular (lib/firebase.ts).
+ * Las del navegador se activan solo si existen las llaves VAPID: NEXT_PUBLIC_VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY
+ * (y opcionalmente VAPID_SUBJECT).
  * Las notificaciones dentro de la aplicación funcionan siempre, con o sin push.
  */
 export const pushConfigurado = () =>
@@ -22,7 +26,9 @@ function configurar() {
 
 /** Entrega por push las notificaciones recientes que aún no se han enviado. Devuelve cuántas se entregaron. */
 export async function despacharPush(): Promise<number> {
-  if (!configurar()) return 0;
+  const navegador = configurar();
+  const app = appConfigurada() && !!process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!navegador && !app) return 0;
   const db = adminClient();
   const desde = new Date(Date.now() - 3 * 86400000).toISOString();
   const { data: candidatas } = await db.from("notificaciones").select("id").is("push_enviado_en", null).gte("creado_en", desde).order("creado_en", { ascending: false }).limit(300);
@@ -42,8 +48,24 @@ export async function despacharPush(): Promise<number> {
   for (const n of enOrden) {
     const llamada = vivas.get(n.url ?? "");
     if (esLlamada(n.url) && !llamada) continue; // la llamada ya terminó: avisar ahora solo confundiría
-    const { data: subs } = await db.from("suscripciones_push").select("id, endpoint, p256dh, auth").eq("user_id", n.user_id);
+    const contar = (clave: string) => llamada && deLlamadas.set(clave, (deLlamadas.get(clave) ?? 0) + 1);
+    // Primero la app: donde está instalada, el aviso del navegador de ese mismo celular ya no sale y no suenan los dos.
+    const conApp = new Set<string>();
+    if (app) {
+      const { data: celulares } = await db.from("celulares_app").select("id, registro, aparato").eq("user_id", n.user_id);
+      const datos = { titulo: n.titulo, cuerpo: n.cuerpo ?? "", url: n.url ?? "/residente", ...(llamada ? datosDeLlamada(llamada) : {}) };
+      const resultados = await Promise.all((celulares ?? []).map(async (c) => ({ c, r: await aCelular(c, datos, llamada?.segundos ?? 86400) })));
+      for (const { c, r } of resultados) {
+        contar(`app ${r}`);
+        if (r !== "aceptado") continue; // si la app no lo recibe, que le llegue al navegador
+        entregadas++;
+        if (c.aparato) conApp.add(c.aparato);
+      }
+    }
+    if (!navegador) continue;
+    const { data: subs } = await db.from("suscripciones_push").select("id, endpoint, p256dh, auth, aparato").eq("user_id", n.user_id);
     for (const s of subs ?? []) {
+      if (s.aparato && conApp.has(s.aparato)) continue;
       const codigo = await enviar(
         s,
         { titulo: n.titulo, cuerpo: n.cuerpo, url: n.url ?? "/residente", ...(llamada ? { llamada: llamada.id, intento: llamada.intento, segundos: llamada.segundos } : {}) },
@@ -51,16 +73,31 @@ export async function despacharPush(): Promise<number> {
         llamada ? { TTL: llamada.segundos, urgency: "high", topic: llamada.id.replace(/-/g, "") } : {},
       );
       if (aceptado(codigo)) entregadas++;
-      if (llamada) {
-        const clave = `${servicio(s.endpoint)} ${codigo || "sin respuesta"}`;
-        deLlamadas.set(clave, (deLlamadas.get(clave) ?? 0) + 1);
-      }
+      contar(`${servicio(s.endpoint)} ${codigo || "sin respuesta"}`);
     }
   }
   // Para saber por qué no sonó un celular: cuántos equipos aceptaron la llamada. Sin nombres, casas ni direcciones de equipos.
   if (vivas.size) console.info("interfon: avisos de llamada", JSON.stringify(Object.fromEntries(deLlamadas)));
   return entregadas;
 }
+
+/** Los datos de la llamada como los espera la app (movil/android, Llamada.java): todos los valores son texto. */
+const datosDeLlamada = (l: { id: string; intento: number; segundos: number }) => ({ llamada: l.id, intento: String(l.intento), segundos: String(l.segundos), voz: vozConfigurada() ? "1" : "0" });
+
+type Celular = { id: string; registro: string };
+
+async function aCelular(c: Celular, datos: Record<string, string>, segundos: number, soloRevisar = false): Promise<Entrega> {
+  const r = await mandarACelular(c.registro, datos, segundos, soloRevisar);
+  if (r === "sin_registro") await adminClient().from("celulares_app").delete().eq("id", c.id);
+  return r;
+}
+
+/**
+ * Huella del celular para una cuenta: el navegador y la app del mismo aparato dan la misma, y así no suenan los dos. Se revuelve
+ * con la cuenta para no guardar el modelo ni poder relacionar a dos personas.
+ */
+export const huellaDeAparato = (usuario: string, modelo: unknown) =>
+  typeof modelo === "string" && modelo.trim() ? createHash("sha256").update(`${usuario}|${modelo.trim()}`).digest("base64url") : null;
 
 type Suscripcion = { id: string; endpoint: string; p256dh: string; auth: string };
 
@@ -97,6 +134,15 @@ export async function enviarPrueba(s: Suscripcion, segundos = 0): Promise<Result
   // 400, 401 y 403: el registro se hizo con otra llave o ya no es válido. Se arregla activando los avisos de nuevo.
   return codigo >= 400 && codigo < 429 ? "caducado" : "error";
 }
+
+/** ¿El celular sigue registrado en Firebase? Lo revisa sin mandarle nada. */
+export async function revisarCelular(c: Celular): Promise<ResultadoPrueba> {
+  const r = await aCelular(c, { prueba: "1" }, 60, true);
+  return r === "aceptado" ? "enviado" : r === "sin_registro" ? "caducado" : "error";
+}
+
+/** Hace sonar la app como si llamaran de la caseta, solo en ese celular. No crea ninguna llamada. */
+export const probarCelular = (c: Celular, segundos: number) => aCelular(c, { prueba: "1", segundos: String(segundos) }, segundos);
 
 const RUTA_LLAMADA = /^\/residente\/interfon\/([0-9a-f-]{36})$/;
 

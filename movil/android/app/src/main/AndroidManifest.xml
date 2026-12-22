@@ -80,6 +80,10 @@
             </intent-filter>
         </service>
 
+        <!-- El celular se registra en Firebase solo cuando alguien inicia sesión (Registro.java), no al instalar la app. -->
+        <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />
+        <meta-data android:name="firebase_messaging_installation_id_enabled" android:value="true" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

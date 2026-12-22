@@ -3,7 +3,9 @@
 import { chromium } from "playwright-core";
 import { RoomServiceClient } from "livekit-server-sdk";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { createHash, createPublicKey, createVerify } from "node:crypto";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import http from "node:http";
 
 const CON = "http://localhost:3100", SIN = "http://localhost:3101", FOTOS = process.env.FOTOS ?? "resultados";
 mkdirSync(FOTOS, { recursive: true });
@@ -34,6 +36,23 @@ const pedir = async (n, cuerpo, { base = CON, origin = base, ins = n } = {}) => 
   const r = await fetch(base + "/api/interfon/voz", { method: "POST", redirect: "manual", headers: { "content-type": "application/json", origin, ...(n ? { cookie: cookies(n, base, ins).map((c) => `${c.name}=${c.value}`).join("; ") } : {}) }, body: JSON.stringify(cuerpo) });
   return { c: r.status, j: await r.json().catch(() => null) };
 };
+// Hace de Google: da el permiso solo si la firma es buena y guarda cada aviso que Condomia le manda a la app.
+const cuenta = JSON.parse(process.env.FIREBASE_CUENTA_DE_SERVICIO);
+const avisos = [];
+const google = http.createServer(async (q, r) => {
+  let cuerpo = "";
+  for await (const c of q) cuerpo += c;
+  const fin = (c, d) => (r.writeHead(c, { "content-type": "application/json" }), r.end(JSON.stringify(d)));
+  if (q.url === "/token") {
+    const [a, b, firma] = new URLSearchParams(cuerpo).get("assertion").split(".");
+    const bueno = createVerify("RSA-SHA256").update(`${a}.${b}`).verify(createPublicKey(cuenta.private_key), firma, "base64url");
+    return bueno ? fin(200, { access_token: "permiso-de-prueba", expires_in: 3600 }) : fin(401, {});
+  }
+  if (q.url !== "/v1/projects/prueba/messages:send" || q.headers.authorization !== "Bearer permiso-de-prueba") return fin(401, {});
+  const m = JSON.parse(cuerpo);
+  avisos.push(m);
+  return m.message.fid === "registro-desinstalado" ? fin(404, {}) : fin(200, { name: "ok" });
+}).listen(54322, "127.0.0.1");
 const salas = new RoomServiceClient("http://localhost:7880", "devkey", "secret");
 
 // Cada persona en su propio navegador. El micrófono simulado repite una «voz» de sílabas graves, parecida al habla: a un tono
@@ -58,6 +77,15 @@ async function persona(n, base = CON, ins = n) {
   navegadores.push(nav);
   const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, locale: "es-MX" });
   await ctx.addCookies(cookies(n, base, ins));
+  // Cuántas veces la página puso su propio timbre.
+  await ctx.addInitScript(() => {
+    window.timbres = 0;
+    const crear = AudioContext.prototype.createBufferSource;
+    AudioContext.prototype.createBufferSource = function () {
+      window.timbres++;
+      return crear.call(this);
+    };
+  });
   const p = await ctx.newPage();
   p.on("pageerror", (e) => console.log(`  [${n}] error de página:`, String(e).slice(0, 300)));
   return p;
@@ -98,6 +126,7 @@ try {
   ok((await pedir("01", { llamada: id })).c === 409, "la caseta no oye a nadie antes de que contesten");
   await hasta("la casa ve «Contestar y hablar»", () => boton(ana, "Contestar y hablar").isVisible(), 12);
   await hasta("la otra persona de la casa también", () => boton(luis, "Contestar y hablar").isVisible(), 12);
+  ok((await ana.evaluate(() => window.timbres)) > 0, "en el navegador suena el timbre de la página");
   await ana.screenshot({ path: `${FOTOS}/1-casa-suena.png` });
   await ana.waitForTimeout(700);
   const inicio = Date.now();
@@ -213,6 +242,63 @@ try {
   await ana.goto(`${CON}/residente/interfon/${cinco}`);
   await hasta("si nadie contestó, la casa sigue viendo «Llamada perdida»", () => ana.getByText("Llamada perdida", { exact: true }).isVisible());
 
+  // La app para celular: la misma página, con lo que la app le ofrece (CasetaPlugin.java). Esta cuenta tiene además dos navegadores
+  // con avisos: uno en el mismo celular que la app y otro en otro equipo.
+  const leer = (sql) => execFileSync("psql", ["-X", "-q", "-A", "-t", "-c", sql], { encoding: "utf8" }).trim();
+  const quien = "00000000-0000-0000-0000-000000000005", registros = () => leer(`select string_agg(registro, ',' order by registro) from public.celulares_app where user_id = '${quien}'`);
+  const huella = createHash("sha256").update(`${quien}|Modelo X`).digest("base64url");
+  base(`insert into public.suscripciones_push (user_id, endpoint, p256dh, auth, aparato) values ('${quien}', 'https://127.0.0.1:9/mismo', 'x', 'x', '${huella}'), ('${quien}', 'https://127.0.0.1:9/otro', 'x', 'x', null)`);
+  base(`insert into public.celulares_app (user_id, registro) values ('${quien}', 'registro-desinstalado')`);
+  const app = await persona("05");
+  await app.context().addInitScript(() => {
+    window.calladas = [];
+    window.Capacitor = { Plugins: { Caseta: {
+      estado: async () => ({ avisos: true, timbre: false }),
+      registrar: async () => ({ registro: "registro-de-la-app", modelo: "Modelo X" }),
+      callar: async ({ llamada }) => void window.calladas.push(llamada),
+      ajustes: async () => void (window.ajustes = true),
+    } } };
+  });
+  await app.goto(CON + "/residente");
+  await hasta("app: al entrar, el celular queda registrado con la cuenta", async () => registros().includes("registro-de-la-app"));
+  ok(leer("select aparato from public.celulares_app where registro = 'registro-de-la-app'") === huella, "app: sin guardar el modelo, solo su huella");
+  await hasta("app: pide los permisos que faltan", () => boton(app, "Dar permisos").isVisible());
+  ok(!(await app.getByText("Instala Condomia").count()), "app: no invita a instalar lo que ya está instalado");
+  await app.screenshot({ path: `${FOTOS}/6-app-permisos.png` });
+  await boton(app, "Dar permisos").click();
+  await hasta("app: y abre los ajustes del timbre", () => app.evaluate(() => window.ajustes === true));
+  await caseta.goto(CON + "/vigilante/interfon");
+  const seis = await llamar(caseta, CON, "Llega a la App", "107");
+  await hasta("app: la llamada sale hacia el celular", async () => avisos.some((m) => m.message.fid === "registro-de-la-app" && m.message.data.llamada === seis));
+  const { message: aviso } = avisos.find((m) => m.message.fid === "registro-de-la-app" && m.message.data.llamada === seis) ?? { message: { data: {}, android: {} } };
+  const segundos = Number(aviso.data.segundos);
+  ok(aviso.android.priority === "HIGH" && aviso.android.ttl === `${segundos}s` && segundos > 20 && segundos <= 60, "app: urgente, y caduca con la llamada", JSON.stringify(aviso));
+  ok(aviso.data.voz === "1" && aviso.data.intento === "1" && Object.values(aviso.data).every((v) => typeof v === "string"), "app: con los datos que espera", JSON.stringify(aviso));
+  await hasta("app: con Condomia abierta también sale la hoja", () => boton(app, "No autorizar").isVisible(), 12);
+  await app.waitForTimeout(700);
+  ok((await app.evaluate(() => window.timbres)) === 0, "app: la página no pone otro timbre encima");
+  await hasta("app: se borra el registro de donde ya la desinstalaron", async () => registros() === "registro-de-la-app");
+  await hasta("app: al navegador del mismo celular no se le avisa, al otro equipo sí", async () => {
+    const linea = readFileSync("resultados/condomia.txt", "utf8").split("\n").find((l) => l.includes("avisos de llamada") && l.includes("app aceptado"));
+    return !!linea && linea.includes('"127.0.0.1:9 sin respuesta":1');
+  });
+  await boton(app, "No autorizar").click();
+  await hasta("app: al responder en la página se calla el celular", () => app.evaluate((id) => window.calladas.includes(id), seis));
+  await hasta("app: y la caseta ve la respuesta", () => caseta.getByText("NO AUTORIZADO", { exact: true }).isVisible());
+
+  base(`insert into public.notificaciones (user_id, condominio_id, titulo, cuerpo, url) values ('${quien}', 'a0000000-0000-0000-0000-000000000001', 'Llegó un paquete', 'Está en la caseta', '/residente/visitas')`);
+  await fetch(CON + "/api/push/despachar", { method: "POST" });
+  await hasta("app: los demás avisos también llegan, sin ser llamadas", async () => avisos.some((m) => m.message.data.titulo === "Llegó un paquete" && m.message.data.url === "/residente/visitas" && !m.message.data.llamada));
+  await app.goto(CON + "/residente/interfon");
+  await boton(app, "Probar el aviso de la caseta").click();
+  await hasta("app: la prueba primero revisa el registro sin sonar", async () => avisos.some((m) => m.validate_only && m.message.data.prueba === "1"));
+  await hasta("app: y dice que cierres la app", () => app.getByText("va a sonar en unos 15 segundos").isVisible());
+  await app.screenshot({ path: `${FOTOS}/7-app-prueba.png` });
+  await hasta("app: después suena de verdad", async () => avisos.some((m) => !m.validate_only && m.message.data.prueba === "1"), 25);
+  await app.goto(CON + "/seleccionar-condominio?cambiar=1");
+  await boton(app, "Cerrar sesión").click();
+  await hasta("app: al cerrar la sesión deja de recibir avisos", async () => registros() === "");
+
   const [caseta2, ana2] = await Promise.all([persona("01", SIN), persona("02", SIN)]);
   await ana2.goto(SIN + "/residente");
   const tres = await llamar(caseta2, SIN, "Tercera Persona");
@@ -227,6 +313,7 @@ try {
   console.log("FALLA", e);
 } finally {
   await Promise.all(navegadores.map((n) => n.close().catch(() => null)));
+  google.close();
 }
 console.log(`${bien} bien, ${mal} mal`);
 process.exit(mal ? 1 : 0);

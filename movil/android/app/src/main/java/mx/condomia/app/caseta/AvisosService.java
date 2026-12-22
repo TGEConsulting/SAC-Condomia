@@ -7,8 +7,8 @@ import com.google.firebase.messaging.RemoteMessage;
 import java.util.Map;
 
 /**
- * Recibe los avisos de la caseta aunque la app esté cerrada. Sin google-services.json no llega ninguno: falta el proyecto de
- * Firebase y que condomia.mx guarde el registro de cada celular (ver README).
+ * Recibe los avisos de Condomia aunque la app esté cerrada: las llamadas de la caseta y todos los demás. Los manda
+ * src/lib/push.ts. Sin google-services.json no llega ninguno (ver README).
  */
 public class AvisosService extends FirebaseMessagingService {
 
@@ -17,9 +17,15 @@ public class AvisosService extends FirebaseMessagingService {
         atender(this, mensaje.getData());
     }
 
-    /** Falta mandarlo a condomia.mx (ver README): sin eso, la caseta no sabe a qué celular llamar. */
     @Override
-    public void onNewToken(@NonNull String registro) {}
+    public void onRegistered(@NonNull String registro) {
+        Registro.llego(this, registro);
+    }
+
+    @Override
+    public void onUnregistered(@NonNull String registro) {
+        Registro.olvidar(this);
+    }
 
     static void atender(Context c, Map<String, String> datos) {
         if ("fin".equals(datos.get("tipo"))) {
@@ -27,7 +33,9 @@ public class AvisosService extends FirebaseMessagingService {
             if (id != null) TimbreService.terminar(id);
             return;
         }
+        boolean llamada = datos.containsKey("llamada") || datos.containsKey("prueba");
         Llamada l = Llamada.deAviso(datos);
         if (l != null) TimbreService.sonar(c.getApplicationContext(), l);
+        else if (!llamada && datos.get("titulo") != null) Avisos.general(c, datos.get("titulo"), datos.get("cuerpo"), datos.get("url"));
     }
 }

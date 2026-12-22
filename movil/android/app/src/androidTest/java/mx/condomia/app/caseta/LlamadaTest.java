@@ -11,6 +11,7 @@ import android.app.KeyguardManager;
 import android.app.Notification;
 import android.app.NotificationManager;
 import android.content.Context;
+import android.content.Intent;
 import android.media.AudioAttributes;
 import android.media.AudioManager;
 import android.os.Build;
@@ -231,6 +232,58 @@ public class LlamadaTest {
         assertFalse(hayAviso(Avisos.SONANDO));
     }
 
+    @Test
+    public void unAvisoComunNoSuenaComoLlamada() {
+        Map<String, String> d = new HashMap<>();
+        d.put("titulo", "Llegó un paquete");
+        d.put("cuerpo", "Persona de Prueba lo dejó en la caseta");
+        d.put("url", "/residente/visitas");
+        AvisosService.atender(c, d);
+        espera("el aviso", 3000, () -> comun() != null);
+        assertEquals(Avisos.CANAL_GENERAL, comun().getNotification().getChannelId());
+        assertEquals("Llegó un paquete", comun().getNotification().extras.getString(Notification.EXTRA_TITLE));
+        SystemClock.sleep(1000);
+        assertFalse("no usa el tono de llamada", sonandoTono() || hayAviso(Avisos.SONANDO));
+    }
+
+    @Test
+    public void laPruebaDesdeCondomiaSuenaSinPreguntarNiQuedarPerdida() {
+        caseta.suena = "{\"suena\":false,\"perdida\":false}"; // si preguntara por ella, se callaría
+        Map<String, String> d = new HashMap<>();
+        d.put("prueba", "1");
+        d.put("segundos", "30");
+        AvisosService.atender(c, d);
+        espera("el tono", 8000, this::sonandoTono);
+        SystemClock.sleep(3000);
+        assertTrue("sigue sonando", sonandoTono());
+        TimbreService.terminar("prueba");
+        calladoYa();
+    }
+
+    /** La página de Condomia dentro de la app: sabe que está en la app, pide el registro y calla el tono al atender. */
+    @Test
+    public void laPaginaDeCondomiaHablaConLaApp() {
+        caseta.pagina =
+            "<!doctype html><title>Condomia</title><p>Panel de prueba</p><script>(async () => {" +
+            "const app = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Caseta;" +
+            "const contar = (o) => fetch('/resultado', { method: 'POST', body: JSON.stringify(o) });" +
+            "if (!app) return contar({ sin: 'app' });" +
+            "try { await contar({ ...(await app.estado()), ...(await app.registrar()) }); } catch (e) { await contar({ error: String(e) }); }" +
+            "setInterval(async () => { const id = await (await fetch('/callar')).text(); if (id) app.callar({ llamada: id }); }, 500);" +
+            "})()</script>";
+        c.startActivity(new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        espera("que la página conteste", 30000, () -> !caseta.resultados.isEmpty());
+        String dijo = caseta.resultados.get(0);
+        assertTrue(dijo, dijo.contains("\"avisos\":true") && dijo.contains("\"timbre\":true"));
+        assertTrue(dijo, dijo.contains("\"registro\":\"") && dijo.contains("\"modelo\":\"" + Build.MODEL + "\""));
+        llega(id, 1, 30);
+        espera("el tono con la app abierta", 8000, this::sonandoTono);
+        foto("7-app-abierta");
+        caseta.porCallar = id;
+        calladoYa();
+        assertNull("atendida en la página: no queda como perdida", perdida());
+    }
+
     private void llega(String llamada, int intento, int segundos) {
         Map<String, String> d = new HashMap<>();
         d.put("llamada", llamada);
@@ -294,6 +347,11 @@ public class LlamadaTest {
 
     private StatusBarNotification aviso(int cual) {
         for (StatusBarNotification s : nm.getActiveNotifications()) if (s.getTag() == null && s.getId() == cual) return s;
+        return null;
+    }
+
+    private StatusBarNotification comun() {
+        for (StatusBarNotification s : nm.getActiveNotifications()) if (s.getId() == Avisos.GENERAL) return s;
         return null;
     }
 

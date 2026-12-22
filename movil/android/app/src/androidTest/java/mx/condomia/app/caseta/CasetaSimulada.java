@@ -23,6 +23,10 @@ final class CasetaSimulada implements AutoCloseable {
     volatile String cuerpoVoz = "{}";
     /** Peticiones completas a /api/interfon/voz. */
     final List<String> contestadas = new CopyOnWriteArrayList<>();
+    /** Condomia en miniatura: la página que abre la app, lo que contó y la llamada que debe callar. */
+    volatile String pagina = "";
+    final List<String> resultados = new CopyOnWriteArrayList<>();
+    volatile String porCallar = "";
     final ServerSocket puerta = new ServerSocket(0, 20, InetAddress.getByName("127.0.0.1"));
 
     CasetaSimulada() throws IOException {
@@ -56,9 +60,12 @@ final class CasetaSimulada implements AutoCloseable {
         if (responder) respuestas.add(peticion.toString());
         boolean contestar = peticion.indexOf("POST /api/interfon/voz") == 0;
         if (contestar) contestadas.add(peticion.toString());
-        String cuerpo = responder ? cuerpoRespuesta : contestar ? cuerpoVoz : suena;
+        boolean panel = peticion.indexOf("GET /panel") == 0;
+        boolean callar = peticion.indexOf("GET /callar") == 0;
+        if (peticion.indexOf("POST /resultado") == 0) resultados.add(peticion.substring(peticion.length() - largo));
+        String cuerpo = responder ? cuerpoRespuesta : contestar ? cuerpoVoz : panel ? pagina : callar ? porCallar : suena;
         String inicio = responder ? respuesta : contestar ? "HTTP/1.1 " + codigoVoz + "\r\n" : "HTTP/1.1 200 OK\r\n";
-        s.getOutputStream().write((inicio + "Content-Type: application/json\r\nConnection: close\r\nContent-Length: " + cuerpo.length() + "\r\n\r\n" + cuerpo).getBytes(StandardCharsets.UTF_8));
+        s.getOutputStream().write((inicio + "Content-Type: " + (panel ? "text/html" : "application/json") + "\r\nConnection: close\r\nContent-Length: " + cuerpo.length() + "\r\n\r\n" + cuerpo).getBytes(StandardCharsets.UTF_8));
     }
 
     @Override

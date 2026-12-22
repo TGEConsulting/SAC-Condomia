@@ -21,6 +21,9 @@ Variables en Vercel (Production):
 
 Después de cargarlas hay que volver a desplegar. Cada residente entra a la campana → **Activar avisos en este teléfono**. En iPhone solo funciona si antes agrega la app a la pantalla de inicio (iOS 16.4 o superior). Los push se entregan al publicar un comunicado y en la tarea diaria de las 7:00.
 
+## App de Condomia para celular (Android, en borrador)
+Recibe los mismos avisos por Firebase, y la llamada de la caseta suena como llamada. Se activa con `FIREBASE_CUENTA_DE_SERVICIO` en Vercel y `supabase/migrations/celulares_app.sql`; sin ellas nada cambia. Pasos en `movil/README.md`.
+
 ## WhatsApp (API oficial de Meta)
 Requiere cuentas y trámites tuyos:
 1. Una cuenta de **Meta Business** y una app de **WhatsApp Business Platform** (Cloud API) con un número de teléfono dedicado.

@@ -9,8 +9,10 @@ import android.content.Intent;
 import android.media.AudioAttributes;
 import android.media.RingtoneManager;
 import android.os.SystemClock;
+import androidx.annotation.Nullable;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.Person;
+import java.util.UUID;
 import mx.condomia.app.MainActivity;
 import mx.condomia.app.R;
 
@@ -20,11 +22,13 @@ final class Avisos {
     /** Los ajustes de un canal no se pueden cambiar después de creado: para otro sonido, otro identificador. */
     static final String CANAL_LLAMADA = "caseta_llamada_1";
     static final String CANAL_SILENCIO = "caseta_silencio_1";
+    static final String CANAL_GENERAL = "condomia_1";
 
     static final int SONANDO = 1;
     static final int EN_SILENCIO = 2;
     static final int PERDIDA = 3;
     static final int HABLANDO = 4;
+    static final int GENERAL = 5;
 
     private static final int FIJO = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
 
@@ -43,6 +47,27 @@ final class Avisos {
         nm.createNotificationChannel(llamada);
         NotificationChannel silencio = new NotificationChannel(CANAL_SILENCIO, c.getString(R.string.canal_silencio), NotificationManager.IMPORTANCE_LOW);
         nm.createNotificationChannel(silencio);
+        nm.createNotificationChannel(new NotificationChannel(CANAL_GENERAL, c.getString(R.string.canal_general), NotificationManager.IMPORTANCE_DEFAULT));
+    }
+
+    /** Visitas, paquetes, comunicados y todo lo que no es una llamada: un aviso común, que abre su pantalla en Condomia. */
+    static void general(Context c, String titulo, @Nullable String cuerpo, @Nullable String ruta) {
+        crearCanales(c);
+        String cual = "aviso-" + UUID.randomUUID();
+        Intent i = new Intent(c, MainActivity.class).setAction(cual).putExtra(MainActivity.RUTA, ruta);
+        Notification publica = new NotificationCompat.Builder(c, CANAL_GENERAL).setSmallIcon(R.drawable.ic_caseta).setContentTitle(c.getString(R.string.aviso_general)).build();
+        Notification n = new NotificationCompat.Builder(c, CANAL_GENERAL)
+            .setSmallIcon(R.drawable.ic_caseta)
+            .setColor(c.getColor(R.color.azul))
+            .setContentTitle(titulo)
+            .setContentText(cuerpo)
+            .setStyle(new NotificationCompat.BigTextStyle().bigText(cuerpo))
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(publica)
+            .setAutoCancel(true)
+            .setContentIntent(PendingIntent.getActivity(c, 0, i, FIJO))
+            .build();
+        c.getSystemService(NotificationManager.class).notify(cual, GENERAL, n);
     }
 
     /** La llamada sonando. Con el celular bloqueado se abre sola a pantalla completa; en uso, sale arriba con Rechazar y Contestar. */
