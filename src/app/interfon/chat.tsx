@@ -2,13 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { RAPIDOS, type Lado, type Mensaje } from "@/lib/interfon";
+import { AVISO_LECTURA, NOMBRE_LADO, RAPIDOS, type Lado, type Mensaje } from "@/lib/interfon";
 import { campo } from "@/app/admin/ui";
 import { buttonVariants, cn } from "@/components/tge";
 
 const CADA_MS = 4000;
 const MAXIMO = 60;
-const NOMBRE: Record<Lado, string> = { caseta: "Caseta", casa: "Casa" };
 const hora = (iso: string) => new Date(iso).toLocaleString("es-MX", { timeZone: "America/Mexico_City", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
 
 /**
@@ -73,6 +72,7 @@ export function ChatCaseta({ condominioId, unidad, lado, iniciales, enviar, leer
   return (
     <section aria-label={lado === "casa" ? "Mensajes con la caseta" : `Mensajes con la casa ${unidad}`} className="space-y-3 border-2 border-navy bg-surface p-4">
       <h2 className="text-lg">{lado === "casa" ? "Mensajes con la caseta" : `Mensajes con la casa ${unidad}`}</h2>
+      <p className="text-xs text-mute">{AVISO_LECTURA}</p>
       {mensajes.length ? (
         <ul ref={lista} aria-live="polite" className="max-h-[45dvh] space-y-2 overflow-y-auto overscroll-contain">
           {mensajes.map((m) => {
@@ -82,7 +82,7 @@ export function ChatCaseta({ condominioId, unidad, lado, iniciales, enviar, leer
                 <div className={cn("max-w-[85%] rounded-xl px-3 py-2", mio ? "bg-primary text-primary-foreground" : "bg-track")}>
                   <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{m.texto}</p>
                   <p className="text-xs opacity-80">
-                    {NOMBRE[m.de]} · {hora(m.creado_en)}
+                    {NOMBRE_LADO[m.de]} · {hora(m.creado_en)}
                   </p>
                 </div>
               </li>

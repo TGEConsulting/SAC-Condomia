@@ -1,42 +1,55 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { buttonVariants } from "@/components/tge";
-import { COLUMNAS_LLAMADA, MARGEN_TARDE_MS, type Llamada } from "@/lib/interfon";
+import { COLUMNAS_LLAMADA, MARGEN_TARDE_MS, type EstadoLlamada, type Llamada } from "@/lib/interfon";
+import { claveDe, useEnPantalla } from "./en-pantalla";
 import { ResponderLlamada } from "./responder";
+import { usePrepararTimbre, useTimbre } from "./timbre";
 
 const CADA_MS = 8000;
+/** Mientras suena se consulta más seguido, para callar pronto si otra persona de la casa ya respondió. */
+const SONANDO_MS = 2000;
+const TERMINADA = new Set<EstadoLlamada>(["autorizada", "no_autorizada", "cancelada"]);
 
 /**
  * Con Condomia abierta, la llamada de la caseta aparece encima de cualquier pantalla del residente. La notificación la trae
- * al momento (mensaje de public/sw.js); sin avisos encendidos, se consulta cada 8 segundos. Todavía sin timbre: solo vibra.
+ * al momento (mensaje de public/sw.js); sin avisos encendidos, se consulta cada 8 segundos.
+ * Suena y vibra hasta que alguien de la casa responde, se cierra o se acaba el tiempo.
  */
-export function LlamadaEntrante({ condominioId, unidad }: { condominioId: string; unidad: string }) {
-  const ruta = usePathname();
+export function LlamadaEntrante({ condominioId, unidad, ahoraServidor }: { condominioId: string; unidad: string; ahoraServidor: number }) {
+  const enPantalla = useEnPantalla();
   const [llamada, setLlamada] = useState<Llamada | null>(null);
   const [cerradas, setCerradas] = useState<string[]>([]);
   const [respondida, setRespondida] = useState<string | null>(null);
+  const [enviando, setEnviando] = useState(false);
+  // Cuánto va adelantado o atrasado el reloj del celular: manda la hora del servidor, o la llamada podría no sonar.
+  const desfase = useRef(0);
+  useEffect(() => {
+    desfase.current = ahoraServidor - Date.now();
+  }, [ahoraServidor]);
 
-  const cargar = useCallback(async () => {
-    if (document.visibilityState !== "visible") return;
-    // Incluye la que acaba de vencer: quien tardó en entrar a la app todavía puede responder.
+  const cargar = useCallback(async (aunqueNoSeVea?: unknown) => {
+    if (aunqueNoSeVea !== true && document.visibilityState !== "visible") return;
+    // La más reciente, aunque acabe de vencer: quien tardó en entrar a la app todavía puede responder.
     const { data, error } = await createClient()
       .from("interfon_llamadas")
       .select(COLUMNAS_LLAMADA)
       .eq("condominio_id", condominioId)
       .eq("unidad", unidad)
-      .in("estado", ["llamando", "sin_respuesta"])
-      .gte("expira_en", new Date(Date.now() - MARGEN_TARDE_MS).toISOString())
-      .order("creado_en", { ascending: false })
+      .gte("expira_en", new Date(Date.now() + desfase.current - MARGEN_TARDE_MS).toISOString())
+      .order("expira_en", { ascending: false }) // un segundo intento de una llamada anterior cuenta como la más reciente
       .limit(1);
-    if (!error) setLlamada((data?.[0] as Llamada | undefined) ?? null);
+    if (error) return;
+    const l = data?.[0] as Llamada | undefined;
+    const nueva = l ? { ...l, expira_en: new Date(Date.parse(l.expira_en) - desfase.current).toISOString() } : null;
+    // Una llamada que ya terminó solo interesa si es la que está en pantalla: así se ve en qué quedó.
+    setLlamada((previa) => (nueva && TERMINADA.has(nueva.estado) && previa?.id !== nueva.id ? null : nueva));
   }, [condominioId, unidad]);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- consulta inicial al abrir la aplicación
     void cargar();
     const reloj = setInterval(() => void cargar(), CADA_MS);
     const alMensaje = (e: MessageEvent) => {
@@ -51,30 +64,37 @@ export function LlamadaEntrante({ condominioId, unidad }: { condominioId: string
     };
   }, [cargar]);
 
-  const id = llamada?.id;
-  const oculta = !id || cerradas.includes(id) || ruta === `/residente/interfon/${id}`;
+  const clave = llamada && claveDe(llamada);
+  const oculta = !llamada || !clave || cerradas.includes(clave) || enPantalla === clave;
+  const suena = !!llamada && !oculta && llamada.estado === "llamando" && respondida !== clave && !enviando;
+  usePrepararTimbre();
+  const sinSonido = useTimbre(suena ? Date.parse(llamada.expira_en) : null);
   useEffect(() => {
-    if (id && !oculta) navigator.vibrate?.([400, 200, 400]);
-  }, [id, oculta]);
+    if (!suena) return;
+    const reloj = setInterval(() => void cargar(true), SONANDO_MS);
+    return () => clearInterval(reloj);
+  }, [suena, cargar]);
 
-  // La respuesta se deja ver unos segundos antes de quitar la hoja.
+  // La respuesta, de esta persona o de otra de la casa, se deja ver unos segundos antes de quitar la hoja.
+  const terminada = llamada && (respondida === clave || TERMINADA.has(llamada.estado)) ? clave : null;
   useEffect(() => {
-    if (!respondida) return;
-    const reloj = setTimeout(() => setCerradas((c) => [...c, respondida]), 3000);
+    if (!terminada) return;
+    const reloj = setTimeout(() => setCerradas((c) => [...c, terminada]), 3000);
     return () => clearTimeout(reloj);
-  }, [respondida]);
+  }, [terminada]);
 
   if (!llamada || oculta) return null;
   return (
     <div data-no-swipe className="fixed inset-0 z-[60] flex items-end justify-center bg-black/60">
       <section role="alertdialog" aria-modal="true" aria-labelledby="titulo-llamada" className="hoja-sube max-h-[90dvh] w-full max-w-[420px] space-y-3 overflow-y-auto rounded-t-2xl border-2 border-navy bg-bg p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
         <h2 id="titulo-llamada" className="text-lg">Llaman de la caseta</h2>
-        <ResponderLlamada key={llamada.id} id={llamada.id} visitante={llamada.visitante} motivo={llamada.motivo} estado={llamada.estado} abierta alResponder={() => setRespondida(llamada.id)} />
+        {sinSonido && <p role="status" className="rounded-lg bg-amber-soft p-3 text-sm font-semibold">Tu celular no deja sonar el timbre hasta que toques la pantalla.</p>}
+        <ResponderLlamada key={claveDe(llamada)} id={llamada.id} visitante={llamada.visitante} motivo={llamada.motivo} estado={llamada.estado} abierta={!TERMINADA.has(llamada.estado)} alEnviar={setEnviando} alResponder={() => setRespondida(claveDe(llamada))} />
         <div className="grid grid-cols-2 gap-2">
           <Link href={`/residente/interfon/${llamada.id}`} className={buttonVariants({ variant: "secondary" })}>
             Escribir
           </Link>
-          <button type="button" onClick={() => setCerradas((c) => [...c, llamada.id])} className={buttonVariants({ variant: "ghost" })}>
+          <button type="button" onClick={() => setCerradas((c) => [...c, claveDe(llamada)])} className={buttonVariants({ variant: "ghost" })}>
             Cerrar
           </button>
         </div>

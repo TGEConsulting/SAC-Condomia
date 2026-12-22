@@ -1,16 +1,22 @@
 -- Interfón de caseta, fase 1: el vigilante avisa a una casa, un residente autoriza (o no) desde su celular
 -- y los dos pueden enviarse mensajes cortos. Sin voz.
 --
--- Aplicar ANTES de publicar el código. Solo agrega: dos tablas nuevas y una columna opcional en `visitas`.
--- El módulo «interfon» nace apagado en todos los condominios, y las funciones lo comprueban aquí, en la base.
+-- Aplicar ANTES de publicar el código. Solo agrega: tres tablas nuevas y una columna opcional en `visitas`.
+-- El módulo «interfon» va en Pro, Premium y Empresarial (src/lib/modulos.ts), pero en los condominios que ya existen
+-- sigue apagado hasta prenderlo en el Panel maestro. Las funciones lo comprueban aquí, en la base.
 -- No se guarda ni se muestra ningún teléfono: el aviso va a las cuentas de residente de la casa.
 --
 -- Para deshacer (con el código ya retirado):
 --   select cron.unschedule('interfon-diario');
 --   drop trigger visitas_interfon_alta on public.visitas; drop trigger visitas_interfon_cambio on public.visitas;
 --   alter table public.visitas drop column interfon_llamada_id;
---   drop table public.interfon_mensajes, public.interfon_llamadas;
---   y las funciones public.interfon_* y private.interfon_*, private.visitas_validar_interfon.
+--   drop function private.interfon_llamada_de_caseta(uuid);  -- devuelve un renglón de la tabla: va antes que ella
+--   drop table public.interfon_mensajes, public.interfon_llamadas, public.interfon_config;
+--   update public.prueba_config set modulos = modulos - 'interfon';
+--   y las demás funciones public.interfon_* y private.interfon_*, private.visitas_validar_interfon.
+
+-- Si `visitas` o auth.users están ocupadas, falla en 5 s en lugar de dejar en espera a la caseta y los inicios de sesión.
+set lock_timeout = '5s';
 
 -- ---------------------------------------------------------------------------------------------------------
 -- Tablas
@@ -52,6 +58,15 @@ create table public.interfon_mensajes (
 );
 create index interfon_mensajes_hilo_idx on public.interfon_mensajes (condominio_id, unidad, creado_en desc);
 
+-- Qué hace la caseta si nadie contesta: lo elige cada condominio. Sin renglón vale «no_entra».
+-- Ninguna opción convierte una llamada sin respuesta en autorizada; solo cambia lo que la caseta ve y puede abrir.
+create table public.interfon_config (
+  condominio_id uuid primary key references public.condominios(id) on delete cascade,
+  sin_respuesta text not null default 'no_entra' check (sin_respuesta in ('no_entra', 'administracion', 'vigilante')),
+  actualizado_en timestamptz not null default now(),
+  actualizado_por uuid references auth.users(id) on delete set null
+);
+
 -- Qué llamada autorizó una entrada. Que ya se usó queda en la llamada (usada_en), donde la caseta no puede escribir.
 alter table public.visitas add column interfon_llamada_id uuid references public.interfon_llamadas(id) on delete set null;
 create index visitas_interfon_llamada_idx on public.visitas (interfon_llamada_id) where interfon_llamada_id is not null;
@@ -62,8 +77,11 @@ create index visitas_interfon_llamada_idx on public.visitas (interfon_llamada_id
 
 alter table public.interfon_llamadas enable row level security;
 alter table public.interfon_mensajes enable row level security;
+alter table public.interfon_config enable row level security;
 revoke all on public.interfon_llamadas from anon, authenticated;
 revoke all on public.interfon_mensajes from anon, authenticated;
+revoke all on public.interfon_config from anon, authenticated;
+grant select (condominio_id, sin_respuesta) on public.interfon_config to authenticated;
 -- Sin creada_por ni respondida_por: quién contestó solo lo ve la administración (interfon_personas).
 grant select (id, condominio_id, unidad, visitante, motivo, estado, intentos, expira_en, respondida_en, usada_en, creado_en) on public.interfon_llamadas to authenticated;
 -- Sin autor_id: cada lado ve «Caseta» o «Casa», no qué cuenta escribió.
@@ -96,17 +114,23 @@ create policy interfon_llamadas_sel on public.interfon_llamadas for select to au
   )
 );
 
--- Mensajes: SOLO la casa y la caseta. PROVISIONAL, por decidir: si la administración también debe leerlos,
--- basta con agregar aquí la misma línea de 'administrador' que tiene la política de llamadas.
+-- Mensajes: la casa, la caseta (7 días) y la administración, que solo lee: no escribe ni los marca como leídos.
+-- El comité no los lee, y quien administra la plataforma tampoco los ve desde la aplicación.
 create policy interfon_mensajes_sel on public.interfon_mensajes for select to authenticated using (
   (select private.interfon_activo(interfon_mensajes.condominio_id))
   and (
     (select private.interfon_ve_casa(interfon_mensajes.condominio_id, interfon_mensajes.unidad, interfon_mensajes.creado_en))
+    or (select private.tiene_rol(interfon_mensajes.condominio_id, array['administrador']::public.rol_tge[]))
     or (
       creado_en >= now() - interval '7 days'
       and (select private.tiene_rol(interfon_mensajes.condominio_id, array['vigilante']::public.rol_tge[]))
     )
   )
+);
+
+-- La regla la leen la caseta, que la sigue, y la administración, que la elige.
+create policy interfon_config_sel on public.interfon_config for select to authenticated using (
+  (select private.tiene_rol(interfon_config.condominio_id, array['administrador', 'vigilante']::public.rol_tge[]))
 );
 
 -- ---------------------------------------------------------------------------------------------------------
@@ -397,8 +421,18 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------------------------------------------
--- Bitácora de la administración
+-- Administración: regla de su condominio y bitácora
 -- ---------------------------------------------------------------------------------------------------------
+
+create function public.interfon_guardar_regla(p_condominio uuid, p_regla text) returns void
+language plpgsql security definer set search_path to '' as $$
+begin
+  if not (select private.tiene_rol(p_condominio, array['administrador']::public.rol_tge[])) then raise exception 'Sin permiso'; end if;
+  if not private.interfon_activo(p_condominio) then raise exception 'El interfón no está activo en este condominio.' using errcode = 'P0001'; end if;
+  if p_regla is null or p_regla not in ('no_entra', 'administracion', 'vigilante') then raise exception 'Elige una regla.' using errcode = 'P0001'; end if;
+  insert into public.interfon_config (condominio_id, sin_respuesta, actualizado_por) values (p_condominio, p_regla, (select auth.uid()))
+  on conflict (condominio_id) do update set sin_respuesta = excluded.sin_respuesta, actualizado_por = excluded.actualizado_por, actualizado_en = now();
+end $$;
 
 -- Nombre de quien llamó y de quien respondió. Solo para la administración del condominio de cada llamada.
 create function public.interfon_personas(p_llamadas uuid[]) returns table (id uuid, llamo text, respondio text)
@@ -428,6 +462,9 @@ begin
 end $$;
 select cron.schedule('interfon-diario', '40 12 * * *', 'select private.interfon_diario()');
 
+-- Las pruebas gratis que se abran desde ahora incluyen el interfón si su plan lo trae. No cambia las que ya están abiertas.
+update public.prueba_config set modulos = modulos || '{"interfon": true}'::jsonb where plan in ('pro', 'premium', 'empresarial');
+
 -- ---------------------------------------------------------------------------------------------------------
 -- Quién puede ejecutar cada función
 -- ---------------------------------------------------------------------------------------------------------
@@ -439,9 +476,9 @@ revoke all on function private.interfon_espera(), private.interfon_actualizar_av
   private.interfon_diario(), private.visitas_validar_interfon() from public, anon, authenticated;
 revoke all on function public.interfon_casas(uuid), public.interfon_llamar(uuid, text, text, text), public.interfon_repetir(uuid, boolean),
   public.interfon_cerrar(uuid, boolean), public.interfon_responder(uuid, boolean), public.interfon_enviar(uuid, text, text, text),
-  public.interfon_leer(uuid, text, text), public.interfon_hilos(uuid), public.interfon_personas(uuid[]),
+  public.interfon_leer(uuid, text, text), public.interfon_hilos(uuid), public.interfon_personas(uuid[]), public.interfon_guardar_regla(uuid, text),
   public.interfon_registrar_entrega(uuid, text, text, text, text, text, text, text, text) from public, anon;
 grant execute on function public.interfon_casas(uuid), public.interfon_llamar(uuid, text, text, text), public.interfon_repetir(uuid, boolean),
   public.interfon_cerrar(uuid, boolean), public.interfon_responder(uuid, boolean), public.interfon_enviar(uuid, text, text, text),
-  public.interfon_leer(uuid, text, text), public.interfon_hilos(uuid), public.interfon_personas(uuid[]),
+  public.interfon_leer(uuid, text, text), public.interfon_hilos(uuid), public.interfon_personas(uuid[]), public.interfon_guardar_regla(uuid, text),
   public.interfon_registrar_entrega(uuid, text, text, text, text, text, text, text, text) to authenticated;

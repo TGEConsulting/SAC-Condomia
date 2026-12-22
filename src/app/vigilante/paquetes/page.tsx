@@ -5,19 +5,21 @@ import { BotonEnvio } from "@/app/admin/componentes";
 import { SelectorUnidades } from "../selector-unidades";
 import { DatosRepartidor } from "../datos-repartidor";
 import { Regreso } from "../regreso";
-import { llamadaVigente } from "@/app/interfon/datos";
+import { llamadaSinRespuesta, llamadaVigente } from "@/app/interfon/datos";
 import { MODO_ENTREGA } from "@/lib/entregas";
 
 export const metadata = { title: "Entregas / Servicios · Vigilancia" };
 
-export default async function RegistrarPaquete({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; llamada?: string }> }) {
-  const { ok, error, llamada: llamadaId } = await searchParams;
+export default async function RegistrarPaquete({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; llamada?: string; sin_respuesta?: string }> }) {
+  const { ok, error, llamada: llamadaId, sin_respuesta: perdidaId } = await searchParams;
   const { supabase, condominioId } = await contextoRol(["vigilante"]);
   // El vigilante no puede leer la tabla de unidades (tiene datos del propietario); la función solo devuelve los números
   const { data } = await supabase.rpc("numeros_de_unidad", { p_condominio: condominioId });
   const validas = ((data ?? []) as string[]).map(String);
   // Viene de una llamada del interfón: solo si esa casa la autorizó se llenan la unidad y la autorización.
   const llamada = llamadaId ? await llamadaVigente(supabase, condominioId, llamadaId) : null;
+  // Nadie contestó y la regla del condominio permite recibirla: queda como no autorizada por la casa.
+  const perdida = !llamada && perdidaId ? await llamadaSinRespuesta(supabase, condominioId, perdidaId) : null;
   // Las unidades bloqueadas por adeudo no reciben paquetería: se avisa al agregarlas, antes de tomar las fotos.
   const { data: adeudo } = await supabase.rpc("unidades_bloqueadas_caseta", { p_condominio: condominioId });
   const bloqueadas = (Array.isArray(adeudo) ? adeudo : []).map(String);
@@ -50,8 +52,14 @@ export default async function RegistrarPaquete({ searchParams }: { searchParams:
             </>
           ) : (
             <div>
+              {perdida && (
+                <p role="status" className="mb-3 rounded-lg bg-amber-soft p-3 text-sm font-semibold">
+                  La casa {perdida.unidad} no contestó: {perdida.visitante}. {perdida.regla === "administracion" ? "Regístrala solo si la administración ya aceptó." : "Tu condominio te deja decidir."} Queda como no autorizada por la casa.
+                  <input type="hidden" name="sin_respuesta" value={perdida.id} />
+                </p>
+              )}
               <p className="mb-1 text-sm font-semibold">Unidades (obligatorio)</p>
-              <SelectorUnidades validas={validas} bloqueadas={bloqueadas} requerida esperadas={esperadasPorUnidad} />
+              <SelectorUnidades validas={validas} bloqueadas={bloqueadas} requerida esperadas={esperadasPorUnidad} inicial={perdida ? [perdida.unidad] : undefined} />
             </div>
           )}
           <label className="block text-sm font-semibold">
@@ -66,7 +74,7 @@ export default async function RegistrarPaquete({ searchParams }: { searchParams:
             Nota (opcional)
             <input name="nota" maxLength={200} placeholder="Caja grande, pedido de comida, instalación…" className="mt-1 min-h-11 w-full rounded-lg border border-line bg-bg px-3 font-normal" />
           </label>
-          {!llamada && (
+          {!llamada && !perdida && (
             <fieldset className="space-y-2">
               <legend className="text-sm font-semibold">¿El residente autorizó la entrega? (obligatorio)</legend>
               <div className="grid grid-cols-2 gap-2">

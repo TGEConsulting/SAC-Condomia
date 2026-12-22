@@ -15,7 +15,7 @@ const FINAL: Record<Exclude<EstadoLlamada, "llamando">, { titulo: string; texto:
 };
 
 /** Quién llega y los dos botones de respuesta. `abierta`: todavía se puede responder. */
-export function ResponderLlamada({ id, visitante, motivo, estado, abierta, alResponder }: { id: string; visitante: string; motivo: string; estado: EstadoLlamada; abierta: boolean; alResponder?: () => void }) {
+export function ResponderLlamada({ id, visitante, motivo, estado, abierta, alResponder, alEnviar }: { id: string; visitante: string; motivo: string; estado: EstadoLlamada; abierta: boolean; alResponder?: () => void; alEnviar?: (enviando: boolean) => void }) {
   const router = useRouter();
   const [final, setFinal] = useState<Exclude<EstadoLlamada, "llamando"> | null>(null);
   const [yaEstaba, setYaEstaba] = useState(false);
@@ -31,9 +31,11 @@ export function ResponderLlamada({ id, visitante, motivo, estado, abierta, alRes
 
   async function responder(autoriza: boolean) {
     setOcupado(autoriza);
+    alEnviar?.(true);
     setFallo("");
     const r = await responderLlamada(id, autoriza).catch(() => ({ error: "No se pudo enviar tu respuesta. Revisa tu conexión e intenta de nuevo." }));
     setOcupado(null);
+    alEnviar?.(false);
     if ("error" in r) return setFallo(r.error);
     setFinal(r.estado === "llamando" ? "sin_respuesta" : r.estado);
     setYaEstaba(r.resultado === "ya_respondida");

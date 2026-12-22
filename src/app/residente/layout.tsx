@@ -1,3 +1,4 @@
+import { ahoraMs } from "@/lib/fechas";
 import { contextoRol } from "@/lib/contexto";
 import Link from "next/link";
 import { Bell } from "lucide-react";
@@ -37,7 +38,7 @@ export default async function ResidenteLayout({ children }: { children: React.Re
       </header>
       <PopupInicioSesion supabase={supabase} user={user} condominioId={condominioId} unidad={unidad} />
       {moduloActivo(condominio.modulos, "visitas") && <AvisosVisita userId={user.id} condominioId={condominioId} />}
-      {moduloActivo(condominio.modulos, "interfon") && unidad && <LlamadaEntrante condominioId={condominioId} unidad={unidad} />}
+      {moduloActivo(condominio.modulos, "interfon") && unidad && <LlamadaEntrante condominioId={condominioId} unidad={unidad} ahoraServidor={ahoraMs()} />}
       <div className="space-y-4 p-4">
         <AvisoApp />
         {children}

@@ -59,7 +59,7 @@ export default async function Caseta() {
           <p className="text-sm text-mute">Cuando alguien llegue a la caseta a buscarte, aquí verás la llamada.</p>
         )}
       </Tarjeta>
-      <p className="text-xs text-mute">Los mensajes los leen la caseta y las cuentas de tu casa. Nadie ve tu teléfono.</p>
+      <p className="text-xs text-mute">Los mensajes los leen la caseta, las cuentas de tu casa y la administración. El interfón no usa ni muestra tu teléfono.</p>
     </>
   );
 }

@@ -2,9 +2,9 @@ import { redirect } from "next/navigation";
 import { contextoRol } from "@/lib/contexto";
 import { ahoraMs } from "@/lib/fechas";
 import { moduloActivo } from "@/lib/modulos";
-import { COLUMNAS_LLAMADA, MOTIVOS, type Llamada } from "@/lib/interfon";
+import { COLUMNAS_LLAMADA, MOTIVOS, REGLAS_SIN_RESPUESTA, type Llamada } from "@/lib/interfon";
 import { ChatCaseta } from "@/app/interfon/chat";
-import { mensajesDeCasa } from "@/app/interfon/datos";
+import { mensajesDeCasa, reglaSinRespuesta } from "@/app/interfon/datos";
 import { Regreso } from "../../../regreso";
 import { enviarDesdeCaseta, leerEnCaseta } from "../../acciones";
 import { EsperaRespuesta } from "./espera";
@@ -24,12 +24,18 @@ export default async function LlamadaCaseta({ params }: { params: Promise<{ id: 
       : moduloActivo(condominio.modulos, "visitas")
         ? { href: `/vigilante/sin-qr?llamada=${l.id}`, texto: "Registrar la entrada" }
         : null;
+  // Si nadie contesta, manda la regla del condominio.
+  const regla = REGLAS_SIN_RESPUESTA[await reglaSinRespuesta(supabase, condominioId)];
+  const sinRespuesta = {
+    texto: regla.caseta,
+    registro: regla.registro && registro ? { href: registro.href.replace("?llamada=", "?sin_respuesta="), texto: regla.registro } : null,
+  };
   return (
     <>
       <Regreso href="/vigilante/interfon">Llamar a una casa</Regreso>
       <h1 className="text-2xl">Casa {l.unidad}</h1>
       <p className="font-semibold [overflow-wrap:anywhere]">{l.visitante} · {MOTIVOS[l.motivo]}</p>
-      <EsperaRespuesta key={l.id} inicial={l} ahoraServidor={ahoraMs()} registro={registro} />
+      <EsperaRespuesta key={l.id} inicial={l} ahoraServidor={ahoraMs()} registro={registro} sinRespuesta={sinRespuesta} />
       <ChatCaseta condominioId={condominioId} unidad={l.unidad} lado="caseta" iniciales={await mensajesDeCasa(supabase, condominioId, l.unidad)} enviar={enviarDesdeCaseta} leer={leerEnCaseta} />
     </>
   );

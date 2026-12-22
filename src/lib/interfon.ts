@@ -21,6 +21,10 @@ export const COLUMNAS_LLAMADA = "id, unidad, visitante, motivo, estado, intentos
 
 export type Mensaje = { id: string; de: Lado; texto: string; leido_en: string | null; creado_en: string };
 
+export const NOMBRE_LADO: Record<Lado, string> = { caseta: "Caseta", casa: "Casa" };
+/** Se ve siempre en el chat, de los dos lados: nadie escribe sin saber quién más lee. Va con la política interfon_mensajes_sel. */
+export const AVISO_LECTURA = "La administración del condominio también puede leer estos mensajes.";
+
 export const MOTIVOS: Record<string, string> = { visita: "Visita", entrega: "Entrega", servicio: "Servicio" };
 
 export const ESTADO_LLAMADA: Record<EstadoLlamada, { texto: string; tono: string }> = {
@@ -40,11 +44,30 @@ export const VIGENCIA_MS = 2 * 3600_000;
 export const autorizacionVigente = (l: { estado: string; usada_en: string | null; respondida_en: string | null }, ahora: number) =>
   l.estado === "autorizada" && !l.usada_en && !!l.respondida_en && Date.parse(l.respondida_en) > ahora - VIGENCIA_MS;
 
-/**
- * PROVISIONAL, por decidir: qué se le dice al vigilante cuando nadie contesta. Hoy no se le impide nada;
- * solo se le recuerda que sin respuesta no hay autorización y que siga la regla de su condominio.
- */
-export const TEXTO_SIN_RESPUESTA = "Nadie contestó. Sin respuesta no hay autorización: sigue la regla de tu condominio.";
+/** Qué hace la caseta si nadie contesta: lo elige cada condominio en Administración › Interfón. Ninguna regla autoriza por la casa. */
+export type ReglaSinRespuesta = "no_entra" | "administracion" | "vigilante";
+export const REGLA_INICIAL: ReglaSinRespuesta = "no_entra";
+export const REGLAS_SIN_RESPUESTA: Record<ReglaSinRespuesta, { titulo: string; detalle: string; caseta: string; registro: string | null }> = {
+  no_entra: {
+    titulo: "No dejar pasar",
+    detalle: "Sin respuesta de la casa no hay entrada. Es la regla mientras no elijas otra.",
+    caseta: "Nadie contestó, así que no está autorizado. Regla de tu condominio: no dejar pasar.",
+    registro: null,
+  },
+  administracion: {
+    titulo: "Preguntar a la administración",
+    detalle: "La caseta te consulta por el medio que ya usan y registra la entrada solo si aceptas.",
+    caseta: "Nadie contestó, así que no está autorizado. Regla de tu condominio: pregunta a la administración antes de dejar pasar.",
+    registro: "La administración aceptó: registrar",
+  },
+  vigilante: {
+    titulo: "Que decida el vigilante",
+    detalle: "El vigilante puede registrar la entrada con los datos y fotos de siempre.",
+    caseta: "Nadie contestó, así que la casa no lo autorizó. Regla de tu condominio: tú decides si pasa.",
+    registro: "Dejar pasar y registrar",
+  },
+};
+export const esRegla = (r: unknown): r is ReglaSinRespuesta => typeof r === "string" && Object.hasOwn(REGLAS_SIN_RESPUESTA, r);
 
 /** Mensajes de un toque. Ninguno autoriza una entrada: para eso están los botones de la llamada. */
 export const RAPIDOS: Record<Lado, string[]> = {

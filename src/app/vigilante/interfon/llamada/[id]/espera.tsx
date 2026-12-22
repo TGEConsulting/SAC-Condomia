@@ -5,18 +5,20 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { CircleCheck, CircleX, PhoneMissed } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { buttonVariants } from "@/components/tge";
-import { autorizacionVigente, COLUMNAS_LLAMADA, ESPERA_SEG, estadoVisible, MARGEN_TARDE_MS, MAX_INTENTOS, TEXTO_SIN_RESPUESTA, type Llamada } from "@/lib/interfon";
+import { autorizacionVigente, COLUMNAS_LLAMADA, ESPERA_SEG, estadoVisible, MARGEN_TARDE_MS, MAX_INTENTOS, type Llamada } from "@/lib/interfon";
 import { cerrarLlamada, repetirLlamada } from "../../acciones";
 
 const CONSULTA_MS = 2000;
-const REPETIR_MS = 13_000;
+const REPETIR_MS = 11_000;
 const hora = (iso: string) => new Date(iso).toLocaleTimeString("es-MX", { timeZone: "America/Mexico_City", hour: "2-digit", minute: "2-digit", hour12: false });
 
 /** La espera del vigilante: cuenta regresiva, repetición del aviso y la respuesta de la casa, que se consulta cada 2 segundos. */
-export function EsperaRespuesta({ inicial, ahoraServidor, registro }: {
+export function EsperaRespuesta({ inicial, ahoraServidor, registro, sinRespuesta }: {
   inicial: Llamada;
   ahoraServidor: number;
   registro: { href: string; texto: string } | null;
+  /** Lo que manda la regla del condominio cuando nadie contesta. */
+  sinRespuesta: { texto: string; registro: { href: string; texto: string } | null };
 }) {
   const [l, setL] = useState(inicial);
   const [ahora, setAhora] = useState(ahoraServidor);
@@ -127,7 +129,7 @@ export function EsperaRespuesta({ inicial, ahoraServidor, registro }: {
             <PhoneMissed aria-hidden size={40} className="shrink-0 text-amber" />
             <div>
               <p className="text-xl font-extrabold">Sin respuesta</p>
-              <p className="text-sm">{TEXTO_SIN_RESPUESTA}</p>
+              <p className="text-sm">{sinRespuesta.texto}</p>
             </div>
           </div>
           {l.intentos < MAX_INTENTOS ? (
@@ -137,6 +139,7 @@ export function EsperaRespuesta({ inicial, ahoraServidor, registro }: {
           ) : (
             <p className="text-sm text-mute">Ya se intentó {MAX_INTENTOS} veces.</p>
           )}
+          {sinRespuesta.registro && <Link href={sinRespuesta.registro.href} className={`${buttonVariants({ variant: "secondary", size: "lg" })} w-full`}>{sinRespuesta.registro.texto}</Link>}
           {otraVez}
         </>
       )}

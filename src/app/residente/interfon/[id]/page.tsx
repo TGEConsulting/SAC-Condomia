@@ -7,6 +7,7 @@ import { mensajesDeCasa } from "@/app/interfon/datos";
 import { Regreso } from "../../regreso";
 import { Tarjeta } from "../../tarjeta";
 import { enviarDesdeCasa, leerEnCasa } from "../acciones";
+import { EnPantalla } from "../en-pantalla";
 import { ResponderLlamada } from "../responder";
 
 export const metadata = { title: "Llamada de la caseta · Residente" };
@@ -25,8 +26,9 @@ export default async function LlamadaResidente({ params }: { params: Promise<{ i
   return (
     <>
       <Regreso href="/residente/interfon">Caseta</Regreso>
+      <EnPantalla key={l.id} id={l.id} intentos={l.intentos} />
       <Tarjeta titulo="Llaman de la caseta" principal>
-        <ResponderLlamada key={l.id} id={l.id} visitante={l.visitante} motivo={l.motivo} estado={l.estado} abierta={abierta} />
+        <ResponderLlamada key={`${l.id}/${l.intentos}/${l.estado}`} id={l.id} visitante={l.visitante} motivo={l.motivo} estado={l.estado} abierta={abierta} />
         <p className="mt-3 text-sm text-mute">{abierta ? "" : `${l.visitante} · `}{fechaHora(l.creado_en)}</p>
       </Tarjeta>
       <ChatCaseta condominioId={condominioId} unidad={unidad} lado="casa" iniciales={await mensajesDeCasa(supabase, condominioId, unidad)} enviar={enviarDesdeCasa} leer={leerEnCasa} />

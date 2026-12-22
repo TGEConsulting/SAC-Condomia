@@ -3,7 +3,7 @@ import JSZip from "jszip";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 const CONSERVAR = 12;
-/** Los mensajes del interfón solo los leen la caseta y la casa, y se borran a los 90 días: no se copian a los respaldos. */
+/** Los mensajes del interfón son conversaciones y se borran a los 90 días: no se copian a los respaldos, que duran más. */
 const SIN_RESPALDO = ["interfon_mensajes"];
 export const BUCKET_RESPALDOS = "respaldos";
 
