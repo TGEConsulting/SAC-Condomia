@@ -202,7 +202,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
           <Link
             key={href}
             href={href}
-            className={`flex min-h-24 flex-col items-center justify-center gap-2 border-2 border-navy bg-green p-3 text-center text-lg font-extrabold text-tinta-fija shadow-[6px_6px_0_var(--navy)] ${PRESION}`}
+            className={`flex min-h-24 flex-col items-center justify-center gap-2 border-2 border-navy bg-acceso p-3 text-center text-lg font-extrabold text-tinta-fija shadow-[6px_6px_0_var(--navy)] ${PRESION}`}
           >
             <Icono size={30} />
             {etiqueta}
