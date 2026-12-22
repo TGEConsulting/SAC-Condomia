@@ -41,7 +41,7 @@ export async function llamadaSinRespuesta(supabase: SupabaseClient, condominioId
   if (!data || data.contestada_en || !instruccionCaseta(vigente, data.motivo).registro) return null;
   const l = data as { id: string; unidad: string; visitante: string; estado: EstadoLlamada; expira_en: string };
   const ahora = ahoraMs();
-  return estadoVisible(l, ahora) === "sin_respuesta" && Date.parse(l.expira_en) > ahora - VIGENCIA_MS ? { id: l.id, unidad: l.unidad, visitante: l.visitante, regla: vigente.regla } : null;
+  return estadoVisible(l, ahora) === "sin_respuesta" && Date.parse(l.expira_en) > ahora - VIGENCIA_MS ? { id: l.id, unidad: l.unidad, visitante: l.visitante } : null;
 }
 
 /** En qué quedó una llamada que venció mientras el vigilante llenaba el registro: la casa pudo contestar tarde, y esa respuesta manda. */

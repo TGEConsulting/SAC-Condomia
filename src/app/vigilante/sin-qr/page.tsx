@@ -1,7 +1,7 @@
 import { botonPrimario, campo } from "@/app/admin/ui";
 import { contextoRol } from "@/lib/contexto";
 import { llamadaSinRespuesta, llamadaVigente } from "@/app/interfon/datos";
-import { recordatorioRegistro } from "@/lib/interfon";
+import { RECORDATORIO_REGISTRO } from "@/lib/interfon";
 import { FotoInput } from "@/app/foto-input";
 import { BotonEnvio } from "@/app/admin/componentes";
 import { visitaSinQr } from "../acciones";
@@ -30,7 +30,7 @@ export default async function SinQr({ searchParams }: { searchParams: Promise<{ 
       {llamada && <p role="status" className="rounded-lg bg-green-soft p-3 font-semibold">La casa {llamada.unidad} autorizó a {llamada.visitante}. Completa los datos de la entrada.</p>}
       {perdida && (
         <p role="status" className="rounded-lg bg-amber-soft p-3 font-semibold">
-          La casa {perdida.unidad} no contestó. {recordatorioRegistro(perdida)}{perdida.regla === "vigilante" ? " Completa los datos de la entrada." : ""}
+          La casa {perdida.unidad} no contestó. {RECORDATORIO_REGISTRO} Completa los datos de la entrada.
         </p>
       )}
       <form action={visitaSinQr} className="space-y-3 border-2 border-navy bg-surface p-4">
