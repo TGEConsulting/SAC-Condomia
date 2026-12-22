@@ -3,7 +3,7 @@ import { CONTACTO, DATOS_LEGALES } from "../contenido";
 
 export const metadata = { title: "Aviso de privacidad | Condomia", alternates: { canonical: "/privacidad" } };
 
-const ULTIMA_ACTUALIZACION = "10 de noviembre de 2026";
+const ULTIMA_ACTUALIZACION = "22 de diciembre de 2026";
 
 function Seccion({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
@@ -56,6 +56,11 @@ export default function Privacidad() {
             Control de acceso: nombre del visitante, unidad que visita, vehículo, hora de entrada y de salida, y
             fotografía de la placa del vehículo. A los visitantes que llegan <strong>sin pase con código QR</strong> se
             les toma además una <strong>fotografía de su identificación oficial (INE)</strong>.
+          </li>
+          <li>
+            <strong>Interfón de caseta, si tu condominio lo usa.</strong> También guardamos las reglas que tu casa elige para cuando
+            nadie contesta, quién las cambió y cuándo. Las ven las cuentas de tu casa y la administración; la caseta ve solo la
+            regla que aplica a cada llamada. La regla vigente se conserva mientras tu casa la use.
           </li>
           <li>
             Proveedores autorizados: nombre, empresa, servicio, teléfono, número de identificación o gafete, unidades

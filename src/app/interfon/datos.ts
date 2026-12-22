@@ -1,7 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { ahoraMs } from "@/lib/fechas";
-import { autorizacionVigente, esRegla, estadoVisible, REGLA_INICIAL, REGLAS_SIN_RESPUESTA, VIGENCIA_MS, type EstadoLlamada, type Mensaje, type ReglaSinRespuesta } from "@/lib/interfon";
+import { autorizacionVigente, esReglaCasa, estadoVisible, instruccionCaseta, REGLA_INICIAL, VIGENCIA_MS, type EstadoLlamada, type Mensaje, type ReglaVigente } from "@/lib/interfon";
 
 /** Últimos mensajes del hilo de una casa, del más antiguo al más reciente. Lo que se puede leer lo decide la base. */
 export async function mensajesDeCasa(supabase: SupabaseClient, condominioId: string, unidad: string): Promise<Mensaje[]> {
@@ -24,22 +24,23 @@ export async function llamadaVigente(supabase: SupabaseClient, condominioId: str
   return data && autorizacionVigente(data, ahoraMs()) ? (data as { id: string; unidad: string; visitante: string }) : null;
 }
 
-/** Regla del condominio para cuando nadie contesta. Si no eligió, o no se pudo consultar, vale la más segura. */
-export async function reglaSinRespuesta(supabase: SupabaseClient, condominioId: string): Promise<ReglaSinRespuesta> {
-  const { data } = await supabase.from("interfon_config").select("sin_respuesta").eq("condominio_id", condominioId).maybeSingle();
-  return esRegla(data?.sin_respuesta) ? data.sin_respuesta : REGLA_INICIAL;
+/** La regla que dejó la casa para este tipo de llegada. Si no eligió, o no se pudo consultar, vale la más segura: no dejar pasar. */
+export async function reglaDeLlamada(supabase: SupabaseClient, id: string): Promise<ReglaVigente> {
+  const { data } = await supabase.rpc("interfon_regla_de_llamada", { p_llamada: id });
+  const r = data as { regla?: unknown; elegida?: boolean; bloqueada?: boolean } | null;
+  return r && esReglaCasa(r.regla) ? { regla: r.regla, elegida: r.elegida === true, bloqueada: r.bloqueada === true } : { regla: REGLA_INICIAL, elegida: false, bloqueada: false };
 }
 
-/** Llamada sin respuesta con la que la regla del condominio permite registrar la entrada: solo llena la casa y el nombre, no autoriza nada. */
+/** Llamada sin respuesta con la que la regla permite registrar la entrada: solo llena la casa y el nombre, no autoriza nada. */
 export async function llamadaSinRespuesta(supabase: SupabaseClient, condominioId: string, id: string) {
-  const [regla, { data }] = await Promise.all([
-    reglaSinRespuesta(supabase, condominioId),
-    supabase.from("interfon_llamadas").select("id, unidad, visitante, estado, expira_en").eq("id", id).eq("condominio_id", condominioId).maybeSingle(),
+  const [vigente, { data }] = await Promise.all([
+    reglaDeLlamada(supabase, id),
+    supabase.from("interfon_llamadas").select("id, unidad, visitante, motivo, estado, expira_en").eq("id", id).eq("condominio_id", condominioId).maybeSingle(),
   ]);
-  if (!data || !REGLAS_SIN_RESPUESTA[regla].registro) return null;
+  if (!data || !instruccionCaseta(vigente, data.motivo).registro) return null;
   const l = data as { id: string; unidad: string; visitante: string; estado: EstadoLlamada; expira_en: string };
   const ahora = ahoraMs();
-  return estadoVisible(l, ahora) === "sin_respuesta" && Date.parse(l.expira_en) > ahora - VIGENCIA_MS ? { id: l.id, unidad: l.unidad, visitante: l.visitante, regla } : null;
+  return estadoVisible(l, ahora) === "sin_respuesta" && Date.parse(l.expira_en) > ahora - VIGENCIA_MS ? { id: l.id, unidad: l.unidad, visitante: l.visitante, regla: vigente.regla } : null;
 }
 
 /** En qué quedó una llamada que venció mientras el vigilante llenaba el registro: la casa pudo contestar tarde, y esa respuesta manda. */

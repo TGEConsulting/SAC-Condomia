@@ -1,10 +1,12 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { contextoRol } from "@/lib/contexto";
 import { despacharPush } from "@/lib/push";
 import { mensajeDeError } from "@/app/interfon/datos";
-import type { EstadoLlamada } from "@/lib/interfon";
+import { esReglaCasa, TIPOS_REGLA, type EstadoLlamada } from "@/lib/interfon";
 
 export type Respuesta = { resultado: "ok" | "ya_respondida" | "cancelada" | "tarde"; estado: EstadoLlamada } | { error: string };
 
@@ -28,4 +30,20 @@ export async function enviarDesdeCasa(unidad: string, texto: string): Promise<st
 export async function leerEnCasa(unidad: string): Promise<void> {
   const { supabase, condominioId } = await contextoRol(["residente"]);
   await supabase.rpc("interfon_leer", { p_condominio: condominioId, p_unidad: String(unidad), p_de: "casa" });
+}
+
+/** Las reglas de la casa para cuando nadie contesta. La base vuelve a comprobar que sea residente de esa casa. */
+export async function guardarReglasCasa(formData: FormData): Promise<void> {
+  const { supabase, condominioId, unidad } = await contextoRol(["residente"]);
+  const ruta = "/residente/interfon/reglas";
+  for (const { motivo } of TIPOS_REGLA) {
+    const elegida = formData.get(motivo);
+    if (elegida === null) continue; // ese tipo no venía en el formulario: se queda como está
+    if (!esReglaCasa(elegida)) redirect(`${ruta}?error=${encodeURIComponent("Elige una opción.")}`);
+    const { error } = await supabase.rpc("interfon_guardar_regla_casa", { p_condominio: condominioId, p_unidad: unidad, p_motivo: motivo, p_regla: elegida });
+    if (error) redirect(`${ruta}?error=${encodeURIComponent(mensajeDeError(error, "No se pudieron guardar las reglas. Intenta de nuevo."))}`);
+  }
+  after(() => despacharPush().catch(() => 0));
+  revalidatePath("/residente/interfon", "layout");
+  redirect(`${ruta}?ok=${encodeURIComponent("Reglas guardadas.")}`);
 }

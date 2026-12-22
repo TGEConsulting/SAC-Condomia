@@ -17,7 +17,7 @@ export function EsperaRespuesta({ inicial, ahoraServidor, registro, sinRespuesta
   inicial: Llamada;
   ahoraServidor: number;
   registro: { href: string; texto: string } | null;
-  /** Lo que manda la regla del condominio cuando nadie contesta. */
+  /** Lo que manda la regla de la casa cuando nadie contesta. */
   sinRespuesta: { texto: string; registro: { href: string; texto: string } | null };
 }) {
   const [l, setL] = useState(inicial);
