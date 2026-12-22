@@ -3,6 +3,8 @@ import JSZip from "jszip";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 const CONSERVAR = 12;
+/** Los mensajes del interfón solo los leen la caseta y la casa, y se borran a los 90 días: no se copian a los respaldos. */
+const SIN_RESPALDO = ["interfon_mensajes"];
 export const BUCKET_RESPALDOS = "respaldos";
 
 export type ResultadoRespaldo = { archivo: string; tablas: number; filas: number; bytes: number; podados: number };
@@ -18,7 +20,8 @@ export async function generarRespaldo(db: SupabaseClient): Promise<ResultadoResp
   const zip = new JSZip();
   const conteo: Record<string, number> = {};
   let filas = 0;
-  for (const t of tablas as string[]) {
+  const aRespaldar = (tablas as string[]).filter((t) => !SIN_RESPALDO.includes(t));
+  for (const t of aRespaldar) {
     const { data, error: e } = await db.rpc("volcado_tabla", { p_tabla: t });
     if (e) throw new Error(`No se pudo respaldar la tabla ${t}`);
     const registros = (data ?? []) as unknown[];
@@ -38,5 +41,5 @@ export async function generarRespaldo(db: SupabaseClient): Promise<ResultadoResp
   const { data: lista } = await db.storage.from(BUCKET_RESPALDOS).list("", { limit: 200, sortBy: { column: "name", order: "desc" } });
   const sobrantes = (lista ?? []).filter((f) => /^respaldo-.*\.zip$/.test(f.name)).slice(CONSERVAR).map((f) => f.name);
   if (sobrantes.length) await db.storage.from(BUCKET_RESPALDOS).remove(sobrantes);
-  return { archivo, tablas: (tablas as string[]).length, filas, bytes: buf.length, podados: sobrantes.length };
+  return { archivo, tablas: aRespaldar.length, filas, bytes: buf.length, podados: sobrantes.length };
 }

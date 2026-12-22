@@ -24,6 +24,9 @@ export const MODULOS: { clave: string; etiqueta: string; rutas: string[]; apagad
   { clave: "mantenimiento", etiqueta: "Mantenimiento", rutas: ["/admin/mantenimiento"] },
   { clave: "asambleas", etiqueta: "Asambleas y votaciones", rutas: ["/admin/asambleas", "/residente/asambleas"] },
   { clave: "documentos", etiqueta: "Documentos", rutas: ["/admin/documentos", "/residente/documentos"] },
+  // Interfón: PROVISIONAL, falta decidir en qué paquetes va. Nace apagado y se prende por condominio en Panel maestro.
+  // Para incluirlo en Pro y Premium, basta agregar "interfon" a la lista PRO de abajo (y quitar la excepción de Empresarial).
+  { clave: "interfon", etiqueta: "Interfón de caseta", rutas: ["/admin/interfon", "/residente/interfon", "/vigilante/interfon"], apagadoSinDato: true },
   { clave: "mercado", etiqueta: "Mercado vecinal", rutas: ["/admin/mercado", "/residente/mercado"], apagadoSinDato: true },
 ];
 
@@ -35,7 +38,7 @@ const ESENCIAL = [...BASICO, "proveedores", "incidencias", "comunicados", "encue
 const PRO = [...ESENCIAL, "asambleas", "documentos", "reservaciones", "rondas", "mantenimiento", "servicios"];
 const PREMIUM = [...PRO, "cobranza", "finanzas", "gastos", "estados_bancarios", "reportes"];
 /** Empresarial = a la medida (varios condominios): incluye todos los módulos. */
-export const MODULOS_POR_PLAN: Record<string, string[]> = { basico: BASICO, esencial: ESENCIAL, pro: PRO, premium: PREMIUM, empresarial: CLAVES_MODULOS };
+export const MODULOS_POR_PLAN: Record<string, string[]> = { basico: BASICO, esencial: ESENCIAL, pro: PRO, premium: PREMIUM, empresarial: CLAVES_MODULOS.filter((k) => k !== "interfon") };
 export const PLANES_CONDOMINIO = ["basico", "esencial", "pro", "premium", "empresarial"];
 
 /** Interruptores completos (todos los módulos, sí/no) que corresponden a un plan. */

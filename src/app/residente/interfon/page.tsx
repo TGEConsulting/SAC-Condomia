@@ -1,0 +1,65 @@
+import Link from "next/link";
+import { contextoRol } from "@/lib/contexto";
+import { ahoraMs, fechaHora } from "@/lib/fechas";
+import { COLUMNAS_LLAMADA, ESTADO_LLAMADA, estadoVisible, MOTIVOS, type Llamada } from "@/lib/interfon";
+import { Etiqueta } from "@/app/admin/ui";
+import { ChatCaseta } from "@/app/interfon/chat";
+import { mensajesDeCasa } from "@/app/interfon/datos";
+import { PushBoton } from "../push-boton";
+import { Regreso } from "../regreso";
+import { Tarjeta } from "../tarjeta";
+import { enviarDesdeCasa, leerEnCasa } from "./acciones";
+
+export const metadata = { title: "Caseta · Residente" };
+
+export default async function Caseta() {
+  const { supabase, condominioId, unidad } = await contextoRol(["residente"]);
+  if (!unidad) {
+    return (
+      <>
+        <Regreso href="/residente">Inicio</Regreso>
+        <Tarjeta titulo="Caseta" principal>
+          <p className="text-mute">Tu cuenta no tiene una casa asignada. Pide a la administración que la agregue.</p>
+        </Tarjeta>
+      </>
+    );
+  }
+  const [mensajes, { data }] = await Promise.all([
+    mensajesDeCasa(supabase, condominioId, unidad),
+    supabase.from("interfon_llamadas").select(COLUMNAS_LLAMADA).eq("condominio_id", condominioId).eq("unidad", unidad).order("creado_en", { ascending: false }).limit(15),
+  ]);
+  const llamadas = (data ?? []) as Llamada[];
+  const ahora = ahoraMs();
+  return (
+    <>
+      <Regreso href="/residente">Inicio</Regreso>
+      <h1 className="text-2xl">Caseta</h1>
+      {/* Sin los avisos encendidos, la llamada solo se ve con la app abierta. El botón se oculta si ya están encendidos. */}
+      <PushBoton soloActivar />
+      <ChatCaseta condominioId={condominioId} unidad={unidad} lado="casa" iniciales={mensajes} enviar={enviarDesdeCasa} leer={leerEnCasa} />
+      <Tarjeta titulo="Llamadas de la caseta">
+        {llamadas.length ? (
+          <ul className="divide-y divide-line">
+            {llamadas.map((l) => {
+              const e = ESTADO_LLAMADA[estadoVisible(l, ahora)];
+              return (
+                <li key={l.id}>
+                  <Link href={`/residente/interfon/${l.id}`} className="flex min-h-14 touch-manipulation items-center justify-between gap-3 py-2">
+                    <span className="min-w-0">
+                      <span className="block truncate font-extrabold">{l.visitante}</span>
+                      <span className="block text-sm text-mute">{MOTIVOS[l.motivo]} · {fechaHora(l.creado_en)}</span>
+                    </span>
+                    <Etiqueta tono={e.tono}>{e.texto}</Etiqueta>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p className="text-sm text-mute">Cuando alguien llegue a la caseta a buscarte, aquí verás la llamada.</p>
+        )}
+      </Tarjeta>
+      <p className="text-xs text-mute">Los mensajes los leen la caseta y las cuentas de tu casa. Nadie ve tu teléfono.</p>
+    </>
+  );
+}

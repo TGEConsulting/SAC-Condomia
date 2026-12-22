@@ -1,0 +1,54 @@
+"use server";
+
+import { after } from "next/server";
+import { redirect } from "next/navigation";
+import { contextoRol } from "@/lib/contexto";
+import { despacharPush } from "@/lib/push";
+import { mensajeDeError } from "@/app/interfon/datos";
+
+const RUTA = "/vigilante/interfon";
+const caseta = () => contextoRol(["vigilante"]);
+/** El aviso sale en cuanto se responde a la pantalla: el vigilante no espera a que se entregue a cada celular. */
+const avisar = () => after(() => despacharPush().catch(() => 0));
+
+export async function llamarCasa(formData: FormData) {
+  const { supabase, condominioId } = await caseta();
+  const { data, error } = await supabase.rpc("interfon_llamar", {
+    p_condominio: condominioId,
+    p_unidad: String(formData.get("unidad") ?? "").trim(),
+    p_visitante: String(formData.get("visitante") ?? ""),
+    p_motivo: String(formData.get("motivo") ?? ""),
+  });
+  if (error) redirect(`${RUTA}?error=${encodeURIComponent(mensajeDeError(error, "No se pudo llamar a la casa. Intenta de nuevo."))}`);
+  avisar();
+  redirect(`${RUTA}/llamada/${data}`);
+}
+
+/** Repite el aviso (lo pide la pantalla sola) o, con `reintento`, vuelve a llamar después de una llamada sin respuesta. */
+export async function repetirLlamada(id: string, reintento: boolean): Promise<string | null> {
+  const { supabase } = await caseta();
+  const { error } = await supabase.rpc("interfon_repetir", { p_llamada: id, p_reintento: reintento === true });
+  if (error) return mensajeDeError(error, "No se pudo volver a llamar. Intenta de nuevo.");
+  avisar();
+  return null;
+}
+
+/** Sin `cancelar`, solo cierra la llamada si su tiempo ya se acabó. */
+export async function cerrarLlamada(id: string, cancelar: boolean): Promise<string | null> {
+  const { supabase } = await caseta();
+  const { error } = await supabase.rpc("interfon_cerrar", { p_llamada: id, p_cancelar: cancelar === true });
+  return error ? mensajeDeError(error, "No se pudo cancelar. Intenta de nuevo.") : null;
+}
+
+export async function enviarDesdeCaseta(unidad: string, texto: string): Promise<string | null> {
+  const { supabase, condominioId } = await caseta();
+  const { error } = await supabase.rpc("interfon_enviar", { p_condominio: condominioId, p_unidad: String(unidad), p_de: "caseta", p_texto: String(texto) });
+  if (error) return mensajeDeError(error, "No se pudo enviar. Intenta de nuevo.");
+  avisar();
+  return null;
+}
+
+export async function leerEnCaseta(unidad: string): Promise<void> {
+  const { supabase, condominioId } = await caseta();
+  await supabase.rpc("interfon_leer", { p_condominio: condominioId, p_unidad: String(unidad), p_de: "caseta" });
+}

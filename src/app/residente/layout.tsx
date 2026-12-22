@@ -6,6 +6,7 @@ import { FondoTemporada } from "../fondo-temporada";
 import { MarcaSAC } from "../marca";
 import { PopupInicioSesion } from "./popup-aviso";
 import { AvisosVisita } from "./avisos-visita";
+import { LlamadaEntrante } from "./interfon/llamada-entrante";
 import { AvisoApp } from "../aviso-app";
 import { CLAVES_MODULOS, moduloActivo } from "@/lib/modulos";
 import { LogoCondominio } from "../navidad";
@@ -36,6 +37,7 @@ export default async function ResidenteLayout({ children }: { children: React.Re
       </header>
       <PopupInicioSesion supabase={supabase} user={user} condominioId={condominioId} unidad={unidad} />
       {moduloActivo(condominio.modulos, "visitas") && <AvisosVisita userId={user.id} condominioId={condominioId} />}
+      {moduloActivo(condominio.modulos, "interfon") && unidad && <LlamadaEntrante condominioId={condominioId} unidad={unidad} />}
       <div className="space-y-4 p-4">
         <AvisoApp />
         {children}
