@@ -67,7 +67,7 @@ Para lanzarlo:
 
 > Interfón de caseta, si tu condominio lo usa: guardamos las llamadas de la caseta a tu casa (quién llega, motivo, hora, respuesta y qué cuenta respondió) y los mensajes entre la caseta y tu casa, para autorizar entradas y comunicarte con la caseta. Los mensajes los leen la caseta, las cuentas de tu casa y la administración de tu condominio; el comité no. Se conservan 90 días. El interfón no usa ni muestra tu teléfono.
 
-Las reglas por casa agregan datos que ese texto no menciona. Frase propuesta, **por aprobar**:
+Las reglas por casa agregan datos que ese texto no menciona. Frase aprobada el 22 de diciembre de 2026, ya en `/privacidad`; falta en el aviso propio de cada condominio:
 
 > También guardamos las reglas que tu casa elige para cuando nadie contesta, quién las cambió y cuándo. Las ven las cuentas de tu casa y la administración; la caseta ve solo la regla que aplica a cada llamada. La regla vigente se conserva mientras tu casa la use.
 
