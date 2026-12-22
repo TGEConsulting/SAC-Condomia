@@ -36,7 +36,7 @@ export async function probarAviso(endpoint: string): Promise<ResultadoPrueba> {
   if (resultado === "enviado") {
     after(async () => {
       await new Promise((listo) => setTimeout(listo, 15_000));
-      await enviarPrueba(data);
+      await enviarPrueba(data, 10); // cerrada, suena seguido como una llamada
     });
   }
   return resultado;

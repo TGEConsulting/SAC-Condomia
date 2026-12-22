@@ -46,7 +46,7 @@ export async function despacharPush(): Promise<number> {
     for (const s of subs ?? []) {
       const codigo = await enviar(
         s,
-        { titulo: n.titulo, cuerpo: n.cuerpo, url: n.url ?? "/residente", ...(llamada ? { llamada: llamada.id } : {}) },
+        { titulo: n.titulo, cuerpo: n.cuerpo, url: n.url ?? "/residente", ...(llamada ? { llamada: llamada.id, intento: llamada.intento, segundos: llamada.segundos } : {}) },
         // Prioridad alta y caducidad: si el celular no tiene señal, el aviso no llega cuando la visita ya se fue.
         llamada ? { TTL: llamada.segundos, urgency: "high", topic: llamada.id.replace(/-/g, "") } : {},
       );
@@ -90,9 +90,9 @@ async function enviar(s: Suscripcion, contenido: object, opciones: webpush.Reque
 export type ResultadoPrueba = "enviado" | "caducado" | "error";
 
 /** Aviso de prueba a un solo equipo, con el mismo sonido y prioridad que una llamada de la caseta. */
-export async function enviarPrueba(s: Suscripcion): Promise<ResultadoPrueba> {
+export async function enviarPrueba(s: Suscripcion, segundos = 0): Promise<ResultadoPrueba> {
   if (!configurar()) return "error";
-  const codigo = await enviar(s, { titulo: "Prueba de la caseta", cuerpo: "Así te avisará Condomia cuando llamen de la caseta.", url: "/residente/notificaciones", prueba: true }, { TTL: 60, urgency: "high" });
+  const codigo = await enviar(s, { titulo: "Prueba de la caseta", cuerpo: "Así te avisará Condomia cuando llamen de la caseta.", url: "/residente/notificaciones", prueba: true, segundos }, { TTL: 60, urgency: "high" });
   if (aceptado(codigo)) return "enviado";
   // 400, 401 y 403: el registro se hizo con otra llave o ya no es válido. Se arregla activando los avisos de nuevo.
   return codigo >= 400 && codigo < 429 ? "caducado" : "error";
@@ -103,13 +103,13 @@ const RUTA_LLAMADA = /^\/residente\/interfon\/([0-9a-f-]{36})$/;
 /** De los avisos pendientes, las llamadas de la caseta que siguen esperando respuesta y cuántos segundos les quedan. */
 async function llamadasVivas(avisos: { url: string | null }[]) {
   const esLlamada = (url: string | null) => RUTA_LLAMADA.test(url ?? "");
-  const vivas = new Map<string, { id: string; segundos: number }>();
+  const vivas = new Map<string, { id: string; intento: number; segundos: number }>();
   const ids = [...new Set(avisos.flatMap((a) => RUTA_LLAMADA.exec(a.url ?? "")?.[1] ?? []))];
   if (ids.length) {
-    const { data } = await adminClient().from("interfon_llamadas").select("id, expira_en").in("id", ids).eq("estado", "llamando");
+    const { data } = await adminClient().from("interfon_llamadas").select("id, intentos, expira_en").in("id", ids).eq("estado", "llamando");
     for (const l of data ?? []) {
       const segundos = Math.ceil((Date.parse(l.expira_en) - Date.now()) / 1000);
-      if (segundos > 0) vivas.set(`/residente/interfon/${l.id}`, { id: l.id, segundos });
+      if (segundos > 0) vivas.set(`/residente/interfon/${l.id}`, { id: l.id, intento: l.intentos, segundos });
     }
   }
   return { vivas, esLlamada };
