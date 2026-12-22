@@ -64,6 +64,14 @@ fi
 # El servicio de voz corre en esta computadora; el emulador lo ve como si fuera suyo.
 adb reverse tcp:7880 tcp:7880
 timeout 420 adb shell am instrument -w -r -e additionalTestOutputDir "$fotos" "$paquete.test/androidx.test.runner.AndroidJUnitRunner" | tee resultados/pruebas.txt || echo "Las pruebas no terminaron a tiempo"
+# En Android 11 la app se cerró una vez al hablar y no volvió a pasar: ahí se repite la voz para no dejarlo escapar.
+if [ "$api" -lt 31 ] && grep -qE '^OK \(' resultados/pruebas.txt; then
+  for vuelta in 1 2 3 4; do
+    timeout 240 adb shell am instrument -w -e class mx.condomia.app.caseta.VozTest "$paquete.test/androidx.test.runner.AndroidJUnitRunner" >resultados/repeticion.txt || true
+    grep -E '^OK \(|^Tests run|^[0-9]+\) |crashed' resultados/repeticion.txt | sed "s/^/Repetición $vuelta: /"
+    grep -qE '^OK \(' resultados/repeticion.txt || { mv resultados/repeticion.txt resultados/pruebas.txt; break; }
+  done
+fi
 [ "$api" -ge 31 ] || estado_del_sonido "después de las pruebas"
 adb logcat -d >resultados/registro.txt || true
 adb pull "$fotos" resultados/ || true

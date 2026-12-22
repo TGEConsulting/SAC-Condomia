@@ -16,10 +16,13 @@ import io.livekit.android.events.collect
 import io.livekit.android.room.Room
 import io.livekit.android.room.participant.RemoteParticipant
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -35,8 +38,12 @@ class VozService : Service() {
         fun conversacion(llamada: Llamada, fase: Fase, seOye: Boolean, mudo: Boolean, sinPermiso: Boolean)
     }
 
-    private val tareas = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private val tareas = CoroutineScope(SupervisorJob() + Dispatchers.Main + CoroutineExceptionHandler { _, e ->
+        Log.w(TAG, "Falló la voz", e)
+        terminar(Fase.FALLO)
+    })
     private var sala: Room? = null
+    private var conexion: Job? = null
     private var llamada: Llamada? = null
     private var fase = Fase.CONECTANDO
     private var seOye = false
@@ -62,7 +69,7 @@ class VozService : Service() {
             ServiceCompat.startForeground(this, Avisos.HABLANDO, Avisos.hablando(this, nueva), tipo)
         }
         avisar()
-        tareas.launch { conversar(intent.getStringExtra(URL).orEmpty(), intent.getStringExtra(PASE).orEmpty()) }
+        conexion = tareas.launch { conversar(intent.getStringExtra(URL).orEmpty(), intent.getStringExtra(PASE).orEmpty()) }
         tareas.launch {
             delay(intent.getIntExtra(SEGUNDOS, 0) * 1000L)
             terminar(Fase.TERMINO)
@@ -136,8 +143,13 @@ class VozService : Service() {
     private fun cerrarSala() {
         val s = sala ?: return
         sala = null
-        s.disconnect()
-        s.release()
+        s.disconnect() // suelta el micrófono de inmediato
+        // Si todavía se estaba conectando, se espera a que pare antes de liberar la librería: hacerlo a la mitad cierra la app.
+        val pendiente = conexion
+        CoroutineScope(Dispatchers.Main).launch {
+            pendiente?.cancelAndJoin()
+            s.release()
+        }
     }
 
     override fun onDestroy() {

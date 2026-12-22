@@ -67,6 +67,11 @@
             android:exported="false"
             android:foregroundServiceType="microphone" />
 
+        <!-- De la librería de voz: comparte pantalla, y Condomia no lo usa. -->
+        <service
+            android:name="io.livekit.android.room.track.screencapture.ScreenCaptureService"
+            tools:node="remove" />
+
         <service
             android:name=".caseta.AvisosService"
             android:exported="false">
