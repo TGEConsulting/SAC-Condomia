@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { contextoRol } from "@/lib/contexto";
 import { ahoraMs } from "@/lib/fechas";
 import { moduloActivo } from "@/lib/modulos";
-import { COLUMNAS_LLAMADA, instruccionCaseta, MOTIVOS, type Llamada } from "@/lib/interfon";
+import { COLUMNAS_LLAMADA, instruccionCaseta, MOTIVOS, ordenarAvisadas, type EntregaAvisada, type Llamada } from "@/lib/interfon";
 import { vozConfigurada } from "@/lib/voz";
 import { ChatCaseta } from "@/app/interfon/chat";
 import { mensajesDeCasa, reglaDeLlamada } from "@/app/interfon/datos";
@@ -33,12 +33,26 @@ export default async function LlamadaCaseta({ params }: { params: Promise<{ id: 
     avisar: regla.avisar === true,
     registro: regla.registro && registro ? { href: registro.href.replace("?llamada=", "?sin_respuesta="), texto: regla.registro } : null,
   };
+  // La llamada no dice de qué entrega se trata: se muestran las que esta casa avisó con «Llamar cuando llegue» y el vigilante elige.
+  const avisadas =
+    l.motivo === "entrega" && moduloActivo(condominio.modulos, "paqueteria")
+      ? await supabase
+          .from("paquetes")
+          .select("id, mensajeria, guia, fecha_estimada")
+          .eq("condominio_id", condominioId)
+          .eq("unidad", l.unidad)
+          .eq("origen", "aviso")
+          .eq("estado", "esperado")
+          .eq("modo", "llamar")
+          .order("creado_en", { ascending: false })
+          .limit(20)
+      : null;
   return (
     <>
       <Regreso href="/vigilante/interfon">Llamar a una casa</Regreso>
       <h1 className="text-2xl">Casa {l.unidad}</h1>
       <p className="font-semibold [overflow-wrap:anywhere]">{l.visitante} · {MOTIVOS[l.motivo]}</p>
-      <EsperaRespuesta key={l.id} inicial={l} ahoraServidor={ahoraMs()} registro={registro} sinRespuesta={sinRespuesta} voz={vozConfigurada()} />
+      <EsperaRespuesta key={l.id} inicial={l} ahoraServidor={ahoraMs()} registro={registro} sinRespuesta={sinRespuesta} avisadas={ordenarAvisadas((avisadas?.data ?? []) as EntregaAvisada[], l.visitante)} falloAvisadas={!!avisadas?.error} voz={vozConfigurada()} />
       <ChatCaseta condominioId={condominioId} unidad={l.unidad} lado="caseta" iniciales={await mensajesDeCasa(supabase, condominioId, l.unidad)} enviar={enviarDesdeCaseta} leer={leerEnCaseta} />
     </>
   );

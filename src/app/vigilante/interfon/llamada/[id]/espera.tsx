@@ -5,9 +5,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { CircleCheck, CircleX, PhoneMissed, PhoneOff } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { buttonVariants } from "@/components/tge";
-import { autorizacionVigente, AVISO_RECIBIR, COLUMNAS_LLAMADA, ESPERA_SEG, estadoVisible, instruccionSinDecidir, MARGEN_TARDE_MS, MAX_INTENTOS, type Llamada } from "@/lib/interfon";
+import { BotonConfirmar } from "@/app/admin/componentes";
+import { fechaCorta } from "@/lib/fechas";
+import { autorizacionVigente, AVISO_RECIBIR, COLUMNAS_LLAMADA, ESPERA_SEG, estadoVisible, instruccionSinDecidir, MARGEN_TARDE_MS, MAX_INTENTOS, NO_CONTESTO_AVISADA, type EntregaAvisada, type Llamada } from "@/lib/interfon";
 import { Conversacion, usePrepararVoz } from "@/app/interfon/voz";
 import { cerrarLlamada, enviarDesdeCaseta, repetirLlamada } from "../../acciones";
+import { noContesto } from "../../../acciones";
 
 const CONSULTA_MS = 2000;
 /** Con voz se consulta más seguido: la casa ya contestó y espera oír a la caseta. */
@@ -16,12 +19,15 @@ const REPETIR_MS = 11_000;
 const hora = (iso: string) => new Date(iso).toLocaleTimeString("es-MX", { timeZone: "America/Mexico_City", hour: "2-digit", minute: "2-digit", hour12: false });
 
 /** La espera del vigilante: cuenta regresiva, repetición del aviso y la respuesta de la casa, que se consulta cada 2 segundos. */
-export function EsperaRespuesta({ inicial, ahoraServidor, registro, sinRespuesta, voz = false }: {
+export function EsperaRespuesta({ inicial, ahoraServidor, registro, sinRespuesta, avisadas, falloAvisadas, voz = false }: {
   inicial: Llamada;
   ahoraServidor: number;
   registro: { href: string; texto: string } | null;
   /** Lo que manda la regla de la casa cuando nadie contesta. No aplica si contestaron y no decidieron. */
   sinRespuesta: { texto: string; avisar: boolean; registro: { href: string; texto: string } | null };
+  /** Entregas que esta casa avisó con «Llamar cuando llegue»: si es una de ellas, manda ese aviso y no la regla. */
+  avisadas: EntregaAvisada[];
+  falloAvisadas: boolean;
   /** La casa puede contestar y hablar antes de autorizar. */
   voz?: boolean;
 }) {
@@ -31,6 +37,7 @@ export function EsperaRespuesta({ inicial, ahoraServidor, registro, sinRespuesta
   const [fallo, setFallo] = useState("");
   const [sinRed, setSinRed] = useState(false);
   const [avisada, setAvisada] = useState(false);
+  const [cual, setCual] = useState<string | null>(null); // la entrega avisada que eligió el vigilante, o «ninguna»
   const id = inicial.id;
 
   const consultar = useCallback(async () => {
@@ -94,6 +101,10 @@ export function EsperaRespuesta({ inicial, ahoraServidor, registro, sinRespuesta
 
   const quedan = Math.max(0, Math.ceil((Date.parse(l.expira_en) - ahora) / 1000));
   const restan = Math.min(ESPERA_SEG, quedan);
+  // Si contestaron sin decidir, ni la entrega avisada ni la regla: sí contestaron, y hay que volver a llamar.
+  const esperada = sinDecidir ? undefined : avisadas.find((e) => e.id === cual);
+  const porElegir = !sinDecidir && avisadas.length > 0 && cual === null;
+  const vaLaRegla = !sinDecidir && !esperada && !porElegir;
   const otraVez = (
     <Link href="/vigilante/interfon" className={`${buttonVariants({ variant: "secondary", size: "lg" })} w-full`}>
       Llamar a otra casa
@@ -159,9 +170,30 @@ export function EsperaRespuesta({ inicial, ahoraServidor, registro, sinRespuesta
             {sinDecidir ? <PhoneOff aria-hidden size={40} className="shrink-0 text-amber" /> : <PhoneMissed aria-hidden size={40} className="shrink-0 text-amber" />}
             <div>
               <p className="text-xl font-extrabold">{sinDecidir ? "Contestó sin decidir" : "Sin respuesta"}</p>
-              <p className="text-sm">{sinDecidir ? instruccionSinDecidir(l.unidad, l.motivo, quedanIntentos) : sinRespuesta.texto}</p>
+              <p className="text-sm">{sinDecidir ? instruccionSinDecidir(l.unidad, l.motivo, quedanIntentos) : porElegir ? "Nadie contestó. La casa avisó entregas y pidió que le llamaran al llegar. ¿Es una de estas?" : esperada ? NO_CONTESTO_AVISADA : sinRespuesta.texto}</p>
             </div>
           </div>
+          {porElegir && (
+            <div role="group" aria-label="Entregas que avisó la casa" className="space-y-2">
+              {avisadas.map((e) => (
+                <button key={e.id} type="button" onClick={() => setCual(e.id)} className="block min-h-14 w-full touch-manipulation rounded-lg border-2 border-navy bg-surface px-4 py-2 text-left active:bg-track">
+                  <span className="block font-extrabold [overflow-wrap:anywhere]">{e.mensajeria ?? "Empresa sin indicar"}</span>
+                  <span className="block text-sm text-mute [overflow-wrap:anywhere]">{e.guia ? `Guía ${e.guia}` : "Sin guía"}{e.fecha_estimada ? ` · Estimada ${fechaCorta(`${e.fecha_estimada}T12:00:00`)}` : ""}</span>
+                </button>
+              ))}
+              <button type="button" onClick={() => setCual("ninguna")} className={`${buttonVariants({ variant: "secondary", size: "lg" })} w-full`}>
+                Ninguna de estas
+              </button>
+            </div>
+          )}
+          {falloAvisadas && !sinDecidir && <p role="alert" className="rounded-lg bg-amber-soft p-3 text-sm font-semibold">No se pudo ver si la casa avisó esta entrega. Búscala en Entregas esperadas antes de seguir.</p>}
+          {esperada && (
+            <form action={noContesto.bind(null, esperada.id)}>
+              <BotonConfirmar mensaje={`¿Marcar como no recibida la entrega de ${esperada.mensajeria ?? "empresa sin indicar"} para la casa ${l.unidad}? Se avisa a la casa y no se puede deshacer.`} className={`${buttonVariants({ variant: "secondary", size: "lg" })} w-full`}>
+                Marcar como no recibida
+              </BotonConfirmar>
+            </form>
+          )}
           {quedanIntentos ? (
             <button type="button" disabled={ocupado} onClick={() => void hacer(() => repetirLlamada(id, true))} className={`${buttonVariants({ size: "lg" })} w-full`}>
               {sinDecidir ? "Volver a llamar" : "Intentar otra vez"}
@@ -169,7 +201,7 @@ export function EsperaRespuesta({ inicial, ahoraServidor, registro, sinRespuesta
           ) : (
             <p className="text-sm text-mute">Ya se intentó {MAX_INTENTOS} veces.</p>
           )}
-          {!sinDecidir && sinRespuesta.avisar &&
+          {vaLaRegla && sinRespuesta.avisar &&
             (avisada ? (
               <p role="status" className="rounded-lg bg-green-soft p-3 font-semibold">Aviso enviado a la casa {l.unidad}.</p>
             ) : (
@@ -177,7 +209,12 @@ export function EsperaRespuesta({ inicial, ahoraServidor, registro, sinRespuesta
                 Avisar que lo reciba en caseta
               </button>
             ))}
-          {!sinDecidir && sinRespuesta.registro && <Link href={sinRespuesta.registro.href} className={`${buttonVariants({ variant: "secondary", size: "lg" })} w-full`}>{sinRespuesta.registro.texto}</Link>}
+          {vaLaRegla && sinRespuesta.registro && <Link href={sinRespuesta.registro.href} className={`${buttonVariants({ variant: "secondary", size: "lg" })} w-full`}>{sinRespuesta.registro.texto}</Link>}
+          {!sinDecidir && cual !== null && (
+            <button type="button" onClick={() => setCual(null)} className={`${buttonVariants({ variant: "ghost" })} w-full`}>
+              Volver a elegir la entrega
+            </button>
+          )}
           {otraVez}
         </>
       )}
