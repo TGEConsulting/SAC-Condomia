@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { contextoRol } from "@/lib/contexto";
 import { fechaCorta, fechaHora } from "@/lib/fechas";
 import { Etiqueta } from "@/app/admin/ui";
@@ -6,6 +7,7 @@ import { noContesto, registrarLlegada } from "../acciones";
 import { SelectorUnidades } from "../selector-unidades";
 import { DatosRepartidor } from "../datos-repartidor";
 import { Regreso } from "../regreso";
+import { moduloActivo } from "@/lib/modulos";
 
 export const metadata = { title: "Entregas esperadas · Vigilancia" };
 
@@ -20,7 +22,7 @@ const MAXIMO = 60;
 
 export default async function PaquetesEsperados({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; p?: string }> }) {
   const { ok, error, p: abierto } = await searchParams;
-  const { supabase, condominioId } = await contextoRol(["vigilante"]);
+  const { supabase, condominioId, condominio } = await contextoRol(["vigilante"]);
   const [{ data: esperados, count }, { data: recientes }, { data: unidades }, { data: adeudo }] = await Promise.all([
     supabase.from("paquetes").select("*", { count: "exact" }).eq("condominio_id", condominioId).eq("estado", "esperado").order("creado_en", { ascending: false }).limit(MAXIMO),
     supabase.from("paquetes").select("*").eq("condominio_id", condominioId).neq("estado", "esperado").order("llegada_en", { ascending: false }).limit(8),
@@ -29,6 +31,8 @@ export default async function PaquetesEsperados({ searchParams }: { searchParams
   ]);
   const validas = ((unidades ?? []) as string[]).map(String);
   const bloqueadas = (Array.isArray(adeudo) ? adeudo : []).map(String);
+  // Con el interfón encendido, a la casa se le llama desde aquí y no por teléfono.
+  const conInterfon = moduloActivo(condominio.modulos, "interfon");
   const total = count ?? esperados?.length ?? 0;
   // El aviso de un paquete en particular sale dentro de su tarjeta; si esa tarjeta ya no está, arriba.
   const enTarjeta = !!error && !!abierto && !!esperados?.some((x) => x.id === abierto);
@@ -55,7 +59,12 @@ export default async function PaquetesEsperados({ searchParams }: { searchParams
               </div>
               {p.fecha_estimada && <span className="shrink-0 text-xs text-mute">Estimado {fechaCorta(`${p.fecha_estimada}T12:00:00`)}</span>}
             </div>
-            <p className={`rounded-lg p-2 text-sm font-semibold ${p.modo === "vigilancia" ? "bg-amber-soft text-amber" : "bg-blue-soft text-blue"}`}>{MODO[p.modo]}</p>
+            <p className={`rounded-lg p-2 text-sm font-semibold ${p.modo === "vigilancia" ? "bg-amber-soft text-amber" : "bg-blue-soft text-blue"}`}>{p.modo === "llamar" && conInterfon ? "Llama a la casa desde Condomia. Si no contesta, no se recibe." : MODO[p.modo]}</p>
+            {p.modo === "llamar" && conInterfon && p.unidad && (
+              <Link href={`/vigilante/interfon?${new URLSearchParams({ casa: p.unidad, llega: p.mensajeria ?? "Entrega", motivo: "entrega" })}`} className="flex min-h-12 touch-manipulation items-center justify-center rounded-lg border border-navy bg-surface px-4 font-extrabold active:bg-track">
+                Llamar a la casa {p.unidad}
+              </Link>
+            )}
             {enTarjeta && abierto === p.id && <p role="alert" className="rounded-lg bg-red-soft p-3 text-sm font-semibold text-red">{textoError}</p>}
             {/* El formulario del repartidor se abre al tocar «Registrar llegada»: la lista queda corta y sin decenas de campos de foto. */}
             <details open={enTarjeta && abierto === p.id} className="rounded-lg">

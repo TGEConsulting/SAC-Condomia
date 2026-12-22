@@ -1,19 +1,16 @@
 import { NextResponse, type NextRequest } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
-import { paseDeVoz, vozConfigurada } from "@/lib/voz";
+import { paseDeVoz, vozActiva, vozConfigurada } from "@/lib/voz";
 import type { Lado } from "@/lib/interfon";
 
 const error = (texto: string, status: number) => NextResponse.json({ error: texto }, { status });
 
 /** ¿Este equipo usa ahora el perfil de vigilante del condominio de la llamada? */
-async function conPerfilDeVigilante(supabase: SupabaseClient, usuario: string, inscripcion: string | undefined, llamada: string) {
+async function conPerfilDeVigilante(supabase: SupabaseClient, usuario: string, inscripcion: string | undefined, condominio: string) {
   if (!inscripcion) return false;
-  const [l, i] = await Promise.all([
-    supabase.from("interfon_llamadas").select("condominio_id").eq("id", llamada).maybeSingle(),
-    supabase.from("inscripciones").select("condominio_id").eq("id", inscripcion).eq("user_id", usuario).eq("estado", "activo").eq("rol", "vigilante").maybeSingle(),
-  ]);
-  return !!l.data && l.data.condominio_id === i.data?.condominio_id;
+  const { data } = await supabase.from("inscripciones").select("condominio_id").eq("id", inscripcion).eq("user_id", usuario).eq("estado", "activo").eq("rol", "vigilante").maybeSingle();
+  return data?.condominio_id === condominio;
 }
 
 /**
@@ -35,6 +32,11 @@ export async function POST(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return error("Sin sesión", 401);
+  // La voz se enciende por condominio: antes de contestar, para no dejar una llamada tomada sin conversación.
+  const { data: deLlamada } = await supabase.from("interfon_llamadas").select("condominio_id").eq("id", llamada).maybeSingle();
+  if (!deLlamada) return NextResponse.json({ resultado: "terminada" }, { status: 409 }); // no es de su casa ni de su condominio
+  const { data: condominio } = await supabase.from("condominios").select("modulos").eq("id", deLlamada.condominio_id).maybeSingle();
+  if (!vozActiva(condominio?.modulos)) return error("La voz no está activa", 404);
 
   if (cuerpo?.contestar === true) {
     const { data, error: fallo } = await supabase.rpc("interfon_contestar", { p_llamada: llamada });
@@ -50,7 +52,7 @@ export async function POST(request: NextRequest) {
   // casa que contestó sería «la casa» en sus dos equipos, y al entrar el segundo saldría el primero.
   let lado = turno.lado;
   if (cuerpo?.contestar !== true) {
-    if (await conPerfilDeVigilante(supabase, user.id, request.cookies.get("inscripcion_activa")?.value, llamada)) lado = "caseta";
+    if (await conPerfilDeVigilante(supabase, user.id, request.cookies.get("inscripcion_activa")?.value, deLlamada.condominio_id)) lado = "caseta";
     else if (lado === "caseta") return NextResponse.json({ resultado: "terminada" }, { status: 409 });
   }
   const pase = await paseDeVoz(llamada, lado, turno.segundos);

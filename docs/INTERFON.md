@@ -1,6 +1,6 @@
 # Interfón de caseta (fase 1)
 
-El vigilante llama a una casa, un residente autoriza o no desde su celular, y los dos pueden escribirse. Hablar está en borrador y apagado (ver «Voz»). No se guardan ni se muestran teléfonos: el aviso va a las cuentas de residente de la casa.
+El vigilante llama a una casa, un residente autoriza o no desde su celular, y los dos pueden escribirse. Hablar se enciende aparte, por condominio (ver «Voz»). No se guardan ni se muestran teléfonos: el aviso va a las cuentas de residente de la casa.
 
 ## Cómo funciona
 
@@ -38,9 +38,9 @@ Con la voz encendida, la casa ve además **Contestar y hablar**. El primero que 
 - **Si falla la voz,** los botones y los mensajes siguen sirviendo.
 - **La caseta** debe permitir el micrófono la primera vez y quedarse en la pantalla de la llamada.
 
-La conversación pasa por LiveKit (`src/lib/voz.ts`). Solo se enciende si existen tres variables en Vercel, que nunca van en el código: `LIVEKIT_URL`, `LIVEKIT_API_KEY` y `LIVEKIT_API_SECRET`. Sin ellas la app se ve y funciona como hoy. Se encienden para todos los condominios que tengan el interfón.
+La conversación pasa por LiveKit (`src/lib/voz.ts`). Solo se enciende si existen tres variables en Vercel, que nunca van en el código: `LIVEKIT_URL`, `LIVEKIT_API_KEY` y `LIVEKIT_API_SECRET`. Sin ellas la app se ve y funciona como hoy. Con ellas, la voz solo se oye en los condominios que además tengan encendido **Voz del interfón** en el Panel maestro (`interfon_voz` en `condominios.modulos`), que viene apagado: un condominio puede tener las llamadas con botones y no la voz.
 
-Para ponerla en marcha: aplicar `supabase/migrations/interfon_voz.sql` **antes** de publicar el código, publicar, actualizar el aviso de privacidad y poner las tres variables. Para apagarla basta con quitar las variables y volver a publicar.
+Para ponerla en marcha: aplicar `supabase/migrations/interfon_voz.sql` **antes** de publicar el código, publicar, actualizar el aviso de privacidad, poner las tres variables y encender el módulo en cada condominio. Para apagarla en uno, se apaga su módulo; para apagarla en todos, se quitan las variables y se vuelve a publicar.
 
 `pruebas/voz/correr.sh` prueba todo sin cuentas: dos navegadores que se llaman y se oyen contra un servicio de voz local. Corre en cada cambio (`.github/workflows/interfon-voz.yml`). Falta oírla en equipos reales, sobre todo el eco en la caseta y un iPhone.
 
@@ -80,6 +80,17 @@ Cada casa elige su regla en **Residente › Caseta › Si nadie contesta**, una 
 Antes la administración elegía una sola regla para todas las casas. Ya no decide por ninguna y su formulario desapareció de Administración › Interfón. La columna `interfon_config.sin_respuesta` y la función `interfon_guardar_regla` siguen en la base, sin uso, para poder regresar el código; se borran después en otra migración (los pasos están al inicio de `interfon_reglas_casa.sql`).
 
 En todas la llamada queda «Sin respuesta» en la bitácora y la entrada no queda ligada a una autorización. Si la casa contesta tarde, mientras el vigilante llena el registro, manda su respuesta: con un no, la entrada no se guarda; con un sí, queda ligada a esa autorización. Es una instrucción, no un candado: «Visita sin QR» sigue disponible en la caseta como siempre.
+
+## Encenderlo en un condominio
+
+1. Que haya una cuenta de vigilante activa en el celular de la caseta. Sin ella nadie puede llamar.
+2. Que los residentes entren a su cuenta y enciendan los avisos. A una casa sin cuenta no se le puede llamar; una casa con cuenta y sin avisos solo se entera con Condomia abierta.
+3. Panel maestro › el condominio › Módulos › **Interfón de caseta**. No manda ningún aviso a los residentes: les aparece «Caseta» en su inicio.
+4. Probar una llamada a una casa que esté de acuerdo.
+
+La voz queda apagada hasta encender **Voz del interfón** en la misma pantalla. Para dar marcha atrás se apaga el módulo: desaparecen las pantallas y ya no se puede llamar. Lo guardado se borra a los 90 días, como siempre.
+
+Con el interfón encendido, «Entregas esperadas» ofrece llamar a la casa que pidió «Llamar cuando llegue» y «Visita sin QR» pide llamar desde Condomia antes de dejar pasar.
 
 ## En qué paquetes va
 
