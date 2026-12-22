@@ -19,7 +19,7 @@ const TERMINADA = new Set<EstadoLlamada>(["autorizada", "no_autorizada", "cancel
  * al momento (mensaje de public/sw.js); sin avisos encendidos, se consulta cada 8 segundos.
  * Suena y vibra hasta que alguien de la casa responde, se cierra o se acaba el tiempo.
  */
-export function LlamadaEntrante({ condominioId, unidad, ahoraServidor }: { condominioId: string; unidad: string; ahoraServidor: number }) {
+export function LlamadaEntrante({ condominioId, unidad, ahoraServidor, voz = false }: { condominioId: string; unidad: string; ahoraServidor: number; voz?: boolean }) {
   const enPantalla = useEnPantalla();
   const [llamada, setLlamada] = useState<Llamada | null>(null);
   const [cerradas, setCerradas] = useState<string[]>([]);
@@ -66,7 +66,7 @@ export function LlamadaEntrante({ condominioId, unidad, ahoraServidor }: { condo
 
   const clave = llamada && claveDe(llamada);
   const oculta = !llamada || !clave || cerradas.includes(clave) || enPantalla === clave;
-  const suena = !!llamada && !oculta && llamada.estado === "llamando" && respondida !== clave && !enviando;
+  const suena = !!llamada && !oculta && llamada.estado === "llamando" && !llamada.contestada_en && respondida !== clave && !enviando;
   usePrepararTimbre();
   const sinSonido = useTimbre(suena ? Date.parse(llamada.expira_en) : null);
   useEffect(() => {
@@ -89,7 +89,7 @@ export function LlamadaEntrante({ condominioId, unidad, ahoraServidor }: { condo
       <section role="alertdialog" aria-modal="true" aria-labelledby="titulo-llamada" className="hoja-sube max-h-[90dvh] w-full max-w-[420px] space-y-3 overflow-y-auto rounded-t-2xl border-2 border-navy bg-bg p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
         <h2 id="titulo-llamada" className="text-lg">Llaman de la caseta</h2>
         {sinSonido && <p role="status" className="rounded-lg bg-amber-soft p-3 text-sm font-semibold">Tu celular no deja sonar el timbre hasta que toques la pantalla.</p>}
-        <ResponderLlamada key={claveDe(llamada)} id={llamada.id} visitante={llamada.visitante} motivo={llamada.motivo} estado={llamada.estado} abierta={!TERMINADA.has(llamada.estado)} alEnviar={setEnviando} alResponder={() => setRespondida(claveDe(llamada))} />
+        <ResponderLlamada key={claveDe(llamada)} id={llamada.id} visitante={llamada.visitante} motivo={llamada.motivo} estado={llamada.estado} abierta={!TERMINADA.has(llamada.estado)} voz={voz} contestada={!!llamada.contestada_en} alEnviar={setEnviando} alResponder={() => setRespondida(claveDe(llamada))} />
         <div className="grid grid-cols-2 gap-2">
           <Link href={`/residente/interfon/${llamada.id}`} className={buttonVariants({ variant: "secondary" })}>
             Escribir

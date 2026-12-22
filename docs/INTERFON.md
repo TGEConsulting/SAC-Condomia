@@ -1,6 +1,6 @@
 # Interfón de caseta (fase 1)
 
-El vigilante llama a una casa, un residente autoriza o no desde su celular, y los dos pueden escribirse. Sin voz todavía. No se guardan ni se muestran teléfonos: el aviso va a las cuentas de residente de la casa.
+El vigilante llama a una casa, un residente autoriza o no desde su celular, y los dos pueden escribirse. Hablar está en borrador y apagado (ver «Voz»). No se guardan ni se muestran teléfonos: el aviso va a las cuentas de residente de la casa.
 
 ## Cómo funciona
 
@@ -27,6 +27,34 @@ Solo se puede comprobar en celulares reales: si el timbre respeta el modo silenc
 4. Un Android y un iPhone como residentes y otro celular como caseta. En iPhone, agregar Condomia a la pantalla de inicio; en los dos, encender los avisos.
 5. Llamar con: la app abierta, la app en segundo plano, la app cerrada, el celular bloqueado, en silencio, en No molestar y con ahorro de batería. En cada caso anotar si suena, cuántas veces y cuánto tarda.
 6. Comprobar que al responder en un celular el otro se calla, y que la llamada sin respuesta muestra la regla de la casa.
+
+## Voz (borrador, apagada)
+
+Con la voz encendida, la casa ve además **Contestar y hablar**. El primero que contesta habla con la caseta y los demás celulares de la casa dejan de sonar. Hablar no autoriza: la entrada se decide con los mismos botones, antes o después de colgar.
+
+- **Cuánto dura:** 3 minutos como máximo. Si se acaba sin autorizar, cuenta como sin respuesta y manda la regla de la casa.
+- **Quién oye:** solo quien contestó y la caseta que atiende ese condominio. Otra persona de la casa, otra casa, la administración u otra caseta no reciben pase (`interfon_voz` en la base y `/api/interfon/voz`).
+- **Qué se guarda:** a qué hora se contestó y qué cuenta lo hizo. La conversación no se graba ni pasa por la base. No se usa ningún teléfono.
+- **Si falla la voz,** los botones y los mensajes siguen sirviendo.
+- **La caseta** debe permitir el micrófono la primera vez y quedarse en la pantalla de la llamada.
+
+La conversación pasa por LiveKit (`src/lib/voz.ts`). Solo se enciende si existen tres variables en Vercel, que nunca van en el código: `LIVEKIT_URL`, `LIVEKIT_API_KEY` y `LIVEKIT_API_SECRET`. Sin ellas la app se ve y funciona como hoy. Se encienden para todos los condominios que tengan el interfón.
+
+Para ponerla en marcha: aplicar `supabase/migrations/interfon_voz.sql` **antes** de publicar el código, publicar, actualizar el aviso de privacidad y poner las tres variables. Para apagarla basta con quitar las variables y volver a publicar.
+
+`pruebas/voz/correr.sh` prueba todo sin cuentas: dos navegadores que se llaman y se oyen contra un servicio de voz local. Corre en cada cambio (`.github/workflows/interfon-voz.yml`). Falta oírla en equipos reales, sobre todo el eco en la caseta y un iPhone.
+
+### Texto propuesto para el aviso de privacidad (sin aprobar ni publicar)
+
+En `/privacidad`, al final del párrafo del interfón:
+
+> Si tu condominio usa la voz del interfón, puedes contestar y hablar con la caseta. Usamos tu micrófono solo desde que contestas hasta que cuelgas. No grabamos ni guardamos la conversación; guardamos a qué hora se contestó y qué cuenta lo hizo.
+
+En «5. Proveedores y transferencias», en la lista entre paréntesis, después de los servicios de notificaciones:
+
+> y transmisión de voz del interfón
+
+Ese punto ya dice que tratan los datos por cuenta de TGE y que los servidores pueden estar fuera de México. Conviene que lo revise el abogado.
 
 ## Si nadie contesta
 
@@ -90,7 +118,7 @@ Se borran a los mismos días que las bitácoras (hoy 90). Los mensajes no se cop
 
 ## Para ponerlo en marcha
 
-1. Aplicar `supabase/migrations/interfon_caseta.sql` y después `interfon_reglas_casa.sql`, **antes** de publicar el código.
+1. Aplicar `supabase/migrations/interfon_caseta.sql`, después `interfon_reglas_casa.sql` y, con el código que trae la voz, `interfon_voz.sql`, **antes** de publicar el código.
 2. Publicar.
 3. Prenderlo en Panel maestro › condominio › Interfón de caseta. El condominio necesita sus casas dadas de alta y una cuenta de vigilante.
 

@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Condomia</string>
+    <string name="title_activity_main">Condomia</string>
+
+    <string name="canal_llamada">Llamadas de la caseta</string>
+    <string name="canal_llamada_detalle">Suena como una llamada cuando alguien te busca en la entrada.</string>
+    <string name="canal_silencio">Llamadas perdidas y en curso</string>
+    <string name="llaman_de_caseta">Llaman de la caseta</string>
+    <string name="llamada_perdida">Llamada perdida de la caseta</string>
+
+    <string name="autorizar">Autorizar</string>
+    <string name="no_autorizar">No autorizar</string>
+    <string name="enviando">Enviando…</string>
+    <string name="autorizada">Entrada autorizada. La caseta ya lo sabe.</string>
+    <string name="no_autorizada">Entrada no autorizada. La caseta ya lo sabe.</string>
+    <string name="ya_termino">Esta llamada ya terminó. No hace falta responder.</string>
+    <string name="fuera_de_tiempo">Se acabó el tiempo de espera. Todavía puedes responder.</string>
+    <string name="no_se_envio">No se pudo enviar tu respuesta. Revisa tu conexión e intenta de nuevo.</string>
+
+    <string name="contestar_y_hablar">Contestar y hablar</string>
+    <string name="volver_a_hablar">Volver a hablar</string>
+    <string name="conectando_voz">Conectando la voz…</string>
+    <string name="esperando_caseta">Esperando a la caseta…</string>
+    <string name="ya_puedes_hablar">Ya puedes hablar con la caseta</string>
+    <string name="habla_caseta">Habla la caseta</string>
+    <string name="voz_termino">La conversación terminó. Falta autorizar o no.</string>
+    <string name="voz_fallo">No se pudo conectar la voz. Autoriza o no con los botones.</string>
+    <string name="solo_botones">Autoriza o no con los botones.</string>
+    <string name="ya_contestaron">Otra persona de tu casa ya está hablando con la caseta.</string>
+    <string name="sin_micro">Escuchas a la caseta, pero no te oyen: falta el permiso del micrófono.</string>
+    <string name="silenciar_micro">Silenciarme</string>
+    <string name="activar_micro">Activar micrófono</string>
+    <string name="colgar">Colgar</string>
+    <string name="en_llamada">En llamada con la caseta</string>
+
+    <string name="ajustes_timbre">Probar timbre</string>
+    <string name="ajustes_titulo">Timbre de la caseta</string>
+    <string name="permisos_listos">Este celular tiene los permisos para sonar como una llamada y hablar.</string>
+    <string name="permisos_faltan">Faltan permisos para que suene como una llamada y puedas hablar.</string>
+    <string name="activar_avisos">Permitir avisos</string>
+    <string name="activar_micro_permiso">Permitir micrófono</string>
+    <string name="activar_pantalla">Permitir pantalla completa</string>
+    <string name="probar">Probar en 10 segundos</string>
+    <string name="prueba_iniciada">Cierra la app y bloquea tu celular. En 10 segundos va a sonar.</string>
+    <string name="prueba_en_camino">Va a sonar en unos segundos. Bloquea tu celular.</string>
+    <string name="prueba_respondida">El timbre funciona. Era una prueba, no se avisó a la caseta.</string>
+</resources>

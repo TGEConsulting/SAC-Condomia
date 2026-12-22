@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+# Prueba la llamada en un emulador limpio. Uso: pruebas-emulador.sh <versión de API> <carpeta con los dos .apk>
+set -euo pipefail
+api=$1
+apks=$2
+sdk=${ANDROID_HOME:?Falta el SDK de Android}
+bin=$sdk/cmdline-tools/latest/bin
+imagen="system-images;android-$api;google_apis;x86_64"
+paquete=mx.condomia.app.prueba
+export PATH="$sdk/platform-tools:$sdk/emulator:$bin:$PATH"
+export ANDROID_AVD_HOME=$HOME/.android/avd # sin esto, avdmanager y emulator pueden usar carpetas distintas
+mkdir -p resultados "$ANDROID_AVD_HOME"
+
+# Lo que Android consulta para decidir si un aviso suena.
+estado_del_sonido() {
+  echo "== Estado del sonido: $1"
+  adb shell dumpsys notification | grep -iE 'mDisableNotificationEffects|mCallState|mZenMode|mSoundNotificationKey|mSystemReady|mInCall|disableEffects' | head -12 || true
+  adb shell dumpsys statusbar | grep -iE 'mDisabled|disabled|what=|pkg=' | head -12 || true
+  adb shell dumpsys audio | grep -iE 'ringer mode:|mode \(|mRingerMode|audio focus|source:|RingtonePlayer|STREAM_RING' -A1 | head -24 || true
+  adb shell 'settings get global device_provisioned; settings get secure user_setup_complete; settings get global zen_mode; dumpsys activity services com.android.systemui | grep -c ServiceRecord' || true
+}
+
+yes | sdkmanager --licenses >/dev/null || true
+sdkmanager --install emulator platform-tools "$imagen" >/dev/null
+echo no | avdmanager create avd --force --name caseta --package "$imagen" --device pixel_6 >/dev/null
+emulator -avd caseta -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none >resultados/emulador.txt 2>&1 &
+trap 'adb emu kill >/dev/null 2>&1 || true' EXIT
+emulador=$!
+for _ in $(seq 150); do
+  [ "$(timeout 5 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && encendio=1 && break
+  kill -0 "$emulador" 2>/dev/null || break
+  sleep 2
+done
+if [ -z "${encendio:-}" ]; then
+  echo "El emulador no encendió:"
+  tail -40 resultados/emulador.txt
+  exit 1
+fi
+# Recién encendido, Android todavía no tiene su tono de llamada y no sonaría nada.
+for _ in $(seq 60); do
+  tono=$(adb shell settings get system ringtone | tr -d '\r')
+  [ -n "$tono" ] && [ "$tono" != null ] && break
+  sleep 2
+done
+echo "Tono del celular: $tono"
+adb shell settings put global window_animation_scale 0
+adb shell settings put global transition_animation_scale 0
+adb shell settings put global animator_duration_scale 0
+adb shell svc power stayon false
+
+adb install -r -g "$(find "$apks" -name app-debug.apk)"
+adb install -r "$(find "$apks" -name app-debug-androidTest.apk)"
+fotos=/sdcard/Android/media/$paquete/fotos
+adb shell mkdir -p "$fotos"
+adb logcat -c
+if [ "$api" -lt 31 ]; then
+  # Android 11 arranca por primera vez con los sonidos de avisos apagados hasta que termina el asistente de configuración,
+  # que cambia una vez este ajuste de la barra de estado. La imagen del emulador no trae asistente: aquí se hace ese cambio.
+  adb shell cmd statusbar send-disable-flag notification-alerts
+  adb shell cmd statusbar send-disable-flag none
+  sleep 2
+  estado_del_sonido "antes de las pruebas"
+fi
+# El servicio de voz corre en esta computadora; el emulador lo ve como si fuera suyo.
+adb reverse tcp:7880 tcp:7880
+timeout 420 adb shell am instrument -w -r -e additionalTestOutputDir "$fotos" "$paquete.test/androidx.test.runner.AndroidJUnitRunner" | tee resultados/pruebas.txt || echo "Las pruebas no terminaron a tiempo"
+# En Android 11 la app se cerró una vez al hablar y no volvió a pasar: ahí se repite la voz para no dejarlo escapar.
+if [ "$api" -lt 31 ] && grep -qE '^OK \(' resultados/pruebas.txt; then
+  for vuelta in 1 2 3 4; do
+    timeout 240 adb shell am instrument -w -e class mx.condomia.app.caseta.VozTest "$paquete.test/androidx.test.runner.AndroidJUnitRunner" >resultados/repeticion.txt || true
+    grep -E '^OK \(|^Tests run|^[0-9]+\) |crashed' resultados/repeticion.txt | sed "s/^/Repetición $vuelta: /"
+    grep -qE '^OK \(' resultados/repeticion.txt || { mv resultados/repeticion.txt resultados/pruebas.txt; break; }
+  done
+fi
+[ "$api" -ge 31 ] || estado_del_sonido "después de las pruebas"
+adb logcat -d >resultados/registro.txt || true
+adb pull "$fotos" resultados/ || true
+adb logcat -d -s Pantalla:I | cut -c 32- || true
+adb logcat -d -s Caseta TestRunner:I NotificationService RingtonePlayer Ringtone:W MediaPlayer:W MediaPlayerNative:W | cut -c 1-220 | tail -120 || true
+if ! grep -qE '^OK \(' resultados/pruebas.txt; then
+  echo '== Cierres inesperados'
+  adb logcat -d -b crash | cut -c 1-260 | head -120
+  exit 1
+fi

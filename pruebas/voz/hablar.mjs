@@ -1,0 +1,172 @@
+// Caseta y casa hablan de verdad, en dos navegadores con micrófono simulado, contra un LiveKit local.
+// Necesita: preparar.sh, puente.mjs, livekit-server --dev y Condomia en :3100 (con voz) y :3101 (sin voz). Ver correr.sh.
+import { chromium } from "playwright-core";
+import { RoomServiceClient } from "livekit-server-sdk";
+import { mkdirSync, writeFileSync } from "node:fs";
+
+const CON = "http://localhost:3100", SIN = "http://localhost:3101", FOTOS = process.env.FOTOS ?? "resultados";
+mkdirSync(FOTOS, { recursive: true });
+let bien = 0, mal = 0;
+const ok = (b, que, detalle) => (b ? (bien++, console.log("ok ", que)) : (mal++, console.log("FALLA", que, detalle ?? "")));
+const hasta = async (que, f, seg = 15) => {
+  const fin = Date.now() + seg * 1000;
+  let r;
+  do {
+    r = await f().catch((e) => (console.log("  ", String(e).slice(0, 160)), false));
+    if (r) break;
+    await new Promise((s) => setTimeout(s, 200));
+  } while (Date.now() < fin);
+  ok(r, que);
+  return r;
+};
+const b64 = (o) => Buffer.from(typeof o === "string" ? o : JSON.stringify(o)).toString("base64url");
+function cookies(n, url) {
+  const sub = `00000000-0000-0000-0000-0000000000${n}`, exp = Math.floor(Date.now() / 1000) + 86400;
+  const access_token = `${b64({ alg: "HS256", typ: "JWT" })}.${b64({ sub, exp, role: "authenticated", aud: "authenticated" })}.${b64("x")}`;
+  const sesion = { access_token, refresh_token: "x", token_type: "bearer", expires_in: 86400, expires_at: exp, user: { id: sub, email: "persona@ejemplo.test", aud: "authenticated", app_metadata: {}, user_metadata: {} } };
+  return [
+    { name: "sb-localhost-auth-token", value: "base64-" + b64(sesion), url },
+    { name: "inscripcion_activa", value: `b0000000-0000-0000-0000-0000000000${n}`, url },
+  ];
+}
+const pedir = async (n, cuerpo, { base = CON, origin = base } = {}) => {
+  const r = await fetch(base + "/api/interfon/voz", { method: "POST", redirect: "manual", headers: { "content-type": "application/json", origin, ...(n ? { cookie: cookies(n, base).map((c) => `${c.name}=${c.value}`).join("; ") } : {}) }, body: JSON.stringify(cuerpo) });
+  return { c: r.status, j: await r.json().catch(() => null) };
+};
+const salas = new RoomServiceClient("http://localhost:7880", "devkey", "secret");
+
+// Cada persona en su propio navegador. El micrófono simulado repite una «voz» de sílabas graves, parecida al habla: a un tono
+// fijo el navegador lo trata como ruido y lo quita.
+const VOZ = "/tmp/voz-simulada.wav";
+{
+  const hz = 48000, n = hz * 6, wav = Buffer.alloc(44 + n * 2);
+  wav.write("RIFF", 0); wav.writeUInt32LE(36 + n * 2, 4); wav.write("WAVEfmt ", 8); wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22);
+  wav.writeUInt32LE(hz, 24); wav.writeUInt32LE(hz * 2, 28); wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write("data", 36); wav.writeUInt32LE(n * 2, 40);
+  for (let i = 0, fase = 0; i < n; i++) {
+    const t = i / hz, silaba = (t * 4) % 1, fuerza = Math.sin(Math.PI * Math.min(1, silaba * 1.3)) ** 0.7;
+    fase += (2 * Math.PI * (130 + 40 * Math.sin(t * 2.3) + 25 * Math.sin(t * 7.1))) / hz;
+    let v = 0;
+    for (let k = 1; k <= 18; k++) v += (Math.sin(k * fase) / k) * (1 + 1.5 * Math.exp(-(((k * 140 - 600 - 300 * Math.sin(t * 5)) / 250) ** 2)));
+    wav.writeInt16LE(Math.round(Math.max(-1, Math.min(1, v * 0.3 * (silaba < 0.77 ? fuerza : 0))) * 28000), 44 + i * 2);
+  }
+  writeFileSync(VOZ, wav);
+}
+const navegadores = [];
+async function persona(n, base = CON) {
+  const nav = await chromium.launch({ channel: "chrome", args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", `--use-file-for-fake-audio-capture=${VOZ}`] });
+  navegadores.push(nav);
+  const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, locale: "es-MX" });
+  await ctx.addCookies(cookies(n, base));
+  const p = await ctx.newPage();
+  p.on("pageerror", (e) => console.log(`  [${n}] error de página:`, String(e).slice(0, 300)));
+  return p;
+}
+const voz = (p, fase) => () => p.locator(`[data-voz="${fase}"]`).isVisible();
+/** Volumen de lo que sale por la bocina de esa página, medido en el audio que recibe. */
+const volumen = (p) =>
+  p.evaluate(async () => {
+    const a = document.querySelector("[data-voz] audio");
+    if (!a?.srcObject || a.paused) return 0;
+    const ctx = new AudioContext(), medidor = ctx.createAnalyser();
+    ctx.createMediaStreamSource(a.srcObject).connect(medidor);
+    let mayor = 0;
+    for (let i = 0; i < 30; i++) {
+      await new Promise((r) => setTimeout(r, 50));
+      const d = new Float32Array(medidor.fftSize);
+      medidor.getFloatTimeDomainData(d);
+      mayor = Math.max(mayor, ...d.map(Math.abs));
+    }
+    await ctx.close();
+    return mayor;
+  });
+const llamar = async (p, base, quien) => {
+  await p.goto(base + "/vigilante/interfon");
+  await p.getByLabel("Número de casa").fill("104");
+  await p.getByLabel("Quién llega").fill(quien);
+  await p.getByRole("button", { name: "Llamar a la casa" }).click();
+  await p.waitForURL(/\/llamada\//, { timeout: 20000 });
+  return p.url().split("/").pop();
+};
+const boton = (p, name) => p.getByRole("button", { name, exact: true });
+
+try {
+  const [caseta, ana, luis] = await Promise.all(["01", "02", "03"].map((n) => persona(n)));
+  await Promise.all([ana, luis].map((p) => p.goto(CON + "/residente")));
+
+  const id = await llamar(caseta, CON, "Persona de Prueba");
+  ok((await pedir("01", { llamada: id })).c === 409, "la caseta no oye a nadie antes de que contesten");
+  await hasta("la casa ve «Contestar y hablar»", () => boton(ana, "Contestar y hablar").isVisible(), 12);
+  await hasta("la otra persona de la casa también", () => boton(luis, "Contestar y hablar").isVisible(), 12);
+  await ana.screenshot({ path: `${FOTOS}/1-casa-suena.png` });
+  await ana.waitForTimeout(700);
+  const inicio = Date.now();
+  await boton(ana, "Contestar y hablar").click();
+  await hasta("la casa ya puede hablar", voz(ana, "hablando"));
+  console.log(`   conectados en ${Date.now() - inicio} ms`);
+  await hasta("la caseta ya puede hablar", voz(caseta, "hablando"));
+  const [vCaseta, vAna] = await Promise.all([hasta("la caseta oye a la casa", async () => (await volumen(caseta)) > 0.01), hasta("la casa oye a la caseta", async () => (await volumen(ana)) > 0.01)]);
+  await hasta("la pantalla dice quién habla", () => ana.locator("[data-se-oye]").isVisible());
+  await Promise.all([ana.screenshot({ path: `${FOTOS}/2-casa-habla.png` }), caseta.screenshot({ path: `${FOTOS}/2-caseta-habla.png` })]);
+  ok(vCaseta && vAna && !(await caseta.getByText("AUTORIZADO").isVisible()), "hablar no autoriza");
+
+  await hasta("a la otra persona se le avisa que ya contestaron", () => luis.getByText("Tu casa ya contestó esta llamada.").isVisible(), 12);
+  await boton(luis, "Hablar con la caseta").click();
+  await hasta("y no puede entrar a oír", () => luis.getByText("Otra persona de tu casa ya está hablando con la caseta.").isVisible());
+  for (const [n, q] of [["03", "otra cuenta de la casa"], ["05", "otra casa"], ["06", "la caseta de otro condominio"], ["04", "la administración"]]) ok((await pedir(n, { llamada: id })).c === 409, `${q} no recibe pase`);
+  ok((await pedir("05", { llamada: id, contestar: true })).c === 409, "otra casa no puede contestar");
+  ok((await pedir("02", { llamada: id }, { origin: "https://otra.example" })).c === 403, "otra página no puede pedir pase");
+  ok((await pedir(null, { llamada: id })).c !== 200, "sin sesión no hay pase");
+  ok((await pedir("02", { llamada: "x" })).c === 400, "dato inválido");
+  const pase = (await pedir("02", { llamada: id })).j.pase;
+  const datos = JSON.parse(Buffer.from(pase.split(".")[1], "base64url"));
+  ok(datos.sub === "casa" && datos.video.room === `interfon-${id}` && datos.exp - Date.now() / 1000 <= 181 && !JSON.stringify(datos).includes("Ejemplo"), "el pase es de una sola llamada, caduca y no lleva datos", JSON.stringify(datos));
+  ok((await salas.listParticipants(`interfon-${id}`)).length === 2, "solo hay dos personas en la conversación");
+
+  await boton(ana, "Silenciarme").click();
+  await hasta("al silenciarse, la caseta deja de oír", async () => (await volumen(caseta)) < 0.005);
+  await boton(ana, "Activar micrófono").click();
+  await hasta("y vuelve a oír al activarlo", async () => (await volumen(caseta)) > 0.01);
+
+  await boton(ana, "Colgar").click();
+  await hasta("si la casa cuelga, la caseta sabe que falta autorizar", voz(caseta, "solo"));
+  await ana.screenshot({ path: `${FOTOS}/3-casa-colgo.png` });
+  await boton(ana, "Volver a hablar").click();
+  await hasta("la casa puede volver", voz(ana, "hablando"));
+  if (!(await hasta("y se vuelven a oír", async () => (await volumen(caseta)) > 0.01))) {
+    console.log("   caseta:", await caseta.evaluate(() => [...document.querySelectorAll("audio")].map((a) => ({ pausa: a.paused, listo: a.readyState, pistas: a.srcObject?.getTracks().map((t) => [t.readyState, t.muted, t.enabled]) }))));
+    console.log("   sala:", JSON.stringify((await salas.listParticipants(`interfon-${id}`)).map((x) => [x.identity, x.tracks.map((t) => [t.sid, t.muted])])));
+  }
+
+  await boton(ana, "Autorizar").click();
+  await hasta("la caseta ve AUTORIZADO", () => caseta.getByText("AUTORIZADO", { exact: true }).isVisible());
+  await hasta("la conversación se cierra en los dos lados", async () => !(await caseta.locator("[data-voz]").count()) && !(await ana.locator("[data-voz]").count()));
+  await hasta("y en el servicio de voz", async () => !(await salas.listRooms([`interfon-${id}`])).length);
+  await caseta.screenshot({ path: `${FOTOS}/4-caseta-autorizado.png` });
+
+  await ana.waitForTimeout(4000);
+  const dos = await llamar(caseta, CON, "Otra Persona");
+  await hasta("segunda llamada: suena otra vez", () => boton(ana, "Contestar y hablar").isVisible(), 12);
+  await ana.waitForTimeout(700);
+  await boton(ana, "Contestar y hablar").click();
+  await hasta("segunda llamada: hablan", voz(caseta, "hablando"));
+  await boton(caseta, "Terminar la llamada").click();
+  await hasta("si la caseta termina, la casa deja de estar en línea", async () => !(await ana.locator("[data-voz]").count()));
+  ok((await pedir("02", { llamada: dos, contestar: true })).j.resultado === "cancelada", "y ya no puede volver a entrar");
+
+  const [caseta2, ana2] = await Promise.all([persona("01", SIN), persona("02", SIN)]);
+  await ana2.goto(SIN + "/residente");
+  const tres = await llamar(caseta2, SIN, "Tercera Persona");
+  await hasta("sin las llaves de voz: la llamada llega como siempre", () => boton(ana2, "Autorizar").isVisible(), 12);
+  ok(!(await boton(ana2, "Contestar y hablar").count()), "sin las llaves no aparece el botón de voz");
+  ok((await pedir("02", { llamada: tres, contestar: true }, { base: SIN })).c === 404, "ni responde la ruta de voz");
+  await ana2.waitForTimeout(700);
+  await boton(ana2, "No autorizar").click();
+  await hasta("y los botones funcionan igual", () => caseta2.getByText("NO AUTORIZADO", { exact: true }).isVisible());
+} catch (e) {
+  mal++;
+  console.log("FALLA", e);
+} finally {
+  await Promise.all(navegadores.map((n) => n.close().catch(() => null)));
+}
+console.log(`${bien} bien, ${mal} mal`);
+process.exit(mal ? 1 : 0);

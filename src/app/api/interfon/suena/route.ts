@@ -9,9 +9,10 @@ import { adminClient } from "@/lib/supabase/admin";
 export async function GET(request: NextRequest) {
   const id = request.nextUrl.searchParams.get("id") ?? "";
   if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id)) return NextResponse.json({ error: "Datos inválidos" }, { status: 400 });
-  const { data, error } = await adminClient().from("interfon_llamadas").select("estado, expira_en").eq("id", id).maybeSingle();
+  const { data, error } = await adminClient().from("interfon_llamadas").select("estado, expira_en, contestada_en").eq("id", id).maybeSingle();
   if (error) return NextResponse.json({ error: "Sin respuesta" }, { status: 503 });
-  const espera = data?.estado === "llamando";
+  // Si alguien de la casa ya la contestó, los demás celulares se callan y quitan el aviso.
+  const espera = data?.estado === "llamando" && !data.contestada_en;
   const suena = espera && Date.parse(data.expira_en) > Date.now();
   // Perdida: todavía se puede responder tarde, así que el aviso conserva sus botones.
   const perdida = !suena && (espera || data?.estado === "sin_respuesta");
