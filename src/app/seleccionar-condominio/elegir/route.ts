@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { opcionesInscripcion } from "@/lib/sesion";
 
 /**
  * Fija la inscripción activa y entra al panel. Es una ruta (y no código de la página)
@@ -16,7 +17,7 @@ export async function GET(request: NextRequest) {
   // Solo se acepta una inscripción activa de este mismo usuario
   const { data } = await supabase
     .from("inscripciones")
-    .select("id")
+    .select("id, rol")
     .eq("id", id)
     .eq("user_id", user.id)
     .eq("estado", "activo")
@@ -25,6 +26,6 @@ export async function GET(request: NextRequest) {
 
   await supabase.rpc("registrar_ingreso", { p_inscripcion: data.id });
   const respuesta = NextResponse.redirect(new URL("/panel", request.url));
-  respuesta.cookies.set("inscripcion_activa", data.id, { httpOnly: true, sameSite: "lax", path: "/" });
+  respuesta.cookies.set("inscripcion_activa", data.id, opcionesInscripcion(data.rol));
   return respuesta;
 }

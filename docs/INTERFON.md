@@ -82,7 +82,8 @@ No necesita llaves ni servicios nuevos: usa las VAPID y `SUPABASE_SERVICE_ROLE_K
 
 ## Límites conocidos
 
-- La sesión dura 24 horas (`src/proxy.ts`). A quien no haya entrado ese día, el aviso le llega, pero tiene que iniciar sesión para responder.
+- La sesión de quien es solo residente dura 30 días desde que escribe su contraseña; usar la app no la alarga (`src/lib/sesion.ts`, `src/proxy.ts`). Quien además tiene otro rol, o es del comité, sigue en 24 horas: el aviso le llega, pero pasado ese tiempo tiene que iniciar sesión para responder.
+- «Cerrar sesión» la cierra en todos los equipos de esa cuenta. Sirve si se pierde un celular; también apaga las respuestas desde los demás.
 - Con el celular bloqueado es una notificación que se repite, no un timbre continuo como el de una llamada. Eso necesita una app de tienda.
 - El sonido con la app cerrada lo pone el celular: la web no puede elegirlo ni alargarlo. En Android cada quien puede escoger uno largo en los ajustes del aviso.
 - En Android, según los ajustes del celular, los botones del aviso podrían usarse sin desbloquearlo.
