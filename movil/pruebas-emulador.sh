@@ -79,6 +79,8 @@ adb logcat -d -s Pantalla:I | cut -c 32- || true
 adb logcat -d -s Caseta TestRunner:I NotificationService RingtonePlayer Ringtone:W MediaPlayer:W MediaPlayerNative:W | cut -c 1-220 | tail -120 || true
 if ! grep -qE '^OK \(' resultados/pruebas.txt; then
   echo '== Cierres inesperados'
+  adb shell dumpsys activity exit-info "$paquete" | grep -E 'reason=|description=|timestamp=' | head -30 || true
+  grep -E 'ActivityManager: (Killing|Process|Force)|lowmemorykiller|lmkd|[Rr]ender(er)? process|F DEBUG|FATAL' resultados/registro.txt | cut -c 1-260 | tail -40 || true
   adb logcat -d -b crash | cut -c 1-260 | head -120
   exit 1
 fi

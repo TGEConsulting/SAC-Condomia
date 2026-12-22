@@ -284,6 +284,25 @@ public class LlamadaTest {
         assertNull("atendida en la página: no queda como perdida", perdida());
     }
 
+    /** Android cierra el motor de la página cuando le falta memoria: la llamada no se puede cortar por eso. */
+    @Test
+    public void siSeCierraElMotorDeLaPaginaLaLlamadaSigue() {
+        caseta.pagina = "<!doctype html><title>Condomia</title><p>Panel de prueba</p>";
+        Instrumentation.ActivityMonitor abiertas = in.addMonitor(MainActivity.class.getName(), null, false);
+        c.startActivity(new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        MainActivity app = (MainActivity) abiertas.waitForActivityWithTimeout(10000);
+        assertNotNull(app);
+        assertNotNull("la página", cel.wait(Until.findObject(By.text("Panel de prueba")), 20000));
+        llega(id, 1, 30);
+        espera("el tono", 8000, this::sonandoTono);
+        in.runOnMainSync(() -> app.getBridge().getWebView().loadUrl("chrome://crash"));
+        espera("que se quite la página caída", 10000, app::isDestroyed);
+        assertNotNull("y se abra otra", abiertas.waitForActivityWithTimeout(10000));
+        in.removeMonitor(abiertas);
+        SystemClock.sleep(2000);
+        assertTrue("sigue sonando", sonandoTono());
+    }
+
     private void llega(String llamada, int intento, int segundos) {
         Map<String, String> d = new HashMap<>();
         d.put("llamada", llamada);

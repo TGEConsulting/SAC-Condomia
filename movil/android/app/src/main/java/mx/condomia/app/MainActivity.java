@@ -2,8 +2,13 @@ package mx.condomia.app;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.util.Log;
+import android.webkit.RenderProcessGoneDetail;
+import android.webkit.WebView;
 import androidx.activity.EdgeToEdge;
+import androidx.lifecycle.Lifecycle;
 import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.WebViewListener;
 import mx.condomia.app.caseta.CasetaPlugin;
 import mx.condomia.app.caseta.Servidor;
 
@@ -19,8 +24,24 @@ public class MainActivity extends BridgeActivity {
         config = Servidor.configuracion(this);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
+        if (getBridge() != null) getBridge().addWebViewListener(siSeCaeLaPagina);
         if (savedInstanceState == null) abrirRuta(getIntent());
     }
+
+    /**
+     * Android puede cerrar el motor que dibuja la página, sobre todo con la app atrás y poca memoria. Si nadie lo atiende, cierra
+     * también la app entera y se corta la llamada que esté sonando. Aquí solo se quita la página, y se abre otra si se estaba viendo.
+     */
+    private final WebViewListener siSeCaeLaPagina = new WebViewListener() {
+        @Override
+        public boolean onRenderProcessGone(WebView pagina, RenderProcessGoneDetail detalle) {
+            Log.w("Caseta", "Se cerró el motor de la página; falló: " + detalle.didCrash());
+            boolean seVeia = getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED);
+            finish();
+            if (seVeia) startActivity(new Intent(MainActivity.this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+            return true;
+        }
+    };
 
     @Override
     protected void onNewIntent(Intent intent) {
