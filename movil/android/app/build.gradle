@@ -24,7 +24,6 @@ android {
     }
     lint {
         textReport = true
-        textOutput = file("/dev/stdout")
         sarifReport = false // el de esta versión de Android Gradle Plugin falla al escribirse
     }
     buildTypes {

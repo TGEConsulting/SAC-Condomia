@@ -34,6 +34,8 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+          cache: gradle
+          cache-dependency-path: movil/android/**/*.gradle
       - run: npm ci --ignore-scripts
       - run: npx cap sync android
       - name: Compilar la versión de prueba
@@ -63,11 +65,16 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+          cache: gradle
+          cache-dependency-path: movil/android/**/*.gradle
       - run: npm ci --ignore-scripts
       - run: npx cap sync android
       - name: Compilar la versión de tienda y revisar el código
         working-directory: movil/android
         run: ./gradlew --no-daemon :app:assembleRelease :app:lintDebug
+      - name: Observaciones
+        if: always()
+        run: cat android/app/build/reports/lint-results-debug.txt
 
   probar:
     needs: compilar
