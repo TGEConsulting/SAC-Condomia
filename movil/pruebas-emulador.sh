@@ -8,14 +8,25 @@ bin=$sdk/cmdline-tools/latest/bin
 imagen="system-images;android-$api;google_apis;x86_64"
 paquete=mx.condomia.app.prueba
 export PATH="$sdk/platform-tools:$sdk/emulator:$bin:$PATH"
-mkdir -p resultados
+export ANDROID_AVD_HOME=$HOME/.android/avd # sin esto, avdmanager y emulator pueden usar carpetas distintas
+mkdir -p resultados "$ANDROID_AVD_HOME"
 
 yes | sdkmanager --licenses >/dev/null || true
 sdkmanager --install emulator platform-tools "$imagen" >/dev/null
 echo no | avdmanager create avd --force --name caseta --package "$imagen" --device pixel_6 >/dev/null
 emulator -avd caseta -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none >resultados/emulador.txt 2>&1 &
 trap 'adb emu kill >/dev/null 2>&1 || true' EXIT
-timeout 300 bash -c 'adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done'
+emulador=$!
+for _ in $(seq 150); do
+  [ "$(timeout 5 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && encendio=1 && break
+  kill -0 "$emulador" 2>/dev/null || break
+  sleep 2
+done
+if [ -z "${encendio:-}" ]; then
+  echo "El emulador no encendió:"
+  tail -40 resultados/emulador.txt
+  exit 1
+fi
 adb shell settings put global window_animation_scale 0
 adb shell settings put global transition_animation_scale 0
 adb shell settings put global animator_duration_scale 0
