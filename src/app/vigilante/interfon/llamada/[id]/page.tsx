@@ -2,9 +2,9 @@ import { redirect } from "next/navigation";
 import { contextoRol } from "@/lib/contexto";
 import { ahoraMs } from "@/lib/fechas";
 import { moduloActivo } from "@/lib/modulos";
-import { COLUMNAS_LLAMADA, MOTIVOS, REGLAS_SIN_RESPUESTA, type Llamada } from "@/lib/interfon";
+import { COLUMNAS_LLAMADA, instruccionCaseta, MOTIVOS, type Llamada } from "@/lib/interfon";
 import { ChatCaseta } from "@/app/interfon/chat";
-import { mensajesDeCasa, reglaSinRespuesta } from "@/app/interfon/datos";
+import { mensajesDeCasa, reglaDeLlamada } from "@/app/interfon/datos";
 import { Regreso } from "../../../regreso";
 import { enviarDesdeCaseta, leerEnCaseta } from "../../acciones";
 import { EsperaRespuesta } from "./espera";
@@ -24,11 +24,14 @@ export default async function LlamadaCaseta({ params }: { params: Promise<{ id: 
       : moduloActivo(condominio.modulos, "visitas")
         ? { href: `/vigilante/sin-qr?llamada=${l.id}`, texto: "Registrar la entrada" }
         : null;
-  // Si nadie contesta, manda la regla del condominio.
-  const regla = REGLAS_SIN_RESPUESTA[await reglaSinRespuesta(supabase, condominioId)];
+  // Si nadie contesta, manda la regla que dejó la casa; si no eligió, no se deja pasar.
+  const vigente = await reglaDeLlamada(supabase, l.id);
+  const regla = instruccionCaseta(vigente, l.motivo);
+  // «Recibir en caseta» solo se registra como entrega, nunca como entrada.
+  const seRegistra = vigente.regla !== "caseta" || registro?.href.startsWith("/vigilante/paquetes");
   const sinRespuesta = {
-    texto: regla.caseta,
-    registro: regla.registro && registro ? { href: registro.href.replace("?llamada=", "?sin_respuesta="), texto: regla.registro } : null,
+    texto: regla.texto,
+    registro: regla.registro && registro && seRegistra ? { href: registro.href.replace("?llamada=", "?sin_respuesta="), texto: regla.registro } : null,
   };
   return (
     <>

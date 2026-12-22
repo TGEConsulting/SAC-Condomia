@@ -7,6 +7,7 @@ import { DatosRepartidor } from "../datos-repartidor";
 import { Regreso } from "../regreso";
 import { llamadaSinRespuesta, llamadaVigente } from "@/app/interfon/datos";
 import { MODO_ENTREGA } from "@/lib/entregas";
+import { recordatorioRegistro } from "@/lib/interfon";
 
 export const metadata = { title: "Entregas / Servicios · Vigilancia" };
 
@@ -18,8 +19,10 @@ export default async function RegistrarPaquete({ searchParams }: { searchParams:
   const validas = ((data ?? []) as string[]).map(String);
   // Viene de una llamada del interfón: solo si esa casa la autorizó se llenan la unidad y la autorización.
   const llamada = llamadaId ? await llamadaVigente(supabase, condominioId, llamadaId) : null;
-  // Nadie contestó y la regla del condominio permite recibirla: queda como no autorizada por la casa.
+  // Nadie contestó y la regla permite recibirla: queda como no autorizada por la casa.
   const perdida = !llamada && perdidaId ? await llamadaSinRespuesta(supabase, condominioId, perdidaId) : null;
+  // Regla de la casa: se recibe en caseta. La casa y el modo quedan fijos; el servidor los vuelve a poner al guardar.
+  const enCaseta = perdida?.regla === "caseta";
   // Las unidades bloqueadas por adeudo no reciben paquetería: se avisa al agregarlas, antes de tomar las fotos.
   const { data: adeudo } = await supabase.rpc("unidades_bloqueadas_caseta", { p_condominio: condominioId });
   const bloqueadas = (Array.isArray(adeudo) ? adeudo : []).map(String);
@@ -54,12 +57,18 @@ export default async function RegistrarPaquete({ searchParams }: { searchParams:
             <div>
               {perdida && (
                 <p role="status" className="mb-3 rounded-lg bg-amber-soft p-3 text-sm font-semibold">
-                  La casa {perdida.unidad} no contestó: {perdida.visitante}. {perdida.regla === "administracion" ? "Regístrala solo si la administración ya aceptó." : "Tu condominio te deja decidir."} Queda como no autorizada por la casa.
+                  La casa {perdida.unidad} no contestó: {perdida.visitante}. {recordatorioRegistro(perdida)} Queda como no autorizada por la casa.
                   <input type="hidden" name="sin_respuesta" value={perdida.id} />
                 </p>
               )}
-              <p className="mb-1 text-sm font-semibold">Unidades (obligatorio)</p>
-              <SelectorUnidades validas={validas} bloqueadas={bloqueadas} requerida esperadas={esperadasPorUnidad} inicial={perdida ? [perdida.unidad] : undefined} />
+              {enCaseta ? (
+                <input type="hidden" name="unidades" value={perdida.unidad} />
+              ) : (
+                <>
+                  <p className="mb-1 text-sm font-semibold">Unidades (obligatorio)</p>
+                  <SelectorUnidades validas={validas} bloqueadas={bloqueadas} requerida esperadas={esperadasPorUnidad} inicial={perdida ? [perdida.unidad] : undefined} />
+                </>
+              )}
             </div>
           )}
           <label className="block text-sm font-semibold">
@@ -87,7 +96,8 @@ export default async function RegistrarPaquete({ searchParams }: { searchParams:
               </div>
             </fieldset>
           )}
-          <fieldset className="space-y-2">
+          {enCaseta && <input type="hidden" name="modo" value="vigilancia" />}
+          {!enCaseta && <fieldset className="space-y-2">
             <legend className="text-sm font-semibold">Modo de entrega (obligatorio)</legend>
             {Object.entries(MODO_ENTREGA).map(([v, t]) => (
               <label key={v} className="flex min-h-11 items-center gap-2 rounded-lg border border-mute bg-surface p-2 text-sm has-[:checked]:bg-green-soft has-[:checked]:font-semibold">
@@ -95,7 +105,7 @@ export default async function RegistrarPaquete({ searchParams }: { searchParams:
                 {t}
               </label>
             ))}
-          </fieldset>
+          </fieldset>}
           <DatosRepartidor condominioId={condominioId} />
           <BotonEnvio className="min-h-12 w-full touch-manipulation rounded-lg border border-navy bg-green font-extrabold text-tinta-fija" pendiente="Registrando…">Registrar y avisar</BotonEnvio>
         </form>

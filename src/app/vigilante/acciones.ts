@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { contextoRol } from "@/lib/contexto";
-import { respuestaTardia } from "@/app/interfon/datos";
+import { llamadaSinRespuesta, respuestaTardia } from "@/app/interfon/datos";
 import { hoyISO } from "@/lib/fechas";
 import { rutaValida } from "@/lib/fotos";
 import { despacharPush } from "@/lib/push";
@@ -93,7 +93,7 @@ export async function visitaSinQr(formData: FormData) {
   const placa = String(formData.get("vehiculo") ?? "").trim().toUpperCase().replace(/\s+/g, " ");
   // Llamada del interfón con la que la casa autorizó. La base comprueba que sea de esa casa, vigente y sin usar.
   let llamada = String(formData.get("llamada") ?? "");
-  // Nadie contestó y la regla del condominio deja registrar: se lleva la llamada para comprobar al final si contestaron tarde.
+  // Nadie contestó y la regla de la casa deja registrar: se lleva la llamada para comprobar al final si contestaron tarde.
   const perdida = String(formData.get("sin_respuesta") ?? "");
   const conPerdida = ES_ID.test(perdida);
   let conLlamada = ES_ID.test(llamada);
@@ -188,11 +188,15 @@ export async function registrarPaqueteCaseta(formData: FormData) {
     if (tarde?.estado === "autorizada") return registrarEntregaConLlamada(perdida, formData);
   }
   const conError = `/vigilante/paquetes?${conPerdida ? `sin_respuesta=${perdida}&` : ""}error=`;
-  const unidades = [...new Set(formData.getAll("unidades").map(String).filter(Boolean))];
+  // La casa pidió recibir en caseta: la casa y el modo salen de la llamada, no del formulario, y queda escrito por qué se recibió.
+  const regla = conPerdida ? await llamadaSinRespuesta(supabase, condominioId, perdida) : null;
+  const enCaseta = regla?.regla === "caseta" ? regla : null;
+  const unidades = enCaseta ? [enCaseta.unidad] : [...new Set(formData.getAll("unidades").map(String).filter(Boolean))];
   if (!unidades.length) redirect(conError + encodeURIComponent("Agrega al menos una unidad."));
   // Nadie contestó: no se puede marcar como autorizada por la casa, aunque el formulario lo diga.
   const autorizada = conPerdida ? "no" : String(formData.get("autorizada") ?? "");
-  const modo = String(formData.get("modo") ?? "");
+  const modo = enCaseta ? "vigilancia" : String(formData.get("modo") ?? "");
+  const nota = [enCaseta ? "Nadie contestó; se recibió en caseta por la regla de la casa." : "", String(formData.get("nota") ?? "").trim()].filter(Boolean).join(" ");
   if (autorizada !== "si" && autorizada !== "no") redirect(conError + encodeURIComponent("Indica si el residente autorizó la entrega."));
   if (!["puerta", "vigilancia", "llamar"].includes(modo)) redirect(conError + encodeURIComponent("Indica el modo de entrega."));
   const { falta, ...repartidor } = datosRepartidor(formData, condominioId);
@@ -204,7 +208,7 @@ export async function registrarPaqueteCaseta(formData: FormData) {
     p_unidades: unidades,
     p_mensajeria: String(formData.get("mensajeria") ?? "").trim() || null,
     p_guia: String(formData.get("guia") ?? "").trim() || null,
-    p_nota: String(formData.get("nota") ?? "").trim() || null,
+    p_nota: nota || null,
     ...repartidor,
   });
   await despacharPush().catch(() => 0);

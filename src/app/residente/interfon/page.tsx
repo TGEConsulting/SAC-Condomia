@@ -39,6 +39,13 @@ export default async function Caseta() {
       {/* Sin los avisos encendidos, la llamada solo se ve con la app abierta. Con ellos encendidos queda la prueba con la app cerrada. */}
       <PushBoton soloActivar conPrueba />
       <ChatCaseta condominioId={condominioId} unidad={unidad} lado="casa" iniciales={mensajes} enviar={enviarDesdeCasa} leer={leerEnCasa} />
+      <Link href="/residente/interfon/reglas" className="flex min-h-14 touch-manipulation items-center justify-between gap-3 border-2 border-navy bg-surface px-4 py-2 active:bg-track">
+        <span>
+          <span className="block font-extrabold">Si nadie contesta</span>
+          <span className="block text-sm text-mute">Qué hace la caseta con visitas, paquetes y proveedores</span>
+        </span>
+        <span aria-hidden className="font-extrabold">›</span>
+      </Link>
       <Tarjeta titulo="Llamadas de la caseta">
         {llamadas.length ? (
           <ul className="divide-y divide-line">
