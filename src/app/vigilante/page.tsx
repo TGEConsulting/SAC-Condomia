@@ -124,12 +124,12 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
             key={href}
             href={href}
             aria-label={pendientes ? `${etiqueta}, ${textoBurbuja[href]}: ${pendientes}` : undefined}
-            className="relative flex min-h-32 flex-col items-center justify-center gap-2 border-2 border-navy bg-green p-3 text-center text-lg font-extrabold text-tinta-fija shadow-[6px_6px_0_var(--navy)] touch-manipulation transition-[translate,box-shadow] duration-100 active:translate-x-1 active:translate-y-1 active:shadow-[2px_2px_0_var(--navy)] motion-reduce:transition-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue"
+            className="relative flex min-h-32 flex-col items-center justify-center gap-2 border-2 border-navy bg-orange p-3 text-center text-lg font-extrabold text-tinta-fija shadow-[6px_6px_0_var(--navy)] touch-manipulation transition-[translate,box-shadow] duration-100 active:translate-x-1 active:translate-y-1 active:shadow-[2px_2px_0_var(--navy)] motion-reduce:transition-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue"
           >
             <Icono size={32} />
             {etiqueta}
             {pendientes > 0 && (
-              <span aria-hidden className="absolute -right-2 -top-2 flex h-9 min-w-9 items-center justify-center rounded-full border-2 border-navy bg-orange px-2 text-base font-extrabold text-tinta-fija">
+              <span aria-hidden className="absolute -right-2 -top-2 flex h-9 min-w-9 items-center justify-center rounded-full border-2 border-surface bg-green px-2 text-base font-extrabold text-tinta-fija">
                 {pendientes > 99 ? "99+" : pendientes}
               </span>
             )}
