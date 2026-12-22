@@ -5,8 +5,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { CircleCheck, CircleX, PhoneMissed } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { buttonVariants } from "@/components/tge";
-import { autorizacionVigente, COLUMNAS_LLAMADA, ESPERA_SEG, estadoVisible, MARGEN_TARDE_MS, MAX_INTENTOS, type Llamada } from "@/lib/interfon";
-import { cerrarLlamada, repetirLlamada } from "../../acciones";
+import { autorizacionVigente, AVISO_BAJAR, COLUMNAS_LLAMADA, ESPERA_SEG, estadoVisible, MARGEN_TARDE_MS, MAX_INTENTOS, type Llamada } from "@/lib/interfon";
+import { cerrarLlamada, enviarDesdeCaseta, repetirLlamada } from "../../acciones";
 
 const CONSULTA_MS = 2000;
 const REPETIR_MS = 11_000;
@@ -18,13 +18,14 @@ export function EsperaRespuesta({ inicial, ahoraServidor, registro, sinRespuesta
   ahoraServidor: number;
   registro: { href: string; texto: string } | null;
   /** Lo que manda la regla de la casa cuando nadie contesta. */
-  sinRespuesta: { texto: string; registro: { href: string; texto: string } | null };
+  sinRespuesta: { texto: string; avisar: boolean; registro: { href: string; texto: string } | null };
 }) {
   const [l, setL] = useState(inicial);
   const [ahora, setAhora] = useState(ahoraServidor);
   const [ocupado, setOcupado] = useState(false);
   const [fallo, setFallo] = useState("");
   const [sinRed, setSinRed] = useState(false);
+  const [avisada, setAvisada] = useState(false);
   const id = inicial.id;
 
   const consultar = useCallback(async () => {
@@ -72,6 +73,13 @@ export function EsperaRespuesta({ inicial, ahoraServidor, registro, sinRespuesta
     if (error) setFallo(error);
     await consultar();
     setOcupado(false);
+  }
+
+  /** El residente baja por su paquete: se le avisa por el chat, y aquí no se registra nada. */
+  async function avisarQueBaje() {
+    const error = await enviarDesdeCaseta(l.unidad, AVISO_BAJAR);
+    if (!error) setAvisada(true);
+    return error;
   }
 
   const restan = Math.max(0, Math.min(ESPERA_SEG, Math.ceil((Date.parse(l.expira_en) - ahora) / 1000)));
@@ -139,6 +147,14 @@ export function EsperaRespuesta({ inicial, ahoraServidor, registro, sinRespuesta
           ) : (
             <p className="text-sm text-mute">Ya se intentó {MAX_INTENTOS} veces.</p>
           )}
+          {sinRespuesta.avisar &&
+            (avisada ? (
+              <p role="status" className="rounded-lg bg-green-soft p-3 font-semibold">Aviso enviado a la casa {l.unidad}.</p>
+            ) : (
+              <button type="button" disabled={ocupado} onClick={() => void hacer(avisarQueBaje)} className={`${buttonVariants({ variant: "secondary", size: "lg" })} w-full`}>
+                Avisar a la casa que baje
+              </button>
+            ))}
           {sinRespuesta.registro && <Link href={sinRespuesta.registro.href} className={`${buttonVariants({ variant: "secondary", size: "lg" })} w-full`}>{sinRespuesta.registro.texto}</Link>}
           {otraVez}
         </>

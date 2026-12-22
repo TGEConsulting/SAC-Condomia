@@ -26,8 +26,6 @@ export const MODULOS: { clave: string; etiqueta: string; rutas: string[]; apagad
   { clave: "documentos", etiqueta: "Documentos", rutas: ["/admin/documentos", "/residente/documentos"] },
   // Interfón: va desde Pro, pero está en piloto: por ahora ningún plan lo prende solo, se prende por condominio en Panel maestro.
   { clave: "interfon", etiqueta: "Interfón de caseta", rutas: ["/admin/interfon", "/residente/interfon", "/vigilante/interfon"], apagadoSinDato: true, piloto: true },
-  // Opción del interfón, no un módulo con pantallas: deja que una casa elija «Recibirlo en caseta». Ningún plan la prende sola.
-  { clave: "recibir_en_caseta", etiqueta: "Interfón: recibir paquetes en caseta", rutas: [], apagadoSinDato: true, piloto: true },
   { clave: "mercado", etiqueta: "Mercado vecinal", rutas: ["/admin/mercado", "/residente/mercado"], apagadoSinDato: true },
 ];
 
