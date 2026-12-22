@@ -34,6 +34,11 @@ for _ in $(seq 60); do
   sleep 2
 done
 echo "Tono del celular: $tono"
+# En la imagen de Android 11 ninguna notificación suena durante los primeros minutos de encendida; después, siempre.
+if [ "$api" -lt 31 ]; then
+  encendido=$(adb shell cut -d. -f1 /proc/uptime | tr -d '\r')
+  [ "$encendido" -ge 240 ] || sleep $((240 - encendido))
+fi
 adb shell settings put global window_animation_scale 0
 adb shell settings put global transition_animation_scale 0
 adb shell settings put global animator_duration_scale 0
