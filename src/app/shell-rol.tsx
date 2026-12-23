@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { MarcaSAC } from "./marca";
 import { FondoTemporada } from "./fondo-temporada";
 import { AvisoApp } from "./aviso-app";
+import { AvisoPrivacidad } from "./aviso-privacidad";
 import { NavRol, type ItemNav } from "./nav-rol";
 import { LogoCondominio } from "./navidad";
 import { logoNavideno } from "@/lib/temporada";
@@ -29,6 +30,7 @@ export async function ShellRol({ supabase, userId, rol, condominio, logoUrl, not
         </div>
       </header>
       <main className="space-y-4 p-4">
+        <AvisoPrivacidad supabase={supabase} userId={userId} />
         <AvisoApp />
         {children}
       </main>

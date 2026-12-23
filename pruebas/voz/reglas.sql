@@ -22,6 +22,8 @@ create function t.entra(l uuid, quien text, u text default '104', ine text defau
 create function t.paquete(l uuid, modo text, ine text default 'foto') returns void language sql as $$ select public.interfon_registrar_entrega_regla(l, 'Correo Ejemplo', null, null, 'A pie', null, ine, 'Pedro Ejemplo', modo) $$;
 create function t.dato(l uuid) returns text language sql security definer as $$ select estado || '/' || coalesce(regla_aplicada, '-') || '/' || (regla_usada_en is not null) || '/' || (respondida_en is not null) || '/' || (usada_en is not null) from public.interfon_llamadas where id = l $$;
 create function t.como_dueno(sql text) returns void language plpgsql security definer as $$ begin execute sql; end $$;
+create function t.llama(u text) returns uuid language sql as $$ select public.interfon_llamar('a0000000-0000-0000-0000-000000000001', u, 'Persona Ejemplo', 'visita') $$;
+create function t.sueltas() returns bigint language sql security definer as $$ select count(*) from public.interfon_llamadas where estado = 'llamando' $$;
 create table t.x (k text primary key, v uuid); grant all on t.x to authenticated;
 grant execute on all functions in schema t to authenticated;
 set local role authenticated;
@@ -85,13 +87,28 @@ select t.regla('entrega', 'caseta'); select t.falla($$select t.paquete((select v
 select t.regla('entrega', 'vigilante'); select t.paquete((select v from t.x where k = 'e2'), 'vigilancia');
 select t.ok((select modo = 'vigilancia' and autorizada is false from public.paquetes where interfon_regla_id = (select v from t.x where k = 'e2')), 'si decide el vigilante, vale el modo que eligió');
 
--- Casa restringida
-select t.regla('entrega', 'puerta'); select t.como_dueno($$insert into private.bloqueadas values ('104')$$);
-select t.ok((public.interfon_regla_de_llamada((select v from t.x where k = 'e3')) ->> 'bloqueada')::boolean and (public.interfon_regla_de_llamada((select v from t.x where k = 'v4')) ->> 'bloqueada')::boolean, 'con adeudo, la caseta ve que las reglas no aplican');
-select t.falla($$select t.entra((select v from t.x where k = 'v4'), 'Siete Ejemplo')$$, 'no permite', 'con adeudo no entra nadie por la regla');
-select t.falla($$select t.paquete((select v from t.x where k = 'e3'), 'puerta')$$, 'no permite', 'ni paquetes');
-select t.soy('02'); select public.interfon_responder((select v from t.x where k = 'v4'), true);
-select t.soy('01'); select t.ok(t.dato((select v from t.x where k = 'v4')) like 'autorizada/-/false%', 'pero la casa sí puede autorizar al contestar');
+-- Casa restringida por adeudo: no se le llama y ninguna regla suya aplica
+insert into t.x values ('v5', t.llamada('visita')), ('w1', t.llamada('servicio')); select t.regla('entrega', 'puerta'), t.regla('servicio', 'vigilante');
+select t.como_dueno($$insert into private.bloqueadas values ('104')$$);
+select t.falla($$select t.llama('104')$$, 'Unidades bloqueadas', 'a una casa con adeudo no se le llama');
+select t.ok(t.sueltas() = 0, 'y no queda ninguna llamada ni aviso');
+select t.falla($$select public.interfon_repetir((select v from t.x where k = 'v5'), true)$$, 'Unidades bloqueadas', 'ni se le vuelve a llamar con una llamada anterior');
+insert into t.x values ('otra', t.llama('107'));
+select t.ok(t.dato((select v from t.x where k = 'otra')) like 'llamando%', 'a las demás casas se les llama igual');
+select t.ok((select bool_and((public.interfon_regla_de_llamada(v) ->> 'bloqueada')::boolean) from t.x where k in ('e3', 'v4', 'w1')) and not (public.interfon_regla_de_llamada((select v from t.x where k = 'otra')) ->> 'bloqueada')::boolean, 'la caseta ve que sus reglas no aplican, y las de otra casa sí');
+select t.falla($$select t.entra((select v from t.x where k = 'v4'), 'Siete Ejemplo')$$, 'Unidades bloqueadas', 'con adeudo no entra nadie por la regla');
+select t.falla($$select t.entra((select v from t.x where k = 'w1'), 'Ocho Ejemplo')$$, 'Unidades bloqueadas', 'tampoco si la regla era que decida el vigilante');
+select t.falla($$select t.paquete((select v from t.x where k = 'e3'), 'puerta')$$, 'Unidades bloqueadas', 'ni paquetes');
+insert into public.visitas (condominio_id, registrada_por, unidad, visitante, vehiculo, foto_ine, fecha, estado, ingreso_en) values (:C, auth.uid(), '104', 'Acudió Ejemplo', 'A pie', 'foto', current_date, 'ingreso', now());
+select t.ok(exists (select 1 from public.visitas where visitante = 'Acudió Ejemplo'), 'si el residente acude a la caseta, su visita se registra como siempre');
+select t.soy('03'); select public.interfon_enviar(:C, '104', 'casa', 'Mensaje de ejemplo'); select t.soy('01'); select public.interfon_enviar(:C, '104', 'caseta', 'Respuesta de ejemplo');
+select t.ok((select count(*) = 2 from public.interfon_mensajes where unidad = '104'), 'los mensajes no cambian, en los dos sentidos');
+select t.falla($$select private.interfon_restringida('a0000000-0000-0000-0000-000000000001', '104')$$, 'permission denied', 'nadie consulta la restricción directo');
+select t.como_dueno($$delete from private.bloqueadas$$);
+insert into t.x values ('vuelve', t.llama('104'));
+select t.ok(t.dato((select v from t.x where k = 'vuelve')) like 'llamando%', 'al quitarse la restricción se le vuelve a llamar, sin hacer nada más');
+select t.soy('02'); select public.interfon_responder((select v from t.x where k = 'vuelve'), true);
+select t.ok(t.dato((select v from t.x where k = 'vuelve')) like 'autorizada%', 'y puede autorizar'); select t.soy('01');
 
 -- Limpieza por antigüedad
 select t.como_dueno('update public.interfon_llamadas set creado_en = now() - interval ''91 days''; select private.interfon_diario()');

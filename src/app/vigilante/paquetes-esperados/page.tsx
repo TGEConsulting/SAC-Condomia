@@ -7,6 +7,7 @@ import { noContesto, registrarLlegada } from "../acciones";
 import { SelectorUnidades } from "../selector-unidades";
 import { DatosRepartidor } from "../datos-repartidor";
 import { Regreso } from "../regreso";
+import { CASA_RESTRINGIDA } from "@/lib/interfon";
 import { moduloActivo } from "@/lib/modulos";
 
 export const metadata = { title: "Entregas esperadas · Vigilancia" };
@@ -59,8 +60,9 @@ export default async function PaquetesEsperados({ searchParams }: { searchParams
               </div>
               {p.fecha_estimada && <span className="shrink-0 text-xs text-mute">Estimado {fechaCorta(`${p.fecha_estimada}T12:00:00`)}</span>}
             </div>
-            <p className={`rounded-lg p-2 text-sm font-semibold ${p.modo === "vigilancia" ? "bg-amber-soft text-amber" : "bg-blue-soft text-blue"}`}>{p.modo === "llamar" && conInterfon ? "Llama a la casa desde Condomia. Si no contesta, no se recibe." : MODO[p.modo]}</p>
-            {p.modo === "llamar" && conInterfon && p.unidad && (
+            {/* La avisó antes de quedar con restricción por adeudo: no se le llama. */}
+            {conInterfon && bloqueadas.includes(p.unidad ?? "") ? <p className="rounded-lg bg-red-soft p-2 text-sm font-semibold">{CASA_RESTRINGIDA}</p> : <p className={`rounded-lg p-2 text-sm font-semibold ${p.modo === "vigilancia" ? "bg-amber-soft text-amber" : "bg-blue-soft text-blue"}`}>{p.modo === "llamar" && conInterfon ? "Llama a la casa desde Condomia. Si no contesta, no se recibe." : MODO[p.modo]}</p>}
+            {p.modo === "llamar" && conInterfon && p.unidad && !bloqueadas.includes(p.unidad) && (
               <Link href={`/vigilante/interfon?${new URLSearchParams({ casa: p.unidad, llega: p.mensajeria ?? "Entrega", motivo: "entrega" })}`} className="flex min-h-12 touch-manipulation items-center justify-center rounded-lg border border-navy bg-surface px-4 font-extrabold active:bg-track">
                 Llamar a la casa {p.unidad}
               </Link>

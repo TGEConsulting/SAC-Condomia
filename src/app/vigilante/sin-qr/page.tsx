@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { botonPrimario, campo } from "@/app/admin/ui";
 import { contextoRol } from "@/lib/contexto";
-import { llamadaSinRespuesta, llamadaVigente } from "@/app/interfon/datos";
+import { casasRestringidas, llamadaSinRespuesta, llamadaVigente } from "@/app/interfon/datos";
 import { recordatorioRegistro } from "@/lib/interfon";
 import { moduloActivo } from "@/lib/modulos";
 import { FotoInput } from "@/app/foto-input";
@@ -25,6 +25,7 @@ export default async function SinQr({ searchParams }: { searchParams: Promise<{ 
   const perdida = !llamada && perdidaId ? await llamadaSinRespuesta(supabase, condominioId, perdidaId) : null;
   // Con el interfón encendido, la confirmación se pide por ahí y no por teléfono.
   const conInterfon = moduloActivo(condominio.modulos, "interfon");
+  const restringidas = conInterfon ? await casasRestringidas(supabase, condominioId) : [];
   return (
     <>
       <Regreso />
@@ -49,7 +50,7 @@ export default async function SinQr({ searchParams }: { searchParams: Promise<{ 
           Nombre y apellido del visitante (obligatorio)
           <input name="visitante" required minLength={5} maxLength={80} pattern="\s*\S{2,}(\s+\S{2,})+\s*" title="Escribe nombre y apellido, por ejemplo Juan Pérez" autoComplete="off" autoCapitalize="words" placeholder="Ej. Juan Pérez" defaultValue={llamada?.visitante ?? perdida?.visitante} className={campo} />
         </label>
-        <CampoUnidad validas={validas} fija={llamada?.unidad ?? perdida?.unidad} />
+        <CampoUnidad validas={validas} fija={llamada?.unidad ?? perdida?.unidad} restringidas={llamada ? [] : restringidas} />
         <CampoPlaca />
         <div className="space-y-1 rounded-lg border border-line p-3">
           <FotoInput name="foto_ine" condominioId={condominioId} carpeta="identificaciones" etiqueta="Foto de la INE del visitante (obligatoria)" obligatoria="Falta la foto de la INE del visitante. Tómala antes de registrar la entrada." />

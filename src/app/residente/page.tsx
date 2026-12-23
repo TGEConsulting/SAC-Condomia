@@ -187,7 +187,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
     <>
       <h1 className="sr-only">Inicio</h1>
       {error && <p role="alert" className="rounded-lg bg-red-soft p-3 text-sm font-semibold text-red">{error}</p>}
-      <AvisoBloqueo b={bloqueo} />
+      <AvisoBloqueo b={bloqueo} interfon={on("interfon")} />
       {avisoPorFirmar && (
         <Link href="/residente/aviso" className="block rounded-xl border-2 border-navy bg-green-soft p-4 text-sm">
           <strong>Firma el aviso de privacidad.</strong> Es necesario para recibir cada mes el estado de cuenta del banco. <span className="font-semibold underline">Leer y firmar</span>

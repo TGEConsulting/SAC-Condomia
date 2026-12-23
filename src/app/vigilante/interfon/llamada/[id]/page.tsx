@@ -52,7 +52,7 @@ export default async function LlamadaCaseta({ params }: { params: Promise<{ id: 
       <Regreso href="/vigilante/interfon">Llamar a una casa</Regreso>
       <h1 className="text-2xl">Casa {l.unidad}</h1>
       <p className="font-semibold [overflow-wrap:anywhere]">{l.visitante} · {MOTIVOS[l.motivo]}</p>
-      <EsperaRespuesta key={l.id} inicial={l} ahoraServidor={ahoraMs()} registro={registro} sinRespuesta={sinRespuesta} avisadas={ordenarAvisadas((avisadas?.data ?? []) as EntregaAvisada[], l.visitante)} falloAvisadas={!!avisadas?.error} voz={vozActiva(condominio.modulos)} />
+      <EsperaRespuesta key={l.id} inicial={l} ahoraServidor={ahoraMs()} registro={registro} sinRespuesta={sinRespuesta} restringida={vigente.bloqueada} avisadas={ordenarAvisadas((avisadas?.data ?? []) as EntregaAvisada[], l.visitante)} falloAvisadas={!!avisadas?.error} voz={vozActiva(condominio.modulos)} />
       <ChatCaseta condominioId={condominioId} unidad={l.unidad} lado="caseta" iniciales={await mensajesDeCasa(supabase, condominioId, l.unidad)} enviar={enviarDesdeCaseta} leer={leerEnCaseta} />
     </>
   );

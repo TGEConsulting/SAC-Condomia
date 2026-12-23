@@ -19,12 +19,14 @@ const REPETIR_MS = 11_000;
 const hora = (iso: string) => new Date(iso).toLocaleTimeString("es-MX", { timeZone: "America/Mexico_City", hour: "2-digit", minute: "2-digit", hour12: false });
 
 /** La espera del vigilante: cuenta regresiva, repetición del aviso y la respuesta de la casa, que se consulta cada 2 segundos. */
-export function EsperaRespuesta({ inicial, ahoraServidor, registro, sinRespuesta, avisadas, falloAvisadas, voz = false }: {
+export function EsperaRespuesta({ inicial, ahoraServidor, registro, sinRespuesta, restringida = false, avisadas, falloAvisadas, voz = false }: {
   inicial: Llamada;
   ahoraServidor: number;
   registro: { href: string; texto: string } | null;
   /** Lo que manda la regla de la casa cuando nadie contesta. No aplica si contestaron y no decidieron. */
   sinRespuesta: { texto: string; avisar: boolean; registro: { href: string; texto: string } | null };
+  /** La casa quedó con restricción por adeudo después de la llamada: no se le vuelve a llamar. */
+  restringida?: boolean;
   /** Entregas que esta casa avisó con «Llamar cuando llegue»: si es una de ellas, manda ese aviso y no la regla. */
   avisadas: EntregaAvisada[];
   falloAvisadas: boolean;
@@ -74,7 +76,7 @@ export function EsperaRespuesta({ inicial, ahoraServidor, registro, sinRespuesta
   const visible = estadoVisible(l, ahora);
   // Contestó y habló, pero nadie tocó un botón: no es «nadie contestó», y la regla de la casa no aplica.
   const sinDecidir = visible === "sin_respuesta" && !!l.contestada_en;
-  const quedanIntentos = l.intentos < MAX_INTENTOS;
+  const quedanIntentos = !restringida && l.intentos < MAX_INTENTOS;
   const cerrada = useRef(0);
   useEffect(() => {
     // Al llegar a cero, una sola vez por intento: el residente ve la llamada perdida.
@@ -105,7 +107,7 @@ export function EsperaRespuesta({ inicial, ahoraServidor, registro, sinRespuesta
   const esperada = sinDecidir ? undefined : avisadas.find((e) => e.id === cual);
   // Ya se registró por la regla: esta llamada no sirve para nadie más.
   const yaPorRegla = !!l.regla_usada_en;
-  const porElegir = !yaPorRegla && !sinDecidir && avisadas.length > 0 && cual === null;
+  const porElegir = !yaPorRegla && !restringida && !sinDecidir && avisadas.length > 0 && cual === null;
   const vaLaRegla = !yaPorRegla && !sinDecidir && !esperada && !porElegir;
   const otraVez = (
     <Link href="/vigilante/interfon" className={`${buttonVariants({ variant: "secondary", size: "lg" })} w-full`}>
@@ -196,7 +198,7 @@ export function EsperaRespuesta({ inicial, ahoraServidor, registro, sinRespuesta
               </BotonConfirmar>
             </form>
           )}
-          {yaPorRegla ? null : quedanIntentos ? (
+          {yaPorRegla || restringida ? null : quedanIntentos ? (
             <button type="button" disabled={ocupado} onClick={() => void hacer(() => repetirLlamada(id, true))} className={`${buttonVariants({ size: "lg" })} w-full`}>
               {sinDecidir ? "Volver a llamar" : "Intentar otra vez"}
             </button>

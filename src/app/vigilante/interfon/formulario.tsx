@@ -1,10 +1,10 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { campo } from "@/app/admin/ui";
 import { BotonEnvio } from "@/app/admin/componentes";
 import { buttonVariants } from "@/components/tge";
-import { MOTIVOS, type AvisoCasa } from "@/lib/interfon";
+import { CASA_RESTRINGIDA, MOTIVOS, type AvisoCasa } from "@/lib/interfon";
 import { llamarCasa } from "./acciones";
 
 const AVISO: Record<AvisoCasa, { texto: string; clase: string }> = {
@@ -13,28 +13,29 @@ const AVISO: Record<AvisoCasa, { texto: string; clase: string }> = {
   sin_cuenta: { texto: "No tiene cuenta en Condomia, así que no se le puede llamar. No dejes pasar, salvo que alguien de la casa reciba en la caseta.", clase: "bg-red-soft" },
 };
 
-/** Elegir la casa y decir quién llega. Avisa antes de llamar si esa casa puede recibir el aviso, para no esperar en vano. */
-export function FormularioLlamada({ casas, inicial }: { casas: Record<string, AvisoCasa>; inicial?: { unidad: string; visitante: string; motivo: string } }) {
+/** Elegir la casa y decir quién llega. A las casas con restricción por adeudo no se les llama. Avisa antes de llamar si esa casa puede recibir el aviso, para no esperar en vano. */
+export function FormularioLlamada({ casas, restringidas = [], inicial }: { casas: Record<string, AvisoCasa>; restringidas?: string[]; inicial?: { unidad: string; visitante: string; motivo: string } }) {
   const [unidad, setUnidad] = useState(inicial?.unidad ?? "");
   const ref = useRef<HTMLInputElement>(null);
-  const aviso = casas[unidad];
+  const aviso = restringidas.includes(unidad) ? { texto: CASA_RESTRINGIDA, clase: "bg-red-soft" } : casas[unidad] && AVISO[casas[unidad]];
   const hayLista = Object.keys(casas).length > 0;
 
-  function revisar(v: string) {
-    setUnidad(v);
+  const revisar = useCallback((v: string) => {
     ref.current?.setCustomValidity(
-      !v || !hayLista ? "" : !casas[v] ? `La casa ${v} no existe en este condominio. Revisa el número.` : casas[v] === "sin_cuenta" ? `La casa ${v} no tiene cuenta en Condomia.` : "",
+      restringidas.includes(v) ? `A la casa ${v} no se le llama: está en «Unidades bloqueadas».` : !v || !hayLista ? "" : !casas[v] ? `La casa ${v} no existe en este condominio. Revisa el número.` : casas[v] === "sin_cuenta" ? `La casa ${v} no tiene cuenta en Condomia.` : "",
     );
-  }
+  }, [casas, hayLista, restringidas]);
+  // También la casa que ya venía puesta desde «Entregas esperadas».
+  useEffect(() => revisar(unidad), [revisar, unidad]);
 
   return (
     <form action={llamarCasa} className="space-y-3 border-2 border-navy bg-surface p-4">
       <label className="block text-sm font-semibold">
         Número de casa
-        <input ref={ref} name="unidad" required inputMode="numeric" maxLength={10} autoComplete="off" value={unidad} onChange={(e) => revisar(e.target.value.trim())} placeholder="Solo el número, ej. 53" className={`${campo} text-lg font-extrabold`} />
+        <input ref={ref} name="unidad" required inputMode="numeric" maxLength={10} autoComplete="off" value={unidad} onChange={(e) => setUnidad(e.target.value.trim())} placeholder="Solo el número, ej. 53" className={`${campo} text-lg font-extrabold`} />
       </label>
-      <p role="status" className={aviso ? `rounded-lg p-3 text-sm font-semibold ${AVISO[aviso].clase}` : "sr-only"}>
-        {aviso && `Casa ${unidad}: ${AVISO[aviso].texto}`}
+      <p role="status" className={aviso ? `rounded-lg p-3 text-sm font-semibold ${aviso.clase}` : "sr-only"}>
+        {aviso && `Casa ${unidad}: ${aviso.texto}`}
       </p>
       <label className="block text-sm font-semibold">
         Quién llega
