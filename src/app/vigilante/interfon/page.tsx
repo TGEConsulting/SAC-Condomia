@@ -6,7 +6,7 @@ import { Etiqueta } from "@/app/admin/ui";
 import { Regreso } from "../regreso";
 import { FormularioLlamada } from "./formulario";
 
-export const metadata = { title: "Llamar a una casa · Vigilancia" };
+export const metadata = { title: "Interfón · Vigilancia" };
 
 const fila = "flex min-h-14 touch-manipulation items-center justify-between gap-3 px-4 py-2 active:bg-track focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-blue";
 
@@ -29,7 +29,8 @@ export default async function Interfon({ searchParams }: { searchParams: Promise
   return (
     <>
       <Regreso />
-      <h1 className="text-2xl">Llamar a una casa</h1>
+      <h1 className="text-2xl">Interfón</h1>
+      <p className="text-sm text-mute">Llama a una casa y revisa las llamadas y los mensajes de las unidades.</p>
       {error && <p role="alert" className="rounded-lg bg-red-soft p-3 font-semibold text-red">{error}</p>}
       {casasR.error && <p role="alert" className="rounded-lg bg-amber-soft p-3 text-sm font-semibold">No se pudo consultar qué casas tienen los avisos encendidos. Puedes llamar de todos modos.</p>}
       {/* Desde «Entregas esperadas» llega con la casa y la empresa ya puestas. */}

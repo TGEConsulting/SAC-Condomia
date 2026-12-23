@@ -2,6 +2,54 @@
 @import "./tge-tokens.css";
 
 /*
+ * Paleta clásica de Condomia (la de antes del 17 de diciembre de 2026): azul marino, verde de acción con
+ * texto marino y naranja de acento. Sustituye los colores de origen de TGE UI, así que todas las pantallas
+ * la toman sin cambiar clases. Para volver a la paleta TGE basta con borrar estos dos bloques.
+ */
+:root {
+  --tge-color-primary: #8cc56f;
+  --tge-color-primary-hover: #7ab55c;
+  --tge-color-primary-soft: #d3eddf;
+  --tge-color-on-primary: #132c4b;
+  --tge-color-success: #2f7d32;
+  --tge-color-success-soft: #d3eddf;
+  --tge-color-warning: #7a4b00;
+  --tge-color-warning-soft: #fde9c8;
+  --tge-color-danger: #a1260f;
+  --tge-color-danger-soft: #fde3de;
+  --tge-color-info: #1f6485;
+  --tge-color-info-soft: #d6ebf2;
+  --tge-color-bg: #f3f2f2;
+  --tge-color-surface: #ffffff;
+  --tge-color-border: #c9ccd3;
+  --tge-color-text: #132c4b;
+  --tge-color-text-muted: #3b4660;
+  --tge-color-text-subtle: #3b4660;
+  --tge-color-focus: #1f6485;
+}
+[data-theme="dark"] {
+  --tge-color-primary: #8cc56f;
+  --tge-color-primary-hover: #a3d38b;
+  --tge-color-primary-soft: #1d3b34;
+  --tge-color-on-primary: #132c4b;
+  --tge-color-success: #8cc56f;
+  --tge-color-success-soft: #1d3b34;
+  --tge-color-warning: #ffd27a;
+  --tge-color-warning-soft: #4a3a1c;
+  --tge-color-danger: #ff9a86;
+  --tge-color-danger-soft: #4a2620;
+  --tge-color-info: #6ab6d8;
+  --tge-color-info-soft: #1d3a4a;
+  --tge-color-bg: #0a1424;
+  --tge-color-surface: #14233a;
+  --tge-color-border: #33465f;
+  --tge-color-text: #e8eef5;
+  --tge-color-text-muted: #a9b6c9;
+  --tge-color-text-subtle: #a9b6c9;
+  --tge-color-focus: #6ab6d8;
+}
+
+/*
  * Colores: marca TGE (TGE UI, ver tge-tokens.css). Aquí solo se traducen a los nombres que usa SAC Condomia,
  * para que las pantallas no cambien de clases. Cada nombre se usa por su función, no por su tono:
  *   --ink        tinta: texto y bordes fuertes (texto TGE)
@@ -21,14 +69,14 @@
   --white: var(--surface);
   --bg: var(--tge-color-bg);
   --line: var(--tge-color-border);
-  --track: var(--tge-color-border);
+  --track: #e1e3e8;
   --mute: var(--tge-color-text-muted);
-  --tinta-fija: #0f172a; /* = --tge-color-text en claro (16.0:1 con blanco, 7.0:1 con el naranja) */
+  --tinta-fija: #132c4b; /* = --tge-color-text en claro (16.0:1 con blanco, 7.0:1 con el naranja) */
   --green: var(--tge-color-primary);
   --green-soft: var(--tge-color-success-soft);
   --verde-texto: var(--tge-color-success);
   --orange: var(--tge-color-client-accent);
-  --orange-dark: #b84e08; /* texto naranja: 5.1:1 con blanco y 4.9:1 con el fondo */
+  --orange-dark: #c2540a; /* texto naranja: 5.1:1 con blanco y 4.9:1 con el fondo */
   --blue: var(--tge-color-info);
   --blue-soft: var(--tge-color-info-soft);
   --red: var(--tge-color-danger);
@@ -62,16 +110,24 @@
   --sombra-elevada: var(--tge-shadow-md);
 
   /* Fijos en claro y oscuro (no siguen el tema): */
-  --marca-fija: #003a71;        /* = --tge-color-primary en claro: panel de marca del inicio de sesión */
+  --marca-fija: #132c4b;        /* = --tge-color-primary en claro: panel de marca del inicio de sesión */
   --sobre-marca: #ffffff;       /* 11.4:1 sobre --marca-fija */
   --sobre-marca-suave: #c6d4e6; /* texto secundario sobre --marca-fija (7.6:1) */
-  --peligro-fijo: #b91c1c;      /* = --tge-color-danger en claro: botón y avisos SOS, con texto blanco (6.5:1) */
-  --peligro-fijo-activo: #991b1b;
+  --peligro-fijo: #a1260f;      /* = --tge-color-danger en claro: botón y avisos SOS, con texto blanco (6.5:1) */
+  --peligro-fijo-activo: #7f1d0b;
+  /* Barras superior e inferior de la app: blancas en modo claro, azul marino en modo oscuro */
+  --barra: #ffffff;
+  --sobre-barra: #132c4b;
+  --borde-barra: #c9ccd3;
   --verde-acceso: #8cc56f;      /* accesos grandes del inicio de Residente y Vigilante, con --tinta-fija (8.8:1) */
 }
 
 [data-theme="dark"] {
   --orange-dark: #f0a05c;
+  --track: #2a3b52;
+  --barra: #132c4b;
+  --sobre-barra: #ffffff;
+  --borde-barra: #33465f;
   --serie-azul: #338ced;
   --serie-aqua: #00a888;
   --serie-amarillo: #d28e05;
@@ -98,6 +154,9 @@
   --color-green: var(--green);
   --color-green-soft: var(--green-soft);
   --color-acceso: var(--verde-acceso);
+  --color-barra: var(--barra);
+  --color-sobre-barra: var(--sobre-barra);
+  --color-borde-barra: var(--borde-barra);
   --color-blue: var(--blue);
   --color-blue-soft: var(--blue-soft);
   --color-red: var(--red);

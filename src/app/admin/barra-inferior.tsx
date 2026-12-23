@@ -58,7 +58,7 @@ export function BarraInferior({ apagados = [], varios = false }: { apagados?: st
       <nav
         aria-label="Módulos principales"
         style={{ gridTemplateColumns: `repeat(${principales.length + 1}, minmax(0, 1fr))`, viewTransitionName: "barra-inferior" }}
-        className="fixed inset-x-0 bottom-0 z-40 grid overflow-hidden rounded-t-2xl border-t-2 border-navy bg-surface shadow-[0_-4px_16px_rgb(19_44_75/0.12)] md:hidden pb-[env(safe-area-inset-bottom)]"
+        className="fixed inset-x-0 bottom-0 z-40 grid overflow-hidden rounded-t-2xl border-t border-borde-barra bg-barra text-sobre-barra shadow-[0_-4px_16px_rgb(19_44_75/0.12)] md:hidden pb-[env(safe-area-inset-bottom)]"
       >
         {principales.map(({ href, etiqueta, icono: Icono }, i) => (
           <Link key={href} href={href} transitionTypes={tipoPestana(i, indiceActivo)} aria-current={activo(href) ? "page" : undefined} className={`flex min-h-14 flex-col items-center justify-center gap-0.5 touch-manipulation text-xs font-bold ${activo(href) ? "bg-green text-tinta-fija" : "active:bg-track"}`}>
