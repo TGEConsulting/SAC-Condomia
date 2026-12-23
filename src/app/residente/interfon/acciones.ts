@@ -7,7 +7,7 @@ import { contextoRol } from "@/lib/contexto";
 import { despacharPush } from "@/lib/push";
 import { terminarVoz } from "@/lib/voz";
 import { mensajeDeError } from "@/app/interfon/datos";
-import { esReglaCasa, TIPOS_REGLA, type EstadoLlamada } from "@/lib/interfon";
+import { esReglaCasa, reglasPara, TIPOS_REGLA, type EstadoLlamada } from "@/lib/interfon";
 
 export type Respuesta = { resultado: "ok" | "ya_respondida" | "cancelada" | "tarde"; estado: EstadoLlamada } | { error: string };
 
@@ -40,7 +40,7 @@ export async function guardarReglasCasa(formData: FormData): Promise<void> {
   for (const { motivo } of TIPOS_REGLA) {
     const elegida = formData.get(motivo);
     if (elegida === null) continue; // ese tipo no venía en el formulario: se queda como está
-    if (!esReglaCasa(elegida)) redirect(`${ruta}?error=${encodeURIComponent("Elige una opción.")}`);
+    if (!esReglaCasa(elegida) || !reglasPara(motivo).includes(elegida)) redirect(`${ruta}?error=${encodeURIComponent("Elige una opción.")}`);
     const { error } = await supabase.rpc("interfon_guardar_regla_casa", { p_condominio: condominioId, p_unidad: unidad, p_motivo: motivo, p_regla: elegida });
     if (error) redirect(`${ruta}?error=${encodeURIComponent(mensajeDeError(error, "No se pudieron guardar las reglas. Intenta de nuevo."))}`);
   }

@@ -57,7 +57,7 @@ export function EsperaRespuesta({ inicial, ahoraServidor, registro, sinRespuesta
   const contestada = llamando && !!l.contestada_en;
   const sinMicrofono = usePrepararVoz(voz && llamando);
   // Se sigue consultando un rato después de la espera, por si la casa contesta tarde.
-  const pendiente = (llamando || l.estado === "sin_respuesta") && ahora < Date.parse(l.expira_en) + MARGEN_TARDE_MS;
+  const pendiente = !l.regla_usada_en && (llamando || l.estado === "sin_respuesta") && ahora < Date.parse(l.expira_en) + MARGEN_TARDE_MS;
   useEffect(() => {
     if (!pendiente) return;
     const reloj = setInterval(() => void consultar(), voz && llamando ? CONSULTA_VOZ_MS : CONSULTA_MS);
@@ -103,8 +103,10 @@ export function EsperaRespuesta({ inicial, ahoraServidor, registro, sinRespuesta
   const restan = Math.min(ESPERA_SEG, quedan);
   // Si contestaron sin decidir, ni la entrega avisada ni la regla: sí contestaron, y hay que volver a llamar.
   const esperada = sinDecidir ? undefined : avisadas.find((e) => e.id === cual);
-  const porElegir = !sinDecidir && avisadas.length > 0 && cual === null;
-  const vaLaRegla = !sinDecidir && !esperada && !porElegir;
+  // Ya se registró por la regla: esta llamada no sirve para nadie más.
+  const yaPorRegla = !!l.regla_usada_en;
+  const porElegir = !yaPorRegla && !sinDecidir && avisadas.length > 0 && cual === null;
+  const vaLaRegla = !yaPorRegla && !sinDecidir && !esperada && !porElegir;
   const otraVez = (
     <Link href="/vigilante/interfon" className={`${buttonVariants({ variant: "secondary", size: "lg" })} w-full`}>
       Llamar a otra casa
@@ -170,7 +172,7 @@ export function EsperaRespuesta({ inicial, ahoraServidor, registro, sinRespuesta
             {sinDecidir ? <PhoneOff aria-hidden size={40} className="shrink-0 text-amber" /> : <PhoneMissed aria-hidden size={40} className="shrink-0 text-amber" />}
             <div>
               <p className="text-xl font-extrabold">{sinDecidir ? "Contestó sin decidir" : "Sin respuesta"}</p>
-              <p className="text-sm">{sinDecidir ? instruccionSinDecidir(l.unidad, l.motivo, quedanIntentos) : porElegir ? "Nadie contestó. La casa avisó entregas y pidió que le llamaran al llegar. ¿Es una de estas?" : esperada ? NO_CONTESTO_AVISADA : sinRespuesta.texto}</p>
+              <p className="text-sm">{yaPorRegla ? `Se registró por la regla de la casa a las ${hora(l.regla_usada_en!)}. Si llega alguien más, vuelve a llamar.` : sinDecidir ? instruccionSinDecidir(l.unidad, l.motivo, quedanIntentos) : porElegir ? "Nadie contestó. La casa avisó entregas y pidió que le llamaran al llegar. ¿Es una de estas?" : esperada ? NO_CONTESTO_AVISADA : sinRespuesta.texto}</p>
             </div>
           </div>
           {porElegir && (
@@ -186,7 +188,7 @@ export function EsperaRespuesta({ inicial, ahoraServidor, registro, sinRespuesta
               </button>
             </div>
           )}
-          {falloAvisadas && !sinDecidir && <p role="alert" className="rounded-lg bg-amber-soft p-3 text-sm font-semibold">No se pudo ver si la casa avisó esta entrega. Búscala en Entregas esperadas antes de seguir.</p>}
+          {falloAvisadas && !sinDecidir && !yaPorRegla && <p role="alert" className="rounded-lg bg-amber-soft p-3 text-sm font-semibold">No se pudo ver si la casa avisó esta entrega. Búscala en Entregas esperadas antes de seguir.</p>}
           {esperada && (
             <form action={noContesto.bind(null, esperada.id)}>
               <BotonConfirmar mensaje={`¿Marcar como no recibida la entrega de ${esperada.mensajeria ?? "empresa sin indicar"} para la casa ${l.unidad}? Se avisa a la casa y no se puede deshacer.`} className={`${buttonVariants({ variant: "secondary", size: "lg" })} w-full`}>
@@ -194,7 +196,7 @@ export function EsperaRespuesta({ inicial, ahoraServidor, registro, sinRespuesta
               </BotonConfirmar>
             </form>
           )}
-          {quedanIntentos ? (
+          {yaPorRegla ? null : quedanIntentos ? (
             <button type="button" disabled={ocupado} onClick={() => void hacer(() => repetirLlamada(id, true))} className={`${buttonVariants({ size: "lg" })} w-full`}>
               {sinDecidir ? "Volver a llamar" : "Intentar otra vez"}
             </button>
@@ -210,7 +212,7 @@ export function EsperaRespuesta({ inicial, ahoraServidor, registro, sinRespuesta
               </button>
             ))}
           {vaLaRegla && sinRespuesta.registro && <Link href={sinRespuesta.registro.href} className={`${buttonVariants({ variant: "secondary", size: "lg" })} w-full`}>{sinRespuesta.registro.texto}</Link>}
-          {!sinDecidir && cual !== null && (
+          {!yaPorRegla && !sinDecidir && cual !== null && (
             <button type="button" onClick={() => setCual(null)} className={`${buttonVariants({ variant: "ghost" })} w-full`}>
               Volver a elegir la entrega
             </button>

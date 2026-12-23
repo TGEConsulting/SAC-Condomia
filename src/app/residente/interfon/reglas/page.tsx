@@ -44,12 +44,15 @@ export default async function ReglasCasa({ searchParams }: { searchParams: Promi
                       {nombreRegla(x, motivo)}
                     </label>
                   ))}
-                  {motivo === "entrega" && <p className="text-xs text-mute">Con «Recibirlo en caseta», el repartidor te espera en la caseta y tú recibes ahí tu paquete. El vigilante no lo recibe ni lo guarda, y nadie entra. Si nadie llega a recibirlo, el repartidor se lo lleva. Con la paquetería bloqueada, no aplica.</p>}
+                  {motivo !== "entrega" && <p className="text-xs text-mute">Con «Dejar pasar», entra cualquier persona que diga que viene a tu casa, sin que nadie la autorice. La caseta toma su identificación y su placa.</p>}
+                  {motivo === "entrega" && <p className="text-xs text-mute">Con «Entregar en la puerta de mi casa», el repartidor entra y lo deja en tu puerta, haya o no alguien. La caseta toma su identificación y su placa.</p>}
+                  {motivo === "entrega" && <p className="text-xs text-mute">Con «Recibirlo en caseta», el repartidor te espera en la caseta y tú recibes ahí tu paquete. El vigilante no lo recibe ni lo guarda, y nadie entra. Si nadie llega a recibirlo, el repartidor se lo lleva.</p>}
                   {motivo === "entrega" && <p className="text-xs text-mute">Si avisaste la entrega con «Llamar cuando llegue», manda ese aviso y no esta regla: si nadie contesta, no se recibe.</p>}
                   {cuando && <p className="text-xs text-mute">La eligió {por ?? "alguien de tu casa"} · {fechaHora(cuando)}</p>}
                 </fieldset>
               ))}
               <BotonEnvio className="min-h-12 w-full touch-manipulation border-2 border-navy bg-green font-extrabold text-tinta-fija" pendiente="Guardando…">Guardar reglas</BotonEnvio>
+              <p className="text-xs text-mute">Si tu casa tiene restringidos los pases y la paquetería, no aplican «Dejar pasar», «Entregar en la puerta de mi casa» ni «Recibirlo en caseta». En visitas y proveedores, tú puedes autorizar cuando te llamen.</p>
               <p className="text-xs text-mute">Cualquier cuenta de tu casa puede cambiarlas, y las demás reciben un aviso. La administración también las ve.</p>
             </form>
           </Tarjeta>

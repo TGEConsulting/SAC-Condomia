@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { autorizacionEntrega } from "@/lib/entregas";
+import { POR_REGLA } from "@/lib/interfon";
 import { contextoRol } from "@/lib/contexto";
 import { haceDias } from "@/lib/fechas";
 import { urlsFirmadas } from "@/lib/fotos";
@@ -28,10 +29,10 @@ export default async function Bitacora({ searchParams }: { searchParams: Promise
   const [visitas, paquetes, rondas, sos] = await Promise.all([
     vista === "paquetes"
       ? { data: null }
-      : supabase.from("visitas").select("id, visitante, unidad, tipo, vehiculo, ingreso_en, salida_en, salida_automatica, foto_placa").eq("condominio_id", condominioId).eq("estado", "ingreso").gte("ingreso_en", desde).order("ingreso_en", { ascending: false }).limit(500),
+      : supabase.from("visitas").select("id, visitante, unidad, tipo, vehiculo, ingreso_en, salida_en, salida_automatica, foto_placa, interfon_regla_id").eq("condominio_id", condominioId).eq("estado", "ingreso").gte("ingreso_en", desde).order("ingreso_en", { ascending: false }).limit(500),
     vista === "visitas"
       ? { data: null }
-      : supabase.from("paquetes").select("id, unidad, mensajeria, guia, estado, llegada_en, foto_url, origen, modo, autorizada").eq("condominio_id", condominioId).gte("llegada_en", desde).order("llegada_en", { ascending: false }).limit(300),
+      : supabase.from("paquetes").select("id, unidad, mensajeria, guia, estado, llegada_en, foto_url, origen, modo, autorizada, interfon_regla_id").eq("condominio_id", condominioId).gte("llegada_en", desde).order("llegada_en", { ascending: false }).limit(300),
     vista === "todo"
       ? supabase.from("rondas").select("id, puntos, novedad, cerrada_en").eq("condominio_id", condominioId).gte("cerrada_en", desde).order("cerrada_en", { ascending: false }).limit(60)
       : { data: null },
@@ -46,7 +47,7 @@ export default async function Bitacora({ searchParams }: { searchParams: Promise
       cuando: v.ingreso_en!,
       clase: "visita",
       titulo: `${v.visitante} · unidad ${v.unidad ?? "—"}`,
-      detalle: [TIPO_VISITA[v.tipo] ?? v.tipo, v.vehiculo].filter(Boolean).join(" · "),
+      detalle: [TIPO_VISITA[v.tipo] ?? v.tipo, v.vehiculo, v.interfon_regla_id && POR_REGLA].filter(Boolean).join(" · "),
       nota: v.salida_en ? (v.salida_automatica ? "Sin salida registrada" : `Salió a las ${hora(v.salida_en)}${diaClave(v.salida_en) === diaClave(v.ingreso_en!) ? "" : ` del ${diaTexto(v.salida_en)}`}`) : "Sigue dentro",
       foto: { ruta: v.foto_placa, alt: `Placa de ${v.visitante}` },
     })),
