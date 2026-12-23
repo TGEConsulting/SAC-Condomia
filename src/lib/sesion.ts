@@ -29,3 +29,7 @@ export function opcionesInscripcion(rol: string) {
     ...(rol === "residente" ? { maxAge: DIAS_SESION_RESIDENTE * 24 * 3600 } : {}),
   };
 }
+
+/** Registro de avisos de la app para celular en la que se inició la sesión. No da permisos: solo dice cuál quitar al cerrarla. */
+export const COOKIE_CELULAR = "celular_app";
+export const opcionesCelular = { httpOnly: true, sameSite: "lax" as const, secure: process.env.NODE_ENV === "production", path: "/", maxAge: 400 * 86400 };

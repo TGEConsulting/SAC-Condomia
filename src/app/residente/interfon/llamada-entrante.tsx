@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { buttonVariants } from "@/components/tge";
 import { COLUMNAS_LLAMADA, MARGEN_TARDE_MS, type EstadoLlamada, type Llamada } from "@/lib/interfon";
+import { appCelular, suenaEnLaApp } from "../app-celular";
 import { claveDe, useEnPantalla } from "./en-pantalla";
 import { ResponderLlamada } from "./responder";
 import { usePrepararTimbre, useTimbre } from "./timbre";
@@ -69,8 +70,17 @@ export function LlamadaEntrante({ condominioId, unidad, ahoraServidor, voz = fal
   const clave = llamada && claveDe(llamada);
   const oculta = !llamada || !clave || cerradas.includes(clave) || enPantalla === clave;
   const suena = !!llamada && !oculta && llamada.estado === "llamando" && !llamada.contestada_en && respondida !== clave && !enviando;
+  // En la app para celular suena el tono de llamada del teléfono: aquí solo se muestra la hoja, y al atenderla se calla el tono.
+  const [enLaApp, setEnLaApp] = useState(false);
+  useEffect(() => {
+    void suenaEnLaApp().then(setEnLaApp);
+  }, []);
+  const idSonando = suena ? llamada.id : null;
+  useEffect(() => {
+    if (idSonando) return () => void appCelular()?.callar({ llamada: idSonando }).catch(() => null);
+  }, [idSonando]);
   usePrepararTimbre();
-  const sinSonido = useTimbre(suena ? Date.parse(llamada.expira_en) : null);
+  const sinSonido = useTimbre(suena && !enLaApp ? Date.parse(llamada.expira_en) : null);
   useEffect(() => {
     if (!suena) return;
     const reloj = setInterval(() => void cargar(true), SONANDO_MS);

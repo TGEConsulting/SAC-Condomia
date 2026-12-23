@@ -6,6 +6,9 @@
     <string name="canal_llamada">Llamadas de la caseta</string>
     <string name="canal_llamada_detalle">Suena como una llamada cuando alguien te busca en la entrada.</string>
     <string name="canal_silencio">Llamadas perdidas y en curso</string>
+    <string name="canal_general">Avisos de Condomia</string>
+    <string name="aviso_general">Tienes un aviso de Condomia</string>
+    <string name="aviso_sin_abrir">Abre Condomia para verlo.</string>
     <string name="llaman_de_caseta">Llaman de la caseta</string>
     <string name="llamada_perdida">Llamada perdida de la caseta</string>
 

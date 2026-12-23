@@ -1,7 +1,10 @@
 package mx.condomia.app.caseta;
 
+import android.content.Context;
 import android.webkit.CookieManager;
+import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
+import com.getcapacitor.CapConfig;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -19,7 +22,8 @@ import org.json.JSONObject;
  */
 public final class Servidor {
 
-    private static String base = "https://condomia.mx";
+    private static final String CONDOMIA = "https://condomia.mx";
+    private static String base = CONDOMIA;
 
     private Servidor() {}
 
@@ -30,6 +34,12 @@ public final class Servidor {
     @VisibleForTesting
     static void usar(String otra) {
         base = otra;
+    }
+
+    /** Null: la de capacitor.config.json. Solo cambia en las pruebas, que nunca abren condomia.mx. */
+    @Nullable
+    public static CapConfig configuracion(Context c) {
+        return base.equals(CONDOMIA) ? null : new CapConfig.Builder(c).setServerUrl(base + "/panel").create();
     }
 
     enum Estado { SUENA, PERDIDA, TERMINADA }
