@@ -66,7 +66,7 @@ La prueba completa sin vigilante está en **Residente › Caseta › Probar el a
 Lo hace el dueño de la cuenta. El plan gratuito alcanza: Firebase no cobra por mandar avisos.
 
 1. En la consola de Firebase, crear un proyecto (Analytics no hace falta) y agregar dos apps de Android: `mx.condomia.app` y `mx.condomia.app.prueba`. Con una sola, la compilación falla.
-2. Descargar `google-services.json` después de agregar las dos y guardar su contenido como secreto del repositorio: GitHub › Settings › Secrets and variables › Actions › `GOOGLE_SERVICES_JSON`. Para compilar en una computadora, va en `android/app/`. No se sube al repositorio.
+2. Descargar `google-services.json` después de agregar las dos y guardar su contenido como secreto del repositorio: GitHub › Settings › Secrets and variables › Actions › `GOOGLE_SERVICES_JSON`. Si hay un segundo archivo, va en `GOOGLE_SERVICES_JSONPRUEBA`; `firebase.sh` usa el que traiga las dos apps. Para compilar en una computadora, va en `android/app/`. No se sube al repositorio.
 3. En Firebase › Configuración del proyecto › Cuentas de servicio, generar una llave privada. Es secreta. Su contenido completo va solo en Vercel, ambiente Production: `FIREBASE_CUENTA_DE_SERVICIO`.
 4. Aplicar `supabase/migrations/celulares_app.sql` **antes** de publicar el código, y publicar.
 
