@@ -350,3 +350,13 @@ async function avisarSOSPorCorreo(condominioId: string, texto: string) {
   const correos = (perfiles ?? []).map((p) => p.correo).filter(Boolean) as string[];
   if (correos.length) await enviarCorreo(correos, "ALERTA SOS en vigilancia", `<p style="font-family:Arial,sans-serif;color:#b3261e;font-size:18px"><strong>${escapar(texto)}</strong></p><p>Revisa de inmediato en <a href="${URL_SITIO}/admin">${URL_SITIO}</a>.</p>`);
 }
+
+/** «Enterado» de la caseta: deja de mostrarse arriba del inicio y se avisa al residente que lo registró o escribió. */
+export async function marcarEnterado(tipo: string, id: string) {
+  const { supabase } = await contextoRol([...POR_VIGILANTE]);
+  if (!["visita", "paquete", "mensaje"].includes(tipo) || !ES_ID.test(id)) redirect("/vigilante");
+  const { error } = await supabase.rpc("vigilancia_enterado", { p_tipo: tipo, p_id: id });
+  if (!error) await despacharPush().catch(() => 0);
+  revalidatePath("/vigilante");
+  redirect(error ? "/vigilante?enterado=error" : "/vigilante");
+}
