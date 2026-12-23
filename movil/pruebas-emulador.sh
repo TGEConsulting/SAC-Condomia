@@ -76,7 +76,8 @@ fi
 adb logcat -d >resultados/registro.txt || true
 adb pull "$fotos" resultados/ || true
 adb logcat -d -s Pantalla:I | cut -c 32- || true
-adb logcat -d -s Caseta TestRunner:I NotificationService RingtonePlayer Ringtone:W MediaPlayer:W MediaPlayerNative:W | cut -c 1-220 | tail -120 || true
+# Toda la corrida, sin las líneas de cada error: el fallo puede estar al principio.
+adb logcat -d -s Caseta TestRunner:I NotificationService RingtonePlayer Ringtone:W MediaPlayer:W MediaPlayerNative:W | grep -vE 'TestRunner: +at |granting content' | cut -c 1-200 | tail -600 || true
 if ! grep -qE '^OK \(' resultados/pruebas.txt; then
   echo '== Cierres inesperados'
   adb shell dumpsys activity exit-info "$paquete" | grep -E 'reason=|description=|timestamp=' | head -30 || true

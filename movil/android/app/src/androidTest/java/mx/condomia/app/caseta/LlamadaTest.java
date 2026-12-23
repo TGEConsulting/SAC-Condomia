@@ -65,6 +65,7 @@ public class LlamadaTest {
     @After
     public void limpiar() throws Exception {
         TimbreService.terminar(id);
+        TimbreService.terminar("prueba"); // si no, una prueba que falla deja sonando a la siguiente
         espera("que se calle", 5000, () -> !hayAviso(Avisos.SONANDO) && !hayAviso(Avisos.EN_SILENCIO));
         caseta.close();
         orden("locksettings clear --old 1234");
@@ -301,6 +302,23 @@ public class LlamadaTest {
         assertNotNull("y se abra otra", abiertas.waitForActivityWithTimeout(10000));
         in.removeMonitor(abiertas);
         SystemClock.sleep(2000);
+        assertTrue("sigue sonando", sonandoTono());
+    }
+
+    /** Android muestra el aviso pero no pone el tono: aquí se apagan sus sonidos un momento para provocarlo. */
+    @Test
+    public void siAndroidNoPoneElTonoLoIntentaDeNuevo() {
+        orden("cmd statusbar send-disable-flag notification-alerts");
+        try {
+            llega(id, 1, 30);
+            espera("el aviso", 5000, () -> hayAviso(Avisos.SONANDO));
+            SystemClock.sleep(1000);
+            assertFalse("todavía sin tono", sonandoTono());
+        } finally {
+            orden("cmd statusbar send-disable-flag none");
+        }
+        espera("el tono en el segundo intento", 8000, this::sonandoTono);
+        SystemClock.sleep(4000);
         assertTrue("sigue sonando", sonandoTono());
     }
 
