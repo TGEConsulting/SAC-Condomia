@@ -112,7 +112,7 @@ public class LlamadaTest {
         llega(id, 1, 30);
         espera("que se encienda la pantalla", 8000, () -> c.getSystemService(PowerManager.class).isInteractive());
         assertNotNull("la pantalla de la llamada", cel.wait(Until.findObject(By.text("Autorizar").enabled(true)), 8000));
-        assertTrue("suena con la pantalla abierta", sonandoTono());
+        espera("el tono con la pantalla abierta", 8000, this::sonandoTono); // puede empezar un momento después que la pantalla
         foto("2-bloqueado");
         CookieManager.getInstance().setCookie(caseta.base(), "sb-prueba-auth-token=vieja");
         cel.findObject(By.text("Autorizar")).click();
