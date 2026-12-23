@@ -43,7 +43,7 @@ public class TimbreService extends Service {
 
     private static final long CADA_MS = 2000;
     /** Lo que tarda el tono en empezar, con margen: Android 16 lo retrasa 0.7 segundos a propósito. */
-    private static final long REVISAR_TONO_MS = 2500;
+    private static final long REVISAR_TONO_MS = 3000;
     private static final String TAG = "Caseta";
 
     /** Solo se tocan desde el hilo principal. */
@@ -163,10 +163,10 @@ public class TimbreService extends Service {
         reloj.removeCallbacksAndMessages(null);
         despierto.acquire(Math.max(1, l.venceEn - ahora()) + 5000);
         int espera = intent.getIntExtra(ESPERA, 0);
-        if (espera == 0) timbrar(l, 2);
+        if (espera == 0) timbrar(l, 3);
         else {
             enPrimerPlano(false);
-            reloj.postDelayed(() -> timbrar(l, 2), espera * 1000L);
+            reloj.postDelayed(() -> timbrar(l, 3), espera * 1000L);
         }
         reloj.postDelayed(() -> acabar(Fin.PERDIDA), Math.max(0, l.venceEn - ahora()));
         if (!l.prueba) preguntar(l);
@@ -175,7 +175,8 @@ public class TimbreService extends Service {
 
     /**
      * Pone el tono y comprueba que de verdad se oiga. A veces Android muestra el aviso y no lo hace sonar (visto en las pruebas
-     * con Android 11 y 16): entonces se quita y se pone otra vez.
+     * con Android 11 y 16): entonces se publica otra vez el mismo aviso, sin quitarlo, para que los botones no se muevan
+     * cuando la persona va a tocarlos. Si el tono apenas venía en camino, publicarlo de nuevo no lo interrumpe.
      */
     private void timbrar(Llamada l, int reintentos) {
         if (!activa(l) || callada) return;
@@ -184,8 +185,7 @@ public class TimbreService extends Service {
         reloj.postDelayed(() -> {
             if (!activa(l) || callada || !debeOirse() || seOye()) return;
             Log.w(TAG, "El tono no empezó; se intenta otra vez");
-            enPrimerPlano(false);
-            reloj.postDelayed(() -> timbrar(l, reintentos - 1), 300); // que Android alcance a quitar el anterior
+            timbrar(l, reintentos - 1);
         }, REVISAR_TONO_MS);
     }
 

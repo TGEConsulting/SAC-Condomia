@@ -76,6 +76,8 @@ fi
 adb logcat -d >resultados/registro.txt || true
 adb pull "$fotos" resultados/ || true
 adb logcat -d -s Pantalla:I | cut -c 32- || true
+# Por qué Android hizo sonar o calló cada aviso (Android 15 en adelante dice el motivo en el último número).
+adb logcat -d -b events | grep -E 'notification_alert.*condomia' | cut -c 1-200 | tail -80 || true
 # Toda la corrida, sin las líneas de cada error: el fallo puede estar al principio.
 adb logcat -d -s Caseta TestRunner:I NotificationService RingtonePlayer Ringtone:W MediaPlayer:W MediaPlayerNative:W | grep -vE 'TestRunner: +at |granting content' | cut -c 1-200 | tail -600 || true
 if ! grep -qE '^OK \(' resultados/pruebas.txt; then
