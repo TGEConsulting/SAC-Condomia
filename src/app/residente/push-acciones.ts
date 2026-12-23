@@ -45,11 +45,14 @@ export async function probarAviso(endpoint: string): Promise<ResultadoPrueba> {
   return resultado;
 }
 
+/** `p256dh` y `auth`: las claves del celular para cifrar sus avisos. La base no acepta un celular sin ellas. */
+export type Celular = { registro: string; modelo: string; p256dh: string; auth: string };
+
 /** La app de Condomia para celular: desde ahora le llegan los avisos de la cuenta que está abierta en ella. */
-export async function guardarCelular(registro: string, modelo?: string): Promise<boolean> {
+export async function guardarCelular({ registro, modelo, p256dh, auth }: Celular): Promise<boolean> {
   const { supabase, user } = await contextoRol(TODOS);
-  if (typeof registro !== "string") return false;
-  const { error } = await supabase.rpc("registrar_celular", { p_registro: registro, p_aparato: huellaDeAparato(user.id, modelo) });
+  if (![registro, p256dh, auth].every((v) => typeof v === "string" && v)) return false;
+  const { error } = await supabase.rpc("registrar_celular", { p_registro: registro, p_p256dh: p256dh, p_auth: auth, p_aparato: huellaDeAparato(user.id, modelo) });
   if (error) return false;
   // Para dejar de avisarle al cerrar la sesión (app/acciones.ts), aunque la app ya no conteste.
   (await cookies()).set(COOKIE_CELULAR, registro, opcionesCelular);
@@ -59,7 +62,7 @@ export async function guardarCelular(registro: string, modelo?: string): Promise
 /** Prueba completa de la app: revisa el registro al momento y, 15 segundos después, la hace sonar ya cerrada. */
 export async function probarTimbreDeApp(registro: string): Promise<ResultadoPrueba> {
   const { user } = await contextoRol(TODOS);
-  const { data } = await adminClient().from("celulares_app").select("id, registro").eq("user_id", user.id).eq("registro", String(registro)).maybeSingle();
+  const { data } = await adminClient().from("celulares_app").select("id, registro, p256dh, auth").eq("user_id", user.id).eq("registro", String(registro)).maybeSingle();
   if (!data) return "caducado";
   const resultado = await revisarCelular(data);
   if (resultado === "enviado") {

@@ -1,7 +1,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import webpush from "web-push";
-import { appConfigurada, mandarACelular, type Entrega } from "@/lib/firebase";
+import { appConfigurada, mandarACelular, type DatosDeAviso, type Entrega } from "@/lib/firebase";
 import { adminClient } from "@/lib/supabase/admin";
 import { vozActiva } from "@/lib/voz";
 
@@ -52,7 +52,7 @@ export async function despacharPush(): Promise<number> {
     // Primero la app: donde está instalada, el aviso del navegador de ese mismo celular ya no sale y no suenan los dos.
     const conApp = new Set<string>();
     if (app) {
-      const { data: celulares } = await db.from("celulares_app").select("id, registro, aparato").eq("user_id", n.user_id);
+      const { data: celulares } = await db.from("celulares_app").select("id, registro, p256dh, auth, aparato").eq("user_id", n.user_id);
       const datos = { titulo: n.titulo, cuerpo: n.cuerpo ?? "", url: n.url ?? "/residente", ...(llamada ? datosDeLlamada(llamada) : {}) };
       const resultados = await Promise.all((celulares ?? []).map(async (c) => ({ c, r: await aCelular(c, datos, llamada?.segundos ?? 86400) })));
       for (const { c, r } of resultados) {
@@ -84,10 +84,10 @@ export async function despacharPush(): Promise<number> {
 /** Los datos de la llamada como los espera la app (movil/android, Llamada.java): todos los valores son texto. */
 const datosDeLlamada = (l: { id: string; intento: number; segundos: number; voz: boolean }) => ({ llamada: l.id, intento: String(l.intento), segundos: String(l.segundos), voz: l.voz ? "1" : "0" });
 
-type Celular = { id: string; registro: string };
+type Celular = { id: string; registro: string; p256dh: string; auth: string };
 
-async function aCelular(c: Celular, datos: Record<string, string>, segundos: number, soloRevisar = false): Promise<Entrega> {
-  const r = await mandarACelular(c.registro, datos, segundos, soloRevisar);
+async function aCelular(c: Celular, datos: DatosDeAviso, segundos: number, soloRevisar = false): Promise<Entrega> {
+  const r = await mandarACelular(c, datos, segundos, soloRevisar);
   if (r === "sin_registro") await adminClient().from("celulares_app").delete().eq("id", c.id);
   return r;
 }

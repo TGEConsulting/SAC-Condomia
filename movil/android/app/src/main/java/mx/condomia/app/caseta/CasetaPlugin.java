@@ -10,6 +10,7 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
+import java.security.GeneralSecurityException;
 
 /** Lo que condomia.mx puede pedirle a la app (src/app/residente/app-celular.ts). Capacitor solo lo ofrece a las páginas de Condomia. */
 @CapacitorPlugin(name = "Caseta", permissions = @Permission(alias = "avisos", strings = { Manifest.permission.POST_NOTIFICATIONS }))
@@ -20,10 +21,23 @@ public class CasetaPlugin extends Plugin {
         p.resolve(new JSObject().put("avisos", Permisos.avisos(getContext())).put("timbre", Permisos.todos(getContext())));
     }
 
-    /** El modelo va igual que lo dice Chrome: así Condomia reconoce que son el mismo celular y no lo hace sonar dos veces. */
+    /**
+     * El modelo va igual que lo dice Chrome: así Condomia reconoce que son el mismo celular y no lo hace sonar dos veces. Las
+     * claves son para que cierre los avisos de este celular: sin ellas no manda ninguno.
+     */
     @PluginMethod
     public void registrar(PluginCall p) {
-        Registro.pedir(getContext(), registro -> p.resolve(new JSObject().put("registro", registro).put("modelo", Build.MODEL)));
+        Claves claves;
+        try {
+            claves = Claves.de(getContext());
+        } catch (GeneralSecurityException e) {
+            p.reject("No se pudieron preparar los avisos");
+            return;
+        }
+        Registro.pedir(
+            getContext(),
+            registro -> p.resolve(new JSObject().put("registro", registro).put("modelo", Build.MODEL).put("p256dh", claves.p256dh()).put("auth", claves.auth()))
+        );
     }
 
     @PluginMethod

@@ -278,6 +278,7 @@ public class LlamadaTest {
         String dijo = caseta.resultados.get(0);
         assertTrue(dijo, dijo.contains("\"avisos\":true") && dijo.contains("\"timbre\":true"));
         assertTrue(dijo, dijo.contains("\"registro\":\"") && dijo.contains("\"modelo\":\"" + Build.MODEL + "\""));
+        assertTrue(dijo, dijo.contains("\"p256dh\":\"B") && dijo.contains("\"auth\":\"") && !dijo.contains("privada"));
         llega(id, 1, 30);
         espera("el tono con la app abierta", 8000, this::sonandoTono);
         foto("7-app-abierta");

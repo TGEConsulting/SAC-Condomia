@@ -1,11 +1,11 @@
-import { guardarCelular } from "./push-acciones";
+import { guardarCelular, type Celular } from "./push-acciones";
 
 /** Lo que la app de Condomia para celular le ofrece a la página (movil/android, CasetaPlugin.java). En el navegador no existe. */
 type Caseta = {
   /** `avisos`: Android la deja avisar. `timbre`: además tiene pantalla completa y micrófono. */
   estado(): Promise<{ avisos: boolean; timbre: boolean }>;
-  /** El registro de este celular en Firebase, o vacío si esta versión de la app no lo tiene. */
-  registrar(): Promise<{ registro: string; modelo: string }>;
+  /** El registro de este celular en Firebase, o vacío si esta versión de la app no lo tiene, y las claves para cifrarle los avisos. */
+  registrar(): Promise<Celular>;
   pedirAvisos(): Promise<{ avisos: boolean }>;
   /** Abre la pantalla de la app para dar los permisos del timbre y probarlo. */
   ajustes(): Promise<void>;
@@ -24,7 +24,7 @@ export function registrarCelular(): Promise<string> {
   if (!app) return Promise.resolve("");
   registro ??= app
     .registrar()
-    .then(async (r) => (r.registro && (await guardarCelular(r.registro, r.modelo)) ? r.registro : ""))
+    .then(async (r) => (r.registro && (await guardarCelular(r)) ? r.registro : ""))
     .catch(() => "")
     .then((r) => {
       if (!r) registro = null; // sin red o sin registro: se vuelve a intentar

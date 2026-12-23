@@ -3,9 +3,10 @@
 import { chromium } from "playwright-core";
 import { RoomServiceClient } from "livekit-server-sdk";
 import { execFileSync } from "node:child_process";
-import { createHash, createPublicKey, createVerify } from "node:crypto";
+import { createECDH, createHash, createPublicKey, createVerify, randomBytes } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import http from "node:http";
+import ece from "http_ece";
 
 const CON = "http://localhost:3100", SIN = "http://localhost:3101", FOTOS = process.env.FOTOS ?? "resultados";
 mkdirSync(FOTOS, { recursive: true });
@@ -39,6 +40,16 @@ const pedir = async (n, cuerpo, { base = CON, origin = base, ins = n } = {}) => 
 // Hace de Google: da el permiso solo si la firma es buena y guarda cada aviso que Condomia le manda a la app.
 const cuenta = JSON.parse(process.env.FIREBASE_CUENTA_DE_SERVICIO);
 const avisos = [];
+// Las claves del celular de la app. Google no las tiene: aquí se abren los avisos para revisar lo que leería la app.
+const celular = createECDH("prime256v1");
+const llaves = { p256dh: celular.generateKeys("base64url"), auth: randomBytes(16).toString("base64url") };
+const abrir = (m) => {
+  try {
+    return JSON.parse(ece.decrypt(Buffer.from(m.message.data.cifrado, "base64url"), { version: "aes128gcm", privateKey: celular, authSecret: llaves.auth }).toString());
+  } catch {
+    return {};
+  }
+};
 const google = http.createServer(async (q, r) => {
   let cuerpo = "";
   for await (const c of q) cuerpo += c;
@@ -50,7 +61,7 @@ const google = http.createServer(async (q, r) => {
   }
   if (q.url !== "/v1/projects/prueba/messages:send" || q.headers.authorization !== "Bearer permiso-de-prueba") return fin(401, {});
   const m = JSON.parse(cuerpo);
-  avisos.push(m);
+  avisos.push({ validate_only: m.validate_only, crudo: cuerpo, message: { ...m.message, data: abrir(m) } });
   return m.message.fid === "registro-desinstalado" ? fin(404, {}) : fin(200, { name: "ok" });
 }).listen(54322, "127.0.0.1");
 const salas = new RoomServiceClient("http://localhost:7880", "devkey", "secret");
@@ -261,17 +272,18 @@ try {
   const quien = "00000000-0000-0000-0000-000000000005", registros = () => leer(`select string_agg(registro, ',' order by registro) from public.celulares_app where user_id = '${quien}'`);
   const huella = createHash("sha256").update(`${quien}|Modelo X`).digest("base64url");
   base(`insert into public.suscripciones_push (user_id, endpoint, p256dh, auth, aparato) values ('${quien}', 'https://127.0.0.1:9/mismo', 'x', 'x', '${huella}'), ('${quien}', 'https://127.0.0.1:9/otro', 'x', 'x', null)`);
-  base(`insert into public.celulares_app (user_id, registro) values ('${quien}', 'registro-desinstalado')`);
+  // Uno donde ya la desinstalaron y otro con una clave que no sirve para cifrar.
+  base(`insert into public.celulares_app (user_id, registro, p256dh, auth) values ('${quien}', 'registro-desinstalado', '${llaves.p256dh}', '${llaves.auth}'), ('${quien}', 'registro-sin-clave-buena', 'BA${"x".repeat(85)}', '${llaves.auth}')`);
   const app = await persona("05");
-  await app.context().addInitScript(() => {
+  await app.context().addInitScript((llaves) => {
     window.calladas = [];
     window.Capacitor = { Plugins: { Caseta: {
       estado: async () => ({ avisos: true, timbre: false }),
-      registrar: async () => ({ registro: "registro-de-la-app", modelo: "Modelo X" }),
+      registrar: async () => ({ registro: "registro-de-la-app", modelo: "Modelo X", ...llaves }),
       callar: async ({ llamada }) => void window.calladas.push(llamada),
       ajustes: async () => void (window.ajustes = true),
     } } };
-  });
+  }, llaves);
   await app.goto(CON + "/residente");
   await hasta("app: al entrar, el celular queda registrado con la cuenta", async () => registros().includes("registro-de-la-app"));
   ok(leer("select aparato from public.celulares_app where registro = 'registro-de-la-app'") === huella, "app: sin guardar el modelo, solo su huella");
@@ -290,7 +302,9 @@ try {
   await hasta("app: con Condomia abierta también sale la hoja", () => boton(app, "No autorizar").isVisible(), 12);
   await app.waitForTimeout(700);
   ok((await app.evaluate(() => window.timbres)) === 0, "app: la página no pone otro timbre encima");
-  await hasta("app: se borra el registro de donde ya la desinstalaron", async () => registros() === "registro-de-la-app");
+  await hasta("app: se borra el registro de donde ya la desinstalaron", async () => !registros().includes("registro-desinstalado"));
+  ok(!avisos.some((m) => m.message.fid === "registro-sin-clave-buena") && readFileSync("resultados/condomia.txt", "utf8").includes("no se pudo cifrar un aviso y no se mandó"), "app: si no se puede cifrar, no se manda nada a Google");
+  base("delete from public.celulares_app where registro = 'registro-sin-clave-buena'");
   await hasta("app: al navegador del mismo celular no se le avisa, al otro equipo sí", async () => {
     const linea = readFileSync("resultados/condomia.txt", "utf8").split("\n").find((l) => l.includes("avisos de llamada") && l.includes("app aceptado"));
     return !!linea && linea.includes('"127.0.0.1:9 sin respuesta":1');
@@ -313,6 +327,18 @@ try {
   await hasta("app: y dice que cierres la app", () => app.getByText("va a sonar en unos 15 segundos").isVisible());
   await app.screenshot({ path: `${FOTOS}/7-app-prueba.png` });
   await hasta("app: después suena de verdad", async () => avisos.some((m) => !m.validate_only && m.message.data.prueba === "1"), 25);
+  // Un comunicado larguísimo: se recorta para que quepa cifrado; completo está en Condomia.
+  base(`insert into public.notificaciones (user_id, condominio_id, titulo, cuerpo, url) values ('${quien}', 'a0000000-0000-0000-0000-000000000001', 'Tu unidad 107 tiene saldo', repeat('ñ"', 3000), '/residente/perfil')`);
+  await fetch(CON + "/api/push/despachar", { method: "POST" });
+  await hasta("app: un aviso muy largo llega recortado", async () => avisos.some((m) => m.message.data.titulo === "Tu unidad 107 tiene saldo" && m.message.data.cuerpo.endsWith("…")));
+  const crudos = avisos.map((m) => JSON.parse(m.crudo).message);
+  ok(crudos.length > 4 && crudos.every((m) => Object.keys(m).sort().join() === "android,data,fid" && Object.keys(m.data).join() === "cifrado" && Object.keys(m.android).sort().join() === "priority,ttl"), "cifrado: a Google solo le llegan el registro, el aviso cerrado, la urgencia y la caducidad", JSON.stringify(crudos.at(-1)).slice(0, 200));
+  ok(new Set(crudos.map((m) => m.data.cifrado.length)).size === 1, "cifrado: todos los avisos pesan lo mismo");
+  ok(new Set(crudos.map((m) => m.data.cifrado)).size === crudos.length, "cifrado: ninguno se repite");
+  const textos = ["Llega a la App", "Llegó un paquete", "Está en la caseta", "Tu unidad 107", siete];
+  const bitacora = readFileSync("resultados/condomia.txt", "utf8");
+  ok(!avisos.some((m) => textos.some((t) => m.crudo.includes(t))), "cifrado: ningún texto viaja legible");
+  ok(!textos.some((t) => bitacora.includes(t)) && !bitacora.includes(llaves.auth), "cifrado: ni queda en los registros del servidor");
   await app.goto(CON + "/seleccionar-condominio?cambiar=1");
   await boton(app, "Cerrar sesión").click();
   await hasta("app: al cerrar la sesión deja de recibir avisos", async () => registros() === "");
