@@ -2,7 +2,7 @@ import { createServerClient, DEFAULT_COOKIE_OPTIONS } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { DIAS_SESION_RESIDENTE, HORAS_SESION, soloResidente } from "@/lib/sesion";
 
-const PUBLICAS = ["/", "/plataforma", "/robots.txt", "/sitemap.xml", "/opengraph-image", "/login", "/recuperar", "/privacidad", "/terminos", "/registro", "/api/mercadopago/webhook", "/api/stripe/webhook", "/api/cron/retencion", "/api/cron/cobranza", "/api/cron/mensual", "/api/cron/reportes", "/api/cron/respaldo", "/api/cron/servicios", "/api/cron/tags", "/api/push/despachar", "/api/interfon/suena", "/sw.js"];
+const PUBLICAS = ["/", "/plataforma", "/robots.txt", "/sitemap.xml", "/opengraph-image", "/login", "/recuperar", "/privacidad", "/terminos", "/registro", "/api/mercadopago/webhook", "/api/stripe/webhook", "/api/cron/retencion", "/api/cron/cobranza", "/api/cron/mensual", "/api/cron/reportes", "/api/cron/respaldo", "/api/cron/servicios", "/api/cron/tags", "/api/cron/comunicados", "/api/cron/onedrive", "/api/push/despachar", "/api/interfon/suena", "/sw.js"];
 
 export async function proxy(request: NextRequest) {
   // La ruta viaja como encabezado para que contextoRol bloquee los módulos apagados.
