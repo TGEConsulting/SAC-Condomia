@@ -56,7 +56,7 @@ export default async function Caseta() {
                   <Link href={`/residente/interfon/${l.id}`} className="flex min-h-14 touch-manipulation items-center justify-between gap-3 py-2">
                     <span className="min-w-0">
                       <span className="block truncate font-extrabold">{l.visitante}</span>
-                      <span className="block text-sm text-mute">{MOTIVOS[l.motivo]} · {fechaHora(l.creado_en)}</span>
+                      <span className="block text-sm text-mute">{MOTIVOS[l.motivo]} · {fechaHora(l.creado_en)}{l.regla_usada_en ? " · Entró por la regla de tu casa" : ""}</span>
                     </span>
                     <Etiqueta tono={e.tono}>{e.texto}</Etiqueta>
                   </Link>

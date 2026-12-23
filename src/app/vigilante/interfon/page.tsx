@@ -10,8 +10,8 @@ export const metadata = { title: "Llamar a una casa · Vigilancia" };
 
 const fila = "flex min-h-14 touch-manipulation items-center justify-between gap-3 px-4 py-2 active:bg-track focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-blue";
 
-export default async function Interfon({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
-  const { error } = await searchParams;
+export default async function Interfon({ searchParams }: { searchParams: Promise<{ error?: string; casa?: string; llega?: string; motivo?: string }> }) {
+  const { error, casa, llega, motivo } = await searchParams;
   const { supabase, condominioId } = await contextoRol(["vigilante"]);
   const [casasR, llamadasR, hilosR] = await Promise.all([
     supabase.rpc("interfon_casas", { p_condominio: condominioId }),
@@ -32,7 +32,8 @@ export default async function Interfon({ searchParams }: { searchParams: Promise
       <h1 className="text-2xl">Llamar a una casa</h1>
       {error && <p role="alert" className="rounded-lg bg-red-soft p-3 font-semibold text-red">{error}</p>}
       {casasR.error && <p role="alert" className="rounded-lg bg-amber-soft p-3 text-sm font-semibold">No se pudo consultar qué casas tienen los avisos encendidos. Puedes llamar de todos modos.</p>}
-      <FormularioLlamada casas={casas} />
+      {/* Desde «Entregas esperadas» llega con la casa y la empresa ya puestas. */}
+      <FormularioLlamada key={`${casa}/${llega}/${motivo}`} casas={casas} inicial={{ unidad: String(casa ?? "").slice(0, 10), visitante: String(llega ?? "").slice(0, 80), motivo: motivo && Object.hasOwn(MOTIVOS, motivo) ? motivo : "" }} />
 
       {!!lista.length && (
         <section aria-labelledby="mensajes" className="border-2 border-navy bg-surface">
@@ -69,7 +70,7 @@ export default async function Interfon({ searchParams }: { searchParams: Promise
                   <Link href={`/vigilante/interfon/llamada/${l.id}`} className={fila}>
                     <span className="min-w-0">
                       <span className="block truncate font-extrabold">Casa {l.unidad} · {l.visitante}</span>
-                      <span className="block text-sm text-mute">{MOTIVOS[l.motivo]} · {fechaHora(l.creado_en)}</span>
+                      <span className="block text-sm text-mute">{MOTIVOS[l.motivo]} · {fechaHora(l.creado_en)}{l.regla_usada_en ? " · Entró por regla de la casa" : ""}</span>
                     </span>
                     <Etiqueta tono={e.tono}>{e.texto}</Etiqueta>
                   </Link>

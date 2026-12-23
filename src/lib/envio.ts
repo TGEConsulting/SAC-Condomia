@@ -168,10 +168,12 @@ export function plantillaInvitacion(o: { condominio: string; nombre: string; uni
 }
 
 /** Envío masivo: hasta 100 correos por llamada (cada destinatario recibe el suyo, sin ver a los demás). */
-export async function enviarCorreosEnLote(items: { para: string; asunto: string; html: string }[], responderA?: string[]): Promise<{ enviados: number; fallidos: number }> {
+export async function enviarCorreosEnLote(items: { para: string; asunto: string; html: string }[], responderA?: string[]): Promise<{ enviados: number; fallidos: number; sinRespuesta: number }> {
   const llave = process.env.RESEND_API_KEY;
-  if (!llave) return { enviados: 0, fallidos: items.length };
+  if (!llave) return { enviados: 0, fallidos: items.length, sinRespuesta: 0 };
   let enviados = 0;
+  // De los fallidos, los que quizá sí salieron: el servicio no contestó o falló de su lado.
+  let sinRespuesta = 0;
   for (let i = 0; i < items.length; i += 100) {
     const lote = items.slice(i, i + 100);
     try {
@@ -183,11 +185,12 @@ export async function enviarCorreosEnLote(items: { para: string; asunto: string;
         ),
       });
       if (r.ok) enviados += lote.length;
+      else if (r.status >= 500) sinRespuesta += lote.length;
     } catch {
-      /* el lote se cuenta como fallido */
+      sinRespuesta += lote.length;
     }
   }
-  return { enviados, fallidos: items.length - enviados };
+  return { enviados, fallidos: items.length - enviados, sinRespuesta };
 }
 
 /** Comunicado de la administración enviado por correo a los usuarios del condominio. */

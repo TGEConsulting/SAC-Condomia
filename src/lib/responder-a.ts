@@ -6,15 +6,18 @@ const esCorreo = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 /**
  * A quién le llega la respuesta cuando un vecino contesta un correo de la aplicación.
  * El remitente (avisos@…) no tiene buzón, así que sin esto la respuesta rebota.
- * Si RESEND_REPLY_TO está definida se usa esa dirección para todos los condominios;
- * si no, los correos de los administradores activos del condominio.
+ * Orden: el correo de respuesta del condominio (condominios.correo_respuesta); si no tiene,
+ * RESEND_REPLY_TO para todos los condominios; si tampoco, los correos de los administradores activos.
  * Nunca lanza: sin dirección de respuesta el correo se envía igual.
  */
 export async function responderA(condominioId: string): Promise<string[]> {
-  const fija = (process.env.RESEND_REPLY_TO ?? "").split(",").map((s) => s.trim()).filter(esCorreo);
-  if (fija.length) return fija;
   try {
     const db = adminClient();
+    const { data: condo } = await db.from("condominios").select("correo_respuesta").eq("id", condominioId).maybeSingle();
+    const propio = String(condo?.correo_respuesta ?? "").trim().toLowerCase();
+    if (esCorreo(propio)) return [propio];
+    const fija = (process.env.RESEND_REPLY_TO ?? "").split(",").map((s) => s.trim()).filter(esCorreo);
+    if (fija.length) return fija;
     const { data: insc } = await db.from("inscripciones").select("user_id").eq("condominio_id", condominioId).eq("rol", "administrador").eq("estado", "activo");
     const ids = [...new Set((insc ?? []).map((i) => i.user_id as string))];
     if (!ids.length) return [];

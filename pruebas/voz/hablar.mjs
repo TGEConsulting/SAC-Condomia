@@ -242,6 +242,19 @@ try {
   await ana.goto(`${CON}/residente/interfon/${cinco}`);
   await hasta("si nadie contestó, la casa sigue viendo «Llamada perdida»", () => ana.getByText("Llamada perdida", { exact: true }).isVisible());
 
+  // Con las llaves puestas, pero con la voz apagada en ese condominio: solo botones.
+  base("update public.condominios set modulos = modulos - 'interfon_voz' where id = 'a0000000-0000-0000-0000-000000000001'");
+  await ana.goto(CON + "/residente");
+  await ana.waitForTimeout(4000);
+  const seis = await llamar(caseta, CON, "Sexta Persona");
+  await hasta("voz apagada en el condominio: la llamada llega con botones", () => boton(ana, "Autorizar").isVisible(), 12);
+  ok(!(await boton(ana, "Contestar y hablar").count()), "voz apagada en el condominio: no aparece el botón de voz");
+  ok((await pedir("02", { llamada: seis, contestar: true })).c === 404 && (await pedir("01", { llamada: seis })).c === 404, "voz apagada en el condominio: la ruta no da pase a nadie");
+  await ana.waitForTimeout(700);
+  await boton(ana, "Autorizar").click();
+  await hasta("voz apagada en el condominio: los botones funcionan igual", () => caseta.getByText("AUTORIZADO", { exact: true }).isVisible());
+  base("update public.condominios set modulos = modulos || '{\"interfon_voz\":true}' where id = 'a0000000-0000-0000-0000-000000000001'");
+
   // La app para celular: la misma página, con lo que la app le ofrece (CasetaPlugin.java). Esta cuenta tiene además dos navegadores
   // con avisos: uno en el mismo celular que la app y otro en otro equipo.
   const leer = (sql) => execFileSync("psql", ["-X", "-q", "-A", "-t", "-c", sql], { encoding: "utf8" }).trim();
@@ -268,9 +281,9 @@ try {
   await boton(app, "Dar permisos").click();
   await hasta("app: y abre los ajustes del timbre", () => app.evaluate(() => window.ajustes === true));
   await caseta.goto(CON + "/vigilante/interfon");
-  const seis = await llamar(caseta, CON, "Llega a la App", "107");
-  await hasta("app: la llamada sale hacia el celular", async () => avisos.some((m) => m.message.fid === "registro-de-la-app" && m.message.data.llamada === seis));
-  const { message: aviso } = avisos.find((m) => m.message.fid === "registro-de-la-app" && m.message.data.llamada === seis) ?? { message: { data: {}, android: {} } };
+  const siete = await llamar(caseta, CON, "Llega a la App", "107");
+  await hasta("app: la llamada sale hacia el celular", async () => avisos.some((m) => m.message.fid === "registro-de-la-app" && m.message.data.llamada === siete));
+  const { message: aviso } = avisos.find((m) => m.message.fid === "registro-de-la-app" && m.message.data.llamada === siete) ?? { message: { data: {}, android: {} } };
   const segundos = Number(aviso.data.segundos);
   ok(aviso.android.priority === "HIGH" && aviso.android.ttl === `${segundos}s` && segundos > 20 && segundos <= 60, "app: urgente, y caduca con la llamada", JSON.stringify(aviso));
   ok(aviso.data.voz === "1" && aviso.data.intento === "1" && Object.values(aviso.data).every((v) => typeof v === "string"), "app: con los datos que espera", JSON.stringify(aviso));
@@ -283,8 +296,13 @@ try {
     return !!linea && linea.includes('"127.0.0.1:9 sin respuesta":1');
   });
   await boton(app, "No autorizar").click();
-  await hasta("app: al responder en la página se calla el celular", () => app.evaluate((id) => window.calladas.includes(id), seis));
+  await hasta("app: al responder en la página se calla el celular", () => app.evaluate((id) => window.calladas.includes(id), siete));
   await hasta("app: y la caseta ve la respuesta", () => caseta.getByText("NO AUTORIZADO", { exact: true }).isVisible());
+  base("update public.condominios set modulos = modulos - 'interfon_voz' where id = 'a0000000-0000-0000-0000-000000000001'");
+  const ocho = await llamar(caseta, CON, "Llega sin Voz", "107");
+  await hasta("app: con la voz apagada en el condominio, la app no la ofrece", async () => avisos.some((m) => m.message.data.llamada === ocho && m.message.data.voz === "0"));
+  await boton(caseta, "Cancelar la llamada").click();
+  base("update public.condominios set modulos = modulos || '{\"interfon_voz\":true}' where id = 'a0000000-0000-0000-0000-000000000001'");
 
   base(`insert into public.notificaciones (user_id, condominio_id, titulo, cuerpo, url) values ('${quien}', 'a0000000-0000-0000-0000-000000000001', 'Llegó un paquete', 'Está en la caseta', '/residente/visitas')`);
   await fetch(CON + "/api/push/despachar", { method: "POST" });

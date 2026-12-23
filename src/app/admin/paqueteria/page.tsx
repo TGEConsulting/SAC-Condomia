@@ -31,9 +31,9 @@ export default async function Paqueteria({ searchParams }: { searchParams: Promi
   const paquetes = data ?? [];
   const fotos = await urlsFirmadas(supabase, paquetes.flatMap((p) => [p.foto_url, p.foto_placa, p.foto_ine]));
   const estado = (p: { estado: string; cierre_automatico?: boolean | null }) => <Etiqueta tono={TONO[p.estado]}>{p.cierre_automatico ? "venció sin llegar" : p.estado.replace("_", " ")}</Etiqueta>;
-  const autorizacion = (p: { origen?: string | null; modo?: string | null }) => {
+  const autorizacion = (p: { origen?: string | null; modo?: string | null; interfon_regla_id?: string | null }) => {
     const a = autorizacionEntrega(p);
-    return <Etiqueta tono={a.autorizada ? "verde" : "gris"}>{a.autorizada ? "Autorizada por residente" : "Sin autorización"}</Etiqueta>;
+    return <Etiqueta tono={a.autorizada ? "verde" : a.porRegla ? "ambar" : "gris"}>{a.porRegla ? "Por regla de la casa" : a.autorizada ? "Autorizada por residente" : "Sin autorización"}</Etiqueta>;
   };
   const foto = (ruta: string | null, alt: string) => (fotos.get(ruta ?? "") ? <Miniatura url={fotos.get(ruta ?? "")} alt={alt} /> : null);
 

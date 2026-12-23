@@ -9,13 +9,13 @@ import { llamarCasa } from "./acciones";
 
 const AVISO: Record<AvisoCasa, { texto: string; clase: string }> = {
   con_avisos: { texto: "Tiene los avisos encendidos.", clase: "bg-green-soft" },
-  sin_avisos: { texto: "No tiene los avisos encendidos: solo se entera si tiene Condomia abierta. Si no contesta, búscala como siempre.", clase: "bg-amber-soft" },
-  sin_cuenta: { texto: "No tiene cuenta en Condomia, así que no se le puede llamar por aquí. Búscala como siempre.", clase: "bg-red-soft" },
+  sin_avisos: { texto: "No tiene los avisos encendidos: solo se entera si tiene Condomia abierta. Si no contesta, sigue lo que diga la pantalla.", clase: "bg-amber-soft" },
+  sin_cuenta: { texto: "No tiene cuenta en Condomia, así que no se le puede llamar. No dejes pasar, salvo que alguien de la casa reciba en la caseta.", clase: "bg-red-soft" },
 };
 
 /** Elegir la casa y decir quién llega. Avisa antes de llamar si esa casa puede recibir el aviso, para no esperar en vano. */
-export function FormularioLlamada({ casas }: { casas: Record<string, AvisoCasa> }) {
-  const [unidad, setUnidad] = useState("");
+export function FormularioLlamada({ casas, inicial }: { casas: Record<string, AvisoCasa>; inicial?: { unidad: string; visitante: string; motivo: string } }) {
+  const [unidad, setUnidad] = useState(inicial?.unidad ?? "");
   const ref = useRef<HTMLInputElement>(null);
   const aviso = casas[unidad];
   const hayLista = Object.keys(casas).length > 0;
@@ -38,14 +38,14 @@ export function FormularioLlamada({ casas }: { casas: Record<string, AvisoCasa> 
       </p>
       <label className="block text-sm font-semibold">
         Quién llega
-        <input name="visitante" required minLength={2} maxLength={80} autoComplete="off" autoCapitalize="words" placeholder="Nombre de la persona o empresa" className={campo} />
+        <input name="visitante" required minLength={2} maxLength={80} autoComplete="off" autoCapitalize="words" defaultValue={inicial?.visitante} placeholder="Nombre de la persona o empresa" className={campo} />
       </label>
       <fieldset>
         <legend className="text-sm font-semibold">Motivo</legend>
         <div className="mt-1 grid grid-cols-3 gap-2">
           {Object.entries(MOTIVOS).map(([v, t], i) => (
             <label key={v} className="flex min-h-11 touch-manipulation items-center justify-center gap-2 rounded-lg border border-mute bg-surface p-2 text-sm has-[:checked]:bg-green-soft has-[:checked]:font-semibold">
-              <input type="radio" name="motivo" value={v} defaultChecked={i === 0} required className="size-4 shrink-0 accent-green" />
+              <input type="radio" name="motivo" value={v} defaultChecked={inicial?.motivo ? v === inicial.motivo : i === 0} required className="size-4 shrink-0 accent-green" />
               {t}
             </label>
           ))}

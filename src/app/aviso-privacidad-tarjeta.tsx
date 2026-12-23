@@ -1,0 +1,52 @@
+"use client";
+
+import { useState } from "react";
+import { cerrarAvisoPrivacidad } from "./aviso-privacidad-acciones";
+
+/** Tarjeta con el resumen del cambio. Al cerrarla desaparece de inmediato; si no se pudo guardar, vuelve a salir al entrar de nuevo. */
+export function TarjetaPrivacidad({ fecha, correo }: { fecha: string; correo: string }) {
+  const [cerrada, setCerrada] = useState(false);
+  if (cerrada) return null;
+
+  function cerrar() {
+    setCerrada(true);
+    cerrarAvisoPrivacidad().catch(() => null);
+  }
+
+  return (
+    <section aria-labelledby="titulo-privacidad" className="mb-4 max-w-2xl border-2 border-navy bg-surface p-4 text-sm">
+      <h2 id="titulo-privacidad" className="text-base font-extrabold">
+        Actualizamos el aviso de privacidad
+      </h2>
+      <p className="mt-1">Cambió el {fecha}. Esto es lo nuevo:</p>
+      <ul className="mt-2 list-disc space-y-1 pl-5">
+        <li>
+          <strong>Interfón de caseta, si tu condominio lo usa:</strong> guardamos las llamadas de la caseta, los mensajes con tu casa y las reglas que tu
+          casa elige. Los mensajes se conservan 90 días. No usa ni muestra tu teléfono.
+        </li>
+        <li>
+          <strong>Voz del interfón, si tu condominio la usa:</strong> usamos tu micrófono solo desde que contestas hasta que cuelgas. No grabamos ni
+          guardamos la conversación.
+        </li>
+        <li>
+          <strong>Vigilancia:</strong> el aviso ahora detalla qué ve el vigilante.
+        </li>
+      </ul>
+      <p className="mt-2">
+        ¿Dudas? Escribe a{" "}
+        <a href={`mailto:${correo}`} className="break-all underline">
+          {correo}
+        </a>
+        .
+      </p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button type="button" onClick={cerrar} className="min-h-11 flex-1 border-2 border-navy bg-green px-4 font-extrabold text-tinta-fija">
+          Entendido
+        </button>
+        <a href="/privacidad" target="_blank" rel="noopener" className="inline-flex min-h-11 flex-1 items-center justify-center border-2 border-navy bg-surface px-4 text-center font-extrabold">
+          Leer el aviso completo
+        </a>
+      </div>
+    </section>
+  );
+}

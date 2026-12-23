@@ -14,6 +14,8 @@ const CADA_MS = 8000;
 /** Mientras suena se consulta más seguido, para callar pronto si otra persona de la casa ya respondió. */
 const SONANDO_MS = 2000;
 const TERMINADA = new Set<EstadoLlamada>(["autorizada", "no_autorizada", "cancelada"]);
+/** También termina si nadie contestó y la caseta ya registró la entrada por la regla de la casa. */
+const yaTermino = (l: Llamada) => TERMINADA.has(l.estado) || !!l.regla_usada_en;
 
 /**
  * Con Condomia abierta, la llamada de la caseta aparece encima de cualquier pantalla del residente. La notificación la trae
@@ -47,7 +49,7 @@ export function LlamadaEntrante({ condominioId, unidad, ahoraServidor, voz = fal
     const l = data?.[0] as Llamada | undefined;
     const nueva = l ? { ...l, expira_en: new Date(Date.parse(l.expira_en) - desfase.current).toISOString() } : null;
     // Una llamada que ya terminó solo interesa si es la que está en pantalla: así se ve en qué quedó.
-    setLlamada((previa) => (nueva && TERMINADA.has(nueva.estado) && previa?.id !== nueva.id ? null : nueva));
+    setLlamada((previa) => (nueva && yaTermino(nueva) && previa?.id !== nueva.id ? null : nueva));
   }, [condominioId, unidad]);
 
   useEffect(() => {
@@ -86,7 +88,7 @@ export function LlamadaEntrante({ condominioId, unidad, ahoraServidor, voz = fal
   }, [suena, cargar]);
 
   // La respuesta, de esta persona o de otra de la casa, se deja ver unos segundos antes de quitar la hoja.
-  const terminada = llamada && (respondida === clave || TERMINADA.has(llamada.estado)) ? clave : null;
+  const terminada = llamada && (respondida === clave || yaTermino(llamada)) ? clave : null;
   useEffect(() => {
     if (!terminada) return;
     const reloj = setTimeout(() => setCerradas((c) => [...c, terminada]), 3000);
@@ -99,7 +101,7 @@ export function LlamadaEntrante({ condominioId, unidad, ahoraServidor, voz = fal
       <section role="alertdialog" aria-modal="true" aria-labelledby="titulo-llamada" className="hoja-sube max-h-[90dvh] w-full max-w-[420px] space-y-3 overflow-y-auto rounded-t-2xl border-2 border-navy bg-bg p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
         <h2 id="titulo-llamada" className="text-lg">Llaman de la caseta</h2>
         {sinSonido && <p role="status" className="rounded-lg bg-amber-soft p-3 text-sm font-semibold">Tu celular no deja sonar el timbre hasta que toques la pantalla.</p>}
-        <ResponderLlamada key={claveDe(llamada)} id={llamada.id} visitante={llamada.visitante} motivo={llamada.motivo} estado={llamada.estado} abierta={!TERMINADA.has(llamada.estado)} voz={voz} contestada={!!llamada.contestada_en} alEnviar={setEnviando} alResponder={() => setRespondida(claveDe(llamada))} />
+        <ResponderLlamada key={claveDe(llamada)} id={llamada.id} visitante={llamada.visitante} motivo={llamada.motivo} estado={llamada.estado} abierta={!yaTermino(llamada)} voz={voz} contestada={!!llamada.contestada_en} porRegla={!!llamada.regla_usada_en} alEnviar={setEnviando} alResponder={() => setRespondida(claveDe(llamada))} />
         <div className="grid grid-cols-2 gap-2">
           <Link href={`/residente/interfon/${llamada.id}`} className={buttonVariants({ variant: "secondary" })}>
             Escribir

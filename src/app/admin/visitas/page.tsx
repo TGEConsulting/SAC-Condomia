@@ -2,6 +2,7 @@ import Link from "next/link";
 import { contextoAdmin } from "@/lib/contexto";
 import { fechaCorta, fechaHora } from "@/lib/fechas";
 import { urlsFirmadas } from "@/lib/fotos";
+import { POR_REGLA } from "@/lib/interfon";
 import { Miniatura } from "@/app/miniatura";
 import { botonSecundario, celda, Etiqueta, Tabla, Titulo } from "../ui";
 import { Paginacion } from "./paginacion";
@@ -139,6 +140,7 @@ export default async function Visitas({ searchParams }: { searchParams: Promise<
             <td className={`${celda} font-mono`}>{v.codigo}</td>
             <td className={celda}>
               <Etiqueta tono={TONO[v.estado]}>{v.estado}</Etiqueta>
+              {v.interfon_regla_id && <span className="block text-xs text-mute">{POR_REGLA}</span>}
             </td>
             <td className={celda}>{v.ingreso_en ? fechaHora(v.ingreso_en) : "—"}</td>
             <td className={celda}><div>{v.salida_en ? (v.salida_automatica ? <span className="text-xs text-mute">Cierre automático</span> : <>{fechaHora(v.salida_en)}{v.salida_por_residente && <span className="block text-xs text-mute">Confirmada por el residente</span>}</>) : v.ingreso_en ? <span className="text-xs text-mute">Sin salida registrada</span> : "—"}</div></td>

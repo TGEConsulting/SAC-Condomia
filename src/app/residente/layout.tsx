@@ -8,8 +8,9 @@ import { MarcaSAC } from "../marca";
 import { PopupInicioSesion } from "./popup-aviso";
 import { AvisosVisita } from "./avisos-visita";
 import { LlamadaEntrante } from "./interfon/llamada-entrante";
-import { vozConfigurada } from "@/lib/voz";
+import { vozActiva } from "@/lib/voz";
 import { AvisoApp } from "../aviso-app";
+import { AvisoPrivacidad } from "../aviso-privacidad";
 import { CLAVES_MODULOS, moduloActivo } from "@/lib/modulos";
 import { LogoCondominio } from "../navidad";
 import { logoNavideno } from "@/lib/temporada";
@@ -39,8 +40,9 @@ export default async function ResidenteLayout({ children }: { children: React.Re
       </header>
       <PopupInicioSesion supabase={supabase} user={user} condominioId={condominioId} unidad={unidad} />
       {moduloActivo(condominio.modulos, "visitas") && <AvisosVisita userId={user.id} condominioId={condominioId} />}
-      {moduloActivo(condominio.modulos, "interfon") && unidad && <LlamadaEntrante condominioId={condominioId} unidad={unidad} ahoraServidor={ahoraMs()} voz={vozConfigurada()} />}
+      {moduloActivo(condominio.modulos, "interfon") && unidad && <LlamadaEntrante condominioId={condominioId} unidad={unidad} ahoraServidor={ahoraMs()} voz={vozActiva(condominio.modulos)} />}
       <div className="space-y-4 p-4">
+        <AvisoPrivacidad supabase={supabase} userId={user.id} />
         <AvisoApp timbre={moduloActivo(condominio.modulos, "interfon") && !!unidad} />
         {children}
       </div>

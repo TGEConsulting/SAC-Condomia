@@ -1,6 +1,6 @@
 # Interfón de caseta (fase 1)
 
-El vigilante llama a una casa, un residente autoriza o no desde su celular, y los dos pueden escribirse. Hablar está en borrador y apagado (ver «Voz»). No se guardan ni se muestran teléfonos: el aviso va a las cuentas de residente de la casa.
+El vigilante llama a una casa, un residente autoriza o no desde su celular, y los dos pueden escribirse. Hablar se enciende aparte, por condominio (ver «Voz»). No se guardan ni se muestran teléfonos: el aviso va a las cuentas de residente de la casa.
 
 ## Cómo funciona
 
@@ -28,7 +28,7 @@ Solo se puede comprobar en celulares reales: si el timbre respeta el modo silenc
 5. Llamar con: la app abierta, la app en segundo plano, la app cerrada, el celular bloqueado, en silencio, en No molestar y con ahorro de batería. En cada caso anotar si suena, cuántas veces y cuánto tarda.
 6. Comprobar que al responder en un celular el otro se calla, y que la llamada sin respuesta muestra la regla de la casa.
 
-## Voz (encendida solo en el Condominio Demo)
+## Voz
 
 Con la voz encendida, la casa ve además **Contestar y hablar**. El primero que contesta habla con la caseta y los demás celulares de la casa dejan de sonar. Hablar no autoriza: la entrada se decide con los mismos botones, antes o después de colgar.
 
@@ -38,13 +38,13 @@ Con la voz encendida, la casa ve además **Contestar y hablar**. El primero que 
 - **Si falla la voz,** los botones y los mensajes siguen sirviendo.
 - **La caseta** debe permitir el micrófono la primera vez y quedarse en la pantalla de la llamada.
 
-La conversación pasa por LiveKit (`src/lib/voz.ts`). Solo se enciende si existen tres variables en Vercel, que nunca van en el código: `LIVEKIT_URL`, `LIVEKIT_API_KEY` y `LIVEKIT_API_SECRET`. Sin ellas la app se ve y funciona como hoy. Se encienden para todos los condominios que tengan el interfón.
+La conversación pasa por LiveKit (`src/lib/voz.ts`). Solo se enciende si existen tres variables en Vercel, que nunca van en el código: `LIVEKIT_URL`, `LIVEKIT_API_KEY` y `LIVEKIT_API_SECRET`. Sin ellas la app se ve y funciona como hoy. Con ellas, la voz solo se oye en los condominios que además tengan encendido **Voz del interfón** en el Panel maestro (`interfon_voz` en `condominios.modulos`), que viene apagado: un condominio puede tener las llamadas con botones y no la voz.
 
-Para ponerla en marcha: aplicar `supabase/migrations/interfon_voz.sql` **antes** de publicar el código, publicar, actualizar el aviso de privacidad y poner las tres variables. Para apagarla basta con quitar las variables y volver a publicar.
+Para ponerla en marcha: aplicar `supabase/migrations/interfon_voz.sql` **antes** de publicar el código, publicar, actualizar el aviso de privacidad, poner las tres variables y encender el módulo en cada condominio. Para apagarla en uno, se apaga su módulo; para apagarla en todos, se quitan las variables y se vuelve a publicar.
 
 `pruebas/voz/correr.sh` prueba todo sin cuentas: dos navegadores que se llaman y se oyen contra un servicio de voz local. Corre en cada cambio (`.github/workflows/interfon-voz.yml`). Falta oírla en equipos reales, sobre todo el eco en la caseta y un iPhone.
 
-### Texto propuesto para el aviso de privacidad (sin aprobar ni publicar)
+### Texto en el aviso de privacidad
 
 En `/privacidad`, al final del párrafo del interfón:
 
@@ -54,7 +54,7 @@ En «5. Proveedores y transferencias», en la lista entre paréntesis, después 
 
 > y transmisión de voz del interfón
 
-Ese punto ya dice que tratan los datos por cuenta de TGE y que los servidores pueden estar fuera de México. Conviene que lo revise el abogado.
+Va en la página antes de encender la voz en un condominio real. Ese punto ya dice que tratan los datos por cuenta de TGE y que los servidores pueden estar fuera de México. Conviene que lo revise el abogado.
 
 ## Si nadie contesta
 
@@ -63,13 +63,17 @@ Cada casa elige su regla en **Residente › Caseta › Si nadie contesta**, una 
 | Opción | Para | Qué ve la caseta |
 |---|---|---|
 | No dejar pasar (en paquetes, «No recibirlo») | Todo | La instrucción, sin botón para registrar |
+| Dejar pasar | Visitas, Proveedores | Que pueden pasar, y un botón para registrar con identificación y placa |
 | Recibirlo en caseta (lo recibe el residente) | Paquetes | Que el residente recibe ahí su paquete: el vigilante no lo recibe ni deja pasar. Un botón avisa a la casa. El repartidor espera; si nadie llega, se lleva el paquete. No hay botón para registrarlo |
+| Entregar en la puerta de mi casa | Paquetes | Que el repartidor entra a dejarlo en la puerta, y un botón para registrarlo con identificación y placa. El modo queda «Entrega en la puerta», sin preguntarlo |
 | Que decida el vigilante | Todo | Un botón para registrar con los datos y fotos de siempre |
 
 - **Opción retirada:** «Preguntar a la administración» ya no se ofrece. La base todavía admite ese valor; si una casa lo tuviera, vale como si no hubiera elegido: no se deja pasar.
 - **Quién las cambia:** cualquier cuenta de residente activa de la casa. Las demás cuentas reciben un aviso y ven quién las cambió y cuándo. La administración las ve en Administración › Interfón, sin poder cambiarlas.
 - **Si se va quien puso la regla** (su cuenta deja de estar activa en esa casa), esa regla deja de valer y vuelve a «No dejar pasar».
-- **Paquetería bloqueada por adeudo:** manda sobre «Recibirlo en caseta»: el paquete no se recibe y la caseta ve por qué.
+- **Casa restringida por adeudo:** no aplican «Dejar pasar», «Entregar en la puerta de mi casa» ni «Recibirlo en caseta», igual que sus pases y su paquetería. En visitas y proveedores la caseta solo lee que la regla no aplica por ahora; si la casa contesta y autoriza, pasan. «Que decida el vigilante» sigue igual en visitas y proveedores.
+- **Rastro de lo que entró por regla:** la llamada se queda «Sin respuesta», con la regla que se aplicó y la hora (`regla_aplicada`, `regla_usada_en`), y la visita o el paquete queda ligado a ella (`interfon_regla_id`). Las bitácoras dicen «Nadie contestó: por regla de la casa»; el paquete queda como no autorizado. Una llamada sirve para un solo registro, durante 2 horas, y después ya no se puede responder.
+- **Identificación y placa:** la base no acepta un registro por regla sin foto de la INE y sin placa (o «A pie»).
 - **Entregas avisadas con «Llamar cuando llegue»:** manda ese aviso y no la regla de la casa: si nadie contesta, no se recibe. La llamada no dice de qué entrega se trata, así que la caseta ve las que avisó esa casa (primero las de la misma empresa) y elige una, o «Ninguna de estas», y entonces sí aplica la regla.
 - **Los otros modos de entrega y las entregas sin aviso:** aplica la regla de la casa cuando la caseta llamó y nadie contestó.
 - **Qué ve la caseta:** solo la regla de la casa a la que llamó y para ese tipo de llegada.
@@ -79,7 +83,18 @@ Cada casa elige su regla en **Residente › Caseta › Si nadie contesta**, una 
 
 Antes la administración elegía una sola regla para todas las casas. Ya no decide por ninguna y su formulario desapareció de Administración › Interfón. La columna `interfon_config.sin_respuesta` y la función `interfon_guardar_regla` siguen en la base, sin uso, para poder regresar el código; se borran después en otra migración (los pasos están al inicio de `interfon_reglas_casa.sql`).
 
-En todas la llamada queda «Sin respuesta» en la bitácora y la entrada no queda ligada a una autorización. Si la casa contesta tarde, mientras el vigilante llena el registro, manda su respuesta: con un no, la entrada no se guarda; con un sí, queda ligada a esa autorización. Es una instrucción, no un candado: «Visita sin QR» sigue disponible en la caseta como siempre.
+En todas la llamada queda «Sin respuesta» en la bitácora y la entrada queda ligada a la regla de la casa, nunca a una autorización. Si la casa contesta tarde, mientras el vigilante llena el registro, manda su respuesta: con un no, la entrada no se guarda; con un sí, queda ligada a esa autorización. Es una instrucción, no un candado: «Visita sin QR» sigue disponible en la caseta como siempre.
+
+## Encenderlo en un condominio
+
+1. Que haya una cuenta de vigilante activa en el celular de la caseta. Sin ella nadie puede llamar.
+2. Que los residentes entren a su cuenta y enciendan los avisos. A una casa sin cuenta no se le puede llamar; una casa con cuenta y sin avisos solo se entera con Condomia abierta.
+3. Panel maestro › el condominio › Módulos › **Interfón de caseta**. No manda ningún aviso a los residentes: les aparece «Caseta» en su inicio.
+4. Probar una llamada a una casa que esté de acuerdo.
+
+La voz queda apagada hasta encender **Voz del interfón** en la misma pantalla. Para dar marcha atrás se apaga el módulo: desaparecen las pantallas y ya no se puede llamar. Lo guardado se borra a los 90 días, como siempre.
+
+Con el interfón encendido, «Entregas esperadas» ofrece llamar a la casa que pidió «Llamar cuando llegue» y «Visita sin QR» pide llamar desde Condomia antes de dejar pasar.
 
 ## En qué paquetes va
 
@@ -119,7 +134,7 @@ Se borran a los mismos días que las bitácoras (hoy 90). Los mensajes no se cop
 
 ## Para ponerlo en marcha
 
-1. Aplicar `supabase/migrations/interfon_caseta.sql`, después `interfon_reglas_casa.sql` y, con el código que trae la voz, `interfon_voz.sql`, **antes** de publicar el código.
+1. Aplicar `supabase/migrations/interfon_caseta.sql`, después `interfon_reglas_casa.sql`, `interfon_voz.sql` e `interfon_reglas_pasar.sql`, en ese orden y **antes** de publicar el código.
 2. Publicar.
 3. Prenderlo en Panel maestro › condominio › Interfón de caseta. El condominio necesita sus casas dadas de alta y una cuenta de vigilante.
 

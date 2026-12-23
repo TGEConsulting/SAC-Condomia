@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import webpush from "web-push";
 import { appConfigurada, mandarACelular, type Entrega } from "@/lib/firebase";
 import { adminClient } from "@/lib/supabase/admin";
-import { vozConfigurada } from "@/lib/voz";
+import { vozActiva } from "@/lib/voz";
 
 /**
  * Notificaciones push al teléfono: al navegador (Web Push) y a la app de Condomia para celular (lib/firebase.ts).
@@ -82,7 +82,7 @@ export async function despacharPush(): Promise<number> {
 }
 
 /** Los datos de la llamada como los espera la app (movil/android, Llamada.java): todos los valores son texto. */
-const datosDeLlamada = (l: { id: string; intento: number; segundos: number }) => ({ llamada: l.id, intento: String(l.intento), segundos: String(l.segundos), voz: vozConfigurada() ? "1" : "0" });
+const datosDeLlamada = (l: { id: string; intento: number; segundos: number; voz: boolean }) => ({ llamada: l.id, intento: String(l.intento), segundos: String(l.segundos), voz: l.voz ? "1" : "0" });
 
 type Celular = { id: string; registro: string };
 
@@ -149,13 +149,13 @@ const RUTA_LLAMADA = /^\/residente\/interfon\/([0-9a-f-]{36})$/;
 /** De los avisos pendientes, las llamadas de la caseta que siguen esperando respuesta y cuántos segundos les quedan. */
 async function llamadasVivas(avisos: { url: string | null }[]) {
   const esLlamada = (url: string | null) => RUTA_LLAMADA.test(url ?? "");
-  const vivas = new Map<string, { id: string; intento: number; segundos: number }>();
+  const vivas = new Map<string, { id: string; intento: number; segundos: number; voz: boolean }>();
   const ids = [...new Set(avisos.flatMap((a) => RUTA_LLAMADA.exec(a.url ?? "")?.[1] ?? []))];
   if (ids.length) {
-    const { data } = await adminClient().from("interfon_llamadas").select("id, intentos, expira_en").in("id", ids).eq("estado", "llamando");
+    const { data } = await adminClient().from("interfon_llamadas").select("id, intentos, expira_en, condominios(modulos)").in("id", ids).eq("estado", "llamando");
     for (const l of data ?? []) {
       const segundos = Math.ceil((Date.parse(l.expira_en) - Date.now()) / 1000);
-      if (segundos > 0) vivas.set(`/residente/interfon/${l.id}`, { id: l.id, intento: l.intentos, segundos });
+      if (segundos > 0) vivas.set(`/residente/interfon/${l.id}`, { id: l.id, intento: l.intentos, segundos, voz: vozActiva((l.condominios as unknown as { modulos: Record<string, boolean> } | null)?.modulos) });
     }
   }
   return { vivas, esLlamada };
