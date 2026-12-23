@@ -18,7 +18,7 @@ export function NavRol({ items }: { items: ItemNav[] }) {
     <nav
       aria-label="Navegación principal"
       style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))`, viewTransitionName: "barra-inferior" }}
-      className="fixed bottom-0 left-1/2 z-40 grid w-full max-w-[420px] -translate-x-1/2 border-t-2 border-navy bg-surface pb-[env(safe-area-inset-bottom)]"
+      className="fixed bottom-0 left-1/2 z-40 grid w-full max-w-[420px] -translate-x-1/2 border-t border-borde-barra bg-barra text-sobre-barra shadow-[0_-4px_16px_rgb(19_44_75/0.10)] pb-[env(safe-area-inset-bottom)]"
     >
       {items.map(({ href, etiqueta, icono }, i) => {
         const Icono = ICONOS[icono];

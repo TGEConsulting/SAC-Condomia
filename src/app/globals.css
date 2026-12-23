@@ -115,12 +115,19 @@
   --sobre-marca-suave: #c6d4e6; /* texto secundario sobre --marca-fija (7.6:1) */
   --peligro-fijo: #a1260f;      /* = --tge-color-danger en claro: botón y avisos SOS, con texto blanco (6.5:1) */
   --peligro-fijo-activo: #7f1d0b;
+  /* Barras superior e inferior de la app: blancas en modo claro, azul marino en modo oscuro */
+  --barra: #ffffff;
+  --sobre-barra: #132c4b;
+  --borde-barra: #c9ccd3;
   --verde-acceso: #8cc56f;      /* accesos grandes del inicio de Residente y Vigilante, con --tinta-fija (8.8:1) */
 }
 
 [data-theme="dark"] {
   --orange-dark: #f0a05c;
   --track: #2a3b52;
+  --barra: #132c4b;
+  --sobre-barra: #ffffff;
+  --borde-barra: #33465f;
   --serie-azul: #338ced;
   --serie-aqua: #00a888;
   --serie-amarillo: #d28e05;
@@ -147,6 +154,9 @@
   --color-green: var(--green);
   --color-green-soft: var(--green-soft);
   --color-acceso: var(--verde-acceso);
+  --color-barra: var(--barra);
+  --color-sobre-barra: var(--sobre-barra);
+  --color-borde-barra: var(--borde-barra);
   --color-blue: var(--blue);
   --color-blue-soft: var(--blue-soft);
   --color-red: var(--red);

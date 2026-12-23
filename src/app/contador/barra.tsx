@@ -59,7 +59,7 @@ export function BarraContador({ condominio, logo, navidad, nombre, esSuperadmin 
 
   return (
     <>
-      <header style={{ viewTransitionName: "cabecera" }} className="fixed inset-x-0 top-0 z-40 flex h-[calc(4rem+env(safe-area-inset-top))] items-center gap-2 border-b-2 border-orange bg-surface pt-[env(safe-area-inset-top)] pl-[calc(0.75rem+env(safe-area-inset-left))] pr-16 md:gap-3 md:pl-5 md:pr-20">
+      <header style={{ viewTransitionName: "cabecera" }} className="fixed inset-x-0 top-0 z-40 flex h-[calc(4rem+env(safe-area-inset-top))] items-center gap-2 border-b-2 border-orange bg-barra text-sobre-barra pt-[env(safe-area-inset-top)] pl-[calc(0.75rem+env(safe-area-inset-left))] pr-16 md:gap-3 md:pl-5 md:pr-20">
         <div className="flex min-w-0 items-center gap-3">
           <LogoCondominio url={logo} navidad={!!navidad} className="max-h-9 max-w-[90px] shrink-0 object-contain" claseArbol="h-10 w-10 shrink-0" />
           <p className="truncate font-extrabold md:max-lg:hidden">{condominio}</p>
@@ -114,7 +114,7 @@ export function BarraContador({ condominio, logo, navidad, nombre, esSuperadmin 
       </header>
 
       {/* En teléfono las secciones van en una barra inferior, como en los demás roles. */}
-      <nav aria-label="Secciones del contador" style={{ viewTransitionName: "barra-inferior" }} className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 overflow-hidden rounded-t-2xl border-t-2 border-navy bg-surface pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgb(19_44_75/0.12)] md:hidden">
+      <nav aria-label="Secciones del contador" style={{ viewTransitionName: "barra-inferior" }} className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 overflow-hidden rounded-t-2xl border-t border-borde-barra bg-barra text-sobre-barra pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgb(19_44_75/0.12)] md:hidden">
         {ITEMS.map(({ href, etiqueta, icono: Icono }, i) => {
           const activo = ruta.startsWith(href);
           return (
