@@ -15,7 +15,12 @@ export default async function VigilanteLayout({ children }: { children: React.Re
   const items: ItemNav[] = [
     { href: "/vigilante", etiqueta: "Inicio", icono: "inicio" },
     ...(conVisitas ? ([{ href: "/vigilante/visitas", etiqueta: "Visitas", icono: "visitas" }] satisfies ItemNav[]) : []),
-    ...(moduloActivo(condominio.modulos, "rondas") ? ([{ href: "/vigilante/ronda", etiqueta: "Ronda", icono: "ronda" }] satisfies ItemNav[]) : []),
+    // Interfón (llamadas y mensajes de las casas) en lugar de Ronda; la ronda sigue en los accesos del Inicio.
+    ...(moduloActivo(condominio.modulos, "interfon")
+      ? ([{ href: "/vigilante/interfon", etiqueta: "Interfón", icono: "interfon" }] satisfies ItemNav[])
+      : moduloActivo(condominio.modulos, "rondas")
+        ? ([{ href: "/vigilante/ronda", etiqueta: "Ronda", icono: "ronda" }] satisfies ItemNav[])
+        : []),
     ...(moduloActivo(condominio.modulos, "incidencias") ? ([{ href: "/vigilante/incidencias", etiqueta: "Incidencias", icono: "incidencias" }] satisfies ItemNav[]) : []),
     { href: "/vigilante/bitacora", etiqueta: "Bitácora", icono: "bitacora" },
   ];

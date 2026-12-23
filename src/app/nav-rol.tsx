@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { tipoPestana, useDeslizarPestanas } from "./deslizar";
-import { ChartColumn, ClipboardList, Flag, Hammer, History, House, Megaphone, QrCode, TriangleAlert, User, Users } from "lucide-react";
+import { ChartColumn, ClipboardList, Flag, Hammer, History, House, Megaphone, QrCode, TriangleAlert, User, Users, BellRing } from "lucide-react";
 
-const ICONOS = { inicio: House, finanzas: ChartColumn, comunidad: Megaphone, bitacora: History, cuenta: User, ordenes: ClipboardList, historial: Hammer, qr: QrCode, visitas: Users, ronda: Flag, incidencias: TriangleAlert };
+const ICONOS = { inicio: House, finanzas: ChartColumn, comunidad: Megaphone, bitacora: History, cuenta: User, ordenes: ClipboardList, historial: Hammer, qr: QrCode, visitas: Users, ronda: Flag, interfon: BellRing, incidencias: TriangleAlert };
 export type IconoNav = keyof typeof ICONOS;
 export type ItemNav = { href: string; etiqueta: string; icono: IconoNav };
 
