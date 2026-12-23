@@ -28,7 +28,7 @@ Solo se puede comprobar en celulares reales: si el timbre respeta el modo silenc
 5. Llamar con: la app abierta, la app en segundo plano, la app cerrada, el celular bloqueado, en silencio, en No molestar y con ahorro de batería. En cada caso anotar si suena, cuántas veces y cuánto tarda.
 6. Comprobar que al responder en un celular el otro se calla, y que la llamada sin respuesta muestra la regla de la casa.
 
-## Voz (encendida solo en el Condominio Demo)
+## Voz
 
 Con la voz encendida, la casa ve además **Contestar y hablar**. El primero que contesta habla con la caseta y los demás celulares de la casa dejan de sonar. Hablar no autoriza: la entrada se decide con los mismos botones, antes o después de colgar.
 
@@ -44,7 +44,7 @@ Para ponerla en marcha: aplicar `supabase/migrations/interfon_voz.sql` **antes**
 
 `pruebas/voz/correr.sh` prueba todo sin cuentas: dos navegadores que se llaman y se oyen contra un servicio de voz local. Corre en cada cambio (`.github/workflows/interfon-voz.yml`). Falta oírla en equipos reales, sobre todo el eco en la caseta y un iPhone.
 
-### Texto propuesto para el aviso de privacidad (sin aprobar ni publicar)
+### Texto en el aviso de privacidad
 
 En `/privacidad`, al final del párrafo del interfón:
 
@@ -54,7 +54,7 @@ En «5. Proveedores y transferencias», en la lista entre paréntesis, después 
 
 > y transmisión de voz del interfón
 
-Ese punto ya dice que tratan los datos por cuenta de TGE y que los servidores pueden estar fuera de México. Conviene que lo revise el abogado.
+Va en la página antes de encender la voz en un condominio real. Ese punto ya dice que tratan los datos por cuenta de TGE y que los servidores pueden estar fuera de México. Conviene que lo revise el abogado.
 
 ## Si nadie contesta
 

@@ -63,7 +63,9 @@ export default function Privacidad() {
             caseta. Los mensajes los leen la caseta, las cuentas de tu casa y la administración de tu condominio; el comité no. Se
             conservan 90 días. El interfón no usa ni muestra tu teléfono. También guardamos las reglas que tu casa elige para cuando
             nadie contesta, quién las cambió y cuándo. Las ven las cuentas de tu casa y la administración; la caseta ve solo la
-            regla que aplica a cada llamada. La regla vigente se conserva mientras tu casa la use.
+            regla que aplica a cada llamada. La regla vigente se conserva mientras tu casa la use. Si tu condominio usa la voz del
+            interfón, puedes contestar y hablar con la caseta. Usamos tu micrófono solo desde que contestas hasta que cuelgas. No
+            grabamos ni guardamos la conversación; guardamos a qué hora se contestó y qué cuenta lo hizo.
           </li>
           <li>
             Proveedores autorizados: nombre, empresa, servicio, teléfono, número de identificación o gafete, unidades
@@ -134,7 +136,7 @@ export default function Privacidad() {
       <Seccion titulo="5. Proveedores y transferencias">
         <p>
           Para operar la plataforma utilizamos proveedores de infraestructura en la nube (alojamiento de la aplicación y
-          base de datos, envío de correo electrónico y servicios de notificaciones al teléfono), que tratan los datos por
+          base de datos, envío de correo electrónico, servicios de notificaciones al teléfono y transmisión de voz del interfón), que tratan los datos por
           cuenta de TGE y bajo sus instrucciones. Los servidores pueden estar fuera de México. No vendemos ni cedemos tus datos a terceros para
           fines comerciales. Solo los comunicaremos sin tu consentimiento cuando lo exija una autoridad competente.
         </p>
