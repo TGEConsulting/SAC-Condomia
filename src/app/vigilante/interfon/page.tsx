@@ -70,7 +70,7 @@ export default async function Interfon({ searchParams }: { searchParams: Promise
                   <Link href={`/vigilante/interfon/llamada/${l.id}`} className={fila}>
                     <span className="min-w-0">
                       <span className="block truncate font-extrabold">Casa {l.unidad} · {l.visitante}</span>
-                      <span className="block text-sm text-mute">{MOTIVOS[l.motivo]} · {fechaHora(l.creado_en)}</span>
+                      <span className="block text-sm text-mute">{MOTIVOS[l.motivo]} · {fechaHora(l.creado_en)}{l.regla_usada_en ? " · Entró por regla de la casa" : ""}</span>
                     </span>
                     <Etiqueta tono={e.tono}>{e.texto}</Etiqueta>
                   </Link>
