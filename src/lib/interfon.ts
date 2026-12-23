@@ -77,7 +77,10 @@ export const nombreReglaAjena = (r: string, motivo: Motivo) => nombreRegla(r, mo
 /** La base todavía puede traer una opción retirada («preguntar a la administración»): no vale, y en el historial se dice así. */
 export const nombreRegla = (r: string, motivo: Motivo) => (!esReglaCasa(r) ? "Opción retirada" : r === "no_entra" && motivo === "entrega" ? "No recibirlo" : NOMBRE_REGLA[r]);
 
-/** La regla que manda en una llamada sin respuesta, y si la casa la eligió o es la inicial. */
+/** Lo que lee la caseta de una casa con restricción por adeudo. La base tampoco deja llamarle (interfon_sin_llamar_adeudo.sql). */
+export const CASA_RESTRINGIDA = "Está en «Unidades bloqueadas»: no se le llama. Sus visitas, proveedores y entregas se atienden solo si el residente acude a la caseta.";
+
+/** La regla que manda en una llamada sin respuesta, y si la casa la eligió o es la inicial. `bloqueada`: la casa tiene restricción por adeudo. */
 export type ReglaVigente = { regla: ReglaCasa; elegida: boolean; bloqueada: boolean };
 
 /** El aviso que la caseta manda a la casa, con un toque, para que reciba ahí su paquete. */
@@ -86,30 +89,30 @@ export const AVISO_RECIBIR = "Tu repartidor te espera en la caseta. Recibe ahí 
 /** Lo que lee el vigilante cuando nadie contestó, el texto del botón para registrar si la regla lo permite, y si toca avisar a la casa. */
 export function instruccionCaseta({ regla, elegida, bloqueada }: ReglaVigente, motivo: string): { texto: string; registro: string | null; avisar?: boolean } {
   const no = motivo === "entrega" ? "No recibas la entrega." : "No dejes pasar.";
+  // A una casa restringida no se le llama. Esto solo se ve si quedó restringida después de la llamada: ninguna regla suya aplica.
+  if (bloqueada) {
+    return {
+      texto: `Nadie contestó. La regla de esta casa no aplica por ahora, porque está en «Unidades bloqueadas». ${motivo === "entrega" ? "No recibas la entrega ni dejes pasar" : "No dejes pasar"}, y no vuelvas a llamar. Se atiende solo si el residente acude a la caseta.`,
+      registro: null,
+    };
+  }
   switch (regla) {
     case "caseta":
-      return bloqueada
-        ? { texto: "Nadie contestó. La casa recibe sus entregas en la caseta, pero tiene la paquetería bloqueada: no la recibas ni dejes pasar.", registro: null }
-        : {
-            texto: "Nadie contestó. Regla de la casa: el residente recibe su paquete en la caseta. No lo recibas ni dejes pasar. Avisa a la casa y pide al repartidor que espere; si nadie llega, que se lleve el paquete.",
-            registro: null,
-            avisar: true,
-          };
-    // Con adeudo, «dejar pasar» y «entregar en la puerta» no aplican, igual que los pases y la paquetería. A la caseta no se le dice por qué.
+      return {
+        texto: "Nadie contestó. Regla de la casa: el residente recibe su paquete en la caseta. No lo recibas ni dejes pasar. Avisa a la casa y pide al repartidor que espere; si nadie llega, que se lleve el paquete.",
+        registro: null,
+        avisar: true,
+      };
     case "pasar":
-      return bloqueada
-        ? { texto: "Nadie contestó, así que no está autorizado. La regla de esta casa no aplica por ahora: no dejes pasar.", registro: null }
-        : {
-            texto: `Nadie contestó. Regla de la casa: ${motivo === "servicio" ? "sus proveedores pueden pasar" : "sus visitas pueden pasar"}. Toma su identificación y su placa, y registra la entrada.`,
-            registro: "Dejar pasar y registrar",
-          };
+      return {
+        texto: `Nadie contestó. Regla de la casa: ${motivo === "servicio" ? "sus proveedores pueden pasar" : "sus visitas pueden pasar"}. Toma su identificación y su placa, y registra la entrada.`,
+        registro: "Dejar pasar y registrar",
+      };
     case "puerta":
-      return bloqueada
-        ? { texto: "Nadie contestó. La casa recibe sus entregas en la puerta, pero tiene la paquetería bloqueada: no la recibas ni dejes pasar.", registro: null }
-        : {
-            texto: "Nadie contestó. Regla de la casa: el repartidor entrega en la puerta de la casa. Toma su identificación y su placa, regístralo y déjalo pasar. Tú no recibes el paquete.",
-            registro: "Dejar pasar y registrar",
-          };
+      return {
+        texto: "Nadie contestó. Regla de la casa: el repartidor entrega en la puerta de la casa. Toma su identificación y su placa, regístralo y déjalo pasar. Tú no recibes el paquete.",
+        registro: "Dejar pasar y registrar",
+      };
     case "vigilante":
       return { texto: "Nadie contestó, así que la casa no lo autorizó. Regla de la casa: tú decides si pasa.", registro: "Dejar pasar y registrar" };
     default:

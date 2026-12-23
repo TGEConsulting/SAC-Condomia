@@ -5,6 +5,7 @@ import { COLUMNAS_LLAMADA, etiquetaLlamada, MOTIVOS, type Llamada } from "@/lib/
 import { Etiqueta } from "@/app/admin/ui";
 import { ChatCaseta } from "@/app/interfon/chat";
 import { mensajesDeCasa } from "@/app/interfon/datos";
+import { AvisoSinLlamadas, cargarBloqueo, estaBloqueada } from "../bloqueo";
 import { PushBoton } from "../push-boton";
 import { Regreso } from "../regreso";
 import { Tarjeta } from "../tarjeta";
@@ -26,9 +27,10 @@ export default async function Caseta() {
       </>
     );
   }
-  const [mensajes, { data }] = await Promise.all([
+  const [mensajes, { data }, bloqueo] = await Promise.all([
     mensajesDeCasa(supabase, condominioId, unidad),
     supabase.from("interfon_llamadas").select(COLUMNAS_LLAMADA).eq("condominio_id", condominioId).eq("unidad", unidad).order("creado_en", { ascending: false }).limit(15),
+    cargarBloqueo(supabase, condominioId, unidad),
   ]);
   const llamadas = (data ?? []) as Llamada[];
   const ahora = ahoraMs();
@@ -36,6 +38,7 @@ export default async function Caseta() {
     <>
       <Regreso href="/residente">Inicio</Regreso>
       <h1 className="text-2xl">Caseta</h1>
+      {estaBloqueada(bloqueo) && <AvisoSinLlamadas />}
       {/* Sin los avisos encendidos, la llamada solo se ve con la app abierta. Con ellos encendidos queda la prueba con la app cerrada. */}
       <PushBoton soloActivar conPrueba />
       <ChatCaseta condominioId={condominioId} unidad={unidad} lado="casa" iniciales={mensajes} enviar={enviarDesdeCasa} leer={leerEnCasa} />

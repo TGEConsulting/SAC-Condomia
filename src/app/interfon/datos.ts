@@ -28,7 +28,14 @@ export async function llamadaVigente(supabase: SupabaseClient, condominioId: str
 export async function reglaDeLlamada(supabase: SupabaseClient, id: string): Promise<ReglaVigente> {
   const { data } = await supabase.rpc("interfon_regla_de_llamada", { p_llamada: id });
   const r = data as { regla?: unknown; elegida?: boolean; bloqueada?: boolean } | null;
-  return r && esReglaCasa(r.regla) ? { regla: r.regla, elegida: r.elegida === true, bloqueada: r.bloqueada === true } : { regla: REGLA_INICIAL, elegida: false, bloqueada: false };
+  const bloqueada = r?.bloqueada === true;
+  return r && esReglaCasa(r.regla) ? { regla: r.regla, elegida: r.elegida === true, bloqueada } : { regla: REGLA_INICIAL, elegida: false, bloqueada };
+}
+
+/** Las casas con restricción por adeudo: la caseta solo recibe los números. Si no se pudo consultar va vacía, y la base de todos modos no deja llamarles. */
+export async function casasRestringidas(supabase: SupabaseClient, condominioId: string): Promise<string[]> {
+  const { data } = await supabase.rpc("unidades_bloqueadas_caseta", { p_condominio: condominioId });
+  return (Array.isArray(data) ? data : []).map(String);
 }
 
 /** Llamada sin respuesta con la que la regla permite registrar la entrada: llena la casa y el nombre, y no autoriza nada. Sirve una vez.

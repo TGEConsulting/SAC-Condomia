@@ -9,6 +9,7 @@ import { PaseQR } from "./pase";
 import { CompartirPase } from "./compartir";
 import { Miniatura } from "@/app/miniatura";
 import { urlsFirmadas } from "@/lib/fotos";
+import { moduloActivo } from "@/lib/modulos";
 import { AvisoBloqueo, cargarBloqueo, estaBloqueada } from "../bloqueo";
 import { Actualizar } from "@/app/actualizar";
 import { estadoPaquete } from "../estados";
@@ -30,7 +31,7 @@ const ANCLA = "inline-flex min-h-11 touch-manipulation items-center rounded-lg b
 
 export default async function Visitas({ searchParams }: { searchParams: Promise<{ bloqueo?: string; paquete_error?: string }> }) {
   const { bloqueo: mensajeBloqueo, paquete_error } = await searchParams;
-  const { supabase, user, unidad, condominioId } = await contextoRol(["residente"]);
+  const { supabase, user, unidad, condominioId, condominio } = await contextoRol(["residente"]);
   const bloqueo = await cargarBloqueo(supabase, condominioId, unidad);
   const hoy = hoyISO();
   const [{ data: visitas }, { data: paquetes }] = await Promise.all([
@@ -51,7 +52,7 @@ export default async function Visitas({ searchParams }: { searchParams: Promise<
         <a href="#paquetes" className={ANCLA}>Entregas</a>
       </nav>
       <span id="visitas" className="block scroll-mt-[calc(6rem+env(safe-area-inset-top))]" />
-      <AvisoBloqueo b={bloqueo} />
+      <AvisoBloqueo b={bloqueo} interfon={moduloActivo(condominio.modulos, "interfon")} />
       {mensajeBloqueo && !estaBloqueada(bloqueo) && <p role="alert" className="rounded-lg bg-red-soft p-3 text-sm font-semibold text-red">{mensajeBloqueo}</p>}
       {!estaBloqueada(bloqueo) && (
       <Tarjeta titulo="Avisar una visita">

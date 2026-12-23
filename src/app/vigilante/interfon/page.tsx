@@ -3,6 +3,7 @@ import { contextoRol } from "@/lib/contexto";
 import { ahoraMs, fechaHora } from "@/lib/fechas";
 import { COLUMNAS_LLAMADA, etiquetaLlamada, MOTIVOS, type AvisoCasa, type Lado, type Llamada } from "@/lib/interfon";
 import { Etiqueta } from "@/app/admin/ui";
+import { casasRestringidas } from "@/app/interfon/datos";
 import { Regreso } from "../regreso";
 import { FormularioLlamada } from "./formulario";
 
@@ -13,10 +14,11 @@ const fila = "flex min-h-14 touch-manipulation items-center justify-between gap-
 export default async function Interfon({ searchParams }: { searchParams: Promise<{ error?: string; casa?: string; llega?: string; motivo?: string }> }) {
   const { error, casa, llega, motivo } = await searchParams;
   const { supabase, condominioId } = await contextoRol(["vigilante"]);
-  const [casasR, llamadasR, hilosR] = await Promise.all([
+  const [casasR, llamadasR, hilosR, restringidas] = await Promise.all([
     supabase.rpc("interfon_casas", { p_condominio: condominioId }),
     supabase.from("interfon_llamadas").select(COLUMNAS_LLAMADA).eq("condominio_id", condominioId).order("creado_en", { ascending: false }).limit(10),
     supabase.rpc("interfon_hilos", { p_condominio: condominioId }),
+    casasRestringidas(supabase, condominioId),
   ]);
   const casas = Object.fromEntries(((casasR.data ?? []) as { unidad: string; aviso: AvisoCasa }[]).map((c) => [c.unidad, c.aviso]));
   const llamadas = (llamadasR.data ?? []) as Llamada[];
@@ -33,7 +35,7 @@ export default async function Interfon({ searchParams }: { searchParams: Promise
       {error && <p role="alert" className="rounded-lg bg-red-soft p-3 font-semibold text-red">{error}</p>}
       {casasR.error && <p role="alert" className="rounded-lg bg-amber-soft p-3 text-sm font-semibold">No se pudo consultar qué casas tienen los avisos encendidos. Puedes llamar de todos modos.</p>}
       {/* Desde «Entregas esperadas» llega con la casa y la empresa ya puestas. */}
-      <FormularioLlamada key={`${casa}/${llega}/${motivo}`} casas={casas} inicial={{ unidad: String(casa ?? "").slice(0, 10), visitante: String(llega ?? "").slice(0, 80), motivo: motivo && Object.hasOwn(MOTIVOS, motivo) ? motivo : "" }} />
+      <FormularioLlamada key={`${casa}/${llega}/${motivo}`} casas={casas} restringidas={restringidas} inicial={{ unidad: String(casa ?? "").slice(0, 10), visitante: String(llega ?? "").slice(0, 80), motivo: motivo && Object.hasOwn(MOTIVOS, motivo) ? motivo : "" }} />
 
       {!!lista.length && (
         <section aria-labelledby="mensajes" className="border-2 border-navy bg-surface">

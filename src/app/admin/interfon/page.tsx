@@ -45,7 +45,7 @@ export default async function BitacoraInterfon({ searchParams }: { searchParams:
       <Titulo>Interfón de caseta</Titulo>
       <h2 className="mb-1 text-xl">Si nadie contesta: reglas de las casas</h2>
       <p className="mb-3 max-w-xl text-sm text-mute">
-        Cada casa elige qué hace la caseta con sus visitas, paquetes y proveedores cuando nadie contesta. La que no elige se queda en «No dejar pasar». Con «Recibirlo en caseta», el residente recibe ahí su paquete: el vigilante no lo recibe ni lo guarda. Con «Dejar pasar» y «Entregar en la puerta», la caseta toma identificación y placa, y registra la entrada por regla de la casa; no aplican si la casa está restringida por adeudo. Una llamada sin respuesta nunca queda como autorizada.
+        Cada casa elige qué hace la caseta con sus visitas, paquetes y proveedores cuando nadie contesta. La que no elige se queda en «No dejar pasar». Con «Recibirlo en caseta», el residente recibe ahí su paquete: el vigilante no lo recibe ni lo guarda. Con «Dejar pasar» y «Entregar en la puerta», la caseta toma identificación y placa, y registra la entrada por regla de la casa. A las casas de <Link href="/admin/cobranza/bloqueadas" className="underline">Unidades bloqueadas</Link> la caseta no les llama y sus reglas no aplican. Una llamada sin respuesta nunca queda como autorizada.
       </p>
       <Tabla columnas={["Casa", "Para", "Si nadie contesta", "La puso", "Desde"]} vacio={casasR.error ? "No se pudieron leer las reglas. Vuelve a cargar la página." : "Ninguna casa ha elegido su regla: en todas es «No dejar pasar»."}>
         {casas.map((c) => (
