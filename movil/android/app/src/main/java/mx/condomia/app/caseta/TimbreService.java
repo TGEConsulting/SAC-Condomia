@@ -174,8 +174,9 @@ public class TimbreService extends Service {
     }
 
     /**
-     * Pone el tono y comprueba que de verdad se oiga. A veces Android muestra el aviso y no lo hace sonar (visto en las pruebas
-     * con Android 11 y 16): entonces se publica otra vez el mismo aviso, sin quitarlo, para que los botones no se muevan
+     * Pone el tono y comprueba que de verdad se oiga. Desde Android 15, si una app avisó varias veces en poco tiempo, el sistema
+     * calla la siguiente aunque sea una llamada (enfriamiento de notificaciones), y recién terminada otra llamada solo da un
+     * pitido. Entonces se publica otra vez el mismo aviso, sin quitarlo, para que los botones no se muevan
      * cuando la persona va a tocarlos. Si el tono apenas venía en camino, publicarlo de nuevo no lo interrumpe.
      */
     private void timbrar(Llamada l, int reintentos) {
