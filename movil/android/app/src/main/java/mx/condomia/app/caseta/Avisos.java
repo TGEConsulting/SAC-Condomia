@@ -8,6 +8,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.media.AudioAttributes;
 import android.media.RingtoneManager;
+import android.os.Bundle;
 import android.os.SystemClock;
 import androidx.annotation.Nullable;
 import androidx.core.app.NotificationCompat;
@@ -76,10 +77,14 @@ final class Avisos {
         PendingIntent contestar = pantalla(c, l, true);
         PendingIntent rechazar = PendingIntent.getService(c, 0, l.en(new Intent(c, TimbreService.class).setAction(TimbreService.RECHAZAR)), FIJO);
         Person caseta = new Person.Builder().setName(l.titulo).setImportant(true).build();
+        // Hasta Android 11 el estilo de llamada cambia el texto por «Llamada entrante», salvo que venga también aquí.
+        Bundle quien = new Bundle();
+        quien.putCharSequence(Notification.EXTRA_TEXT, l.cuerpo);
         Notification n = basica(c, CANAL_LLAMADA, l)
             .setCategory(NotificationCompat.CATEGORY_CALL)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setOngoing(true)
+            .addExtras(quien)
             .setStyle(NotificationCompat.CallStyle.forIncomingCall(caseta, rechazar, contestar))
             .setFullScreenIntent(pantalla(c, l, false), true)
             .setContentIntent(contestar)

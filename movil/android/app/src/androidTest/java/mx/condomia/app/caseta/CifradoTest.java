@@ -58,6 +58,7 @@ public class CifradoTest {
     @Before
     public void preparar() throws Exception {
         if (Build.VERSION.SDK_INT >= 33) InstrumentationRegistry.getInstrumentation().getUiAutomation().grantRuntimePermission(c.getPackageName(), "android.permission.POST_NOTIFICATIONS");
+        Servidor.usar("http://127.0.0.1:9"); // nadie contesta ahí: las pruebas nunca abren condomia.mx
         nm.cancelAll();
         guardadas.edit().clear().commit();
     }
@@ -103,7 +104,7 @@ public class CifradoTest {
         StatusBarNotification s = espera(Avisos.SONANDO);
         assertNotNull("suena", s);
         assertEquals("Llaman de la caseta", s.getNotification().extras.getString(Notification.EXTRA_TITLE));
-        assertEquals("Visita: Persona de Prueba", s.getNotification().extras.getString(Notification.EXTRA_TEXT));
+        assertEquals("Visita: Persona de Prueba", String.valueOf(s.getNotification().extras.getCharSequence(Notification.EXTRA_TEXT)));
     }
 
     @Test
