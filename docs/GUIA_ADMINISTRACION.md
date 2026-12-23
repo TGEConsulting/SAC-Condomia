@@ -26,6 +26,7 @@ Entrada: inicia sesión y, si eres superadministrador, usa «Panel maestro» (o 
 | Atender solicitudes de demostración de la landing | Panel maestro → Demostraciones → «Marcar atendida» |
 | Cambiar precios y contenido de los planes de la landing | Panel maestro → Planes |
 | Revisar y gestionar los plazos de conservación de datos | Panel maestro → Retención |
+| Avisar por correo un cambio del aviso de privacidad y ver quién ya lo vio en la aplicación | Panel maestro → Privacidad |
 
 ## 3. Casos frecuentes
 
