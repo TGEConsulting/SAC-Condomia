@@ -1,4 +1,4 @@
--- Registro de los celulares que usan la app (celulares_app.sql y celulares_app_cifrado.sql). Todo se deshace al final.
+-- Registro de los celulares que usan la app (celulares_app.sql, celulares_app_cifrado.sql y celulares_app_olvidar.sql). Todo se deshace al final.
 \set ON_ERROR_STOP 1
 begin;
 create function pg_temp.soy(n text) returns void language sql as $$ select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000' || n, true) $$;
@@ -20,6 +20,18 @@ begin
   perform pg_temp.ok((select p256dh = 'BA' || repeat('z', 85) from public.celulares_app), 'y se cifra con las claves que el celular tiene ahora');
   perform public.quitar_celular('registro-uno');
   perform pg_temp.ok(not exists (select 1 from public.celulares_app), 'al cerrar la sesión se quita');
+  perform pg_temp.ok((select array_agg(registro) = array['registro-uno'] from public.celulares_app_por_olvidar), 'y queda apuntado para borrarlo en Firebase');
+  perform public.quitar_celular('registro-ajeno');
+  perform pg_temp.ok((select count(*) = 1 from public.celulares_app_por_olvidar), 'nadie puede apuntar un celular que no es suyo');
+  perform pg_temp.registrar('registro-uno');
+  perform pg_temp.ok(not exists (select 1 from public.celulares_app_por_olvidar), 'si se vuelve a registrar igual, ya no se borra');
+  delete from public.celulares_app;
+  perform pg_temp.ok(not exists (select 1 from public.celulares_app_por_olvidar), 'si Firebase ya no lo conoce no hay nada que apuntar');
+  insert into auth.users (id) values ('00000000-0000-0000-0000-000000000088');
+  perform pg_temp.soy('88'); perform pg_temp.registrar('registro-88-a'); perform pg_temp.registrar('registro-88-b');
+  delete from auth.users where id = '00000000-0000-0000-0000-000000000088';
+  perform pg_temp.ok((select count(*) = 2 from public.celulares_app_por_olvidar) and not exists (select 1 from public.celulares_app), 'al eliminar la cuenta se apuntan todos sus celulares');
+  delete from public.celulares_app_por_olvidar; perform pg_temp.soy('03');
   for i in 1..12 loop perform pg_temp.registrar('registro-' || lpad(i::text, 3, '0')); update public.celulares_app set visto_en = now() - make_interval(mins => 20 - i) where registro = 'registro-' || lpad(i::text, 3, '0'); end loop;
   perform pg_temp.registrar('registro-012');
   perform pg_temp.ok((select count(*) = 10 from public.celulares_app) and pg_temp.de('registro-012') = '03' and pg_temp.de('registro-001') is null, 'como mucho diez por cuenta: se van los más viejos');
@@ -32,6 +44,7 @@ begin
 end $$;
 set local role authenticated;
 do $$ begin perform 1 from public.celulares_app; raise exception 'FALLA: se pueden leer los registros'; exception when insufficient_privilege then raise notice 'ok  nadie puede leer los registros'; end $$;
+do $$ begin perform 1 from public.celulares_app_por_olvidar; raise exception 'FALLA: se pueden leer los registros'; exception when insufficient_privilege then raise notice 'ok  ni los que están por borrarse'; end $$;
 reset role; set local role anon;
 do $$ begin perform public.registrar_celular('registro-anonimo', 'BA' || repeat('x', 85), repeat('y', 22)); raise exception 'FALLA: sin sesión se puede registrar'; exception when insufficient_privilege then raise notice 'ok  sin sesión no se puede ni intentar'; end $$;
 rollback;

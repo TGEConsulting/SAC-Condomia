@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { cerrarSesion } from "@/app/acciones";
+import { Salir } from "@/app/salir";
 import { PushBoton } from "@/app/residente/push-boton";
 import { Tarjeta } from "@/app/residente/tarjeta";
 
@@ -35,9 +35,9 @@ export async function CuentaRol({ supabase, user, condominio, rol }: { supabase:
             Términos y condiciones
           </Link>
         </div>
-        <form action={cerrarSesion} className="mt-2">
+        <Salir className="mt-2">
           <button className="min-h-11 w-full border-2 border-navy bg-surface font-extrabold">Cerrar sesión</button>
-        </form>
+        </Salir>
       </Tarjeta>
     </>
   );

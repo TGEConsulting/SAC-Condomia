@@ -1,7 +1,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import webpush from "web-push";
-import { appConfigurada, mandarACelular, type DatosDeAviso, type Entrega } from "@/lib/firebase";
+import { appConfigurada, borrarRegistro, mandarACelular, type DatosDeAviso, type Entrega } from "@/lib/firebase";
 import { adminClient } from "@/lib/supabase/admin";
 import { vozActiva } from "@/lib/voz";
 
@@ -90,6 +90,27 @@ async function aCelular(c: Celular, datos: DatosDeAviso, segundos: number, soloR
   const r = await mandarACelular(c, datos, segundos, soloRevisar);
   if (r === "sin_registro") await adminClient().from("celulares_app").delete().eq("id", c.id);
   return r;
+}
+
+/**
+ * Borra en Firebase los identificadores de quien cerró su sesión o eliminó su cuenta, por si la app no pudo hacerlo
+ * (celulares_app_olvidar.sql). Los que fallen se quedan en la lista para el día siguiente.
+ */
+export async function olvidarCelulares(): Promise<{ borrados: number; pendientes: number }> {
+  const cuentas = { borrados: 0, pendientes: 0 };
+  if (!appConfigurada()) return cuentas;
+  const db = adminClient();
+  const { data, error } = await db.from("celulares_app_por_olvidar").select("registro").order("pedido_en").limit(200);
+  if (error) throw new Error(error.message);
+  for (let i = 0; i < (data ?? []).length; i += 10) {
+    await Promise.all(
+      data!.slice(i, i + 10).map(async ({ registro }) => {
+        const listo = (await borrarRegistro(registro)) && !(await db.from("celulares_app_por_olvidar").delete().eq("registro", registro)).error;
+        cuentas[listo ? "borrados" : "pendientes"]++;
+      }),
+    );
+  }
+  return cuentas;
 }
 
 /**
