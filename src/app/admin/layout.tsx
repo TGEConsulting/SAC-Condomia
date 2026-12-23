@@ -1,4 +1,5 @@
 import { AvisoApp } from "../aviso-app";
+import { AvisoPrivacidad } from "../aviso-privacidad";
 import { contextoAdmin } from "@/lib/contexto";
 import { CLAVES_MODULOS, moduloActivo } from "@/lib/modulos";
 import { Menu } from "./menu";
@@ -22,6 +23,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       <BarraSuperior condominio={condominio.nombre} logo={condominio.logo_url} navidad={logoNavideno(condominio.nombre)} nombre={perfil?.nombre ?? ""} sinLeer={sinLeer ?? 0} esSuperadmin={!!perfil?.es_superadmin} presidente={presidente} apagados={apagados} varios={(comoAdmin ?? 0) > 1} />
       <Menu condominio={condominio.nombre} varios={(comoAdmin ?? 0) > 1} apagados={apagados} />
       <div className="min-w-0 flex-1 p-6 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-6">
+        <AvisoPrivacidad supabase={supabase} userId={user.id} />
         <AvisoApp />
         {children}
       </div>

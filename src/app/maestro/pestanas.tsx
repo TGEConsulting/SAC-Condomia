@@ -12,6 +12,7 @@ const TABS = [
   { href: "/maestro/demos", etiqueta: "Demostraciones" },
   { href: "/maestro/planes", etiqueta: "Planes" },
   { href: "/maestro/retencion", etiqueta: "Retención" },
+  { href: "/maestro/privacidad", etiqueta: "Privacidad" },
   { href: "/maestro/respaldos", etiqueta: "Respaldos" },
 ];
 

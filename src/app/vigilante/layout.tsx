@@ -4,6 +4,7 @@ import { contextoRol } from "@/lib/contexto";
 import { MarcaSAC } from "../marca";
 import { FondoTemporada } from "../fondo-temporada";
 import { AvisoApp } from "../aviso-app";
+import { AvisoPrivacidad } from "../aviso-privacidad";
 import { NavRol, type ItemNav } from "../nav-rol";
 import { moduloActivo } from "@/lib/modulos";
 
@@ -37,6 +38,7 @@ export default async function VigilanteLayout({ children }: { children: React.Re
         </div>
       </header>
       <div className="space-y-4 p-4">
+        <AvisoPrivacidad supabase={supabase} userId={user.id} />
         <AvisoApp />
         {children}
       </div>
