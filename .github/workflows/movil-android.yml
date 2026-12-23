@@ -41,8 +41,9 @@ jobs:
       # Sin este dato la app compila igual, pero no le llegan avisos (movil/README.md).
       - name: Conectar con Firebase, si ya está su archivo
         env:
-          ARCHIVO: ${{ secrets.GOOGLE_SERVICES_JSON }}
-        run: if [ -n "$ARCHIVO" ]; then printf '%s' "$ARCHIVO" > android/app/google-services.json; else echo "Falta GOOGLE_SERVICES_JSON"; fi
+          UNO: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          DOS: ${{ secrets.GOOGLE_SERVICES_JSONPRUEBA }}
+        run: bash firebase.sh
       - name: Compilar la versión de prueba
         working-directory: movil/android
         run: ./gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest
@@ -77,8 +78,9 @@ jobs:
       # Sin este dato la app compila igual, pero no le llegan avisos (movil/README.md).
       - name: Conectar con Firebase, si ya está su archivo
         env:
-          ARCHIVO: ${{ secrets.GOOGLE_SERVICES_JSON }}
-        run: if [ -n "$ARCHIVO" ]; then printf '%s' "$ARCHIVO" > android/app/google-services.json; else echo "Falta GOOGLE_SERVICES_JSON"; fi
+          UNO: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          DOS: ${{ secrets.GOOGLE_SERVICES_JSONPRUEBA }}
+        run: bash firebase.sh
       - name: Compilar la versión de tienda y revisar el código
         working-directory: movil/android
         run: ./gradlew --no-daemon :app:assembleRelease :app:lintDebug

@@ -49,6 +49,7 @@ final class Registro {
 
     static void llego(Context c, @NonNull String registro) {
         datos(c).edit().putString("registro", registro).apply();
+        Log.i("Caseta", "Firebase ya registró este celular"); // sin escribir cuál es
         reloj.post(() -> entregar(registro));
     }
 
