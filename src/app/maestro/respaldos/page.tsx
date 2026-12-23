@@ -3,9 +3,12 @@ import { BUCKET_RESPALDOS } from "@/lib/respaldo";
 import { fechaHora } from "@/lib/fechas";
 import { BotonEnvio } from "@/app/admin/componentes";
 import { Aviso, botonPrimario, celda, Tabla } from "@/app/admin/ui";
-import { respaldarAhora } from "../respaldos-acciones";
+import { desconectarOneDrive, respaldarAhora, respaldarOneDriveAhora } from "../respaldos-acciones";
+import { oneDriveConfigurado } from "@/lib/onedrive";
+import { CARPETA_RAIZ, type ResultadoOneDrive } from "@/lib/respaldo-onedrive";
 
 export const metadata = { title: "Respaldos · Panel maestro" };
+export const maxDuration = 60;
 
 export default async function Respaldos({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { ok, error } = await searchParams;
@@ -14,6 +17,10 @@ export default async function Respaldos({ searchParams }: { searchParams: Promis
     ? await adminClient().storage.from(BUCKET_RESPALDOS).list("", { limit: 100, sortBy: { column: "name", order: "desc" } })
     : { data: [] };
   const lista = (data ?? []).filter((f) => /^respaldo-.*\.zip$/.test(f.name));
+  const { data: od } = process.env.SUPABASE_SERVICE_ROLE_KEY
+    ? await adminClient().from("onedrive_conexion").select("cuenta, conectado_en, ultimo_intento, ultimo_resultado").eq("id", 1).maybeSingle()
+    : { data: null };
+  const ultimo = (od?.ultimo_resultado ?? null) as ResultadoOneDrive | null;
 
   return (
     <div className="space-y-6">
@@ -26,6 +33,44 @@ export default async function Respaldos({ searchParams }: { searchParams: Promis
         <p className="text-mute">No incluye los archivos subidos (fotos, comprobantes, PDF) ni las cuentas de acceso, que administra Supabase.</p>
         {!configurado && <p className="font-semibold text-amber">Falta CRON_SECRET o SUPABASE_SERVICE_ROLE_KEY en el servidor: el respaldo semanal no correrá solo.</p>}
       </div>
+      <section aria-labelledby="onedrive" className="space-y-3 border-2 border-navy bg-surface p-4 text-sm">
+        <h3 id="onedrive" className="text-lg">Respaldo en OneDrive</h3>
+        <p>
+          Cada noche se copian a la carpeta <strong>{CARPETA_RAIZ}</strong> de OneDrive los archivos nuevos (comprobantes de pago, imágenes de comunicados, documentos, estados bancarios, fotos de incidencias y rondas), ordenados por condominio y módulo. Una vez por semana se actualiza un Excel por módulo con todos los registros.
+        </p>
+        <p className="text-mute">No se copian las fotos de identificaciones ni de placas de las visitas.</p>
+        {!oneDriveConfigurado() ? (
+          <p className="font-semibold text-amber">Falta configurar MS_CLIENT_ID y MS_CLIENT_SECRET en el servidor (registro de la aplicación en Microsoft).</p>
+        ) : od ? (
+          <>
+            <p>
+              Conectado a <strong>{od.cuenta}</strong> desde {fechaHora(od.conectado_en)}.
+            </p>
+            {ultimo && (
+              <p className={ultimo.errores.length ? "font-semibold text-amber" : "text-mute"}>
+                Última copia: {fechaHora(ultimo.fecha)} · {ultimo.excel} Excel · {ultimo.archivos} archivos{ultimo.pendientes ? " · quedan archivos por copiar" : ""}
+                {ultimo.errores.length ? ` · ${ultimo.errores.length} con error: ${ultimo.errores[0]}` : ""}
+              </p>
+            )}
+            <div className="flex flex-wrap gap-2">
+              <form action={respaldarOneDriveAhora}>
+                <BotonEnvio className={botonPrimario} pendiente="Copiando a OneDrive…">
+                  Respaldar en OneDrive ahora
+                </BotonEnvio>
+              </form>
+              <form action={desconectarOneDrive}>
+                <BotonEnvio className="inline-flex min-h-11 items-center rounded-lg border-2 border-navy px-4 font-semibold" pendiente="Desconectando…">
+                  Desconectar
+                </BotonEnvio>
+              </form>
+            </div>
+          </>
+        ) : (
+          <a href="/api/onedrive/conectar" className={`${botonPrimario} inline-flex`}>
+            Conectar OneDrive
+          </a>
+        )}
+      </section>
       <form action={respaldarAhora}>
         <BotonEnvio className={botonPrimario} pendiente="Respaldando…">
           Respaldar ahora
