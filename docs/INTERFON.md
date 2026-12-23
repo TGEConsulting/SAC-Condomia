@@ -63,13 +63,17 @@ Cada casa elige su regla en **Residente › Caseta › Si nadie contesta**, una 
 | Opción | Para | Qué ve la caseta |
 |---|---|---|
 | No dejar pasar (en paquetes, «No recibirlo») | Todo | La instrucción, sin botón para registrar |
+| Dejar pasar | Visitas, Proveedores | Que pueden pasar, y un botón para registrar con identificación y placa |
 | Recibirlo en caseta (lo recibe el residente) | Paquetes | Que el residente recibe ahí su paquete: el vigilante no lo recibe ni deja pasar. Un botón avisa a la casa. El repartidor espera; si nadie llega, se lleva el paquete. No hay botón para registrarlo |
+| Entregar en la puerta de mi casa | Paquetes | Que el repartidor entra a dejarlo en la puerta, y un botón para registrarlo con identificación y placa. El modo queda «Entrega en la puerta», sin preguntarlo |
 | Que decida el vigilante | Todo | Un botón para registrar con los datos y fotos de siempre |
 
 - **Opción retirada:** «Preguntar a la administración» ya no se ofrece. La base todavía admite ese valor; si una casa lo tuviera, vale como si no hubiera elegido: no se deja pasar.
 - **Quién las cambia:** cualquier cuenta de residente activa de la casa. Las demás cuentas reciben un aviso y ven quién las cambió y cuándo. La administración las ve en Administración › Interfón, sin poder cambiarlas.
 - **Si se va quien puso la regla** (su cuenta deja de estar activa en esa casa), esa regla deja de valer y vuelve a «No dejar pasar».
-- **Paquetería bloqueada por adeudo:** manda sobre «Recibirlo en caseta»: el paquete no se recibe y la caseta ve por qué.
+- **Casa restringida por adeudo:** no aplican «Dejar pasar», «Entregar en la puerta de mi casa» ni «Recibirlo en caseta», igual que sus pases y su paquetería. En visitas y proveedores la caseta solo lee que la regla no aplica por ahora; si la casa contesta y autoriza, pasan. «Que decida el vigilante» sigue igual en visitas y proveedores.
+- **Rastro de lo que entró por regla:** la llamada se queda «Sin respuesta», con la regla que se aplicó y la hora (`regla_aplicada`, `regla_usada_en`), y la visita o el paquete queda ligado a ella (`interfon_regla_id`). Las bitácoras dicen «Nadie contestó: por regla de la casa»; el paquete queda como no autorizado. Una llamada sirve para un solo registro, durante 2 horas, y después ya no se puede responder.
+- **Identificación y placa:** la base no acepta un registro por regla sin foto de la INE y sin placa (o «A pie»).
 - **Entregas avisadas con «Llamar cuando llegue»:** manda ese aviso y no la regla de la casa: si nadie contesta, no se recibe. La llamada no dice de qué entrega se trata, así que la caseta ve las que avisó esa casa (primero las de la misma empresa) y elige una, o «Ninguna de estas», y entonces sí aplica la regla.
 - **Los otros modos de entrega y las entregas sin aviso:** aplica la regla de la casa cuando la caseta llamó y nadie contestó.
 - **Qué ve la caseta:** solo la regla de la casa a la que llamó y para ese tipo de llegada.
@@ -79,7 +83,7 @@ Cada casa elige su regla en **Residente › Caseta › Si nadie contesta**, una 
 
 Antes la administración elegía una sola regla para todas las casas. Ya no decide por ninguna y su formulario desapareció de Administración › Interfón. La columna `interfon_config.sin_respuesta` y la función `interfon_guardar_regla` siguen en la base, sin uso, para poder regresar el código; se borran después en otra migración (los pasos están al inicio de `interfon_reglas_casa.sql`).
 
-En todas la llamada queda «Sin respuesta» en la bitácora y la entrada no queda ligada a una autorización. Si la casa contesta tarde, mientras el vigilante llena el registro, manda su respuesta: con un no, la entrada no se guarda; con un sí, queda ligada a esa autorización. Es una instrucción, no un candado: «Visita sin QR» sigue disponible en la caseta como siempre.
+En todas la llamada queda «Sin respuesta» en la bitácora y la entrada queda ligada a la regla de la casa, nunca a una autorización. Si la casa contesta tarde, mientras el vigilante llena el registro, manda su respuesta: con un no, la entrada no se guarda; con un sí, queda ligada a esa autorización. Es una instrucción, no un candado: «Visita sin QR» sigue disponible en la caseta como siempre.
 
 ## Encenderlo en un condominio
 
@@ -130,7 +134,7 @@ Se borran a los mismos días que las bitácoras (hoy 90). Los mensajes no se cop
 
 ## Para ponerlo en marcha
 
-1. Aplicar `supabase/migrations/interfon_caseta.sql`, después `interfon_reglas_casa.sql` y, con el código que trae la voz, `interfon_voz.sql`, **antes** de publicar el código.
+1. Aplicar `supabase/migrations/interfon_caseta.sql`, después `interfon_reglas_casa.sql`, `interfon_voz.sql` e `interfon_reglas_pasar.sql`, en ese orden y **antes** de publicar el código.
 2. Publicar.
 3. Prenderlo en Panel maestro › condominio › Interfón de caseta. El condominio necesita sus casas dadas de alta y una cuenta de vigilante.
 

@@ -23,13 +23,13 @@ export default async function LlamadaResidente({ params }: { params: Promise<{ i
     : { data: null };
   if (!data || !unidad) redirect("/residente/interfon");
   const l = data as Llamada;
-  const abierta = (l.estado === "llamando" || l.estado === "sin_respuesta") && ahoraMs() < Date.parse(l.expira_en) + MARGEN_TARDE_MS;
+  const abierta = !l.regla_usada_en && (l.estado === "llamando" || l.estado === "sin_respuesta") && ahoraMs() < Date.parse(l.expira_en) + MARGEN_TARDE_MS;
   return (
     <>
       <Regreso href="/residente/interfon">Caseta</Regreso>
       <EnPantalla key={l.id} id={l.id} intentos={l.intentos} />
       <Tarjeta titulo="Llaman de la caseta" principal>
-        <ResponderLlamada key={`${l.id}/${l.intentos}/${l.estado}`} id={l.id} visitante={l.visitante} motivo={l.motivo} estado={l.estado} abierta={abierta} voz={vozActiva(condominio.modulos)} contestada={!!l.contestada_en} />
+        <ResponderLlamada key={`${l.id}/${l.intentos}/${l.estado}/${l.regla_usada_en ?? ""}`} id={l.id} visitante={l.visitante} motivo={l.motivo} estado={l.estado} abierta={abierta} voz={vozActiva(condominio.modulos)} contestada={!!l.contestada_en} porRegla={!!l.regla_usada_en} />
         <p className="mt-3 text-sm text-mute">{abierta ? "" : `${l.visitante} · `}{fechaHora(l.creado_en)}</p>
       </Tarjeta>
       <ChatCaseta condominioId={condominioId} unidad={unidad} lado="casa" iniciales={await mensajesDeCasa(supabase, condominioId, unidad)} enviar={enviarDesdeCasa} leer={leerEnCasa} />

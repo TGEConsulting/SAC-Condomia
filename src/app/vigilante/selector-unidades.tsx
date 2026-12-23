@@ -9,8 +9,8 @@ import { useEffect, useId, useRef, useState } from "react";
  * un número que no existe, una unidad bloqueada o, con `requerida`, ninguna unidad: así no se pierden las fotos ya tomadas.
  * Con `esperadas` (unidad → descripción), avisa al vigilante si una unidad elegida tiene una entrega que el residente autorizó.
  */
-export function SelectorUnidades({ validas, name = "unidades", inicial = [], bloqueadas = [], requerida = false, esperadas }: { validas: string[]; name?: string; inicial?: string[]; bloqueadas?: string[]; requerida?: boolean; esperadas?: Record<string, string[]> }) {
-  const [elegidas, setElegidas] = useState<string[]>(inicial);
+export function SelectorUnidades({ validas, name = "unidades", bloqueadas = [], requerida = false, esperadas }: { validas: string[]; name?: string; bloqueadas?: string[]; requerida?: boolean; esperadas?: Record<string, string[]> }) {
+  const [elegidas, setElegidas] = useState<string[]>([]);
   const [texto, setTexto] = useState("");
   const [aviso, setAviso] = useState("");
   const idLista = useId();

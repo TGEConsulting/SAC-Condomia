@@ -16,10 +16,13 @@ export type Llamada = {
   contestada_en: string | null;
   respondida_en: string | null;
   usada_en: string | null;
+  /** Nadie contestó y se registró por la regla de la casa: cuál y cuándo. La llamada sigue «sin respuesta». */
+  regla_aplicada: string | null;
+  regla_usada_en: string | null;
   creado_en: string;
 };
 /** Columnas de `Llamada`, para pedirlas por nombre. */
-export const COLUMNAS_LLAMADA = "id, unidad, visitante, motivo, estado, intentos, expira_en, contestada_en, respondida_en, usada_en, creado_en";
+export const COLUMNAS_LLAMADA = "id, unidad, visitante, motivo, estado, intentos, expira_en, contestada_en, respondida_en, usada_en, regla_aplicada, regla_usada_en, creado_en";
 
 export type Mensaje = { id: string; de: Lado; texto: string; leido_en: string | null; creado_en: string };
 
@@ -47,9 +50,9 @@ export const autorizacionVigente = (l: { estado: string; usada_en: string | null
   l.estado === "autorizada" && !l.usada_en && !!l.respondida_en && Date.parse(l.respondida_en) > ahora - VIGENCIA_MS;
 
 /** Qué hace la caseta si nadie contesta: lo elige cada casa, por tipo de llegada, en Residente › Caseta › Si nadie contesta.
- *  Ninguna regla autoriza por la casa. Va con supabase/migrations/interfon_reglas_casa.sql. */
+ *  Ninguna regla autoriza por la casa. Va con supabase/migrations/interfon_reglas_casa.sql e interfon_reglas_pasar.sql. */
 export type Motivo = "visita" | "entrega" | "servicio";
-export type ReglaCasa = "no_entra" | "caseta" | "vigilante";
+export type ReglaCasa = "no_entra" | "pasar" | "caseta" | "puerta" | "vigilante";
 export const TIPOS_REGLA: { motivo: Motivo; titulo: string }[] = [
   { motivo: "visita", titulo: "Visitas" },
   { motivo: "entrega", titulo: "Paquetes y entregas" },
@@ -57,14 +60,20 @@ export const TIPOS_REGLA: { motivo: Motivo; titulo: string }[] = [
 ];
 const NOMBRE_REGLA: Record<ReglaCasa, string> = {
   no_entra: "No dejar pasar",
+  pasar: "Dejar pasar",
   caseta: "Recibirlo en caseta (lo recibe el residente)",
+  puerta: "Entregar en la puerta de mi casa",
   vigilante: "Que decida el vigilante",
 };
 export const esReglaCasa = (r: unknown): r is ReglaCasa => typeof r === "string" && Object.hasOwn(NOMBRE_REGLA, r);
 /** La que vale mientras la casa no elija. */
 export const REGLA_INICIAL: ReglaCasa = "no_entra";
-/** «Recibirlo en caseta» es solo para entregas: las recibe ahí el residente. El vigilante no recibe el paquete y nadie entra. */
-export const reglasPara = (motivo: Motivo) => (Object.keys(NOMBRE_REGLA) as ReglaCasa[]).filter((r) => r !== "caseta" || motivo === "entrega");
+/** Las que son para un solo tipo de llegada; las demás, para todos. «Recibirlo en caseta»: el residente lo recibe ahí y nadie entra.
+ *  «Entregar en la puerta»: el repartidor entra a dejarlo. «Dejar pasar» es para visitas y proveedores. */
+const SOLO_PARA: Partial<Record<ReglaCasa, Motivo[]>> = { pasar: ["visita", "servicio"], caseta: ["entrega"], puerta: ["entrega"] };
+export const reglasPara = (motivo: Motivo) => (Object.keys(NOMBRE_REGLA) as ReglaCasa[]).filter((r) => SOLO_PARA[r]?.includes(motivo) ?? true);
+/** Como la lee quien no vive en la casa. */
+export const nombreReglaAjena = (r: string, motivo: Motivo) => nombreRegla(r, motivo).replace("mi casa", "la casa");
 /** La base todavía puede traer una opción retirada («preguntar a la administración»): no vale, y en el historial se dice así. */
 export const nombreRegla = (r: string, motivo: Motivo) => (!esReglaCasa(r) ? "Opción retirada" : r === "no_entra" && motivo === "entrega" ? "No recibirlo" : NOMBRE_REGLA[r]);
 
@@ -85,6 +94,21 @@ export function instruccionCaseta({ regla, elegida, bloqueada }: ReglaVigente, m
             texto: "Nadie contestó. Regla de la casa: el residente recibe su paquete en la caseta. No lo recibas ni dejes pasar. Avisa a la casa y pide al repartidor que espere; si nadie llega, que se lleve el paquete.",
             registro: null,
             avisar: true,
+          };
+    // Con adeudo, «dejar pasar» y «entregar en la puerta» no aplican, igual que los pases y la paquetería. A la caseta no se le dice por qué.
+    case "pasar":
+      return bloqueada
+        ? { texto: "Nadie contestó, así que no está autorizado. La regla de esta casa no aplica por ahora: no dejes pasar.", registro: null }
+        : {
+            texto: `Nadie contestó. Regla de la casa: ${motivo === "servicio" ? "sus proveedores pueden pasar" : "sus visitas pueden pasar"}. Toma su identificación y su placa, y registra la entrada.`,
+            registro: "Dejar pasar y registrar",
+          };
+    case "puerta":
+      return bloqueada
+        ? { texto: "Nadie contestó. La casa recibe sus entregas en la puerta, pero tiene la paquetería bloqueada: no la recibas ni dejes pasar.", registro: null }
+        : {
+            texto: "Nadie contestó. Regla de la casa: el repartidor entrega en la puerta de la casa. Toma su identificación y su placa, regístralo y déjalo pasar. Tú no recibes el paquete.",
+            registro: "Dejar pasar y registrar",
           };
     case "vigilante":
       return { texto: "Nadie contestó, así que la casa no lo autorizó. Regla de la casa: tú decides si pasa.", registro: "Dejar pasar y registrar" };
@@ -113,7 +137,14 @@ export function ordenarAvisadas(avisadas: EntregaAvisada[], quienLlega: string):
 }
 
 /** Recordatorio en la pantalla de registro, cuando se llega por una llamada sin respuesta. */
-export const RECORDATORIO_REGISTRO = "La casa dejó dicho que tú decidas.";
+export const recordatorioRegistro = (regla: ReglaCasa, motivo: string) =>
+  regla === "pasar"
+    ? `La casa dejó dicho que ${motivo === "servicio" ? "sus proveedores pueden pasar" : "sus visitas pueden pasar"}.`
+    : regla === "puerta"
+      ? "La casa dejó dicho que le entreguen en la puerta de su casa."
+      : "La casa dejó dicho que tú decidas.";
+/** Cómo se nombra, en las bitácoras y en las listas, lo que se registró sin que nadie contestara. */
+export const POR_REGLA = "Nadie contestó: por regla de la casa";
 
 export type ReglasDeCasa = {
   /** Las tres, siempre: sin elegir viene la inicial, sin quién ni cuándo. */

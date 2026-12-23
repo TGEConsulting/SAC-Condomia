@@ -1,7 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { ahoraMs } from "@/lib/fechas";
-import { autorizacionVigente, esReglaCasa, estadoVisible, instruccionCaseta, REGLA_INICIAL, VIGENCIA_MS, type EstadoLlamada, type Mensaje, type ReglaVigente } from "@/lib/interfon";
+import { autorizacionVigente, esReglaCasa, estadoVisible, instruccionCaseta, REGLA_INICIAL, VIGENCIA_MS, type EstadoLlamada, type Mensaje, type ReglaCasa, type ReglaVigente } from "@/lib/interfon";
 
 /** Últimos mensajes del hilo de una casa, del más antiguo al más reciente. Lo que se puede leer lo decide la base. */
 export async function mensajesDeCasa(supabase: SupabaseClient, condominioId: string, unidad: string): Promise<Mensaje[]> {
@@ -31,17 +31,17 @@ export async function reglaDeLlamada(supabase: SupabaseClient, id: string): Prom
   return r && esReglaCasa(r.regla) ? { regla: r.regla, elegida: r.elegida === true, bloqueada: r.bloqueada === true } : { regla: REGLA_INICIAL, elegida: false, bloqueada: false };
 }
 
-/** Llamada sin respuesta con la que la regla permite registrar la entrada: solo llena la casa y el nombre, no autoriza nada.
+/** Llamada sin respuesta con la que la regla permite registrar la entrada: llena la casa y el nombre, y no autoriza nada. Sirve una vez.
  *  Si la casa contestó y no decidió, la regla no aplica. */
 export async function llamadaSinRespuesta(supabase: SupabaseClient, condominioId: string, id: string) {
   const [vigente, { data }] = await Promise.all([
     reglaDeLlamada(supabase, id),
-    supabase.from("interfon_llamadas").select("id, unidad, visitante, motivo, estado, expira_en, contestada_en").eq("id", id).eq("condominio_id", condominioId).maybeSingle(),
+    supabase.from("interfon_llamadas").select("id, unidad, visitante, motivo, estado, expira_en, contestada_en, regla_usada_en").eq("id", id).eq("condominio_id", condominioId).maybeSingle(),
   ]);
-  if (!data || data.contestada_en || !instruccionCaseta(vigente, data.motivo).registro) return null;
-  const l = data as { id: string; unidad: string; visitante: string; estado: EstadoLlamada; expira_en: string };
+  if (!data || data.contestada_en || data.regla_usada_en || !instruccionCaseta(vigente, data.motivo).registro) return null;
+  const l = data as { id: string; unidad: string; visitante: string; motivo: string; estado: EstadoLlamada; expira_en: string };
   const ahora = ahoraMs();
-  return estadoVisible(l, ahora) === "sin_respuesta" && Date.parse(l.expira_en) > ahora - VIGENCIA_MS ? { id: l.id, unidad: l.unidad, visitante: l.visitante } : null;
+  return estadoVisible(l, ahora) === "sin_respuesta" && Date.parse(l.expira_en) > ahora - VIGENCIA_MS ? { id: l.id, unidad: l.unidad, visitante: l.visitante, motivo: l.motivo, regla: vigente.regla as ReglaCasa } : null;
 }
 
 /** En qué quedó una llamada que venció mientras el vigilante llenaba el registro: la casa pudo contestar tarde, y esa respuesta manda. */
