@@ -13,8 +13,8 @@ android {
     defaultConfig {
         applicationId "mx.condomia.app"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 2
-        versionName "0.2.0"
+        versionCode 3
+        versionName "0.3.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -46,6 +46,7 @@ dependencies {
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     implementation project(':capacitor-android')
     implementation "com.google.firebase:firebase-messaging:26.0.3"
+    implementation "com.google.firebase:firebase-installations:20.0.1" // para borrar el identificador al cerrar la sesión
     implementation "io.livekit:livekit-android:2.26.1" // la voz del interfón
     implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"

@@ -9,6 +9,8 @@ type Caseta = {
   pedirAvisos(): Promise<{ avisos: boolean }>;
   /** Abre la pantalla de la app para dar los permisos del timbre y probarlo. */
   ajustes(): Promise<void>;
+  /** Borra en Firebase el identificador de este celular; si no hay señal, la app lo hace la próxima vez. Las versiones viejas no lo tienen. */
+  olvidar?(): Promise<void>;
   /** Calla esta llamada en este celular. */
   callar(o: { llamada: string }): Promise<void>;
 };
@@ -18,10 +20,59 @@ export const appCelular = (): Caseta | null =>
 
 let registro: Promise<string> | null = null;
 
-/** Registra este celular con la cuenta que está abierta y devuelve su registro, o vacío si no se pudo. Una vez por visita. */
+const ACEPTADO = "app:avisos-por-google";
+const CAMBIO = "condomia:avisos-de-app";
+
+/** ¿Esta persona ya leyó en la tarjeta que sus avisos pasan por Google y los activó? Antes de eso Firebase no sabe de este celular. */
+export function avisosAceptados(): boolean {
+  try {
+    return localStorage.getItem(ACEPTADO) === "1";
+  } catch {
+    return false;
+  }
+}
+
+/** Al tocar el botón de la tarjeta: a partir de aquí el celular se registra en Firebase. */
+export function aceptarAvisos(): void {
+  try {
+    localStorage.setItem(ACEPTADO, "1");
+  } catch {
+    /* sin almacenamiento no se puede recordar: la tarjeta seguirá saliendo */
+  }
+  void registrarCelular();
+  window.dispatchEvent(new Event(CAMBIO));
+}
+
+/** Corre `f` cuando algo pudo cambiar: se aceptaron los avisos aquí mismo o la persona volvió de los ajustes del celular. */
+export function alCambiarAvisos(f: () => void): () => void {
+  window.addEventListener(CAMBIO, f);
+  document.addEventListener("visibilitychange", f);
+  return () => {
+    window.removeEventListener(CAMBIO, f);
+    document.removeEventListener("visibilitychange", f);
+  };
+}
+
+/** Al cerrar la sesión: la siguiente persona que entre en este celular vuelve a ver la tarjeta. No espera a Firebase. */
+export function olvidarCelular(): void {
+  const app = appCelular();
+  if (!app) return;
+  registro = null;
+  try {
+    localStorage.removeItem(ACEPTADO);
+  } catch {
+    /* se ignora */
+  }
+  void app.olvidar?.().catch(() => null);
+}
+
+/**
+ * Registra este celular con la cuenta que está abierta y devuelve su registro, o vacío si no se pudo o si la persona todavía no
+ * acepta los avisos. Una vez por visita.
+ */
 export function registrarCelular(): Promise<string> {
   const app = appCelular();
-  if (!app) return Promise.resolve("");
+  if (!app || !avisosAceptados()) return Promise.resolve("");
   registro ??= app
     .registrar()
     .then(async (r) => (r.registro && (await guardarCelular(r)) ? r.registro : ""))

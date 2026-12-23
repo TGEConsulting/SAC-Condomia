@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { contextoRol } from "@/lib/contexto";
-import { cerrarSesion } from "@/app/acciones";
+import { Salir } from "@/app/salir";
 import { Tarjeta } from "../../residente/tarjeta";
 import { marcarLeidas } from "../../residente/push-acciones";
 import { BotonConfirmar, BotonEnvio } from "@/app/admin/componentes";
@@ -62,9 +62,9 @@ export default async function Notificaciones() {
           <Link href="/seleccionar-condominio?cambiar=1" className="flex min-h-11 items-center justify-center border-2 border-navy bg-surface px-3 text-center text-sm font-extrabold">
             Cambiar de rol o usar un código de invitación
           </Link>
-          <form action={cerrarSesion} className="pt-3">
+          <Salir className="pt-3">
             <BotonConfirmar mensaje="¿Cerrar la sesión de vigilancia en este teléfono?" className="min-h-11 w-full touch-manipulation border-2 border-navy bg-surface text-sm font-extrabold">Cerrar sesión</BotonConfirmar>
-          </form>
+          </Salir>
         </div>
       </Tarjeta>
       <Tarjeta titulo="Avisos en tu teléfono">

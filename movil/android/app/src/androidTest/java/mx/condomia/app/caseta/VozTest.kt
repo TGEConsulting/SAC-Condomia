@@ -18,6 +18,8 @@ import io.livekit.android.room.Room
 import io.livekit.android.room.track.LocalAudioTrack
 import io.livekit.android.room.track.RemoteAudioTrack
 import io.livekit.android.room.track.Track
+import java.net.ServerSocket
+import java.net.Socket
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.UUID
@@ -25,6 +27,7 @@ import java.util.concurrent.atomic.AtomicInteger
 import java.util.regex.Pattern
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
+import kotlin.concurrent.thread
 import kotlin.math.PI
 import kotlin.math.sin
 import kotlinx.coroutines.runBlocking
@@ -162,6 +165,37 @@ class VozTest {
         contesta()
         assertNotNull(texto("No se pudo conectar la voz", 40000))
         assertNotNull(cel.wait(Until.findObject(By.text("Autorizar").enabled(true)), 3000))
+    }
+
+    /** Una red que corta el primer intento: la voz entra en el segundo, sin que la persona haga nada. */
+    @Test
+    fun siLaPrimeraConexionFallaLoIntentaOtraVez() {
+        daPase()
+        entraLaCaseta()
+        ServerSocket(0).use { puerta ->
+            thread {
+                runCatching {
+                    while (true) {
+                        val app = puerta.accept()
+                        if (VozService.intentos < 2) app.close() else thread { runCatching { llevarALiveKit(app) } }
+                    }
+                }
+            }
+            caseta.cuerpoVoz = caseta.cuerpoVoz.replace(SERVIDOR, "ws://127.0.0.1:${puerta.localPort}")
+            contesta()
+            assertNotNull("entra en el segundo intento", texto("Ya puedes hablar|Habla la caseta", 40000))
+            assertEquals(2, VozService.intentos)
+        }
+    }
+
+    private fun llevarALiveKit(app: Socket) {
+        val livekit = Socket("127.0.0.1", 7880)
+        thread {
+            runCatching { app.getInputStream().copyTo(livekit.getOutputStream()) }
+            livekit.close()
+        }
+        runCatching { livekit.getInputStream().copyTo(app.getOutputStream()) }
+        app.close()
     }
 
     /** Llega la llamada y se toca «Contestar» en el aviso, como con cualquier llamada. */

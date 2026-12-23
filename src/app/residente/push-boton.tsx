@@ -1,7 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { appCelular, registrarCelular } from "./app-celular";
+import { aceptarAvisos, alCambiarAvisos, appCelular, avisosAceptados, registrarCelular } from "./app-celular";
 import { probarAviso, probarTimbreDeApp, quitarSuscripcion } from "./push-acciones";
 import { admiteAvisos, avisosActivos, quitarRegistroLocal, registrarAvisos } from "./push-cliente";
 
@@ -19,20 +20,38 @@ export function PushBoton(o: Opciones) {
 }
 const sinCambios = () => () => {};
 
+/** Lo que hay que saber antes de activar los avisos de la app para celular. */
+export const AvisosPorGoogle = () => (
+  <p className="mt-2 text-xs text-mute">
+    Tus avisos pasan cifrados por Google, que no puede leerlos.{" "}
+    <Link href="/privacidad" className="font-semibold underline">
+      Aviso de privacidad
+    </Link>
+  </p>
+);
+
 function AvisosDeApp({ conPrueba }: { conPrueba?: boolean }) {
   const [activos, setActivos] = useState<boolean | null>(null);
+  const [aceptados, setAceptados] = useState(false);
   const [msg, setMsg] = useState("");
   const [ocupado, setOcupado] = useState(false);
 
   useEffect(() => {
     const revisar = async () => {
       const [estado, registro] = await Promise.all([appCelular()?.estado().catch(() => null), registrarCelular()]);
+      setAceptados(avisosAceptados());
       setActivos(!!estado?.avisos && !!registro);
     };
     void revisar();
-    document.addEventListener("visibilitychange", revisar); // al volver de los ajustes del celular
-    return () => document.removeEventListener("visibilitychange", revisar);
+    return alCambiarAvisos(revisar);
   }, []);
+
+  async function activar() {
+    aceptarAvisos();
+    setAceptados(true);
+    const estado = await appCelular()?.pedirAvisos().catch(() => null);
+    setActivos(!!estado?.avisos && !!(await registrarCelular()));
+  }
 
   async function probar() {
     setMsg("");
@@ -53,9 +72,18 @@ function AvisosDeApp({ conPrueba }: { conPrueba?: boolean }) {
   return (
     <div className="space-y-2 text-sm">
       <p className="font-semibold">{activos ? "Los avisos están activos en este celular." : "Este celular todavía no recibe avisos de Condomia."}</p>
-      <button type="button" onClick={() => void appCelular()?.ajustes().catch(() => null)} className={boton}>
-        Permisos y timbre de este celular
-      </button>
+      {aceptados ? (
+        <button type="button" onClick={() => void appCelular()?.ajustes().catch(() => null)} className={boton}>
+          Permisos y timbre de este celular
+        </button>
+      ) : (
+        <>
+          <AvisosPorGoogle />
+          <button type="button" onClick={activar} className={boton}>
+            Activar avisos en este celular
+          </button>
+        </>
+      )}
       {conPrueba && activos && (
         <button type="button" onClick={probar} disabled={ocupado} aria-busy={ocupado} className={boton}>
           Probar el aviso de la caseta

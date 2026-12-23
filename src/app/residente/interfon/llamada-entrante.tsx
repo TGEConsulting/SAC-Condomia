@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { buttonVariants } from "@/components/tge";
 import { COLUMNAS_LLAMADA, MARGEN_TARDE_MS, type EstadoLlamada, type Llamada } from "@/lib/interfon";
-import { appCelular, suenaEnLaApp } from "../app-celular";
+import { alCambiarAvisos, appCelular, suenaEnLaApp } from "../app-celular";
 import { claveDe, useEnPantalla } from "./en-pantalla";
 import { ResponderLlamada } from "./responder";
 import { usePrepararTimbre, useTimbre } from "./timbre";
@@ -73,7 +73,9 @@ export function LlamadaEntrante({ condominioId, unidad, ahoraServidor, voz = fal
   // En la app para celular suena el tono de llamada del teléfono: aquí solo se muestra la hoja, y al atenderla se calla el tono.
   const [enLaApp, setEnLaApp] = useState(false);
   useEffect(() => {
-    void suenaEnLaApp().then(setEnLaApp);
+    const revisar = () => void suenaEnLaApp().then(setEnLaApp);
+    revisar();
+    return alCambiarAvisos(revisar); // al activarlos en la tarjeta, sin recargar la página
   }, []);
   const idSonando = suena ? llamada.id : null;
   useEffect(() => {

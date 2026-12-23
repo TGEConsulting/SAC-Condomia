@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CalendarDays, ChartColumn, ChevronDown, CreditCard, Wallet } from "lucide-react";
-import { cerrarSesion } from "../acciones";
+import { Salir } from "@/app/salir";
 import { BotonEnvio } from "../admin/componentes";
 import { LogoCondominio } from "../navidad";
 import { tipoPestana, useDeslizarPestanas } from "../deslizar";
@@ -103,11 +103,11 @@ export function BarraContador({ condominio, logo, navidad, nombre, esSuperadmin 
               <Link href="/seleccionar-condominio?cambiar=1" className="flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold hover:bg-track">
                 Cambiar de rol o condominio
               </Link>
-              <form action={cerrarSesion}>
+              <Salir>
                 <BotonEnvio className="flex min-h-11 w-full items-center rounded-lg px-3 text-left text-sm font-semibold hover:bg-track" pendiente="Cerrando…">
                   Cerrar sesión
                 </BotonEnvio>
-              </form>
+              </Salir>
             </div>
           </details>
         </div>

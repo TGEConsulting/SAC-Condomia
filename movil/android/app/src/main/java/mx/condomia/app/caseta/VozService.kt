@@ -77,10 +77,19 @@ class VozService : Service() {
         return START_NOT_STICKY
     }
 
+    /** A veces la primera conexión se queda esperando sin motivo a la vista: se intenta otra vez desde cero antes de darla por perdida. */
     private suspend fun conversar(url: String, pase: String) {
+        for (intento in 1..INTENTOS) {
+            intentos = intento
+            if (conectar(url, pase, intento) || llamada == null) return // si colgaron mientras tanto, ya no se intenta
+        }
+        terminar(Fase.FALLO)
+    }
+
+    private suspend fun conectar(url: String, pase: String, intento: Int): Boolean {
         val s = LiveKit.create(applicationContext)
         sala = s
-        tareas.launch {
+        val eventos = tareas.launch {
             s.events.collect { e ->
                 when (e) {
                     is RoomEvent.TrackSubscribed -> pasarA(Fase.HABLANDO)
@@ -97,11 +106,18 @@ class VozService : Service() {
             s.connect(url, pase)
             if (!sinPermiso) s.localParticipant.setMicrophoneEnabled(!mudo)
             pasarA(Fase.ESPERANDO) // pasa a hablar cuando llega el audio de la caseta
+            return true
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.w(TAG, "No se pudo conectar la voz", e)
-            terminar(Fase.FALLO)
+            Log.w(TAG, "No se pudo conectar la voz (intento $intento)", e)
+            eventos.cancel()
+            if (sala === s) {
+                sala = null
+                s.disconnect()
+                s.release()
+            }
+            return false
         }
     }
 
@@ -163,11 +179,15 @@ class VozService : Service() {
     /** Solo se toca desde el hilo principal, igual que TimbreService. */
     companion object {
         const val COLGAR = "colgar"
+        private const val INTENTOS = 2
         private const val URL = "url"
         private const val PASE = "pase"
         private const val SEGUNDOS = "segundos"
         private const val TAG = "Caseta"
 
+        /** Cuántas veces ha intentado conectar la conversación de ahora. */
+        @Volatile internal var intentos = 0
+            private set
         private var servicio: VozService? = null
         private var oyente: Oyente? = null
 

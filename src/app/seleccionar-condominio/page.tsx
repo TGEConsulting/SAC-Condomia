@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { elegirCondominio, cerrarSesion } from "../acciones";
+import { elegirCondominio } from "../acciones";
+import { Salir } from "@/app/salir";
 import { BotonEnvio } from "../admin/componentes";
 
 export const metadata = { title: "Elige tu condominio" };
@@ -78,9 +79,9 @@ export default async function Seleccionar({
         <Link href="/invitacion" className="inline-flex min-h-11 items-center underline">
           Tengo un código de invitación
         </Link>
-        <form action={cerrarSesion}>
+        <Salir>
           <BotonEnvio className="inline-flex min-h-11 items-center underline" pendiente="Cerrando…">Cerrar sesión</BotonEnvio>
-        </form>
+        </Salir>
       </div>
     </main>
   );

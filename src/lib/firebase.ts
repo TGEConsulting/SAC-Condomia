@@ -19,14 +19,19 @@ function cuenta(): Cuenta | null {
 }
 export const appConfigurada = () => cuenta() !== null;
 
-let permiso: { de: string; valor: string; vence: number } | null = null;
+const MANDAR = "https://www.googleapis.com/auth/firebase.messaging";
+/** El que pide la biblioteca oficial de Firebase para borrar un identificador: no hay uno más limitado. */
+const BORRAR = "https://www.googleapis.com/auth/cloud-platform";
 
-/** El permiso de Google para mandar avisos dura una hora: se reutiliza mientras el servidor siga encendido. */
-async function pedirPermiso(c: Cuenta): Promise<string> {
+const permisos = new Map<string, { valor: string; vence: number }>();
+
+/** Los permisos de Google duran una hora: se reutilizan mientras el servidor siga encendido. */
+async function pedirPermiso(c: Cuenta, para: string): Promise<string> {
   const ahora = Math.floor(Date.now() / 1000);
-  if (permiso?.de === c.client_email && permiso.vence > ahora + 60) return permiso.valor;
+  const guardado = permisos.get(`${c.client_email} ${para}`);
+  if (guardado && guardado.vence > ahora + 60) return guardado.valor;
   const parte = (o: object) => Buffer.from(JSON.stringify(o)).toString("base64url");
-  const texto = `${parte({ alg: "RS256", typ: "JWT" })}.${parte({ iss: c.client_email, scope: "https://www.googleapis.com/auth/firebase.messaging", aud: c.token_uri, iat: ahora, exp: ahora + 3600 })}`;
+  const texto = `${parte({ alg: "RS256", typ: "JWT" })}.${parte({ iss: c.client_email, scope: para, aud: c.token_uri, iat: ahora, exp: ahora + 3600 })}`;
   const firma = createSign("RSA-SHA256").update(texto).sign(c.private_key, "base64url");
   const r = await fetch(c.token_uri, {
     method: "POST",
@@ -36,7 +41,7 @@ async function pedirPermiso(c: Cuenta): Promise<string> {
   });
   if (!r.ok) throw new Error(`permiso ${r.status}`);
   const d = (await r.json()) as { access_token: string; expires_in: number };
-  permiso = { de: c.client_email, valor: d.access_token, vence: ahora + d.expires_in };
+  permisos.set(`${c.client_email} ${para}`, { valor: d.access_token, vence: ahora + d.expires_in });
   return d.access_token;
 }
 
@@ -82,7 +87,7 @@ export async function mandarACelular(celular: Destino, datos: DatosDeAviso, segu
     // FIREBASE_URL solo se usa en las pruebas (pruebas/voz).
     const r = await fetch(`${process.env.FIREBASE_URL ?? "https://fcm.googleapis.com"}/v1/projects/${c.project_id}/messages:send`, {
       method: "POST",
-      headers: { Authorization: `Bearer ${await pedirPermiso(c)}`, "Content-Type": "application/json" },
+      headers: { Authorization: `Bearer ${await pedirPermiso(c, MANDAR)}`, "Content-Type": "application/json" },
       body: JSON.stringify({ validate_only: soloRevisar, message: { fid: celular.registro, data: { cifrado }, android: { priority: "HIGH", ttl: `${segundos}s` } } }),
       cache: "no-store",
       signal: AbortSignal.timeout(5000),
@@ -94,4 +99,26 @@ export async function mandarACelular(celular: Destino, datos: DatosDeAviso, segu
     console.error("firebase: no se pudo mandar", e instanceof Error ? e.message : "");
   }
   return "error";
+}
+
+/**
+ * Borra en Firebase el identificador de un celular y lo que Google guarda con él. Es la misma dirección que usa su biblioteca oficial
+ * (firebase-admin, deleteInstallation). Devuelve si ya no existe: también cuando la app lo borró antes (404 y 409).
+ */
+export async function borrarRegistro(registro: string): Promise<boolean> {
+  const c = cuenta();
+  if (!c) return false;
+  try {
+    const r = await fetch(`${process.env.FIREBASE_URL ?? "https://console.firebase.google.com"}/v1/project/${c.project_id}/instanceId/${encodeURIComponent(registro)}`, {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${await pedirPermiso(c, BORRAR)}` },
+      cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (r.ok || r.status === 404 || r.status === 409) return true;
+    console.error("firebase: no se borró un identificador", r.status); // sin escribir cuál es
+  } catch (e) {
+    console.error("firebase: no se pudo borrar un identificador", e instanceof Error ? e.message : "");
+  }
+  return false;
 }
