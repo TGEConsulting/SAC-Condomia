@@ -8,7 +8,7 @@ import { mxn, MESES_LARGO } from "@/lib/finanzas";
 import { FotoInput } from "@/app/foto-input";
 import { Miniatura } from "@/app/miniatura";
 import { SelectorFondo, valorFondo } from "@/app/finanzas/selector-fondo";
-import { adjuntarComprobante, aprobarGasto, crearGasto, importarGastos, marcarGastoPagado, rechazarGasto } from "../finanzas-acciones";
+import { adjuntarComprobante, aprobarGasto, cancelarGasto, crearGasto, importarGastos, marcarGastoPagado, modificarGasto, rechazarGasto } from "../finanzas-acciones";
 import { BotonConfirmar, BotonEnvio } from "../componentes";
 import { Aviso, botonPrimario, campo, celda, Datos, Etiqueta, paginar, Paginas, Tabla, Titulo } from "../ui";
 import { conOrden, leerOrden, ordenarLista, type CamposOrden, type Direccion } from "../orden-tabla";
@@ -350,7 +350,10 @@ export default async function Gastos({
             </td>
             <td className={celda}>
               {g.estado === "pendiente" ? (
-                <span className="text-xs text-mute">En espera del Presidente</span>
+                <>
+                  <span className="text-xs text-mute">En espera del Presidente</span>
+                  <EditarGasto g={g} volver={enlacePagina(p.pagina)} />
+                </>
               ) : g.estado !== "aprobado" ? (
                 "—"
               ) : g.pagado_en ? (
@@ -374,6 +377,20 @@ export default async function Gastos({
                   <BotonConfirmar mensaje={`¿Marcar «${g.concepto}» como pagado?`} className="min-h-11 border-2 border-navy px-2 text-xs font-extrabold">Marcar pagado</BotonConfirmar>
                 </form>
               )}
+              {g.estado === "aprobado" && !g.pagado_en && presidente && (
+                <div className="mt-1 flex flex-wrap items-start gap-x-3">
+                  <EditarGasto g={g} volver={enlacePagina(p.pagina)} />
+                  <form action={cancelarGasto.bind(null, g.id)}>
+                    <input type="hidden" name="volver" value={enlacePagina(p.pagina)} />
+                    <BotonConfirmar
+                      mensaje={`¿Cancelar «${g.concepto}» por ${mxn(Number(g.monto))}? Dejará de contar en los reportes y no se puede deshacer.`}
+                      className="inline-flex min-h-11 items-center text-xs font-extrabold text-red underline"
+                    >
+                      Cancelar gasto
+                    </BotonConfirmar>
+                  </form>
+                </div>
+              )}
             </td>
             <td className={celda}>
               {g.comprobante && <Miniatura url={comprobantes.get(g.comprobante)} alt="Comprobante del gasto" />}
@@ -393,5 +410,44 @@ export default async function Gastos({
       </Tabla>
       <Paginas p={p} enlace={enlacePagina} etiqueta="Páginas de gastos" className="mt-4" />
     </>
+  );
+}
+
+/** Formulario plegado para corregir un gasto que todavía no se paga. Si está dividido en partidas, el monto se cambia desde ellas. */
+function EditarGasto({ g, volver }: { g: { id: string; concepto: string; monto: number; fecha: string; proveedor: string | null; referencia: string | null; gasto_partidas: { id: string }[] }; volver: string }) {
+  const dividido = g.gasto_partidas.length > 0;
+  return (
+    <details className="mt-1">
+      <summary className="inline-flex min-h-11 cursor-pointer items-center text-xs font-extrabold underline">Modificar</summary>
+      <form action={modificarGasto.bind(null, g.id)} className="mt-2 grid w-64 gap-2 text-xs">
+        <input type="hidden" name="volver" value={volver} />
+        <label className="block font-semibold">
+          Concepto
+          <input name="concepto" required defaultValue={g.concepto} className="mt-1 block min-h-11 w-full border-2 border-navy bg-bg px-2" />
+        </label>
+        <div className="grid grid-cols-2 gap-2">
+          <label className="block font-semibold">
+            Fecha
+            <input name="fecha" type="date" required defaultValue={g.fecha} className="mt-1 block min-h-11 w-full border-2 border-navy bg-bg px-1" />
+          </label>
+          <label className="block font-semibold">
+            Monto
+            <input name="monto" type="number" min={0.01} step="0.01" inputMode="decimal" required defaultValue={Number(g.monto)} disabled={dividido} className="mt-1 block min-h-11 w-full border-2 border-navy bg-bg px-2 disabled:opacity-60" />
+          </label>
+        </div>
+        {dividido && <p className="text-mute">Está dividido en partidas: el monto se cambia en «Ver o editar partidas».</p>}
+        <label className="block font-semibold">
+          Proveedor
+          <input name="proveedor" defaultValue={g.proveedor ?? ""} className="mt-1 block min-h-11 w-full border-2 border-navy bg-bg px-2" />
+        </label>
+        <label className="block font-semibold">
+          Referencia o factura
+          <input name="referencia" defaultValue={g.referencia ?? ""} className="mt-1 block min-h-11 w-full border-2 border-navy bg-bg px-2" />
+        </label>
+        <BotonEnvio className="min-h-11 border-2 border-navy bg-surface px-3 font-extrabold" pendiente="Guardando…">
+          Guardar cambios
+        </BotonEnvio>
+      </form>
+    </details>
   );
 }

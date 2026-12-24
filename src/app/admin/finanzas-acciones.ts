@@ -803,3 +803,61 @@ export async function dividirGasto(gastoId: string, formData: FormData) {
   if (error) aviso(ruta, "error", mensajeDe(error));
   aviso(ruta, "ok", partidas.length ? `Gasto dividido en ${partidas.length} partidas.` : "Se quitó la división; el gasto vuelve a contar completo en un solo fondo.");
 }
+
+/** Ruta de regreso a la lista de gastos conservando filtros, orden y página. */
+const rutaGastos = (formData: FormData) => {
+  const volver = texto(formData, "volver");
+  return /^\/admin\/gastos(\?[\w=&%.-]*)?$/.test(volver) ? volver : "/admin/gastos";
+};
+
+/**
+ * Modifica un gasto mientras no se haya pagado: uno pendiente lo cambia cualquier administrador; uno aprobado, solo el Presidente.
+ * Si el gasto está dividido en partidas, el monto se cambia desde sus partidas.
+ */
+export async function modificarGasto(id: string, formData: FormData) {
+  const { supabase, condominioId, presidente } = await contextoAdmin();
+  const ruta = rutaGastos(formData);
+  const { data: g } = await supabase.from("gastos").select("estado, pagado_en, monto, gasto_partidas(id)").eq("id", id).eq("condominio_id", condominioId).maybeSingle();
+  if (!g) aviso(ruta, "error", "No se encontró el gasto.");
+  const gasto = g as { estado: string; pagado_en: string | null; monto: number; gasto_partidas: { id: string }[] };
+  if (gasto.pagado_en) aviso(ruta, "error", "El gasto ya se pagó; no se puede modificar.");
+  if (gasto.estado === "rechazado") aviso(ruta, "error", "El gasto está cancelado.");
+  if (gasto.estado === "aprobado" && !presidente) aviso(ruta, "error", "Un gasto aprobado solo lo modifica el Presidente.");
+  const concepto = texto(formData, "concepto");
+  const fecha = texto(formData, "fecha");
+  const monto = gasto.gasto_partidas.length ? Number(gasto.monto) : numero(formData, "monto");
+  if (!concepto || !fechaOk(fecha) || !(monto > 0)) aviso(ruta, "error", "Revisa el concepto, la fecha y el monto.");
+  const { data, error } = await supabase
+    .from("gastos")
+    .update({ concepto, fecha, monto, proveedor: texto(formData, "proveedor") || null, referencia: texto(formData, "referencia") || null })
+    .eq("id", id)
+    .eq("condominio_id", condominioId)
+    .eq("estado", gasto.estado)
+    .is("pagado_en", null)
+    .select("id");
+  revalidatePath("/admin/gastos");
+  revalidatePath("/admin/finanzas");
+  if (error) aviso(ruta, "error", mensajeDe(error));
+  if (!data?.length) aviso(ruta, "error", "El gasto cambió mientras lo editabas. Revisa y vuelve a intentar.");
+  aviso(ruta, "ok", `Gasto «${concepto}» modificado.`);
+}
+
+/** Cancela un gasto aprobado que todavía no se paga (solo el Presidente). Deja de contar en los reportes. */
+export async function cancelarGasto(id: string, formData: FormData) {
+  const { supabase, user, condominioId } = await contextoPresidente();
+  const ruta = rutaGastos(formData);
+  const { data, error } = await supabase
+    .from("gastos")
+    .update({ estado: "rechazado", resuelto_por: user.id, resuelto_en: new Date().toISOString() })
+    .eq("id", id)
+    .eq("condominio_id", condominioId)
+    .eq("estado", "aprobado")
+    .is("pagado_en", null)
+    .select("id");
+  revalidatePath("/admin/gastos");
+  revalidatePath("/admin/finanzas");
+  revalidatePath("/admin");
+  if (error) aviso(ruta, "error", mensajeDe(error));
+  if (!data?.length) aviso(ruta, "error", "El gasto ya se pagó o ya estaba cancelado.");
+  aviso(ruta, "ok", "Gasto cancelado; ya no cuenta en los reportes.");
+}
