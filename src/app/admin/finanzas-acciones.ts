@@ -552,6 +552,35 @@ export async function crearCategoria(formData: FormData) {
   aviso("/admin/gastos/categorias", "ok", "Categoría creada.");
 }
 
+/**
+ * Agrega una categoría desde Presupuesto → Capturar con su presupuesto mensual del año.
+ * Si ya existe una con el mismo nombre (aunque esté desactivada), la activa y le pone ese presupuesto.
+ */
+export async function crearCategoriaPresupuesto(anio: number, formData: FormData) {
+  const { supabase, condominioId } = await contextoAdmin();
+  const ruta = `/admin/presupuesto?vista=captura&anio=${anio}`;
+  const nombre = texto(formData, "nombre");
+  const tipo = texto(formData, "tipo");
+  const monto = Math.max(0, numero(formData, "monto") || 0);
+  if (nombre.length < 2 || !["fijo", "variable", "otro"].includes(tipo)) aviso(ruta, "error", "Revisa el nombre y el tipo.");
+  const { data: existente } = await supabase.from("categorias_gasto").select("id").eq("condominio_id", condominioId).ilike("nombre", nombre).maybeSingle();
+  let id = existente?.id as string | undefined;
+  if (id) {
+    await supabase.from("categorias_gasto").update({ activa: true }).eq("id", id).eq("condominio_id", condominioId);
+  } else {
+    const { data, error } = await supabase.from("categorias_gasto").insert({ condominio_id: condominioId, nombre, tipo, orden: 50 }).select("id").single();
+    if (error || !data) aviso(ruta, "error", "No se pudo crear la categoría.");
+    id = data!.id;
+  }
+  const { error } = await supabase.from("presupuestos").upsert({ condominio_id: condominioId, anio, categoria_id: id, monto_mensual: monto }, { onConflict: "condominio_id,anio,categoria_id" });
+  revalidatePath("/admin/presupuesto");
+  revalidatePath("/admin/gastos/categorias");
+  revalidatePath("/admin/finanzas");
+  revalidatePath("/contador/finanzas");
+  if (error) aviso(ruta, "error", "La categoría quedó creada, pero no se pudo guardar su presupuesto.");
+  aviso(ruta, "ok", existente ? `«${nombre}» ya existía: quedó activa con ${monto.toLocaleString("es-MX", { style: "currency", currency: "MXN" })} al mes.` : `Categoría «${nombre}» agregada al presupuesto ${anio}.`);
+}
+
 export async function alternarCategoria(id: string, activa: boolean) {
   const { supabase, condominioId } = await contextoAdmin();
   await supabase.from("categorias_gasto").update({ activa }).eq("id", id).eq("condominio_id", condominioId);

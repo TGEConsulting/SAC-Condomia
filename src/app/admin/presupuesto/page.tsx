@@ -2,7 +2,7 @@ import Link from "next/link";
 import { contextoAdmin } from "@/lib/contexto";
 import { mxn } from "@/lib/finanzas";
 import { VistaPresupuesto } from "@/app/finanzas/vistas";
-import { guardarPresupuesto } from "../finanzas-acciones";
+import { crearCategoriaPresupuesto, guardarPresupuesto } from "../finanzas-acciones";
 import { BotonEnvio } from "../componentes";
 import { Aviso, botonPrimario, campo, Titulo } from "../ui";
 
@@ -76,6 +76,31 @@ export default async function Presupuesto({
               Total mensual guardado: {mxn(totalMensual)} · anual: {mxn(totalMensual * 12)}
             </p>
           </div>
+        </form>
+        <form action={crearCategoriaPresupuesto.bind(null, a)} className="grid gap-4 border-2 border-navy bg-surface p-5 md:grid-cols-[2fr_1fr_1fr_auto] md:items-end">
+          <h2 className="text-lg md:col-span-4">Agregar categoría</h2>
+          <p className="-mt-2 text-sm text-mute md:col-span-4">
+            Se crea la categoría de gasto (también aparece en Gastos para registrar) con su presupuesto mensual de {a}. Guarda antes los cambios de arriba.
+          </p>
+          <label className="block text-sm font-semibold">
+            Nombre
+            <input name="nombre" required minLength={2} className={campo} />
+          </label>
+          <label className="block text-sm font-semibold">
+            Tipo
+            <select name="tipo" className={campo}>
+              <option value="fijo">Gasto fijo</option>
+              <option value="variable">Gasto variable</option>
+              <option value="otro">Otros egresos</option>
+            </select>
+          </label>
+          <label className="block text-sm font-semibold">
+            Presupuesto mensual
+            <input name="monto" type="number" min={0} step="0.01" inputMode="decimal" defaultValue={0} className={campo} />
+          </label>
+          <BotonEnvio className={botonPrimario} pendiente="Agregando…">
+            Agregar
+          </BotonEnvio>
         </form>
       </>
     );
