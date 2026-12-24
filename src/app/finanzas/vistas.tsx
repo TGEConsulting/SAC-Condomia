@@ -307,12 +307,25 @@ type Vista = "estado" | "fondos" | "morosidad" | "unidades" | "detalle" | "presu
 /** Presupuesto contra gasto real, agrupado como el estado financiero, y contra la cobranza supuesta. */
 export async function VistaPresupuesto({ supabase, condominioId, anio }: { supabase: SupabaseClient; condominioId: string; anio: number }) {
     const mesCerrado = ultimoMesCerrado(anio);
-    const [pres, morAnio, { data: cuotasAnio }, fo] = await Promise.all([
+    const [pres, morAnio, { data: cuotasAnio }, fo, { data: recuperados }] = await Promise.all([
       cargarPresupuesto(supabase, condominioId, anio, mesCerrado),
       cargarMorosidad(supabase, condominioId, `${anio}-01-01`),
       supabase.from("cuotas").select("periodo, monto").eq("condominio_id", condominioId).eq("tipo", "ordinaria").neq("estado", "cancelada").gte("periodo", `${anio}-01-01`).lte("periodo", `${anio}-12-31`).limit(5000),
       cargarFondos(supabase, condominioId, anio),
+      // Adeudos de años anteriores que los morosos pagan durante el año: dinero real que la cobranza supuesta no considera.
+      supabase.from("abonos").select("monto, fecha, cuotas!inner(tipo, periodo)").eq("condominio_id", condominioId).eq("sin_ingreso", false).gte("fecha", `${anio}-01-01`).lte("fecha", `${anio}-12-31`).lt("cuotas.periodo", `${anio}-01-01`).in("cuotas.tipo", ["ordinaria", "fondo_reserva"]).limit(10000),
     ]);
+    // Recuperado por fondo: las cuotas ordinarias van al fondo ordinario y las de fondo de reserva a la reserva.
+    const recuperado = { ordinario: 0, reserva: 0, ordinarioAcum: 0, reservaAcum: 0 };
+    for (const r of (recuperados ?? []) as unknown as { monto: number; fecha: string; cuotas: { tipo: string } | { tipo: string }[] }[]) {
+      const tipo = Array.isArray(r.cuotas) ? r.cuotas[0]?.tipo : r.cuotas?.tipo;
+      const fondo = tipo === "fondo_reserva" ? "reserva" : "ordinario";
+      const monto = Number(r.monto);
+      recuperado[fondo] += monto;
+      if (Number(r.fecha.slice(5, 7)) <= mesCerrado) recuperado[`${fondo}Acum`] += monto;
+    }
+    const recuperadoAnual = recuperado.ordinario + recuperado.reserva;
+    const recuperadoAcum = recuperado.ordinarioAcum + recuperado.reservaAcum;
     // Fondo de reserva acumulado al iniciar el año: además de la cuota ordinaria, cubre gastos variables.
     const reservaInicial = Math.max(0, fo.fondos.find((f) => f.fondo === "reserva")?.saldoAnterior ?? 0);
     // Cobranza supuesta: la cuota ordinaria facturada de cada mes menos 15 % de morosidad.
@@ -357,8 +370,8 @@ export async function VistaPresupuesto({ supabase, condominioId, anio }: { supab
     const variables = sumar(pres.filter((p) => p.tipo === "variable"));
     const disponible = {
       mensual: supuestaAnual / 12 + reservaInicial / 12,
-      anual: supuestaAnual + reservaInicial,
-      acumulado: supuestaAcum + (reservaInicial * mesCerrado) / 12,
+      anual: supuestaAnual + reservaInicial + recuperadoAnual,
+      acumulado: supuestaAcum + (reservaInicial * mesCerrado) / 12 + recuperadoAcum,
     };
     const filaCobranza = (etiqueta: string, mensual: number, anual: number, acumulado: number, clase = "border-b border-line") => (
       <tr className={clase}>
@@ -407,7 +420,7 @@ export async function VistaPresupuesto({ supabase, condominioId, anio }: { supab
           <p className="text-sm text-mute">
             Cobranza supuesta: la cuota ordinaria facturada de {anio} menos {Math.round(MOROSIDAD_SUPUESTA * 100)} % de morosidad
             {estimados > 0 && ultimoFacturado > 0 ? ` (${estimados} ${estimados === 1 ? "mes aún sin cuotas se estima" : "meses aún sin cuotas se estiman"} con ${mxn(ultimoFacturado)} al mes)` : ""}. Además, el fondo de reserva acumulado al 1 de enero
-            ({mxn(reservaInicial)}) está disponible para gastos variables; aquí se reparte entre los 12 meses. La cobranza real es lo cobrado hoy de la cuota ordinaria de los meses terminados.
+            ({mxn(reservaInicial)}) está disponible para gastos variables; aquí se reparte entre los 12 meses. Lo que los morosos pagan en {anio} de adeudos de años anteriores se suma conforme entra: en «Anual» va lo cobrado hasta hoy y en «Acumulado», lo de los meses terminados. La cobranza real es lo cobrado hoy de la cuota ordinaria de los meses terminados.
           </p>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[560px] text-left text-sm tabular-nums">
@@ -423,6 +436,17 @@ export async function VistaPresupuesto({ supabase, condominioId, anio }: { supab
               <tbody>
                 {filaCobranza("Cobranza supuesta de la cuota ordinaria", supuestaAnual / 12, supuestaAnual, supuestaAcum)}
                 {filaCobranza("Fondo de reserva acumulado (para gastos variables)", reservaInicial / 12, reservaInicial, (reservaInicial * mesCerrado) / 12)}
+                <tr className="border-b border-line">
+                  <td className="px-3 py-2 font-semibold">
+                    Recuperado de adeudos de años anteriores (real)
+                    <span className="block text-xs font-normal text-mute">
+                      Fondo ordinario {mxn(recuperado.ordinario)} · Fondo de reserva {mxn(recuperado.reserva)}
+                    </span>
+                  </td>
+                  <td className="px-3 py-2 text-mute">–</td>
+                  <td className="px-3 py-2">{mxn(recuperadoAnual)}</td>
+                  <td className="px-3 py-2">{mxn(recuperadoAcum)}</td>
+                </tr>
                 {filaCobranza("Total disponible", disponible.mensual, disponible.anual, disponible.acumulado, "border-b-2 border-navy bg-track font-extrabold")}
                 {gruposPres.map((g) => {
                   const t = sumar(g.filas);
