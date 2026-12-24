@@ -554,7 +554,7 @@ export async function crearCategoria(formData: FormData) {
 
 /**
  * Agrega una categoría desde Presupuesto → Capturar con su presupuesto mensual del año.
- * Si ya existe una con el mismo nombre (aunque esté desactivada), la activa y le pone ese presupuesto.
+ * Si ya existe una con el mismo nombre (aunque esté desactivada), la activa con el tipo elegido y le pone ese presupuesto.
  */
 export async function crearCategoriaPresupuesto(anio: number, formData: FormData) {
   const { supabase, condominioId } = await contextoAdmin();
@@ -566,7 +566,8 @@ export async function crearCategoriaPresupuesto(anio: number, formData: FormData
   const { data: existente } = await supabase.from("categorias_gasto").select("id").eq("condominio_id", condominioId).ilike("nombre", nombre).maybeSingle();
   let id = existente?.id as string | undefined;
   if (id) {
-    await supabase.from("categorias_gasto").update({ activa: true }).eq("id", id).eq("condominio_id", condominioId);
+    // Respeta el tipo elegido (fijo, variable u otro) aunque la categoría ya existiera con otro.
+    await supabase.from("categorias_gasto").update({ activa: true, tipo }).eq("id", id).eq("condominio_id", condominioId);
   } else {
     const { data, error } = await supabase.from("categorias_gasto").insert({ condominio_id: condominioId, nombre, tipo, orden: 50 }).select("id").single();
     if (error || !data) aviso(ruta, "error", "No se pudo crear la categoría.");
@@ -578,7 +579,7 @@ export async function crearCategoriaPresupuesto(anio: number, formData: FormData
   revalidatePath("/admin/finanzas");
   revalidatePath("/contador/finanzas");
   if (error) aviso(ruta, "error", "La categoría quedó creada, pero no se pudo guardar su presupuesto.");
-  aviso(ruta, "ok", existente ? `«${nombre}» ya existía: quedó activa con ${monto.toLocaleString("es-MX", { style: "currency", currency: "MXN" })} al mes.` : `Categoría «${nombre}» agregada al presupuesto ${anio}.`);
+  aviso(ruta, "ok", existente ? `«${nombre}» ya existía: quedó activa como gasto ${tipo === "otro" ? "de otros egresos" : tipo} con ${monto.toLocaleString("es-MX", { style: "currency", currency: "MXN" })} al mes.` : `Categoría «${nombre}» agregada al presupuesto ${anio}.`);
 }
 
 /** Quita una categoría del presupuesto de un año. La categoría y sus gastos siguen en Gastos. */
