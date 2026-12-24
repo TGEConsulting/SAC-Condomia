@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { conVenceEfectivo, vencioSuMes } from "@/lib/cuotas";
-import { mxn } from "@/lib/finanzas";
+import { cargarEstadoFinanciero, cargarMorosidad, mxn } from "@/lib/finanzas";
 import { BuscadorTabla } from "../componentes";
 import { celda, Datos, Etiqueta, Tabla } from "../ui";
 
@@ -35,15 +35,32 @@ export async function TableroCobranza({ supabase, condominioId, anio, hoy }: { s
     }
     return filas;
   };
-  const [cuotasBase, { data: unidades }, { data: favor }, { data: bloqueos }] = await Promise.all([
+  const [cuotasBase, { data: unidades }, { data: favor }, { data: bloqueos }, morosidad, estado] = await Promise.all([
     traerCuotas(),
     supabase.from("unidades").select("numero, propietario").eq("condominio_id", condominioId).eq("activa", true),
     supabase.from("saldos_favor").select("unidad, monto, aplicado").eq("condominio_id", condominioId),
     supabase.rpc("unidades_bloqueadas", { p_condominio: condominioId }),
+    // Las tarjetas del año salen de los mismos cálculos que Finanzas (Morosidad y Estado financiero), para que cuadren.
+    cargarMorosidad(supabase, condominioId, `${anio}-01-01`),
+    cargarEstadoFinanciero(supabase, condominioId, Number(anio)),
   ]);
+  const inicioMes = `${hoy.slice(0, 7)}-01`;
+  const filasAnio = morosidad.filter((m) => m.periodo.startsWith(anio));
+  const fin = {
+    facturado: filasAnio.reduce((s, m) => s + m.facturado, 0),
+    cobrado: filasAnio.reduce((s, m) => s + m.cobrado, 0),
+    porCobrar: filasAnio.reduce((s, m) => s + m.pendiente, 0),
+    // En mora: lo pendiente de los meses que ya terminaron
+    enMora: filasAnio.filter((m) => m.periodo < inicioMes).reduce((s, m) => s + m.pendiente, 0),
+  };
+  const ingresoDe = (concepto: string) => estado.ingresos.find((f) => f.concepto === concepto)?.total ?? 0;
+  const ingresos: [string, number][] = [
+    ["Cuota ordinaria", ingresoDe("Cuota ordinaria")],
+    ["Fondo de reserva", ingresoDe("Fondo de reserva")],
+    ["Cuota extraordinaria", ingresoDe("Cuota extraordinaria")],
+  ];
   const cuotas = conVenceEfectivo(cuotasBase) as C[];
   const delAnio = cuotas.filter((c) => c.vence.startsWith(anio));
-  const r = resumen(delAnio, hoy);
 
   const favorDe = new Map<string, number>();
   for (const f of favor ?? []) favorDe.set(f.unidad, (favorDe.get(f.unidad) ?? 0) + Number(f.monto) - Number(f.aplicado));
@@ -52,7 +69,8 @@ export async function TableroCobranza({ supabase, condominioId, anio, hoy }: { s
   const bloqueadas = ((bloqueos ?? []) as Bloqueo[]).filter((b) => b.por_morosidad || b.por_fondo).sort((a, b) => porNumero(a.unidad, b.unidad));
   const bloqueoDe = new Map(bloqueadas.map((b) => [b.unidad, b]));
 
-  const anios = [...new Set([...cuotas.map((c) => c.vence.slice(0, 4)), hoy.slice(0, 4)])].filter((a) => /^\d{4}$/.test(a)).sort().reverse();
+  // Hasta el año en curso: Finanzas aún no tiene datos de años futuros.
+  const anios = [...new Set([...cuotas.map((c) => c.vence.slice(0, 4)), hoy.slice(0, 4)])].filter((a) => /^\d{4}$/.test(a) && a <= hoy.slice(0, 4)).sort().reverse();
 
   // Resumen por unidad: el año elegido y el saldo acumulado de todos los años
   const numeros = [...new Set([...(unidades ?? []).map((u) => u.numero as string), ...cuotas.map((c) => c.unidad)])].sort(porNumero);
@@ -83,13 +101,32 @@ export async function TableroCobranza({ supabase, condominioId, anio, hoy }: { s
 
       <Datos
         datos={[
-          ["Por cobrar", mxn(r.porCobrar)],
-          ["Cobrado", mxn(r.cobrado)],
-          ["En mora", mxn(r.enMora), r.enMora > 0.009 ? "text-red" : ""],
+          ["Por cobrar", mxn(fin.porCobrar)],
+          ["Cobrado", mxn(fin.cobrado)],
+          ["En mora", mxn(fin.enMora), fin.enMora > 0.009 ? "text-red" : ""],
           ["Saldos a favor", mxn(aFavor)],
         ]}
       />
-      <p className="-mt-4 text-xs text-mute">Cuotas que vencen en {anio}. En mora: lo que no se pagó antes de terminar su mes de pago. El saldo a favor es el disponible hoy en todas las unidades.</p>
+      <p className="-mt-4 text-xs text-mute">
+        Cuota ordinaria de {anio}, igual que en{" "}
+        <Link href={`/admin/finanzas?vista=morosidad&anio=${anio}`} className="underline">Finanzas › Morosidad</Link>: facturado {mxn(fin.facturado)}, cobrado {mxn(fin.cobrado)} y pendiente {mxn(fin.porCobrar)}. En mora: lo pendiente de los meses que ya terminaron. El saldo a favor es el disponible hoy.
+      </p>
+
+      <div className="border-2 border-navy bg-surface p-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h3 className="text-lg">Ingresos por cuotas depositados en {anio}</h3>
+          <Link href={`/admin/finanzas?anio=${anio}`} className="inline-flex min-h-11 items-center text-sm font-semibold underline">Ver en Finanzas</Link>
+        </div>
+        <dl className="mt-2 grid gap-3 sm:grid-cols-4">
+          {[...ingresos, ["Total", ingresos.reduce((s, [, v]) => s + v, 0)] as [string, number]].map(([nombre, valor]) => (
+            <div key={nombre}>
+              <dt className="text-sm font-semibold text-mute">{nombre}</dt>
+              <dd className={`text-xl font-extrabold tabular-nums ${nombre === "Total" ? "text-navy dark:text-green" : ""}`}>{mxn(valor)}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="mt-2 text-xs text-mute">Por fecha de depósito, como en el Estado financiero: incluye pagos de cuotas de otros años y adelantos.</p>
+      </div>
 
       <div>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
