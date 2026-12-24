@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { conVenceEfectivo } from "@/lib/cuotas";
+import { conVenceEfectivo, vencioSuMes } from "@/lib/cuotas";
 import { conOrden, leerOrden, ordenarLista, type CamposOrden } from "../orden-tabla";
 import { contextoAdmin } from "@/lib/contexto";
 import { fechaCorta, hoyISO } from "@/lib/fechas";
@@ -105,7 +105,7 @@ export default async function Cobranza({
   const vigentes = todas.filter((c) => c.estado !== "cancelada");
   const porCobrar = vigentes.reduce((s, c) => s + saldo(c), 0);
   const cobrado = vigentes.reduce((s, c) => s + Number(c.monto_pagado), 0);
-  const enMora = vigentes.filter(vencida).reduce((s, c) => s + saldo(c), 0);
+  const enMora = vigentes.filter((c) => vencioSuMes(c.vence, hoy)).reduce((s, c) => s + saldo(c), 0); // no pagado al terminar su mes
   const mesActual = hoy.slice(0, 7);
   let favorQ = supabase.from("saldos_favor").select("monto, aplicado").eq("condominio_id", condominioId);
   if (unidad) favorQ = favorQ.eq("unidad", unidad);

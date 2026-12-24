@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { conVenceEfectivo } from "@/lib/cuotas";
+import { conVenceEfectivo, vencioSuMes } from "@/lib/cuotas";
 import { contextoAdmin } from "@/lib/contexto";
 import { fechaCorta, hoyISO } from "@/lib/fechas";
 import { mxn } from "@/lib/finanzas";
@@ -56,7 +56,8 @@ export default async function EstadoDeCuenta({
   const facturado = cuotas.reduce((s, c) => s + Number(c.monto) + Number(c.recargo), 0);
   const pagado = cuotas.reduce((s, c) => s + Number(c.monto_pagado), 0);
   const porCobrar = cuotas.reduce((s, c) => s + Math.max(0, saldoDe(c)), 0);
-  const enMora = cuotas.filter(vencida).reduce((s, c) => s + saldoDe(c), 0);
+  // En mora: lo que no se pagó antes de terminar su mes de pago.
+  const enMora = cuotas.filter((c) => saldoDe(c) > 0.009 && vencioSuMes(c.vence, hoy)).reduce((s, c) => s + saldoDe(c), 0);
   const conceptoDe = new Map(cuotas.map((c) => [c.id, c.concepto]));
 
   // Filtros, como en Cobranza: estado, mes (periodo) y orden.
