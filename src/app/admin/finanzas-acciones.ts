@@ -449,6 +449,23 @@ export async function crearGasto(formData: FormData) {
   const fecha = texto(formData, "fecha");
   if (concepto.length < 3 || !(monto > 0) || !fechaOk(fecha)) aviso("/admin/gastos", "error", "Revisa el concepto, el monto y la fecha.");
   const f = await fondoDe(supabase, condominioId, formData, "/admin/gastos");
+  // Si no estaba la categoría, se crea aquí mismo (o se reutiliza una con el mismo nombre).
+  let categoriaId = texto(formData, "categoria") || null;
+  const nuevaNombre = texto(formData, "nueva_categoria");
+  if (nuevaNombre) {
+    const nuevaTipo = texto(formData, "nueva_tipo");
+    if (nuevaNombre.length < 2 || !["fijo", "variable", "otro"].includes(nuevaTipo)) aviso("/admin/gastos", "error", "Revisa el nombre y el tipo de la categoría nueva.");
+    const { data: existente } = await supabase.from("categorias_gasto").select("id, activa").eq("condominio_id", condominioId).ilike("nombre", nuevaNombre.replace(/[%_\\]/g, "\\$&")).maybeSingle();
+    if (existente) {
+      categoriaId = existente.id as string;
+      if (!existente.activa) await supabase.from("categorias_gasto").update({ activa: true }).eq("id", categoriaId).eq("condominio_id", condominioId);
+    } else {
+      const { data: creada, error: errCat } = await supabase.from("categorias_gasto").insert({ condominio_id: condominioId, nombre: nuevaNombre, tipo: nuevaTipo, orden: 50 }).select("id").single();
+      if (errCat || !creada) aviso("/admin/gastos", "error", "No se pudo crear la categoría nueva.");
+      categoriaId = creada!.id as string;
+    }
+    revalidatePath("/admin/gastos/categorias");
+  }
   const { error } = await supabase.from("gastos").insert({
     fondo: f.fondo,
     proyecto_id: f.proyecto_id,
@@ -457,7 +474,7 @@ export async function crearGasto(formData: FormData) {
     concepto,
     monto,
     fecha,
-    categoria_id: texto(formData, "categoria") || null,
+    categoria_id: categoriaId,
     proveedor: texto(formData, "proveedor") || null,
     referencia: texto(formData, "referencia") || null,
     cuenta_id: texto(formData, "cuenta") || null,
@@ -539,6 +556,28 @@ export async function alternarCategoria(id: string, activa: boolean) {
   const { supabase, condominioId } = await contextoAdmin();
   await supabase.from("categorias_gasto").update({ activa }).eq("id", id).eq("condominio_id", condominioId);
   revalidatePath("/admin/gastos/categorias");
+}
+
+/**
+ * Elimina una categoría que no tiene ningún gasto registrado (ni partidas ni gastos programados).
+ * Una con movimientos solo se desactiva, para no perder la clasificación de los reportes.
+ */
+export async function eliminarCategoria(id: string, formData: FormData) {
+  const { supabase, condominioId } = await contextoAdmin();
+  const anio = texto(formData, "anio");
+  const ruta = /^\d{4}$/.test(anio) ? `/admin/gastos/categorias?anio=${anio}` : "/admin/gastos/categorias";
+  const [{ count: gastos }, { count: partidas }, { count: programados }] = await Promise.all([
+    supabase.from("gastos").select("id", { count: "exact", head: true }).eq("condominio_id", condominioId).eq("categoria_id", id),
+    supabase.from("gasto_partidas").select("id", { count: "exact", head: true }).eq("condominio_id", condominioId).eq("categoria_id", id),
+    supabase.from("gastos_programados").select("id", { count: "exact", head: true }).eq("condominio_id", condominioId).eq("categoria_id", id),
+  ]);
+  if ((gastos ?? 0) + (partidas ?? 0) > 0) aviso(ruta, "error", "La categoría tiene gastos registrados; desactívala en lugar de eliminarla.");
+  if ((programados ?? 0) > 0) aviso(ruta, "error", "La categoría se usa en el programa de gastos; cámbiala ahí antes de eliminarla.");
+  const { data, error } = await supabase.from("categorias_gasto").delete().eq("id", id).eq("condominio_id", condominioId).select("nombre");
+  revalidatePath("/admin/gastos/categorias");
+  revalidatePath("/admin/gastos");
+  if (error || !data?.length) aviso(ruta, "error", "No se pudo eliminar la categoría.");
+  aviso(ruta, "ok", `Categoría «${data![0].nombre}» eliminada.`);
 }
 
 export async function guardarPresupuesto(anio: number, formData: FormData) {

@@ -1,18 +1,55 @@
 import Link from "next/link";
 import { contextoAdmin } from "@/lib/contexto";
-import { alternarCategoria, crearCategoria } from "../../finanzas-acciones";
-import { BotonEnvio } from "../../componentes";
+import { hoyISO } from "@/lib/fechas";
+import { alternarCategoria, crearCategoria, eliminarCategoria } from "../../finanzas-acciones";
+import { BotonConfirmar, BotonEnvio } from "../../componentes";
 import { Aviso, botonPrimario, campo, Titulo } from "../../ui";
 
 export const metadata = { title: "Categorías de gasto · Administración" };
 
 const GRUPOS: Record<string, string> = { fijo: "Gastos fijos", variable: "Gastos variables", otro: "Otros egresos" };
 
-export default async function Categorias({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
-  const { ok, error } = await searchParams;
+/** Lee todas las filas por páginas de 1,000 (el máximo que entrega Supabase). */
+async function todas<T>(pagina: (desde: number, hasta: number) => PromiseLike<{ data: unknown; error: { message: string } | null }>): Promise<T[]> {
+  const filas: T[] = [];
+  for (let desde = 0; desde < 100000; desde += 1000) {
+    const { data, error } = await pagina(desde, desde + 999);
+    if (error) throw new Error(`No se pudieron leer los gastos: ${error.message}`);
+    const lote = (data ?? []) as T[];
+    filas.push(...lote);
+    if (lote.length < 1000) break;
+  }
+  return filas;
+}
+
+export default async function Categorias({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; anio?: string }> }) {
+  const { ok, error, anio: anioParam } = await searchParams;
   const { supabase, condominioId } = await contextoAdmin();
-  const { data } = await supabase.from("categorias_gasto").select("*").eq("condominio_id", condominioId).order("orden").order("nombre");
+  const anioHoy = hoyISO().slice(0, 4);
+  const anio = /^\d{4}$/.test(anioParam ?? "") ? anioParam! : anioHoy;
+
+  const [{ data }, gastos, partidas, { data: programados }] = await Promise.all([
+    supabase.from("categorias_gasto").select("*").eq("condominio_id", condominioId).order("orden").order("nombre"),
+    todas<{ categoria_id: string | null; fecha: string }>((a, b) => supabase.from("gastos").select("categoria_id, fecha").eq("condominio_id", condominioId).not("categoria_id", "is", null).order("id").range(a, b)),
+    todas<{ categoria_id: string | null; gastos: { fecha: string } | null }>((a, b) => supabase.from("gasto_partidas").select("categoria_id, gastos(fecha)").eq("condominio_id", condominioId).not("categoria_id", "is", null).order("id").range(a, b)),
+    supabase.from("gastos_programados").select("categoria_id").eq("condominio_id", condominioId).not("categoria_id", "is", null),
+  ]);
   const categorias = data ?? [];
+
+  // Movimientos por categoría: en el año elegido y en total
+  const enAnio = new Map<string, number>();
+  const total = new Map<string, number>();
+  const anios = new Set<string>([anioHoy]);
+  const contar = (cat: string | null, fecha: string | undefined) => {
+    if (!cat || !fecha) return;
+    total.set(cat, (total.get(cat) ?? 0) + 1);
+    anios.add(fecha.slice(0, 4));
+    if (fecha.startsWith(anio)) enAnio.set(cat, (enAnio.get(cat) ?? 0) + 1);
+  };
+  gastos.forEach((g) => contar(g.categoria_id, g.fecha));
+  partidas.forEach((p) => contar(p.categoria_id, p.gastos?.fecha));
+  const enPrograma = new Set((programados ?? []).map((p) => p.categoria_id as string));
+  const listaAnios = [...anios].sort().reverse();
 
   return (
     <>
@@ -22,7 +59,7 @@ export default async function Categorias({ searchParams }: { searchParams: Promi
       <Titulo>Categorías de gasto</Titulo>
       <Aviso ok={ok} error={error} />
       <p className="mb-6 max-w-3xl text-sm text-mute">
-        Los gastos <strong>fijos</strong> se repiten cada mes (vigilancia, luz, limpieza…) y los <strong>variables</strong> son eventuales (reparaciones, equipos…). Así se agrupan en el estado financiero. Una categoría con gastos no se borra: se desactiva para que ya no aparezca al capturar.
+        Los gastos <strong>fijos</strong> se repiten cada mes (vigilancia, luz, limpieza…) y los <strong>variables</strong> son eventuales (reparaciones, equipos…). Así se agrupan en el estado financiero. Una categoría sin ningún gasto registrado se puede eliminar; una con gastos se desactiva para que ya no aparezca al capturar.
       </p>
 
       <form action={crearCategoria} className="mb-6 grid gap-4 border-2 border-navy bg-surface p-5 md:grid-cols-[2fr_1fr_auto] md:items-end">
@@ -42,22 +79,61 @@ export default async function Categorias({ searchParams }: { searchParams: Promi
         <BotonEnvio className={botonPrimario} pendiente="Creando…">Crear</BotonEnvio>
       </form>
 
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <span className="text-sm font-semibold">Movimientos de</span>
+        <nav aria-label="Año" className="flex flex-wrap gap-2">
+          {listaAnios.map((a) => (
+            <Link
+              key={a}
+              href={a === anioHoy ? "/admin/gastos/categorias" : `/admin/gastos/categorias?anio=${a}`}
+              aria-current={a === anio ? "page" : undefined}
+              className={`flex min-h-11 items-center border-2 border-navy px-3 text-sm font-extrabold ${a === anio ? "bg-green text-tinta-fija" : "bg-surface"}`}
+            >
+              {a}
+            </Link>
+          ))}
+        </nav>
+      </div>
+
       <div className="grid gap-6 md:grid-cols-3">
         {Object.entries(GRUPOS).map(([tipo, titulo]) => (
           <section key={tipo} className="border-2 border-navy bg-surface p-4">
             <h2 className="mb-3 text-lg">{titulo}</h2>
-            <ul className="space-y-2">
+            <ul className="divide-y divide-line">
               {categorias
                 .filter((c) => c.tipo === tipo)
-                .map((c) => (
-                  <li key={c.id} className="flex items-center justify-between gap-2 text-sm">
-                    <span className={c.activa ? "" : "text-mute line-through"}>{c.nombre}</span>
-                    <form action={alternarCategoria.bind(null, c.id, !c.activa)}>
-                      <BotonEnvio className="min-h-11 border-2 border-navy px-3 text-xs font-extrabold" pendiente="…">{c.activa ? "Desactivar" : "Activar"}</BotonEnvio>
-                    </form>
-                  </li>
-                ))}
-              {!categorias.some((c) => c.tipo === tipo) && <li className="text-sm text-mute">Sin categorías.</li>}
+                .map((c) => {
+                  const n = enAnio.get(c.id) ?? 0;
+                  const t = total.get(c.id) ?? 0;
+                  const programada = enPrograma.has(c.id);
+                  const sePuedeBorrar = t === 0 && !programada;
+                  return (
+                    <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+                      <span>
+                        <span className={`block ${c.activa ? "font-semibold" : "text-mute line-through"}`}>{c.nombre}</span>
+                        <span className="block text-xs text-mute">
+                          {n ? `${n} ${n === 1 ? "gasto" : "gastos"} en ${anio}` : `Sin gastos en ${anio}`}
+                          {!n && t > 0 ? ` · ${t} en otros años` : ""}
+                          {programada ? " · en el programa de gastos" : ""}
+                        </span>
+                      </span>
+                      <span className="flex gap-2">
+                        {sePuedeBorrar && (
+                          <form action={eliminarCategoria.bind(null, c.id)}>
+                            <input type="hidden" name="anio" value={anio} />
+                            <BotonConfirmar mensaje={`¿Eliminar la categoría «${c.nombre}»? No tiene gastos registrados; también se borra su presupuesto, si tiene.`} className="min-h-11 border-2 border-red px-3 text-xs font-extrabold text-red">
+                              Eliminar
+                            </BotonConfirmar>
+                          </form>
+                        )}
+                        <form action={alternarCategoria.bind(null, c.id, !c.activa)}>
+                          <BotonEnvio className="min-h-11 border-2 border-navy px-3 text-xs font-extrabold" pendiente="…">{c.activa ? "Desactivar" : "Activar"}</BotonEnvio>
+                        </form>
+                      </span>
+                    </li>
+                  );
+                })}
+              {!categorias.some((c) => c.tipo === tipo) && <li className="py-2 text-sm text-mute">Sin categorías.</li>}
             </ul>
           </section>
         ))}

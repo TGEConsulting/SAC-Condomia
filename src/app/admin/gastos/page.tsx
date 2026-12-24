@@ -241,6 +241,26 @@ export default async function Gastos({
             Fondo que lo paga
             <SelectorFondo proyectos={proyectos} automatico={fondoAutomatico} className={campo} />
           </label>
+          <details className="border-2 border-dashed border-line px-3 md:col-span-2">
+            <summary className="con-flecha flex min-h-11 cursor-pointer items-center text-sm font-extrabold">
+              <span>¿No está la categoría? Crea una nueva</span>
+            </summary>
+            <div className="grid gap-3 pb-3 sm:grid-cols-[2fr_1fr]">
+              <label className="block text-sm font-semibold">
+                Nombre de la categoría nueva
+                <input name="nueva_categoria" minLength={2} placeholder="Fumigación" className={campo} />
+              </label>
+              <label className="block text-sm font-semibold">
+                Tipo
+                <select name="nueva_tipo" defaultValue="variable" className={campo}>
+                  <option value="fijo">Fijo</option>
+                  <option value="variable">Variable</option>
+                  <option value="otro">Otros egresos</option>
+                </select>
+              </label>
+              <p className="text-xs text-mute sm:col-span-2">Si escribes un nombre, el gasto se registra con esta categoría nueva (en lugar de la elegida arriba) y queda disponible para los siguientes.</p>
+            </div>
+          </details>
           <label className="block text-sm font-semibold">
             Monto (MXN)
             <input name="monto" type="number" min={0.01} step="0.01" inputMode="decimal" required className={campo} />
