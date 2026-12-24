@@ -189,7 +189,17 @@ export function ultimoMesCerrado(anio: number, hoy = new Date()): number {
 }
 
 export type CargoEnMora = { unidad: string; propietario: string | null; fecha: string; concepto: string; categoria: string; cargo: number; recargo: number; total: number };
-export type UnidadEnMora = { unidad: string; propietario: string | null; meses: number; desde: string; enMora: number; recargos: number; saldoTotal: number; ultimoPago: string | null };
+export type UnidadEnMora = {
+  unidad: string;
+  propietario: string | null;
+  meses: number;
+  desde: string;
+  enMora: number;
+  /** Cantidad en mora (con sus recargos) separada por tipo de cuota. */
+  ordinaria: number;
+  fondo: number;
+  extraordinaria: number;
+  recargos: number; saldoTotal: number; ultimoPago: string | null };
 
 /**
  * Morosidad por unidad y detallada en cantidades en mora: lo que no se pagó al terminar su mes de pago
@@ -244,6 +254,7 @@ export async function cargarMoraUnidades(supabase: SupabaseClient, condominioId:
   cargos.sort((a, b) => porNumero(a.unidad, b.unidad) || a.fecha.localeCompare(b.fecha) || a.categoria.localeCompare(b.categoria));
   const grupos = new Map<string, typeof cargos>();
   for (const d of cargos) grupos.set(d.unidad, [...(grupos.get(d.unidad) ?? []), d]);
+  const sumaTipo = (filas: typeof cargos, cat: string) => Math.round(filas.filter((f) => f.categoria === cat).reduce((s, f) => s + f.total, 0) * 100) / 100;
   const unidades = [...grupos.entries()]
     .map(([unidad, filas]) => {
       const meses = [...new Set(filas.map((f) => f.mes))].sort();
@@ -253,6 +264,9 @@ export async function cargarMoraUnidades(supabase: SupabaseClient, condominioId:
         meses: meses.length,
         desde: meses[0],
         enMora: Math.round(filas.reduce((s, f) => s + f.total, 0) * 100) / 100,
+        ordinaria: sumaTipo(filas, "Mantenimiento"),
+        fondo: sumaTipo(filas, "Fondo de reserva"),
+        extraordinaria: sumaTipo(filas, "Extraordinaria"),
         recargos: filas.reduce((s, f) => s + f.recargo, 0),
         saldoTotal: Math.round((saldo.get(unidad) ?? 0) * 100) / 100,
         ultimoPago: ultimo.get(unidad) ?? null,

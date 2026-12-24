@@ -612,7 +612,8 @@ export async function PanelFinanzas({
     const tt = filas.reduce((s, x) => s + x.saldoTotal, 0);
     const fecha = (f: string | null) => (f ? new Date(`${f}T12:00:00`).toLocaleDateString("es-MX", { day: "2-digit", month: "2-digit", year: "numeric" }) : "–");
     // El comité ve la morosidad por unidad sin nombres.
-    const columnas = ["Unidad", ...(comite ? [] : ["Propietario"]), "Meses en mora", "En mora desde", "Cantidad en mora", "Recargos (incluidos)", "Saldo total", "Último pago"];
+    const columnas = ["Unidad", ...(comite ? [] : ["Propietario"]), "Meses en mora", "En mora desde", "Cuota ordinaria", "Fondo de reserva", "Cuota extraordinaria", "Cantidad en mora", "Recargos (incluidos)", "Saldo total", "Último pago"];
+    const totalTipo = (k: "ordinaria" | "fondo" | "extraordinaria") => filas.reduce((s, x) => s + x[k], 0);
     cuerpo = (
       <div className="space-y-3">
         <p className="text-sm text-mute">
@@ -634,6 +635,12 @@ export async function PanelFinanzas({
                 <dd className="text-right font-semibold">{x.meses}</dd>
                 <dt className="text-mute">En mora desde</dt>
                 <dd className="text-right font-semibold capitalize">{MES_CORTO(`${x.desde}-01`)}</dd>
+                <dt className="text-mute">Cuota ordinaria</dt>
+                <dd className="text-right font-semibold">{mxn(x.ordinaria)}</dd>
+                <dt className="text-mute">Fondo de reserva</dt>
+                <dd className="text-right font-semibold">{mxn(x.fondo)}</dd>
+                <dt className="text-mute">Cuota extraordinaria</dt>
+                <dd className="text-right font-semibold">{mxn(x.extraordinaria)}</dd>
                 <dt className="text-mute">Recargos (incluidos)</dt>
                 <dd className="text-right font-semibold">{mxn(x.recargos)}</dd>
                 <dt className="text-mute">Saldo total</dt>
@@ -645,7 +652,7 @@ export async function PanelFinanzas({
           ))}
         </div>
         <div className="hidden overflow-x-auto border-2 border-navy bg-surface @3xl:block">
-          <table className="w-full min-w-[760px] text-left text-sm">
+          <table className="w-full min-w-[1040px] text-left text-sm">
             <thead className="bg-primary text-surface">
               <tr>
                 {columnas.map((h) => (
@@ -669,6 +676,9 @@ export async function PanelFinanzas({
                   {!comite && <td className="px-3 py-2">{x.propietario ?? "–"}</td>}
                   <td className="px-3 py-2">{x.meses}</td>
                   <td className="px-3 py-2 capitalize">{MES_CORTO(`${x.desde}-01`)}</td>
+                  <td className="px-3 py-2">{mxn(x.ordinaria)}</td>
+                  <td className="px-3 py-2">{mxn(x.fondo)}</td>
+                  <td className="px-3 py-2">{mxn(x.extraordinaria)}</td>
                   <td className="px-3 py-2 font-extrabold text-red">{mxn(x.enMora)}</td>
                   <td className="px-3 py-2">{mxn(x.recargos)}</td>
                   <td className="px-3 py-2">{mxn(x.saldoTotal)}</td>
@@ -680,6 +690,9 @@ export async function PanelFinanzas({
                   <td className="px-3 py-2" colSpan={comite ? 3 : 4}>
                     Total
                   </td>
+                  <td className="px-3 py-2">{mxn(totalTipo("ordinaria"))}</td>
+                  <td className="px-3 py-2">{mxn(totalTipo("fondo"))}</td>
+                  <td className="px-3 py-2">{mxn(totalTipo("extraordinaria"))}</td>
                   <td className="px-3 py-2">{mxn(tm)}</td>
                   <td className="px-3 py-2">{mxn(filas.reduce((s, x) => s + x.recargos, 0))}</td>
                   <td className="px-3 py-2">{mxn(tt)}</td>

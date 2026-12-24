@@ -148,19 +148,19 @@ export async function construirLibro(
   const h3b = wb.addWorksheet("Morosidad por unidad", { views: [{ state: "frozen", ySplit: 3 }] });
   h3b.addRow([`${condominio.toUpperCase()} · Cantidades en mora por unidad al ${new Date().toLocaleDateString("es-MX", { timeZone: "America/Mexico_City", day: "2-digit", month: "2-digit", year: "numeric" })}`]).font = { bold: true, size: 13 };
   h3b.addRow([]);
-  h3b.addRow(["Unidad", "Propietario", "Meses en mora", "En mora desde", "Cantidad en mora", "Recargos (incluidos)", "Saldo total", "Último pago"]);
+  h3b.addRow(["Unidad", "Propietario", "Meses en mora", "En mora desde", "Cuota ordinaria", "Fondo de reserva", "Cuota extraordinaria", "Cantidad en mora", "Recargos (incluidos)", "Saldo total", "Último pago"]);
   encabezado(h3b, 3);
   const pu = mora.unidades;
   pu.forEach((x) =>
-    h3b.addRow([x.unidad, x.propietario ?? "", x.meses, new Date(`${x.desde}-01T12:00:00`), x.enMora, x.recargos, x.saldoTotal, x.ultimoPago ? new Date(`${x.ultimoPago}T12:00:00`) : ""]),
+    h3b.addRow([x.unidad, x.propietario ?? "", x.meses, new Date(`${x.desde}-01T12:00:00`), x.ordinaria, x.fondo, x.extraordinaria, x.enMora, x.recargos, x.saldoTotal, x.ultimoPago ? new Date(`${x.ultimoPago}T12:00:00`) : ""]),
   );
   if (pu.length) {
-    resaltar(h3b, h3b.addRow(["Total", "", "", "", pu.reduce((s, x) => s + x.enMora, 0), pu.reduce((s, x) => s + x.recargos, 0), pu.reduce((s, x) => s + x.saldoTotal, 0), ""]).number);
+    resaltar(h3b, h3b.addRow(["Total", "", "", "", pu.reduce((s, x) => s + x.ordinaria, 0), pu.reduce((s, x) => s + x.fondo, 0), pu.reduce((s, x) => s + x.extraordinaria, 0), pu.reduce((s, x) => s + x.enMora, 0), pu.reduce((s, x) => s + x.recargos, 0), pu.reduce((s, x) => s + x.saldoTotal, 0), ""]).number);
   }
   h3b.getColumn(4).numFmt = "mmm yyyy";
-  [5, 6, 7].forEach((c) => (h3b.getColumn(c).numFmt = NUM));
-  h3b.getColumn(8).numFmt = "dd/mm/yyyy";
-  [10, 38, 14, 14, 18, 18, 16, 14].forEach((w, i) => (h3b.getColumn(i + 1).width = w));
+  [5, 6, 7, 8, 9, 10].forEach((c) => (h3b.getColumn(c).numFmt = NUM));
+  h3b.getColumn(11).numFmt = "dd/mm/yyyy";
+  [10, 38, 14, 14, 16, 16, 18, 18, 18, 16, 14].forEach((w, i) => (h3b.getColumn(i + 1).width = w));
 
   // ---------- 3c. Morosidad detallada (cargos en mora, como la lista de la mesa directiva) ----------
   const h3c = wb.addWorksheet("Morosidad detallada", { views: [{ state: "frozen", ySplit: 1 }] });
