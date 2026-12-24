@@ -838,7 +838,31 @@ export async function PanelFinanzas({
     );
   } else if (vista === "presupuesto") {
     const mesCerrado = ultimoMesCerrado(anio);
-    const pres = await cargarPresupuesto(supabase, condominioId, anio, mesCerrado);
+    const [pres, morAnio, { data: cuotasAnio }] = await Promise.all([
+      cargarPresupuesto(supabase, condominioId, anio, mesCerrado),
+      cargarMorosidad(supabase, condominioId, `${anio}-01-01`),
+      supabase.from("cuotas").select("periodo, monto").eq("condominio_id", condominioId).eq("tipo", "ordinaria").neq("estado", "cancelada").gte("periodo", `${anio}-01-01`).lte("periodo", `${anio}-12-31`).limit(5000),
+    ]);
+    // Cobranza supuesta: la cuota ordinaria facturada de cada mes menos 15 % de morosidad.
+    const MOROSIDAD_SUPUESTA = 0.15;
+    const facturadoMes = Array.from({ length: 12 }, () => 0);
+    const cobradoMes = Array.from({ length: 12 }, () => 0);
+    const conSerie = new Set<number>();
+    for (const m of morAnio) {
+      if (!m.periodo.startsWith(`${anio}-`)) continue;
+      const i = Number(m.periodo.slice(5, 7)) - 1;
+      facturadoMes[i] = m.facturado;
+      cobradoMes[i] = m.cobrado;
+      conSerie.add(i);
+    }
+    // Meses que la serie no trae (por ejemplo, el año siguiente): lo facturado en las cuotas.
+    for (const q of (cuotasAnio ?? []) as { periodo: string; monto: number }[]) {
+      const i = Number(q.periodo.slice(5, 7)) - 1;
+      if (!conSerie.has(i)) facturadoMes[i] += Number(q.monto);
+    }
+    const supuestaAnual = facturadoMes.reduce((a, b) => a + b, 0) * (1 - MOROSIDAD_SUPUESTA);
+    const supuestaAcum = facturadoMes.slice(0, mesCerrado).reduce((a, b) => a + b, 0) * (1 - MOROSIDAD_SUPUESTA);
+    const cobradoAcum = cobradoMes.slice(0, mesCerrado).reduce((a, b) => a + b, 0);
     // Agrupado como en el estado financiero: gastos fijos, gastos variables y otros egresos, cada uno con su subtotal.
     const sumar = (filas: typeof pres) => {
       const mensual = filas.reduce((s, p) => s + p.mensual, 0);
@@ -936,6 +960,53 @@ export async function PanelFinanzas({
             </tbody>
           </table>
         </div>
+        <section className="space-y-2 border-2 border-navy bg-surface p-4">
+          <h3 className="text-lg">Presupuesto contra cobranza supuesta</h3>
+          <p className="text-sm text-mute">
+            Cobranza supuesta: la cuota ordinaria facturada de {anio} menos {Math.round(MOROSIDAD_SUPUESTA * 100)} % de morosidad. La cobranza real es lo cobrado hoy de la cuota ordinaria de los meses terminados.
+          </p>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[560px] text-left text-sm tabular-nums">
+              <thead className="bg-primary text-surface">
+                <tr>
+                  {["Concepto", "Mensual", "Anual", "Acumulado"].map((h) => (
+                    <th key={h} className="px-3 py-2 text-xs">
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                <tr className="border-b border-line">
+                  <td className="px-3 py-2 font-semibold">Cobranza supuesta ({Math.round(MOROSIDAD_SUPUESTA * 100)} % de morosidad)</td>
+                  <td className="px-3 py-2">{mxn(supuestaAnual / 12)}</td>
+                  <td className="px-3 py-2">{mxn(supuestaAnual)}</td>
+                  <td className="px-3 py-2">{mxn(supuestaAcum)}</td>
+                </tr>
+                <tr className="border-b border-line">
+                  <td className="px-3 py-2 font-semibold">Presupuesto de egresos</td>
+                  <td className="px-3 py-2">{mxn(totalPres.mensual)}</td>
+                  <td className="px-3 py-2">{mxn(totalPres.mensual * 12)}</td>
+                  <td className="px-3 py-2">{mxn(totalPres.presupuestoAcumulado)}</td>
+                </tr>
+                <tr className="border-b-2 border-navy bg-track font-extrabold">
+                  <td className="px-3 py-2">Diferencia (cobranza − egresos)</td>
+                  {[supuestaAnual / 12 - totalPres.mensual, supuestaAnual - totalPres.mensual * 12, supuestaAcum - totalPres.presupuestoAcumulado].map((v, i) => (
+                    <td key={i} className={`px-3 py-2 ${v < 0 ? "text-red" : ""}`}>
+                      {mxn(v)}
+                    </td>
+                  ))}
+                </tr>
+                <tr>
+                  <td className="px-3 py-2 font-semibold">Cobranza real de la cuota ordinaria</td>
+                  <td className="px-3 py-2 text-mute">–</td>
+                  <td className="px-3 py-2 text-mute">–</td>
+                  <td className="px-3 py-2">{mxn(cobradoAcum)}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
       </div>
     );
   } else {
