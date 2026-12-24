@@ -342,7 +342,9 @@ export async function PanelFinanzas({
     const inicioMes = `${new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date()).slice(0, 7)}-01`;
     const desde = `${anio - 1}-01-01`;
     // Tiempo real: incluye el mes en curso y se actualiza conforme se registran pagos
-    const [mor, { cargos: enMora }] = await Promise.all([cargarMorosidad(supabase, condominioId, desde), cargarMoraUnidades(supabase, condominioId)]);
+    const [morTodo, { cargos: enMora }] = await Promise.all([cargarMorosidad(supabase, condominioId, desde), cargarMoraUnidades(supabase, condominioId)]);
+    // Solo meses ya terminados: lo del mes en curso (y lo por venir) todavía no está en mora.
+    const mor = morTodo.filter((m) => m.periodo < inicioMes);
     // Lo que está en mora hoy (no pagado al terminar su mes), sin recargos, por año de la cuota y por tipo.
     const TIPOS_MORA = ["Mantenimiento", "Fondo de reserva", "Extraordinaria"] as const;
     const moraPorAnio = new Map<string, number[]>();
@@ -393,7 +395,7 @@ export async function PanelFinanzas({
             <span className="rounded-full bg-blue-soft px-3 py-0.5 text-xs font-semibold text-blue">se actualiza con cada pago</span>
           </div>
           <p className="text-sm text-mute">
-            Porcentaje de las cuotas del mes que sigue sin cobrarse (sin recargos). En verde menos de 10 %, en naranja de 10 a 15 % y en rojo 15 % o más. Los meses por venir (en gris) muestran lo que ya se pagó por adelantado.
+            Porcentaje de la cuota ordinaria de cada mes ya terminado que sigue sin cobrarse (sin recargos). En verde menos de 10 %, en naranja de 10 a 15 % y en rojo 15 % o más. El mes en curso no se incluye porque todavía no está en mora.
           </p>
           <PromedioMorosidad filas={vivo} inicioMes={inicioMes} />
           <GraficasPorAnio filas={vivo} inicioMes={inicioMes} nivel="h3" />
@@ -485,7 +487,7 @@ export async function PanelFinanzas({
           ))}
           {mor.length > 0 && (
             <div className="flex flex-wrap items-center justify-between gap-x-3 border-2 border-navy bg-track p-3 font-extrabold">
-              <span>Total (sin meses por venir)</span>
+              <span>Total</span>
               <span>
                 {mxn(tf - tc)} · {tf ? Math.round(((tf - tc) / tf) * 1000) / 10 : 0}%
               </span>
@@ -557,7 +559,7 @@ export async function PanelFinanzas({
               })}
               {mor.length > 0 && (
                 <tr className="bg-track font-extrabold">
-                  <td className="px-3 py-2">Total (sin meses por venir)</td>
+                  <td className="px-3 py-2">Total</td>
                   <td className="px-3 py-2">{mxn(tf)}</td>
                   <td className="px-3 py-2">{mxn(tc)}</td>
                   <td className="px-3 py-2">{mxn(tf - tc)}</td>
@@ -666,15 +668,14 @@ export async function PanelFinanzas({
   } else if (vista === "unidades") {
     const { unidades: filas } = await cargarMoraUnidades(supabase, condominioId);
     const tm = filas.reduce((s, x) => s + x.enMora, 0);
-    const tt = filas.reduce((s, x) => s + x.saldoTotal, 0);
     const fecha = (f: string | null) => (f ? new Date(`${f}T12:00:00`).toLocaleDateString("es-MX", { day: "2-digit", month: "2-digit", year: "numeric" }) : "–");
     // El comité ve la morosidad por unidad sin nombres.
-    const columnas = ["Unidad", ...(comite ? [] : ["Propietario"]), "Meses en mora", "En mora desde", "Cuota ordinaria", "Fondo de reserva", "Cuota extraordinaria", "Cantidad en mora", "Recargos (incluidos)", "Saldo total", "Último pago"];
+    const columnas = ["Unidad", ...(comite ? [] : ["Propietario"]), "Meses en mora", "En mora desde", "Cuota ordinaria", "Fondo de reserva", "Cuota extraordinaria", "Cantidad en mora", "Recargos (incluidos)", "Último pago"];
     const totalTipo = (k: "ordinaria" | "fondo" | "extraordinaria") => filas.reduce((s, x) => s + x[k], 0);
     cuerpo = (
       <div className="space-y-3">
         <p className="text-sm text-mute">
-          Cantidades en mora a hoy: lo que no se pagó al terminar su mes de pago. {filas.length} unidades en mora por {mxn(tm)}. Saldo total por cobrar de esas unidades (con lo del mes en curso): {mxn(tt)}.
+          Cantidades en mora a hoy: lo que no se pagó al terminar su mes de pago. {filas.length} unidades en mora por {mxn(tm)}.  Lo del mes en curso todavía no está en mora y no se incluye.
         </p>
         <div className="space-y-2 @3xl:hidden">
           {filas.length === 0 && <p className="border-2 border-navy bg-surface p-4 text-mute">Ninguna unidad está en mora.</p>}
@@ -700,8 +701,6 @@ export async function PanelFinanzas({
                 <dd className="text-right font-semibold">{mxn(x.extraordinaria)}</dd>
                 <dt className="text-mute">Recargos (incluidos)</dt>
                 <dd className="text-right font-semibold">{mxn(x.recargos)}</dd>
-                <dt className="text-mute">Saldo total</dt>
-                <dd className="text-right font-semibold">{mxn(x.saldoTotal)}</dd>
                 <dt className="text-mute">Último pago</dt>
                 <dd className="text-right font-semibold">{fecha(x.ultimoPago)}</dd>
               </dl>
@@ -738,7 +737,6 @@ export async function PanelFinanzas({
                   <td className="px-3 py-2">{mxn(x.extraordinaria)}</td>
                   <td className="px-3 py-2 font-extrabold text-red">{mxn(x.enMora)}</td>
                   <td className="px-3 py-2">{mxn(x.recargos)}</td>
-                  <td className="px-3 py-2">{mxn(x.saldoTotal)}</td>
                   <td className="px-3 py-2">{fecha(x.ultimoPago)}</td>
                 </tr>
               ))}
@@ -752,7 +750,6 @@ export async function PanelFinanzas({
                   <td className="px-3 py-2">{mxn(totalTipo("extraordinaria"))}</td>
                   <td className="px-3 py-2">{mxn(tm)}</td>
                   <td className="px-3 py-2">{mxn(filas.reduce((s, x) => s + x.recargos, 0))}</td>
-                  <td className="px-3 py-2">{mxn(tt)}</td>
                   <td />
                 </tr>
               )}
