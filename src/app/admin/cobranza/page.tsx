@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { conVenceEfectivo } from "@/lib/cuotas";
 import { conOrden, leerOrden, ordenarLista, type CamposOrden } from "../orden-tabla";
 import { contextoAdmin } from "@/lib/contexto";
@@ -7,6 +8,7 @@ import { mxn } from "@/lib/finanzas";
 import { crearCuota } from "../acciones";
 import { BotonConfirmar, BotonEnvio } from "../componentes";
 import { cobrarTags, generarCuotasMes, generarExtraordinaria, registrarPagoAnticipado } from "../finanzas-acciones";
+import { TableroCobranza } from "./tablero-cobranza";
 import { Aviso, botonPrimario, campo, celda, Datos, Etiqueta, paginar, Paginas, Tabla, Titulo } from "../ui";
 
 export const metadata = { title: "Cobranza · Administración" };
@@ -34,9 +36,22 @@ const NOMBRES_ORDEN: Record<CampoOrden, string> = { vence: "Por vencimiento", un
 export default async function Cobranza({
   searchParams,
 }: {
-  searchParams: Promise<{ ok?: string; error?: string; estado?: string; mes?: string; unidad?: string; orden?: string; dir?: string; pagina?: string }>;
+  searchParams: Promise<{ ok?: string; error?: string; estado?: string; mes?: string; unidad?: string; orden?: string; dir?: string; pagina?: string; anio?: string }>;
 }) {
-  const { ok, error, estado = "abiertas", mes, unidad, orden: ordenParam, dir: dirParam, pagina } = await searchParams;
+  const parametros = await searchParams;
+  const { ok, error, estado = "abiertas", mes, unidad: unidadCruda, orden: ordenParam, dir: dirParam, pagina } = parametros;
+  // El filtro de unidad abre el estado de cuenta de esa unidad, con los mismos filtros.
+  const unidad = unidadCruda?.trim();
+  if (unidad) {
+    const q = new URLSearchParams();
+    if (parametros.estado) q.set("estado", parametros.estado);
+    if (mes) q.set("mes", mes);
+    if (ordenParam) q.set("orden", ordenParam);
+    redirect(`/admin/cobranza/unidad/${encodeURIComponent(unidad)}${q.size ? `?${q}` : ""}`);
+  }
+  const anio = /^\d{4}$/.test(parametros.anio ?? "") ? parametros.anio! : hoyISO().slice(0, 4);
+  // La lista de cuotas queda plegada debajo del tablero; se abre si se está filtrando, ordenando o paginando.
+  const listaAbierta = !!(parametros.estado || mes || ordenParam || pagina);
   const orden = leerOrden(CAMPOS_ORDEN, ordenParam, dirParam, "vence");
   // Orden en la dirección («&orden=…&dir=…»), vacío si es el de por defecto; los filtros y páginas lo conservan.
   const enUrl = conOrden(new URLSearchParams(), CAMPOS_ORDEN, orden, "vence").toString();
@@ -134,6 +149,8 @@ export default async function Cobranza({
         </div>
       </div>
       <Aviso ok={ok} error={error} />
+
+      <TableroCobranza supabase={supabase} condominioId={condominioId} anio={anio} hoy={hoy} />
 
       {/* Los formularios de alta van plegados para que las cuotas queden a la vista; se abren si hubo un error. */}
       <div className="mb-3 grid gap-3 lg:grid-cols-3 lg:items-start">
@@ -308,6 +325,11 @@ export default async function Cobranza({
         </form>
       </details>
 
+      <details id="cuotas" open={listaAbierta} className="group mt-6">
+        <summary className="con-flecha flex min-h-12 cursor-pointer touch-manipulation items-center border-2 border-navy bg-surface px-4 text-lg font-extrabold">
+          Lista de cuotas de todas las unidades
+        </summary>
+        <div className="pt-4">
       <Datos
         datos={[
           ["Por cobrar", mxn(porCobrar)],
@@ -383,6 +405,8 @@ export default async function Cobranza({
       </Tabla>
       <Paginas p={p} enlace={enlacePagina} etiqueta="Páginas de cuotas" className="mt-4" />
       {todas.length >= 2000 && <p className="mt-2 text-xs text-mute">Se muestran las 2,000 cuotas más recientes. Usa los filtros para acotar.</p>}
+        </div>
+      </details>
     </>
   );
 }
