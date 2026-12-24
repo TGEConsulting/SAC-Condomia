@@ -307,11 +307,14 @@ type Vista = "estado" | "fondos" | "morosidad" | "unidades" | "detalle" | "presu
 /** Presupuesto contra gasto real, agrupado como el estado financiero, y contra la cobranza supuesta. */
 export async function VistaPresupuesto({ supabase, condominioId, anio }: { supabase: SupabaseClient; condominioId: string; anio: number }) {
     const mesCerrado = ultimoMesCerrado(anio);
-    const [pres, morAnio, { data: cuotasAnio }] = await Promise.all([
+    const [pres, morAnio, { data: cuotasAnio }, fo] = await Promise.all([
       cargarPresupuesto(supabase, condominioId, anio, mesCerrado),
       cargarMorosidad(supabase, condominioId, `${anio}-01-01`),
       supabase.from("cuotas").select("periodo, monto").eq("condominio_id", condominioId).eq("tipo", "ordinaria").neq("estado", "cancelada").gte("periodo", `${anio}-01-01`).lte("periodo", `${anio}-12-31`).limit(5000),
+      cargarFondos(supabase, condominioId, anio),
     ]);
+    // Fondo de reserva acumulado al iniciar el año: además de la cuota ordinaria, cubre gastos variables.
+    const reservaInicial = Math.max(0, fo.fondos.find((f) => f.fondo === "reserva")?.saldoAnterior ?? 0);
     // Cobranza supuesta: la cuota ordinaria facturada de cada mes menos 15 % de morosidad.
     const MOROSIDAD_SUPUESTA = 0.15;
     const facturadoMes = Array.from({ length: 12 }, () => 0);
@@ -329,6 +332,10 @@ export async function VistaPresupuesto({ supabase, condominioId, anio }: { supab
       const i = Number(q.periodo.slice(5, 7)) - 1;
       if (!conSerie.has(i)) facturadoMes[i] += Number(q.monto);
     }
+    // Meses que aún no tienen cuotas generadas: se estiman con la última cuota ordinaria facturada del año.
+    const ultimoFacturado = [...facturadoMes].reverse().find((v) => v > 0) ?? 0;
+    const estimados = facturadoMes.filter((v) => v <= 0).length;
+    for (let i = 0; i < 12; i++) if (facturadoMes[i] <= 0) facturadoMes[i] = ultimoFacturado;
     const supuestaAnual = facturadoMes.reduce((a, b) => a + b, 0) * (1 - MOROSIDAD_SUPUESTA);
     const supuestaAcum = facturadoMes.slice(0, mesCerrado).reduce((a, b) => a + b, 0) * (1 - MOROSIDAD_SUPUESTA);
     const cobradoAcum = cobradoMes.slice(0, mesCerrado).reduce((a, b) => a + b, 0);
@@ -347,6 +354,20 @@ export async function VistaPresupuesto({ supabase, condominioId, anio }: { supab
       .map((g) => ({ ...g, filas: pres.filter((p) => p.tipo === g.tipo) }))
       .filter((g) => g.filas.length > 0);
     const totalPres = sumar(pres);
+    const variables = sumar(pres.filter((p) => p.tipo === "variable"));
+    const disponible = {
+      mensual: supuestaAnual / 12 + reservaInicial / 12,
+      anual: supuestaAnual + reservaInicial,
+      acumulado: supuestaAcum + (reservaInicial * mesCerrado) / 12,
+    };
+    const filaCobranza = (etiqueta: string, mensual: number, anual: number, acumulado: number, clase = "border-b border-line") => (
+      <tr className={clase}>
+        <td className="px-3 py-2 font-semibold">{etiqueta}</td>
+        <td className="px-3 py-2">{mxn(mensual)}</td>
+        <td className="px-3 py-2">{mxn(anual)}</td>
+        <td className="px-3 py-2">{mxn(acumulado)}</td>
+      </tr>
+    );
     const pct = (v: number | null) => (v === null ? "–" : `${v}%`);
     const fila = (key: string, etiqueta: string, p: ReturnType<typeof sumar>, clase: string, celda = "font-semibold") => (
       <tr key={key} className={clase}>
@@ -381,6 +402,56 @@ export async function VistaPresupuesto({ supabase, condominioId, anio }: { supab
     );
     return (
       <div className="space-y-3">
+        <section className="space-y-2 border-2 border-navy bg-surface p-4">
+          <h3 className="text-lg">Presupuesto contra cobranza supuesta</h3>
+          <p className="text-sm text-mute">
+            Cobranza supuesta: la cuota ordinaria facturada de {anio} menos {Math.round(MOROSIDAD_SUPUESTA * 100)} % de morosidad
+            {estimados > 0 && ultimoFacturado > 0 ? ` (${estimados} ${estimados === 1 ? "mes aún sin cuotas se estima" : "meses aún sin cuotas se estiman"} con ${mxn(ultimoFacturado)} al mes)` : ""}. Además, el fondo de reserva acumulado al 1 de enero
+            ({mxn(reservaInicial)}) está disponible para gastos variables; aquí se reparte entre los 12 meses. La cobranza real es lo cobrado hoy de la cuota ordinaria de los meses terminados.
+          </p>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[560px] text-left text-sm tabular-nums">
+              <thead className="bg-primary text-surface">
+                <tr>
+                  {["Concepto", "Mensual", "Anual", "Acumulado"].map((h) => (
+                    <th key={h} className="px-3 py-2 text-xs">
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {filaCobranza("Cobranza supuesta de la cuota ordinaria", supuestaAnual / 12, supuestaAnual, supuestaAcum)}
+                {filaCobranza("Fondo de reserva acumulado (para gastos variables)", reservaInicial / 12, reservaInicial, (reservaInicial * mesCerrado) / 12)}
+                {filaCobranza("Total disponible", disponible.mensual, disponible.anual, disponible.acumulado, "border-b-2 border-navy bg-track font-extrabold")}
+                {gruposPres.map((g) => {
+                  const t = sumar(g.filas);
+                  return <Fragment key={g.tipo}>{filaCobranza(g.titulo, t.mensual, t.mensual * 12, t.presupuestoAcumulado)}</Fragment>;
+                })}
+                {filaCobranza("Total de egresos presupuestados", totalPres.mensual, totalPres.mensual * 12, totalPres.presupuestoAcumulado, "border-b-2 border-navy bg-track font-extrabold")}
+                <tr className="border-b-2 border-navy bg-primary/10 font-extrabold">
+                  <td className="px-3 py-2">Diferencia (disponible − egresos)</td>
+                  {[disponible.mensual - totalPres.mensual, disponible.anual - totalPres.mensual * 12, disponible.acumulado - totalPres.presupuestoAcumulado].map((v, k) => (
+                    <td key={k} className={`px-3 py-2 ${v < 0 ? "text-red" : ""}`}>
+                      {mxn(v)}
+                    </td>
+                  ))}
+                </tr>
+                <tr>
+                  <td className="px-3 py-2 font-semibold">Cobranza real de la cuota ordinaria</td>
+                  <td className="px-3 py-2 text-mute">–</td>
+                  <td className="px-3 py-2 text-mute">–</td>
+                  <td className="px-3 py-2">{mxn(cobradoAcum)}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          {variables.mensual > 0 && (
+            <p className="text-sm">
+              El fondo de reserva cubre {Math.round(Math.min(1, reservaInicial / (variables.mensual * 12)) * 100)} % de los gastos variables del año ({mxn(variables.mensual * 12)}).
+            </p>
+          )}
+        </section>
         <p className="text-sm text-mute">
           {mesCerrado > 0 ? `Acumulado de enero a ${MESES[mesCerrado - 1].toLowerCase()} de ${anio}; el mes en curso se incluye cuando termina.` : `Aún no termina ningún mes de ${anio}: el acumulado y el gasto real empiezan en cero.`} El presupuesto se captura en Presupuesto → Capturar.
         </p>
@@ -429,53 +500,6 @@ export async function VistaPresupuesto({ supabase, condominioId, anio }: { supab
             </tbody>
           </table>
         </div>
-        <section className="space-y-2 border-2 border-navy bg-surface p-4">
-          <h3 className="text-lg">Presupuesto contra cobranza supuesta</h3>
-          <p className="text-sm text-mute">
-            Cobranza supuesta: la cuota ordinaria facturada de {anio} menos {Math.round(MOROSIDAD_SUPUESTA * 100)} % de morosidad. La cobranza real es lo cobrado hoy de la cuota ordinaria de los meses terminados.
-          </p>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[560px] text-left text-sm tabular-nums">
-              <thead className="bg-primary text-surface">
-                <tr>
-                  {["Concepto", "Mensual", "Anual", "Acumulado"].map((h) => (
-                    <th key={h} className="px-3 py-2 text-xs">
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                <tr className="border-b border-line">
-                  <td className="px-3 py-2 font-semibold">Cobranza supuesta ({Math.round(MOROSIDAD_SUPUESTA * 100)} % de morosidad)</td>
-                  <td className="px-3 py-2">{mxn(supuestaAnual / 12)}</td>
-                  <td className="px-3 py-2">{mxn(supuestaAnual)}</td>
-                  <td className="px-3 py-2">{mxn(supuestaAcum)}</td>
-                </tr>
-                <tr className="border-b border-line">
-                  <td className="px-3 py-2 font-semibold">Presupuesto de egresos</td>
-                  <td className="px-3 py-2">{mxn(totalPres.mensual)}</td>
-                  <td className="px-3 py-2">{mxn(totalPres.mensual * 12)}</td>
-                  <td className="px-3 py-2">{mxn(totalPres.presupuestoAcumulado)}</td>
-                </tr>
-                <tr className="border-b-2 border-navy bg-track font-extrabold">
-                  <td className="px-3 py-2">Diferencia (cobranza − egresos)</td>
-                  {[supuestaAnual / 12 - totalPres.mensual, supuestaAnual - totalPres.mensual * 12, supuestaAcum - totalPres.presupuestoAcumulado].map((v, i) => (
-                    <td key={i} className={`px-3 py-2 ${v < 0 ? "text-red" : ""}`}>
-                      {mxn(v)}
-                    </td>
-                  ))}
-                </tr>
-                <tr>
-                  <td className="px-3 py-2 font-semibold">Cobranza real de la cuota ordinaria</td>
-                  <td className="px-3 py-2 text-mute">–</td>
-                  <td className="px-3 py-2 text-mute">–</td>
-                  <td className="px-3 py-2">{mxn(cobradoAcum)}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </section>
       </div>
     );
 }
