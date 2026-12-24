@@ -64,13 +64,14 @@ export default async function Cobranza({
     .select("id, unidad, concepto, tipo, periodo, vence, monto, recargo, monto_pagado, estado, vence_efectiva")
     .eq("condominio_id", condominioId)
     .order("vence", { ascending: false })
-    .limit(2000);
+    .limit(1000); // Supabase entrega como máximo 1,000 filas por consulta
   if (mes && /^\d{4}-\d{2}$/.test(mes)) consulta = consulta.eq("periodo", `${mes}-01`);
   if (unidad) consulta = consulta.eq("unidad", unidad);
   const { data } = await consulta;
   const todas = conVenceEfectivo((data ?? []) as (Cuota & { vence_efectiva?: string | null })[]) as Cuota[];
 
-  const saldo = (c: Cuota) => (c.estado === "cancelada" ? 0 : Number(c.monto) + Number(c.recargo) - Number(c.monto_pagado));
+  // Un pago con centavos de más (p. ej. 950.66 para identificar la unidad 66) deja saldo 0, no negativo.
+  const saldo = (c: Cuota) => (c.estado === "cancelada" ? 0 : Math.max(0, Math.round((Number(c.monto) + Number(c.recargo) - Number(c.monto_pagado)) * 100) / 100));
   const vencida = (c: Cuota) => c.estado !== "cancelada" && saldo(c) > 0.009 && c.vence < hoy;
   const pagada = (c: Cuota) => c.estado === "pagada" || (c.estado !== "cancelada" && saldo(c) <= 0.009);
   // Orden por columna. Unidad es numérico (1, 2, 10…) y dentro de cada unidad va por vencimiento.
@@ -404,7 +405,7 @@ export default async function Cobranza({
         ))}
       </Tabla>
       <Paginas p={p} enlace={enlacePagina} etiqueta="Páginas de cuotas" className="mt-4" />
-      {todas.length >= 2000 && <p className="mt-2 text-xs text-mute">Se muestran las 2,000 cuotas más recientes. Usa los filtros para acotar.</p>}
+      {todas.length >= 1000 && <p className="mt-2 text-xs text-mute">Se muestran las 1,000 cuotas más recientes. Usa los filtros de mes o estado para acotar; el tablero de arriba sí cuenta todas.</p>}
         </div>
       </details>
     </>

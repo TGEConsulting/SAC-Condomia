@@ -26,14 +26,25 @@ function resumen(lista: C[], hoy: string) {
 
 /** Tablero de la sección Cobranza: indicadores del año, comparativo mes por mes, unidades bloqueadas y resumen por unidad. */
 export async function TableroCobranza({ supabase, condominioId, anio, hoy }: { supabase: SupabaseClient; condominioId: string; anio: string; hoy: string }) {
-  const [{ data: cuotasBase }, { data: unidades }, { data: favor }, { data: bloqueos }, { count: avisosPendientes }] = await Promise.all([
-    supabase.from("cuotas").select("unidad, vence, vence_efectiva, monto, recargo, monto_pagado, estado").eq("condominio_id", condominioId).neq("estado", "cancelada").limit(20000),
+  // Supabase entrega como máximo 1,000 filas por consulta: las cuotas se traen por páginas para no cortar el tablero.
+  const traerCuotas = async () => {
+    const filas: (C & { vence_efectiva?: string | null })[] = [];
+    for (let desde = 0; desde < 50000; desde += 1000) {
+      const { data, error } = await supabase.from("cuotas").select("id, unidad, vence, vence_efectiva, monto, recargo, monto_pagado, estado").eq("condominio_id", condominioId).neq("estado", "cancelada").order("id").range(desde, desde + 999);
+      if (error) throw new Error(`No se pudieron leer las cuotas: ${error.message}`);
+      filas.push(...((data ?? []) as (C & { vence_efectiva?: string | null })[]));
+      if (!data || data.length < 1000) break;
+    }
+    return filas;
+  };
+  const [cuotasBase, { data: unidades }, { data: favor }, { data: bloqueos }, { count: avisosPendientes }] = await Promise.all([
+    traerCuotas(),
     supabase.from("unidades").select("numero, propietario").eq("condominio_id", condominioId).eq("activa", true),
     supabase.from("saldos_favor").select("unidad, monto, aplicado").eq("condominio_id", condominioId),
     supabase.rpc("unidades_bloqueadas", { p_condominio: condominioId }),
     supabase.from("avisos_pago").select("id", { count: "exact", head: true }).eq("condominio_id", condominioId).eq("estado", "pendiente"),
   ]);
-  const cuotas = conVenceEfectivo((cuotasBase ?? []) as (C & { vence_efectiva?: string | null })[]) as C[];
+  const cuotas = conVenceEfectivo(cuotasBase) as C[];
   const delAnio = cuotas.filter((c) => c.vence.startsWith(anio));
   const anioPrevio = String(Number(anio) - 1);
   const delPrevio = cuotas.filter((c) => c.vence.startsWith(anioPrevio));
@@ -67,7 +78,7 @@ export async function TableroCobranza({ supabase, condominioId, anio, hoy }: { s
     const todo = resumen(cuotas.filter((c) => c.unidad === u), hoy);
     return { unidad: u, facturado: anioU.facturado, cobrado: anioU.cobrado, saldo: todo.porCobrar, mora: todo.enMora, favor: Math.max(0, favorDe.get(u) ?? 0), bloqueo: bloqueoDe.get(u) };
   });
-  const alCorriente = porUnidad.filter((u) => u.saldo <= 0.009).length;
+  const alCorriente = porUnidad.filter((u) => u.mora <= 0.009).length;
   const enMoraU = porUnidad.filter((u) => u.mora > 0.009).length;
 
   const indicadores: [string, string, string][] = [
@@ -78,7 +89,7 @@ export async function TableroCobranza({ supabase, condominioId, anio, hoy }: { s
     ["Porcentaje de cobranza (cobrado ÷ facturado)", pct(r.cobrado, r.facturado), pct(total.cobrado, total.facturado)],
     ["Índice de morosidad (en mora ÷ facturado vencido)", pct(r.enMora, r.facturadoVencido), pct(total.enMora, total.facturadoVencido)],
     ["Cobrado promedio por mes", mesesConCobro ? mxn(r.cobrado / mesesConCobro) : "—", "—"],
-    ["Unidades al corriente", "—", `${alCorriente} de ${porUnidad.length}`],
+    ["Unidades al corriente (sin adeudo vencido)", "—", `${alCorriente} de ${porUnidad.length}`],
     ["Unidades con adeudo vencido", "—", String(enMoraU)],
     ["Unidades bloqueadas", "—", String(bloqueadas.length)],
     ["Saldos a favor", "—", mxn(aFavor)],
