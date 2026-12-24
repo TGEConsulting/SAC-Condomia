@@ -342,7 +342,19 @@ export async function PanelFinanzas({
     const inicioMes = `${new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date()).slice(0, 7)}-01`;
     const desde = `${anio - 1}-01-01`;
     // Tiempo real: incluye el mes en curso y se actualiza conforme se registran pagos
-    const mor = await cargarMorosidad(supabase, condominioId, desde);
+    const [mor, { cargos: enMora }] = await Promise.all([cargarMorosidad(supabase, condominioId, desde), cargarMoraUnidades(supabase, condominioId)]);
+    // Lo que está en mora hoy (no pagado al terminar su mes), sin recargos, por año de la cuota y por tipo.
+    const TIPOS_MORA = ["Mantenimiento", "Fondo de reserva", "Extraordinaria"] as const;
+    const moraPorAnio = new Map<string, number[]>();
+    for (const c of enMora) {
+      const fila = moraPorAnio.get(c.fecha.slice(0, 4)) ?? [0, 0, 0];
+      const i = TIPOS_MORA.indexOf(c.categoria as (typeof TIPOS_MORA)[number]);
+      fila[i < 0 ? 0 : i] += c.cargo;
+      moraPorAnio.set(c.fecha.slice(0, 4), fila);
+    }
+    const aniosMora = [...moraPorAnio.entries()].sort(([a], [b]) => a.localeCompare(b));
+    const totMora = [0, 1, 2].map((i) => aniosMora.reduce((s, [, f]) => s + f[i], 0));
+    const recargosMora = enMora.reduce((s, c) => s + c.recargo, 0);
     const { data: fotosData } = await supabase
       .from("morosidad_fotos")
       .select("fecha, periodo, etiqueta, facturado, cobrado, con_recargos")
@@ -385,6 +397,51 @@ export async function PanelFinanzas({
           </p>
           <PromedioMorosidad filas={vivo} inicioMes={inicioMes} />
           <GraficasPorAnio filas={vivo} inicioMes={inicioMes} nivel="h3" />
+          <div className="space-y-2">
+            <h3 className="text-lg">En mora por año y tipo</h3>
+            <p className="text-sm text-mute">
+              Lo que hoy sigue sin pagarse de cuotas cuyo mes ya terminó, por año de la cuota (sin recargos). Recargos en mora aparte: {mxn(recargosMora)}.
+            </p>
+            {aniosMora.length === 0 ? (
+              <p className="text-mute">No hay cantidades en mora.</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[560px] text-left text-sm tabular-nums">
+                  <thead className="bg-primary text-surface">
+                    <tr>
+                      {["Año", "Cuota ordinaria", "Fondo de reserva", "Cuota extraordinaria", "Total"].map((h) => (
+                        <th key={h} className="px-3 py-2 text-xs">
+                          {h}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {aniosMora.map(([a, f]) => (
+                      <tr key={a} className="border-b border-line">
+                        <td className="px-3 py-2 font-extrabold">{a}</td>
+                        {f.map((v, i) => (
+                          <td key={i} className="px-3 py-2">
+                            {mxn(v)}
+                          </td>
+                        ))}
+                        <td className="px-3 py-2 font-extrabold text-red">{mxn(f[0] + f[1] + f[2])}</td>
+                      </tr>
+                    ))}
+                    <tr className="bg-track font-extrabold">
+                      <td className="px-3 py-2">Total</td>
+                      {totMora.map((v, i) => (
+                        <td key={i} className="px-3 py-2">
+                          {mxn(v)}
+                        </td>
+                      ))}
+                      <td className="px-3 py-2 text-red">{mxn(totMora[0] + totMora[1] + totMora[2])}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
           {ultimaFoto && resumenFoto && (
             <p className="text-sm">
               Pendiente total de esos meses ahora: <strong>{mxn(resumenVivo.pendiente)}</strong> · en la foto del {fechaLarga(ultimaFoto.fecha)}: {mxn(resumenFoto.pendiente)} ·{" "}
