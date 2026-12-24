@@ -592,12 +592,12 @@ export async function guardarPresupuesto(anio: number, formData: FormData) {
   }));
   const { error } = await supabase.from("presupuestos").upsert(filas, { onConflict: "condominio_id,anio,categoria_id" });
   // El mismo presupuesto se ve en Finanzas → Presupuesto (administración, contador y comité).
-  revalidatePath("/admin/gastos/presupuesto");
+  revalidatePath("/admin/presupuesto");
   revalidatePath("/admin/finanzas");
   revalidatePath("/contador/finanzas");
   revalidatePath("/residente/comite");
-  if (error) aviso(`/admin/gastos/presupuesto?anio=${anio}`, "error", "No se pudo guardar el presupuesto.");
-  aviso(`/admin/gastos/presupuesto?anio=${anio}`, "ok", "Presupuesto guardado.");
+  if (error) aviso(`/admin/presupuesto?vista=captura&anio=${anio}`, "error", "No se pudo guardar el presupuesto.");
+  aviso(`/admin/presupuesto?vista=captura&anio=${anio}`, "ok", "Presupuesto guardado.");
 }
 
 // ---------------- Importar gastos desde Excel o CSV ----------------

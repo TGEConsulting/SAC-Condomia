@@ -29,6 +29,7 @@ import {
   ListChecks,
   Store,
   BellRing,
+  PiggyBank,
 } from "lucide-react";
 
 /** Grupos del menú, según quién usa cada módulo en el día a día. */
@@ -60,6 +61,7 @@ export const ITEMS: { href: string; etiqueta: string; icono: typeof LayoutDashbo
   { href: "/admin/cobranza", etiqueta: "Cobranza", icono: CreditCard, grupo: "Finanzas y contabilidad" },
   { href: "/admin/gastos", etiqueta: "Gastos", icono: Wallet, grupo: "Finanzas y contabilidad" },
   { href: "/admin/finanzas", etiqueta: "Finanzas", icono: ChartColumn, grupo: "Finanzas y contabilidad" },
+  { href: "/admin/presupuesto", etiqueta: "Presupuesto", icono: PiggyBank, grupo: "Finanzas y contabilidad" },
   { href: "/admin/estados-bancarios", etiqueta: "Estados del banco", icono: Landmark, grupo: "Finanzas y contabilidad" },
   { href: "/admin/reportes", etiqueta: "Reporte mensual", icono: Mail, grupo: "Finanzas y contabilidad" },
   { href: "/admin/directorio", etiqueta: "Directorio", icono: Building2, grupo: "Administración" },

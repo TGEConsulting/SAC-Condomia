@@ -304,6 +304,182 @@ function PromedioMorosidad({ filas, inicioMes }: { filas: FilaMor[]; inicioMes: 
 
 type Vista = "estado" | "fondos" | "morosidad" | "unidades" | "detalle" | "presupuesto";
 
+/** Presupuesto contra gasto real, agrupado como el estado financiero, y contra la cobranza supuesta. */
+export async function VistaPresupuesto({ supabase, condominioId, anio }: { supabase: SupabaseClient; condominioId: string; anio: number }) {
+    const mesCerrado = ultimoMesCerrado(anio);
+    const [pres, morAnio, { data: cuotasAnio }] = await Promise.all([
+      cargarPresupuesto(supabase, condominioId, anio, mesCerrado),
+      cargarMorosidad(supabase, condominioId, `${anio}-01-01`),
+      supabase.from("cuotas").select("periodo, monto").eq("condominio_id", condominioId).eq("tipo", "ordinaria").neq("estado", "cancelada").gte("periodo", `${anio}-01-01`).lte("periodo", `${anio}-12-31`).limit(5000),
+    ]);
+    // Cobranza supuesta: la cuota ordinaria facturada de cada mes menos 15 % de morosidad.
+    const MOROSIDAD_SUPUESTA = 0.15;
+    const facturadoMes = Array.from({ length: 12 }, () => 0);
+    const cobradoMes = Array.from({ length: 12 }, () => 0);
+    const conSerie = new Set<number>();
+    for (const m of morAnio) {
+      if (!m.periodo.startsWith(`${anio}-`)) continue;
+      const i = Number(m.periodo.slice(5, 7)) - 1;
+      facturadoMes[i] = m.facturado;
+      cobradoMes[i] = m.cobrado;
+      conSerie.add(i);
+    }
+    // Meses que la serie no trae (por ejemplo, el año siguiente): lo facturado en las cuotas.
+    for (const q of (cuotasAnio ?? []) as { periodo: string; monto: number }[]) {
+      const i = Number(q.periodo.slice(5, 7)) - 1;
+      if (!conSerie.has(i)) facturadoMes[i] += Number(q.monto);
+    }
+    const supuestaAnual = facturadoMes.reduce((a, b) => a + b, 0) * (1 - MOROSIDAD_SUPUESTA);
+    const supuestaAcum = facturadoMes.slice(0, mesCerrado).reduce((a, b) => a + b, 0) * (1 - MOROSIDAD_SUPUESTA);
+    const cobradoAcum = cobradoMes.slice(0, mesCerrado).reduce((a, b) => a + b, 0);
+    // Agrupado como en el estado financiero: gastos fijos, gastos variables y otros egresos, cada uno con su subtotal.
+    const sumar = (filas: typeof pres) => {
+      const mensual = filas.reduce((s, p) => s + p.mensual, 0);
+      const presupuestoAcumulado = filas.reduce((s, p) => s + p.presupuestoAcumulado, 0);
+      const real = filas.reduce((s, p) => s + p.real, 0);
+      return { mensual, presupuestoAcumulado, real, diferencia: presupuestoAcumulado - real, porcentaje: presupuestoAcumulado > 0 ? Math.round((real / presupuestoAcumulado) * 1000) / 10 : null };
+    };
+    const gruposPres = [
+      { tipo: "fijo", titulo: "Gastos fijos" },
+      { tipo: "variable", titulo: "Gastos variables" },
+      { tipo: "otro", titulo: "Otros egresos" },
+    ]
+      .map((g) => ({ ...g, filas: pres.filter((p) => p.tipo === g.tipo) }))
+      .filter((g) => g.filas.length > 0);
+    const totalPres = sumar(pres);
+    const pct = (v: number | null) => (v === null ? "–" : `${v}%`);
+    const fila = (key: string, etiqueta: string, p: ReturnType<typeof sumar>, clase: string, celda = "font-semibold") => (
+      <tr key={key} className={clase}>
+        <td className={`px-3 py-2 ${celda}`}>{etiqueta}</td>
+        <td className="px-3 py-2">{mxn(p.mensual)}</td>
+        <td className="px-3 py-2">{mxn(p.mensual * 12)}</td>
+        <td className="px-3 py-2">{mxn(p.presupuestoAcumulado)}</td>
+        <td className="px-3 py-2">{mxn(p.real)}</td>
+        <td className={`px-3 py-2 font-extrabold ${p.diferencia < 0 ? "text-red" : ""}`}>{mxn(p.diferencia)}</td>
+        <td className={`px-3 py-2 ${p.porcentaje !== null && p.porcentaje > 100 ? "font-extrabold text-red" : ""}`}>{pct(p.porcentaje)}</td>
+      </tr>
+    );
+    const tarjeta = (key: string, titulo: string, p: ReturnType<typeof sumar>, fondo = "bg-surface") => (
+      <div key={key} className={`border-2 border-navy ${fondo} p-3`}>
+        <div className="flex items-center justify-between gap-2">
+          <p className="font-extrabold">{titulo}</p>
+          <p className={`font-extrabold ${p.porcentaje !== null && p.porcentaje > 100 ? "text-red" : ""}`}>{pct(p.porcentaje)}</p>
+        </div>
+        <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
+          <dt className="text-mute">Presupuesto mensual</dt>
+          <dd className="text-right font-semibold">{mxn(p.mensual)}</dd>
+          <dt className="text-mute">Presupuesto anual</dt>
+          <dd className="text-right font-semibold">{mxn(p.mensual * 12)}</dd>
+          <dt className="text-mute">Presupuesto acumulado</dt>
+          <dd className="text-right font-semibold">{mxn(p.presupuestoAcumulado)}</dd>
+          <dt className="text-mute">Gasto real</dt>
+          <dd className="text-right font-semibold">{mxn(p.real)}</dd>
+          <dt className="text-mute">Diferencia</dt>
+          <dd className={`text-right font-extrabold ${p.diferencia < 0 ? "text-red" : ""}`}>{mxn(p.diferencia)}</dd>
+        </dl>
+      </div>
+    );
+    return (
+      <div className="space-y-3">
+        <p className="text-sm text-mute">
+          {mesCerrado > 0 ? `Acumulado de enero a ${MESES[mesCerrado - 1].toLowerCase()} de ${anio}; el mes en curso se incluye cuando termina.` : `Aún no termina ningún mes de ${anio}: el acumulado y el gasto real empiezan en cero.`} El presupuesto se captura en Presupuesto → Capturar.
+        </p>
+        <div className="space-y-4 @3xl:hidden">
+          {pres.length === 0 && <p className="border-2 border-navy bg-surface p-4 text-mute">Aún no hay presupuesto para {anio}.</p>}
+          {gruposPres.map((g) => (
+            <section key={g.tipo} className="space-y-2">
+              <h3 className="text-lg">{g.titulo}</h3>
+              {g.filas.map((p) => tarjeta(p.categoria, p.categoria, sumar([p])))}
+              {tarjeta(`sub-${g.tipo}`, `Total ${g.titulo.toLowerCase()}`, sumar(g.filas), "bg-track")}
+            </section>
+          ))}
+          {pres.length > 0 && tarjeta("total", "Total de egresos", totalPres, "bg-track")}
+        </div>
+        <div className="hidden overflow-x-auto border-2 border-navy bg-surface @3xl:block">
+          <table className="w-full min-w-[860px] text-left text-sm tabular-nums">
+            <thead className="bg-primary text-surface">
+              <tr>
+                {["Categoría", "Presupuesto mensual", "Presupuesto anual", "Presupuesto acumulado", "Gasto real", "Diferencia", "% ejercido"].map((h) => (
+                  <th key={h} className="px-3 py-2 text-xs">
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {pres.length === 0 && (
+                <tr>
+                  <td colSpan={7} className="p-4 text-mute">
+                    Aún no hay presupuesto para {anio}.
+                  </td>
+                </tr>
+              )}
+              {gruposPres.map((g) => (
+                <Fragment key={g.tipo}>
+                  <tr className="bg-blue-soft">
+                    <td colSpan={7} className="px-3 py-2 font-extrabold">
+                      {g.titulo}
+                    </td>
+                  </tr>
+                  {g.filas.map((p) => fila(p.categoria, p.categoria, sumar([p]), "border-b border-line", "pl-6"))}
+                  {fila(`sub-${g.tipo}`, `Total ${g.titulo.toLowerCase()}`, sumar(g.filas), "border-b-2 border-navy bg-track font-extrabold", "font-extrabold")}
+                </Fragment>
+              ))}
+              {pres.length > 0 && fila("total", "Total de egresos", totalPres, "bg-primary/10 font-extrabold", "font-extrabold")}
+            </tbody>
+          </table>
+        </div>
+        <section className="space-y-2 border-2 border-navy bg-surface p-4">
+          <h3 className="text-lg">Presupuesto contra cobranza supuesta</h3>
+          <p className="text-sm text-mute">
+            Cobranza supuesta: la cuota ordinaria facturada de {anio} menos {Math.round(MOROSIDAD_SUPUESTA * 100)} % de morosidad. La cobranza real es lo cobrado hoy de la cuota ordinaria de los meses terminados.
+          </p>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[560px] text-left text-sm tabular-nums">
+              <thead className="bg-primary text-surface">
+                <tr>
+                  {["Concepto", "Mensual", "Anual", "Acumulado"].map((h) => (
+                    <th key={h} className="px-3 py-2 text-xs">
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                <tr className="border-b border-line">
+                  <td className="px-3 py-2 font-semibold">Cobranza supuesta ({Math.round(MOROSIDAD_SUPUESTA * 100)} % de morosidad)</td>
+                  <td className="px-3 py-2">{mxn(supuestaAnual / 12)}</td>
+                  <td className="px-3 py-2">{mxn(supuestaAnual)}</td>
+                  <td className="px-3 py-2">{mxn(supuestaAcum)}</td>
+                </tr>
+                <tr className="border-b border-line">
+                  <td className="px-3 py-2 font-semibold">Presupuesto de egresos</td>
+                  <td className="px-3 py-2">{mxn(totalPres.mensual)}</td>
+                  <td className="px-3 py-2">{mxn(totalPres.mensual * 12)}</td>
+                  <td className="px-3 py-2">{mxn(totalPres.presupuestoAcumulado)}</td>
+                </tr>
+                <tr className="border-b-2 border-navy bg-track font-extrabold">
+                  <td className="px-3 py-2">Diferencia (cobranza − egresos)</td>
+                  {[supuestaAnual / 12 - totalPres.mensual, supuestaAnual - totalPres.mensual * 12, supuestaAcum - totalPres.presupuestoAcumulado].map((v, i) => (
+                    <td key={i} className={`px-3 py-2 ${v < 0 ? "text-red" : ""}`}>
+                      {mxn(v)}
+                    </td>
+                  ))}
+                </tr>
+                <tr>
+                  <td className="px-3 py-2 font-semibold">Cobranza real de la cuota ordinaria</td>
+                  <td className="px-3 py-2 text-mute">–</td>
+                  <td className="px-3 py-2 text-mute">–</td>
+                  <td className="px-3 py-2">{mxn(cobradoAcum)}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    );
+}
+
 export async function PanelFinanzas({
   supabase,
   condominioId,
@@ -321,7 +497,9 @@ export async function PanelFinanzas({
   comite?: boolean;
 }) {
   // Al comité, una vista que no le corresponde lo lleva al Estado financiero.
-  const vista: Vista = comite && (vistaPedida === "detalle" || vistaPedida === "presupuesto") ? "estado" : vistaPedida;
+  // El presupuesto de administración vive en su propio módulo (Presupuesto, debajo de Finanzas).
+  const sinPresupuesto = comite || base === "/admin/finanzas";
+  const vista: Vista = (comite && vistaPedida === "detalle") || (sinPresupuesto && vistaPedida === "presupuesto") ? "estado" : vistaPedida;
   const [anioMx, mesMx] = new Date().toLocaleDateString("en-CA", { timeZone: "America/Mexico_City" }).split("-").map(Number);
   const mesActual = anio === anioMx ? mesMx : 12;
   const enlace = (v: Vista, a = anio) => `${base}?vista=${v}&anio=${a}`;
@@ -837,178 +1015,7 @@ export async function PanelFinanzas({
       </div>
     );
   } else if (vista === "presupuesto") {
-    const mesCerrado = ultimoMesCerrado(anio);
-    const [pres, morAnio, { data: cuotasAnio }] = await Promise.all([
-      cargarPresupuesto(supabase, condominioId, anio, mesCerrado),
-      cargarMorosidad(supabase, condominioId, `${anio}-01-01`),
-      supabase.from("cuotas").select("periodo, monto").eq("condominio_id", condominioId).eq("tipo", "ordinaria").neq("estado", "cancelada").gte("periodo", `${anio}-01-01`).lte("periodo", `${anio}-12-31`).limit(5000),
-    ]);
-    // Cobranza supuesta: la cuota ordinaria facturada de cada mes menos 15 % de morosidad.
-    const MOROSIDAD_SUPUESTA = 0.15;
-    const facturadoMes = Array.from({ length: 12 }, () => 0);
-    const cobradoMes = Array.from({ length: 12 }, () => 0);
-    const conSerie = new Set<number>();
-    for (const m of morAnio) {
-      if (!m.periodo.startsWith(`${anio}-`)) continue;
-      const i = Number(m.periodo.slice(5, 7)) - 1;
-      facturadoMes[i] = m.facturado;
-      cobradoMes[i] = m.cobrado;
-      conSerie.add(i);
-    }
-    // Meses que la serie no trae (por ejemplo, el año siguiente): lo facturado en las cuotas.
-    for (const q of (cuotasAnio ?? []) as { periodo: string; monto: number }[]) {
-      const i = Number(q.periodo.slice(5, 7)) - 1;
-      if (!conSerie.has(i)) facturadoMes[i] += Number(q.monto);
-    }
-    const supuestaAnual = facturadoMes.reduce((a, b) => a + b, 0) * (1 - MOROSIDAD_SUPUESTA);
-    const supuestaAcum = facturadoMes.slice(0, mesCerrado).reduce((a, b) => a + b, 0) * (1 - MOROSIDAD_SUPUESTA);
-    const cobradoAcum = cobradoMes.slice(0, mesCerrado).reduce((a, b) => a + b, 0);
-    // Agrupado como en el estado financiero: gastos fijos, gastos variables y otros egresos, cada uno con su subtotal.
-    const sumar = (filas: typeof pres) => {
-      const mensual = filas.reduce((s, p) => s + p.mensual, 0);
-      const presupuestoAcumulado = filas.reduce((s, p) => s + p.presupuestoAcumulado, 0);
-      const real = filas.reduce((s, p) => s + p.real, 0);
-      return { mensual, presupuestoAcumulado, real, diferencia: presupuestoAcumulado - real, porcentaje: presupuestoAcumulado > 0 ? Math.round((real / presupuestoAcumulado) * 1000) / 10 : null };
-    };
-    const gruposPres = [
-      { tipo: "fijo", titulo: "Gastos fijos" },
-      { tipo: "variable", titulo: "Gastos variables" },
-      { tipo: "otro", titulo: "Otros egresos" },
-    ]
-      .map((g) => ({ ...g, filas: pres.filter((p) => p.tipo === g.tipo) }))
-      .filter((g) => g.filas.length > 0);
-    const totalPres = sumar(pres);
-    const pct = (v: number | null) => (v === null ? "–" : `${v}%`);
-    const fila = (key: string, etiqueta: string, p: ReturnType<typeof sumar>, clase: string, celda = "font-semibold") => (
-      <tr key={key} className={clase}>
-        <td className={`px-3 py-2 ${celda}`}>{etiqueta}</td>
-        <td className="px-3 py-2">{mxn(p.mensual)}</td>
-        <td className="px-3 py-2">{mxn(p.mensual * 12)}</td>
-        <td className="px-3 py-2">{mxn(p.presupuestoAcumulado)}</td>
-        <td className="px-3 py-2">{mxn(p.real)}</td>
-        <td className={`px-3 py-2 font-extrabold ${p.diferencia < 0 ? "text-red" : ""}`}>{mxn(p.diferencia)}</td>
-        <td className={`px-3 py-2 ${p.porcentaje !== null && p.porcentaje > 100 ? "font-extrabold text-red" : ""}`}>{pct(p.porcentaje)}</td>
-      </tr>
-    );
-    const tarjeta = (key: string, titulo: string, p: ReturnType<typeof sumar>, fondo = "bg-surface") => (
-      <div key={key} className={`border-2 border-navy ${fondo} p-3`}>
-        <div className="flex items-center justify-between gap-2">
-          <p className="font-extrabold">{titulo}</p>
-          <p className={`font-extrabold ${p.porcentaje !== null && p.porcentaje > 100 ? "text-red" : ""}`}>{pct(p.porcentaje)}</p>
-        </div>
-        <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
-          <dt className="text-mute">Presupuesto mensual</dt>
-          <dd className="text-right font-semibold">{mxn(p.mensual)}</dd>
-          <dt className="text-mute">Presupuesto anual</dt>
-          <dd className="text-right font-semibold">{mxn(p.mensual * 12)}</dd>
-          <dt className="text-mute">Presupuesto acumulado</dt>
-          <dd className="text-right font-semibold">{mxn(p.presupuestoAcumulado)}</dd>
-          <dt className="text-mute">Gasto real</dt>
-          <dd className="text-right font-semibold">{mxn(p.real)}</dd>
-          <dt className="text-mute">Diferencia</dt>
-          <dd className={`text-right font-extrabold ${p.diferencia < 0 ? "text-red" : ""}`}>{mxn(p.diferencia)}</dd>
-        </dl>
-      </div>
-    );
-    cuerpo = (
-      <div className="space-y-3">
-        <p className="text-sm text-mute">
-          {mesCerrado > 0 ? `Acumulado de enero a ${MESES[mesCerrado - 1].toLowerCase()} de ${anio}; el mes en curso se incluye cuando termina.` : `Aún no termina ningún mes de ${anio}: el acumulado y el gasto real empiezan en cero.`} El presupuesto se captura en Gastos → Presupuesto.
-        </p>
-        <div className="space-y-4 @3xl:hidden">
-          {pres.length === 0 && <p className="border-2 border-navy bg-surface p-4 text-mute">Aún no hay presupuesto para {anio}.</p>}
-          {gruposPres.map((g) => (
-            <section key={g.tipo} className="space-y-2">
-              <h3 className="text-lg">{g.titulo}</h3>
-              {g.filas.map((p) => tarjeta(p.categoria, p.categoria, sumar([p])))}
-              {tarjeta(`sub-${g.tipo}`, `Total ${g.titulo.toLowerCase()}`, sumar(g.filas), "bg-track")}
-            </section>
-          ))}
-          {pres.length > 0 && tarjeta("total", "Total de egresos", totalPres, "bg-track")}
-        </div>
-        <div className="hidden overflow-x-auto border-2 border-navy bg-surface @3xl:block">
-          <table className="w-full min-w-[860px] text-left text-sm tabular-nums">
-            <thead className="bg-primary text-surface">
-              <tr>
-                {["Categoría", "Presupuesto mensual", "Presupuesto anual", "Presupuesto acumulado", "Gasto real", "Diferencia", "% ejercido"].map((h) => (
-                  <th key={h} className="px-3 py-2 text-xs">
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {pres.length === 0 && (
-                <tr>
-                  <td colSpan={7} className="p-4 text-mute">
-                    Aún no hay presupuesto para {anio}.
-                  </td>
-                </tr>
-              )}
-              {gruposPres.map((g) => (
-                <Fragment key={g.tipo}>
-                  <tr className="bg-blue-soft">
-                    <td colSpan={7} className="px-3 py-2 font-extrabold">
-                      {g.titulo}
-                    </td>
-                  </tr>
-                  {g.filas.map((p) => fila(p.categoria, p.categoria, sumar([p]), "border-b border-line", "pl-6"))}
-                  {fila(`sub-${g.tipo}`, `Total ${g.titulo.toLowerCase()}`, sumar(g.filas), "border-b-2 border-navy bg-track font-extrabold", "font-extrabold")}
-                </Fragment>
-              ))}
-              {pres.length > 0 && fila("total", "Total de egresos", totalPres, "bg-primary/10 font-extrabold", "font-extrabold")}
-            </tbody>
-          </table>
-        </div>
-        <section className="space-y-2 border-2 border-navy bg-surface p-4">
-          <h3 className="text-lg">Presupuesto contra cobranza supuesta</h3>
-          <p className="text-sm text-mute">
-            Cobranza supuesta: la cuota ordinaria facturada de {anio} menos {Math.round(MOROSIDAD_SUPUESTA * 100)} % de morosidad. La cobranza real es lo cobrado hoy de la cuota ordinaria de los meses terminados.
-          </p>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[560px] text-left text-sm tabular-nums">
-              <thead className="bg-primary text-surface">
-                <tr>
-                  {["Concepto", "Mensual", "Anual", "Acumulado"].map((h) => (
-                    <th key={h} className="px-3 py-2 text-xs">
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                <tr className="border-b border-line">
-                  <td className="px-3 py-2 font-semibold">Cobranza supuesta ({Math.round(MOROSIDAD_SUPUESTA * 100)} % de morosidad)</td>
-                  <td className="px-3 py-2">{mxn(supuestaAnual / 12)}</td>
-                  <td className="px-3 py-2">{mxn(supuestaAnual)}</td>
-                  <td className="px-3 py-2">{mxn(supuestaAcum)}</td>
-                </tr>
-                <tr className="border-b border-line">
-                  <td className="px-3 py-2 font-semibold">Presupuesto de egresos</td>
-                  <td className="px-3 py-2">{mxn(totalPres.mensual)}</td>
-                  <td className="px-3 py-2">{mxn(totalPres.mensual * 12)}</td>
-                  <td className="px-3 py-2">{mxn(totalPres.presupuestoAcumulado)}</td>
-                </tr>
-                <tr className="border-b-2 border-navy bg-track font-extrabold">
-                  <td className="px-3 py-2">Diferencia (cobranza − egresos)</td>
-                  {[supuestaAnual / 12 - totalPres.mensual, supuestaAnual - totalPres.mensual * 12, supuestaAcum - totalPres.presupuestoAcumulado].map((v, i) => (
-                    <td key={i} className={`px-3 py-2 ${v < 0 ? "text-red" : ""}`}>
-                      {mxn(v)}
-                    </td>
-                  ))}
-                </tr>
-                <tr>
-                  <td className="px-3 py-2 font-semibold">Cobranza real de la cuota ordinaria</td>
-                  <td className="px-3 py-2 text-mute">–</td>
-                  <td className="px-3 py-2 text-mute">–</td>
-                  <td className="px-3 py-2">{mxn(cobradoAcum)}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </section>
-      </div>
-    );
+    cuerpo = <VistaPresupuesto supabase={supabase} condominioId={condominioId} anio={anio} />;
   } else {
     const [ef, fo] = await Promise.all([cargarEstadoFinanciero(supabase, condominioId, anio), cargarFondos(supabase, condominioId, anio)]);
     // Hasta el inicio de la separación la cuota ordinaria pagó todo (lo cobrado para reserva se guarda aparte): un solo tablero.
@@ -1082,7 +1089,7 @@ export async function PanelFinanzas({
           {pestana("morosidad", "Morosidad")}
           {pestana("unidades", "Morosidad por unidad")}
           {!comite && pestana("detalle", "Morosidad detallada")}
-          {!comite && pestana("presupuesto", "Presupuesto")}
+          {!sinPresupuesto && pestana("presupuesto", "Presupuesto")}
         </nav>
         <div className="ml-auto flex items-center gap-2 max-md:w-full md:flex-wrap">
           <Link href={enlace(vista, anio - 1)} className="flex min-h-11 min-w-11 touch-manipulation items-center justify-center border-2 border-navy bg-surface px-3 font-extrabold active:brightness-95" aria-label="Año anterior">

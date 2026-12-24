@@ -92,9 +92,6 @@ export async function ProgramaGastosVista({
           <Link href="/admin/gastos" className="inline-flex min-h-11 items-center text-sm underline">
             ← Gastos
           </Link>
-          <Link href="/admin/gastos/presupuesto" className="flex min-h-11 items-center border-2 border-navy bg-surface px-4 font-extrabold">
-            Presupuestos
-          </Link>
         </div>
       )}
       <div className="flex flex-wrap items-center justify-between gap-3">

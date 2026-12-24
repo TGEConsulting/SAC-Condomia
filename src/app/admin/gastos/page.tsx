@@ -115,9 +115,6 @@ export default async function Gastos({
           <Link href="/admin/gastos/categorias" className="flex min-h-11 items-center border-2 border-navy bg-surface px-4 font-extrabold">
             Categorías
           </Link>
-          <Link href="/admin/gastos/presupuesto" className="flex min-h-11 items-center border-2 border-navy bg-surface px-4 font-extrabold">
-            Presupuestos
-          </Link>
           {moduloActivo(condominio.modulos, "proveedores") && (
             <Link href="/admin/proveedores" className="flex min-h-11 items-center border-2 border-navy bg-surface px-4 font-extrabold">
               Proveedores
