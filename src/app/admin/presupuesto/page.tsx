@@ -2,8 +2,8 @@ import Link from "next/link";
 import { contextoAdmin } from "@/lib/contexto";
 import { mxn } from "@/lib/finanzas";
 import { VistaPresupuesto } from "@/app/finanzas/vistas";
-import { crearCategoriaPresupuesto, guardarPresupuesto } from "../finanzas-acciones";
-import { BotonEnvio } from "../componentes";
+import { crearCategoriaPresupuesto, guardarPresupuesto, quitarDelPresupuesto } from "../finanzas-acciones";
+import { BotonConfirmar, BotonEnvio } from "../componentes";
 import { Aviso, botonPrimario, campo, Titulo } from "../ui";
 
 export const metadata = { title: "Presupuesto · Administración" };
@@ -36,11 +36,15 @@ export default async function Presupuesto({
 
   let cuerpo: React.ReactNode;
   if (captura) {
-    const [{ data: categorias }, { data: pres }] = await Promise.all([
-      supabase.from("categorias_gasto").select("id, nombre, tipo").eq("condominio_id", condominioId).eq("activa", true).order("orden"),
+    const [{ data: todasCategorias }, { data: pres }] = await Promise.all([
+      supabase.from("categorias_gasto").select("id, nombre, tipo, activa").eq("condominio_id", condominioId).order("orden").order("nombre"),
       supabase.from("presupuestos").select("categoria_id, monto_mensual").eq("condominio_id", condominioId).eq("anio", a),
     ]);
     const monto = new Map((pres ?? []).map((p) => [p.categoria_id, Number(p.monto_mensual)]));
+    // En el presupuesto del año: las categorías que tienen renglón (las inactivas solo si traen monto).
+    const categorias = (todasCategorias ?? []).filter((c) => monto.has(c.id) && (c.activa || (monto.get(c.id) ?? 0) > 0));
+    // Para agregar: las activas que todavía no están en el presupuesto del año.
+    const fuera = (todasCategorias ?? []).filter((c) => c.activa && !monto.has(c.id));
     const totalMensual = [...monto.values()].reduce((s, v) => s + v, 0);
     cuerpo = (
       <>
@@ -56,13 +60,24 @@ export default async function Presupuesto({
                 <section key={tipo} className="space-y-3 border-2 border-navy bg-surface p-4">
                   <h2 className="text-lg">{titulo}</h2>
                   {delGrupo.map((c) => (
-                    <label key={c.id} className="block text-sm font-semibold">
-                      {c.nombre}
-                      <input name={`cat_${c.id}`} type="number" min={0} step="0.01" inputMode="decimal" defaultValue={monto.get(c.id) ?? 0} className={campo} />
-                    </label>
+                    <div key={c.id} className="flex items-end gap-2">
+                      <label className="block min-w-0 flex-1 text-sm font-semibold">
+                        {c.nombre}
+                        <input name={`cat_${c.id}`} type="number" min={0} step="0.01" inputMode="decimal" defaultValue={monto.get(c.id) ?? 0} className={campo} />
+                      </label>
+                      <BotonConfirmar
+                        formAction={quitarDelPresupuesto.bind(null, a, c.id)}
+                        formNoValidate
+                        etiqueta={`Quitar ${c.nombre} del presupuesto`}
+                        mensaje={`¿Quitar «${c.nombre}» del presupuesto ${a}? La categoría y sus gastos siguen en Gastos. Los cambios sin guardar de este formulario se pierden.`}
+                        className="min-h-11 shrink-0 border-2 border-red px-3 text-xs font-extrabold text-red"
+                      >
+                        Quitar
+                      </BotonConfirmar>
+                    </div>
                   ))}
                   {delGrupo.length === 0 ? (
-                    <p className="text-sm text-mute">Sin categorías activas.</p>
+                    <p className="text-sm text-mute">Sin categorías en el presupuesto.</p>
                   ) : (
                     <p className="border-t border-line pt-2 text-sm font-extrabold">Total guardado: {mxn(subtotal)} al mes</p>
                   )}
@@ -80,11 +95,16 @@ export default async function Presupuesto({
         <form action={crearCategoriaPresupuesto.bind(null, a)} className="grid gap-4 border-2 border-navy bg-surface p-5 md:grid-cols-[2fr_1fr_1fr_auto] md:items-end">
           <h2 className="text-lg md:col-span-4">Agregar categoría</h2>
           <p className="-mt-2 text-sm text-mute md:col-span-4">
-            Se crea la categoría de gasto (también aparece en Gastos para registrar) con su presupuesto mensual de {a}. Guarda antes los cambios de arriba.
+            Escribe una categoría nueva o elige una de las que ya existen y no están en el presupuesto de {a}. Una nueva también aparece en Gastos para registrar. Guarda antes los cambios de arriba.
           </p>
           <label className="block text-sm font-semibold">
-            Nombre
-            <input name="nombre" required minLength={2} className={campo} />
+            Nombre (nueva o de las que ya existen)
+            <input name="nombre" required minLength={2} list="categorias-fuera" autoComplete="off" className={campo} />
+            <datalist id="categorias-fuera">
+              {fuera.map((c) => (
+                <option key={c.id} value={c.nombre} />
+              ))}
+            </datalist>
           </label>
           <label className="block text-sm font-semibold">
             Tipo

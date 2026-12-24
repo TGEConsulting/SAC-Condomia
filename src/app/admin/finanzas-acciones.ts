@@ -581,6 +581,25 @@ export async function crearCategoriaPresupuesto(anio: number, formData: FormData
   aviso(ruta, "ok", existente ? `«${nombre}» ya existía: quedó activa con ${monto.toLocaleString("es-MX", { style: "currency", currency: "MXN" })} al mes.` : `Categoría «${nombre}» agregada al presupuesto ${anio}.`);
 }
 
+/** Quita una categoría del presupuesto de un año. La categoría y sus gastos siguen en Gastos. */
+export async function quitarDelPresupuesto(anio: number, categoriaId: string) {
+  const { supabase, condominioId } = await contextoAdmin();
+  const ruta = `/admin/presupuesto?vista=captura&anio=${anio}`;
+  const { data, error } = await supabase
+    .from("presupuestos")
+    .delete()
+    .eq("condominio_id", condominioId)
+    .eq("anio", anio)
+    .eq("categoria_id", categoriaId)
+    .select("categorias_gasto(nombre)");
+  revalidatePath("/admin/presupuesto");
+  revalidatePath("/admin/finanzas");
+  revalidatePath("/contador/finanzas");
+  if (error) aviso(ruta, "error", "No se pudo quitar la categoría del presupuesto.");
+  const nombre = (data?.[0] as { categorias_gasto?: { nombre?: string } | null } | undefined)?.categorias_gasto?.nombre;
+  aviso(ruta, "ok", nombre ? `«${nombre}» se quitó del presupuesto ${anio}.` : "La categoría se quitó del presupuesto.");
+}
+
 export async function alternarCategoria(id: string, activa: boolean) {
   const { supabase, condominioId } = await contextoAdmin();
   await supabase.from("categorias_gasto").update({ activa }).eq("id", id).eq("condominio_id", condominioId);
