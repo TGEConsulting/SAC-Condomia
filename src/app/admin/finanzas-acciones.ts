@@ -234,7 +234,9 @@ export async function generarExtraordinaria(formData: FormData) {
 export async function registrarPago(cuotaId: string, formData: FormData) {
   const { supabase, condominioId } = await contextoAdmin();
   const dinero = (n: number) => n.toLocaleString("es-MX", { style: "currency", currency: "MXN" });
-  const ruta = `/admin/cobranza/${cuotaId}`;
+  // Desde el estado de cuenta de la unidad («Cobrar») se vuelve a esa misma página.
+  const volver = texto(formData, "volver");
+  const ruta = /^\/admin\/cobranza\/unidad\/[^/?#]+$/.test(volver) ? volver : `/admin/cobranza/${cuotaId}`;
   const fecha = texto(formData, "fecha");
   if (!fechaOk(fecha)) aviso(ruta, "error", "Fecha inválida.");
   const delSaldo = texto(formData, "saldo_favor"); // "si" | "no" | "" (la unidad no tiene saldo a favor)

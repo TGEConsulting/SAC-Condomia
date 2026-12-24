@@ -3,21 +3,12 @@ import { notFound } from "next/navigation";
 import { contextoAdmin } from "@/lib/contexto";
 import { fechaCorta, hoyISO } from "@/lib/fechas";
 import { mxn } from "@/lib/finanzas";
-import { aplicarSaldoFavor, cancelarCuota, confirmarSinAbonar, editarCuota, registrarPago } from "../../finanzas-acciones";
+import { aplicarSaldoFavor, cancelarCuota, confirmarSinAbonar, editarCuota } from "../../finanzas-acciones";
 import { BotonConfirmar, BotonEnvio } from "../../componentes";
 import { Aviso, botonPrimario, campo, celda, Datos, enlaceTactil, Etiqueta, Tabla, Titulo } from "../../ui";
-import { CamposPago } from "./campos-pago";
+import { FormularioPago, METODOS } from "./formulario-pago";
 
 export const metadata = { title: "Unidad · Administración" };
-
-const METODOS: Record<string, string> = {
-  transferencia: "Transferencia",
-  efectivo: "Efectivo",
-  cheque: "Cheque",
-  tarjeta: "Tarjeta",
-  en_linea: "En línea",
-  otro: "Otro",
-};
 
 export default async function DetalleCuota({
   params,
@@ -110,60 +101,7 @@ export default async function DetalleCuota({
       )}
 
       {!cancelada && !saldada && (
-        <form action={registrarPago.bind(null, id)} className="mb-6 grid gap-4 border-2 border-navy bg-surface p-5 md:grid-cols-3 md:items-end">
-          <h2 className="text-xl md:col-span-3">Registrar un pago</h2>
-          <CamposPago monto={Number(c.monto)} pagado={Number(c.monto_pagado)} recargo={Number(c.recargo)} />
-          <label className="block text-sm font-semibold">
-            Fecha del pago
-            <input name="fecha" type="date" defaultValue={hoy} max={hoy} required className={campo} />
-          </label>
-          <label className="block text-sm font-semibold">
-            Método
-            <select name="metodo" className={campo}>
-              {Object.entries(METODOS)
-                .filter(([k]) => k !== "en_linea")
-                .map(([k, v]) => (
-                  <option key={k} value={k}>
-                    {v}
-                  </option>
-                ))}
-            </select>
-          </label>
-          {aFavor > 0.009 && (
-            <label className="block text-sm font-semibold md:col-span-3">
-              La unidad tiene {mxn(aFavor)} de saldo a favor. ¿Tomar este pago del saldo a favor?
-              <select name="saldo_favor" required defaultValue="" className={campo}>
-                <option value="" disabled>
-                  Elige una opción…
-                </option>
-                <option value="si">Sí, tomarlo del saldo a favor (no entra dinero nuevo al banco)</option>
-                <option value="no">No, es un pago nuevo (depósito en el banco)</option>
-              </select>
-              <span className="mt-1 block text-xs font-normal text-mute">Si eliges «Sí», la cuenta, el método y la referencia no se usan.</span>
-            </label>
-          )}
-          <label className="block text-sm font-semibold">
-            Cuenta donde se depositó
-            <select name="cuenta" required={aFavor <= 0.009} className={campo}>
-              {(cuentasPago ?? []).map((x) => (
-                <option key={x.id} value={x.id}>
-                  {x.nombre}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="block text-sm font-semibold">
-            Referencia (cheque, transferencia)
-            <input name="referencia" className={campo} />
-          </label>
-          <label className="block text-sm font-semibold">
-            Nota
-            <input name="nota" className={campo} />
-          </label>
-          <BotonEnvio className={`${botonPrimario} md:col-span-3 md:justify-self-start`} pendiente="Registrando…">
-            Registrar pago
-          </BotonEnvio>
-        </form>
+        <FormularioPago cuotaId={id} monto={Number(c.monto)} pagado={Number(c.monto_pagado)} recargo={Number(c.recargo)} aFavor={aFavor} cuentasPago={cuentasPago ?? []} className="mb-6" />
       )}
 
       {!cancelada && !saldada && (
