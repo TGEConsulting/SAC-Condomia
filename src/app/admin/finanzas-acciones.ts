@@ -583,14 +583,19 @@ export async function eliminarCategoria(id: string, formData: FormData) {
 export async function guardarPresupuesto(anio: number, formData: FormData) {
   const { supabase, condominioId } = await contextoAdmin();
   const { data: cats } = await supabase.from("categorias_gasto").select("id").eq("condominio_id", condominioId);
-  const filas = (cats ?? []).map((c) => ({
+  // Solo las categorías que vienen en el formulario (las activas): las demás conservan su presupuesto.
+  const filas = (cats ?? []).filter((c) => formData.has(`cat_${c.id}`)).map((c) => ({
     condominio_id: condominioId,
     anio,
     categoria_id: c.id,
     monto_mensual: Math.max(0, numero(formData, `cat_${c.id}`) || 0),
   }));
   const { error } = await supabase.from("presupuestos").upsert(filas, { onConflict: "condominio_id,anio,categoria_id" });
+  // El mismo presupuesto se ve en Finanzas → Presupuesto (administración, contador y comité).
   revalidatePath("/admin/gastos/presupuesto");
+  revalidatePath("/admin/finanzas");
+  revalidatePath("/contador/finanzas");
+  revalidatePath("/residente/comite");
   if (error) aviso(`/admin/gastos/presupuesto?anio=${anio}`, "error", "No se pudo guardar el presupuesto.");
   aviso(`/admin/gastos/presupuesto?anio=${anio}`, "ok", "Presupuesto guardado.");
 }
