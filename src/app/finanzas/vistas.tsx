@@ -838,38 +838,75 @@ export async function PanelFinanzas({
     );
   } else if (vista === "presupuesto") {
     const mesCerrado = ultimoMesCerrado(anio);
-    const pres = mesCerrado > 0 ? await cargarPresupuesto(supabase, condominioId, anio, mesCerrado) : [];
+    const pres = await cargarPresupuesto(supabase, condominioId, anio, mesCerrado);
+    // Agrupado como en el estado financiero: gastos fijos, gastos variables y otros egresos, cada uno con su subtotal.
+    const sumar = (filas: typeof pres) => {
+      const mensual = filas.reduce((s, p) => s + p.mensual, 0);
+      const presupuestoAcumulado = filas.reduce((s, p) => s + p.presupuestoAcumulado, 0);
+      const real = filas.reduce((s, p) => s + p.real, 0);
+      return { mensual, presupuestoAcumulado, real, diferencia: presupuestoAcumulado - real, porcentaje: presupuestoAcumulado > 0 ? Math.round((real / presupuestoAcumulado) * 1000) / 10 : null };
+    };
+    const gruposPres = [
+      { tipo: "fijo", titulo: "Gastos fijos" },
+      { tipo: "variable", titulo: "Gastos variables" },
+      { tipo: "otro", titulo: "Otros egresos" },
+    ]
+      .map((g) => ({ ...g, filas: pres.filter((p) => p.tipo === g.tipo) }))
+      .filter((g) => g.filas.length > 0);
+    const totalPres = sumar(pres);
+    const pct = (v: number | null) => (v === null ? "–" : `${v}%`);
+    const fila = (key: string, etiqueta: string, p: ReturnType<typeof sumar>, clase: string, celda = "font-semibold") => (
+      <tr key={key} className={clase}>
+        <td className={`px-3 py-2 ${celda}`}>{etiqueta}</td>
+        <td className="px-3 py-2">{mxn(p.mensual)}</td>
+        <td className="px-3 py-2">{mxn(p.mensual * 12)}</td>
+        <td className="px-3 py-2">{mxn(p.presupuestoAcumulado)}</td>
+        <td className="px-3 py-2">{mxn(p.real)}</td>
+        <td className={`px-3 py-2 font-extrabold ${p.diferencia < 0 ? "text-red" : ""}`}>{mxn(p.diferencia)}</td>
+        <td className={`px-3 py-2 ${p.porcentaje !== null && p.porcentaje > 100 ? "font-extrabold text-red" : ""}`}>{pct(p.porcentaje)}</td>
+      </tr>
+    );
+    const tarjeta = (key: string, titulo: string, p: ReturnType<typeof sumar>, fondo = "bg-surface") => (
+      <div key={key} className={`border-2 border-navy ${fondo} p-3`}>
+        <div className="flex items-center justify-between gap-2">
+          <p className="font-extrabold">{titulo}</p>
+          <p className={`font-extrabold ${p.porcentaje !== null && p.porcentaje > 100 ? "text-red" : ""}`}>{pct(p.porcentaje)}</p>
+        </div>
+        <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
+          <dt className="text-mute">Presupuesto mensual</dt>
+          <dd className="text-right font-semibold">{mxn(p.mensual)}</dd>
+          <dt className="text-mute">Presupuesto anual</dt>
+          <dd className="text-right font-semibold">{mxn(p.mensual * 12)}</dd>
+          <dt className="text-mute">Presupuesto acumulado</dt>
+          <dd className="text-right font-semibold">{mxn(p.presupuestoAcumulado)}</dd>
+          <dt className="text-mute">Gasto real</dt>
+          <dd className="text-right font-semibold">{mxn(p.real)}</dd>
+          <dt className="text-mute">Diferencia</dt>
+          <dd className={`text-right font-extrabold ${p.diferencia < 0 ? "text-red" : ""}`}>{mxn(p.diferencia)}</dd>
+        </dl>
+      </div>
+    );
     cuerpo = (
       <div className="space-y-3">
         <p className="text-sm text-mute">
-          {mesCerrado > 0 ? `Enero a ${MESES[mesCerrado - 1].toLowerCase()} de ${anio}; el mes en curso se incluye cuando termina.` : `Aún no hay un mes terminado en ${anio}.`} El presupuesto se captura en Gastos → Presupuesto.
+          {mesCerrado > 0 ? `Acumulado de enero a ${MESES[mesCerrado - 1].toLowerCase()} de ${anio}; el mes en curso se incluye cuando termina.` : `Aún no termina ningún mes de ${anio}: el acumulado y el gasto real empiezan en cero.`} El presupuesto se captura en Gastos → Presupuesto.
         </p>
-        <div className="space-y-2 @3xl:hidden">
+        <div className="space-y-4 @3xl:hidden">
           {pres.length === 0 && <p className="border-2 border-navy bg-surface p-4 text-mute">Aún no hay presupuesto para {anio}.</p>}
-          {pres.map((p) => (
-            <div key={p.categoria} className="border-2 border-navy bg-surface p-3">
-              <div className="flex items-center justify-between gap-2">
-                <p className="font-extrabold">{p.categoria}</p>
-                <p className={`font-extrabold ${p.porcentaje !== null && p.porcentaje > 100 ? "text-red" : ""}`}>{p.porcentaje === null ? "–" : `${p.porcentaje}%`}</p>
-              </div>
-              <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
-                <dt className="text-mute">Presupuesto mensual</dt>
-                <dd className="text-right font-semibold">{mxn(p.mensual)}</dd>
-                <dt className="text-mute">Presupuesto acumulado</dt>
-                <dd className="text-right font-semibold">{mxn(p.presupuestoAcumulado)}</dd>
-                <dt className="text-mute">Gasto real</dt>
-                <dd className="text-right font-semibold">{mxn(p.real)}</dd>
-                <dt className="text-mute">Diferencia</dt>
-                <dd className={`text-right font-extrabold ${p.diferencia < 0 ? "text-red" : ""}`}>{mxn(p.diferencia)}</dd>
-              </dl>
-            </div>
+          {gruposPres.map((g) => (
+            <section key={g.tipo} className="space-y-2">
+              <h3 className="text-lg">{g.titulo}</h3>
+              {g.filas.map((p) => tarjeta(p.categoria, p.categoria, sumar([p])))}
+              {tarjeta(`sub-${g.tipo}`, `Total ${g.titulo.toLowerCase()}`, sumar(g.filas), "bg-track")}
+            </section>
           ))}
+          {pres.length > 0 && tarjeta("total", "Total de egresos", totalPres, "bg-track")}
         </div>
         <div className="hidden overflow-x-auto border-2 border-navy bg-surface @3xl:block">
-          <table className="w-full min-w-[720px] text-left text-sm">
+          <table className="w-full min-w-[860px] text-left text-sm tabular-nums">
             <thead className="bg-primary text-surface">
               <tr>
-                {["Categoría", "Presupuesto mensual", "Presupuesto acumulado", "Gasto real", "Diferencia", "% ejercido"].map((h) => (
+                {["Categoría", "Presupuesto mensual", "Presupuesto anual", "Presupuesto acumulado", "Gasto real", "Diferencia", "% ejercido"].map((h) => (
                   <th key={h} className="px-3 py-2 text-xs">
                     {h}
                   </th>
@@ -879,23 +916,23 @@ export async function PanelFinanzas({
             <tbody>
               {pres.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="p-4 text-mute">
+                  <td colSpan={7} className="p-4 text-mute">
                     Aún no hay presupuesto para {anio}.
                   </td>
                 </tr>
               )}
-              {pres.map((p) => (
-                <tr key={p.categoria} className="border-b border-line">
-                  <td className="px-3 py-2 font-semibold">{p.categoria}</td>
-                  <td className="px-3 py-2">{mxn(p.mensual)}</td>
-                  <td className="px-3 py-2">{mxn(p.presupuestoAcumulado)}</td>
-                  <td className="px-3 py-2">{mxn(p.real)}</td>
-                  <td className={`px-3 py-2 font-extrabold ${p.diferencia < 0 ? "text-red" : ""}`}>{mxn(p.diferencia)}</td>
-                  <td className={`px-3 py-2 ${p.porcentaje !== null && p.porcentaje > 100 ? "font-extrabold text-red" : ""}`}>
-                    {p.porcentaje === null ? "–" : `${p.porcentaje}%`}
-                  </td>
-                </tr>
+              {gruposPres.map((g) => (
+                <Fragment key={g.tipo}>
+                  <tr className="bg-blue-soft">
+                    <td colSpan={7} className="px-3 py-2 font-extrabold">
+                      {g.titulo}
+                    </td>
+                  </tr>
+                  {g.filas.map((p) => fila(p.categoria, p.categoria, sumar([p]), "border-b border-line", "pl-6"))}
+                  {fila(`sub-${g.tipo}`, `Total ${g.titulo.toLowerCase()}`, sumar(g.filas), "border-b-2 border-navy bg-track font-extrabold", "font-extrabold")}
+                </Fragment>
               ))}
+              {pres.length > 0 && fila("total", "Total de egresos", totalPres, "bg-primary/10 font-extrabold", "font-extrabold")}
             </tbody>
           </table>
         </div>
