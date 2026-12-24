@@ -8,6 +8,7 @@ import {
   ultimoMesCerrado,
   MESES,
   mxn,
+  cargarMoraUnidades,
   type EstadoFinanciero,
   type Fila,
 } from "@/lib/finanzas";
@@ -308,14 +309,19 @@ export async function PanelFinanzas({
   condominioId,
   base,
   anio,
-  vista,
+  vista: vistaPedida,
+  comite = false,
 }: {
   supabase: SupabaseClient;
   condominioId: string;
   base: string;
   anio: number;
   vista: Vista;
+  /** Comité: solo Estado financiero, Fondos, promedios de morosidad y morosidad por unidad sin nombres; sin Excel. */
+  comite?: boolean;
 }) {
+  // Al comité, una vista que no le corresponde lo lleva al Estado financiero.
+  const vista: Vista = comite && (vistaPedida === "detalle" || vistaPedida === "presupuesto") ? "estado" : vistaPedida;
   const [anioMx, mesMx] = new Date().toLocaleDateString("en-CA", { timeZone: "America/Mexico_City" }).split("-").map(Number);
   const mesActual = anio === anioMx ? mesMx : 12;
   const enlace = (v: Vista, a = anio) => `${base}?vista=${v}&anio=${a}`;
@@ -361,7 +367,13 @@ export async function PanelFinanzas({
     const resumenVivo = resumen(ultimaFoto ? vivo.filter((m) => comunes.has(m.periodo)) : vivo);
     const cambioVivo = ultimaFoto ? cambios(vivo, ultimaFoto.filas) : null;
     const fotosDesc = [...fotos].reverse();
-    cuerpo = (
+    cuerpo = comite ? (
+      <section className="space-y-3 border-2 border-navy bg-surface p-4">
+        <h2 className="text-xl">Promedios de morosidad</h2>
+        <p className="text-sm text-mute">Porcentaje de la cuota ordinaria que sigue sin cobrarse, con los meses ya empezados: promedio simple y ponderado por monto.</p>
+        <PromedioMorosidad filas={vivo} inicioMes={inicioMes} />
+      </section>
+    ) : (
       <div className="space-y-5">
         <section className="space-y-3 border-2 border-navy bg-surface p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -595,48 +607,48 @@ export async function PanelFinanzas({
       </div>
     );
   } else if (vista === "unidades") {
-    const { data } = await supabase.rpc("reporte_morosidad_unidades", { p_condominio: condominioId });
-    const filas = (data ?? []) as { unidad: string; propietario: string | null; cuotas_abiertas: number; cuotas_vencidas: number; saldo_total: number; saldo_vencido: number; recargos: number; dias_max_atraso: number | null; ultimo_pago: string | null }[];
-    const tv = filas.reduce((s, x) => s + Number(x.saldo_vencido), 0);
-    const tt = filas.reduce((s, x) => s + Number(x.saldo_total), 0);
+    const { unidades: filas } = await cargarMoraUnidades(supabase, condominioId);
+    const tm = filas.reduce((s, x) => s + x.enMora, 0);
+    const tt = filas.reduce((s, x) => s + x.saldoTotal, 0);
+    const fecha = (f: string | null) => (f ? new Date(`${f}T12:00:00`).toLocaleDateString("es-MX", { day: "2-digit", month: "2-digit", year: "numeric" }) : "–");
+    // El comité ve la morosidad por unidad sin nombres.
+    const columnas = ["Unidad", ...(comite ? [] : ["Propietario"]), "Meses en mora", "En mora desde", "Cantidad en mora", "Recargos (incluidos)", "Saldo total", "Último pago"];
     cuerpo = (
       <div className="space-y-3">
         <p className="text-sm text-mute">
-          Unidades con saldo abierto a hoy, de mayor a menor adeudo vencido. {filas.filter((x) => Number(x.saldo_vencido) > 0).length} con saldo vencido: {mxn(tv)}. Saldo total por cobrar: {mxn(tt)}.
+          Cantidades en mora a hoy: lo que no se pagó al terminar su mes de pago. {filas.length} unidades en mora por {mxn(tm)}. Saldo total por cobrar de esas unidades (con lo del mes en curso): {mxn(tt)}.
         </p>
         <div className="space-y-2 @3xl:hidden">
-          {filas.length === 0 && <p className="border-2 border-navy bg-surface p-4 text-mute">Ninguna unidad tiene saldo abierto.</p>}
+          {filas.length === 0 && <p className="border-2 border-navy bg-surface p-4 text-mute">Ninguna unidad está en mora.</p>}
           {filas.map((x) => (
             <div key={x.unidad} className="border-2 border-navy bg-surface p-3">
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <p className="font-extrabold">Unidad {x.unidad}</p>
-                  <p className="text-xs text-mute">{x.propietario ?? "–"}</p>
+                  {!comite && <p className="text-xs text-mute">{x.propietario ?? "–"}</p>}
                 </div>
-                <p className={`text-lg font-extrabold ${Number(x.saldo_vencido) > 0 ? "text-red" : ""}`}>{mxn(Number(x.saldo_vencido))}</p>
+                <p className="text-lg font-extrabold text-red">{mxn(x.enMora)}</p>
               </div>
               <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
+                <dt className="text-mute">Meses en mora</dt>
+                <dd className="text-right font-semibold">{x.meses}</dd>
+                <dt className="text-mute">En mora desde</dt>
+                <dd className="text-right font-semibold capitalize">{MES_CORTO(`${x.desde}-01`)}</dd>
+                <dt className="text-mute">Recargos (incluidos)</dt>
+                <dd className="text-right font-semibold">{mxn(x.recargos)}</dd>
                 <dt className="text-mute">Saldo total</dt>
-                <dd className="text-right font-semibold">{mxn(Number(x.saldo_total))}</dd>
-                <dt className="text-mute">Recargos</dt>
-                <dd className="text-right font-semibold">{mxn(Number(x.recargos))}</dd>
-                <dt className="text-mute">Cuotas abiertas / vencidas</dt>
-                <dd className="text-right font-semibold">
-                  {x.cuotas_abiertas} / {x.cuotas_vencidas}
-                </dd>
-                <dt className="text-mute">Días de atraso</dt>
-                <dd className="text-right font-semibold">{x.dias_max_atraso ?? "–"}</dd>
+                <dd className="text-right font-semibold">{mxn(x.saldoTotal)}</dd>
                 <dt className="text-mute">Último pago</dt>
-                <dd className="text-right font-semibold">{x.ultimo_pago ? new Date(`${x.ultimo_pago}T12:00:00`).toLocaleDateString("es-MX", { day: "2-digit", month: "2-digit", year: "numeric" }) : "–"}</dd>
+                <dd className="text-right font-semibold">{fecha(x.ultimoPago)}</dd>
               </dl>
             </div>
           ))}
         </div>
         <div className="hidden overflow-x-auto border-2 border-navy bg-surface @3xl:block">
-          <table className="w-full min-w-[860px] text-left text-sm">
+          <table className="w-full min-w-[760px] text-left text-sm">
             <thead className="bg-primary text-surface">
               <tr>
-                {["Unidad", "Propietario", "Cuotas abiertas", "Cuotas vencidas", "Saldo vencido", "Saldo total", "Recargos", "Días de atraso", "Último pago"].map((h) => (
+                {columnas.map((h) => (
                   <th key={h} className="px-3 py-2 text-xs">
                     {h}
                   </th>
@@ -646,43 +658,52 @@ export async function PanelFinanzas({
             <tbody>
               {filas.length === 0 && (
                 <tr>
-                  <td colSpan={9} className="p-4 text-mute">
-                    Ninguna unidad tiene saldo abierto.
+                  <td colSpan={columnas.length} className="p-4 text-mute">
+                    Ninguna unidad está en mora.
                   </td>
                 </tr>
               )}
               {filas.map((x) => (
                 <tr key={x.unidad} className="border-b border-line">
                   <td className="px-3 py-2 font-extrabold">{x.unidad}</td>
-                  <td className="px-3 py-2">{x.propietario ?? "–"}</td>
-                  <td className="px-3 py-2">{x.cuotas_abiertas}</td>
-                  <td className="px-3 py-2">{x.cuotas_vencidas}</td>
-                  <td className={`px-3 py-2 font-extrabold ${Number(x.saldo_vencido) > 0 ? "text-red" : ""}`}>{mxn(Number(x.saldo_vencido))}</td>
-                  <td className="px-3 py-2">{mxn(Number(x.saldo_total))}</td>
-                  <td className="px-3 py-2">{mxn(Number(x.recargos))}</td>
-                  <td className="px-3 py-2">{x.dias_max_atraso ?? "–"}</td>
-                  <td className="px-3 py-2">{x.ultimo_pago ? new Date(`${x.ultimo_pago}T12:00:00`).toLocaleDateString("es-MX", { day: "2-digit", month: "2-digit", year: "numeric" }) : "–"}</td>
+                  {!comite && <td className="px-3 py-2">{x.propietario ?? "–"}</td>}
+                  <td className="px-3 py-2">{x.meses}</td>
+                  <td className="px-3 py-2 capitalize">{MES_CORTO(`${x.desde}-01`)}</td>
+                  <td className="px-3 py-2 font-extrabold text-red">{mxn(x.enMora)}</td>
+                  <td className="px-3 py-2">{mxn(x.recargos)}</td>
+                  <td className="px-3 py-2">{mxn(x.saldoTotal)}</td>
+                  <td className="px-3 py-2">{fecha(x.ultimoPago)}</td>
                 </tr>
               ))}
+              {filas.length > 0 && (
+                <tr className="bg-track font-extrabold">
+                  <td className="px-3 py-2" colSpan={comite ? 3 : 4}>
+                    Total
+                  </td>
+                  <td className="px-3 py-2">{mxn(tm)}</td>
+                  <td className="px-3 py-2">{mxn(filas.reduce((s, x) => s + x.recargos, 0))}</td>
+                  <td className="px-3 py-2">{mxn(tt)}</td>
+                  <td />
+                </tr>
+              )}
             </tbody>
           </table>
         </div>
       </div>
     );
   } else if (vista === "detalle") {
-    const { data } = await supabase.rpc("reporte_morosidad_detalle", { p_condominio: condominioId });
-    const det = (data ?? []) as { unidad: string; propietario: string | null; fecha: string; concepto: string; categoria: string; cargo: number; recargo: number; pagado: number; total: number }[];
+    const { cargos: det } = await cargarMoraUnidades(supabase, condominioId);
     const grupos = new Map<string, typeof det>();
     det.forEach((d) => grupos.set(d.unidad, [...(grupos.get(d.unidad) ?? []), d]));
-    const gt = det.reduce((s, d) => s + Number(d.total), 0);
+    const gt = det.reduce((s, d) => s + d.total, 0);
     cuerpo = (
       <div className="space-y-3">
         <p className="text-sm text-mute">
-          {grupos.size} unidades · {det.length} cuotas con saldo · total {mxn(gt)}. Es el mismo detalle que el Excel «Morosidad detallada».
+          Cantidades en mora: {grupos.size} unidades · {det.length} cargos no pagados al terminar su mes · total {mxn(gt)}. Lo del mes en curso todavía no está en mora. Es el mismo detalle que el Excel «Morosidad detallada».
         </p>
         {[...grupos.entries()].map(([unidad, filas]) => {
-          const tc = filas.reduce((s, d) => s + Number(d.cargo) - Number(d.pagado), 0);
-          const tr = filas.reduce((s, d) => s + Number(d.recargo), 0);
+          const tc = filas.reduce((s, d) => s + d.cargo, 0);
+          const tr = filas.reduce((s, d) => s + d.recargo, 0);
           return (
             <details key={unidad} className="border-2 border-navy bg-surface">
               <summary className="con-flecha flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-2 px-3 py-2 font-extrabold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue">
@@ -698,10 +719,10 @@ export async function PanelFinanzas({
                       <p className="font-semibold">{d.concepto}</p>
                       <p className="text-xs text-mute">
                         {new Date(`${d.fecha}T12:00:00`).toLocaleDateString("es-MX", { day: "2-digit", month: "2-digit", year: "numeric" })} · {d.categoria}
-                        {Number(d.recargo) > 0 ? ` · recargo ${mxn(Number(d.recargo))}` : ""}
+                        {d.recargo > 0 ? ` · recargo ${mxn(d.recargo)}` : ""}
                       </p>
                     </div>
-                    <span className="font-extrabold">{mxn(Number(d.total))}</span>
+                    <span className="font-extrabold">{mxn(d.total)}</span>
                   </li>
                 ))}
                 <li className="flex justify-between bg-track px-3 py-2 font-extrabold">
@@ -713,7 +734,7 @@ export async function PanelFinanzas({
                 <table className="w-full min-w-[560px] text-left text-sm">
                   <thead className="bg-track">
                     <tr>
-                      {["Fecha", "Concepto", "Categoría", "Cargo", "Recargo", "Total"].map((h) => (
+                      {["Fecha", "Concepto", "Categoría", "Cargo en mora", "Recargo", "Total"].map((h) => (
                         <th key={h} className="px-3 py-2 text-xs">
                           {h}
                         </th>
@@ -726,9 +747,9 @@ export async function PanelFinanzas({
                         <td className="px-3 py-2">{new Date(`${d.fecha}T12:00:00`).toLocaleDateString("es-MX", { day: "2-digit", month: "2-digit", year: "numeric" })}</td>
                         <td className="px-3 py-2">{d.concepto}</td>
                         <td className="px-3 py-2">{d.categoria}</td>
-                        <td className="px-3 py-2">{mxn(Number(d.cargo) - Number(d.pagado))}</td>
-                        <td className="px-3 py-2">{mxn(Number(d.recargo))}</td>
-                        <td className="px-3 py-2 font-extrabold">{mxn(Number(d.total))}</td>
+                        <td className="px-3 py-2">{mxn(d.cargo)}</td>
+                        <td className="px-3 py-2">{mxn(d.recargo)}</td>
+                        <td className="px-3 py-2 font-extrabold">{mxn(d.total)}</td>
                       </tr>
                     ))}
                     <tr className="bg-track font-extrabold">
@@ -745,7 +766,7 @@ export async function PanelFinanzas({
             </details>
           );
         })}
-        {grupos.size === 0 && <p className="border-2 border-navy bg-surface p-4 text-mute">Ninguna unidad tiene saldo abierto.</p>}
+        {grupos.size === 0 && <p className="border-2 border-navy bg-surface p-4 text-mute">Ninguna unidad está en mora.</p>}
       </div>
     );
   } else if (vista === "presupuesto") {
@@ -885,8 +906,8 @@ export async function PanelFinanzas({
           {pestana("fondos", "Fondos")}
           {pestana("morosidad", "Morosidad")}
           {pestana("unidades", "Morosidad por unidad")}
-          {pestana("detalle", "Morosidad detallada")}
-          {pestana("presupuesto", "Presupuesto")}
+          {!comite && pestana("detalle", "Morosidad detallada")}
+          {!comite && pestana("presupuesto", "Presupuesto")}
         </nav>
         <div className="ml-auto flex items-center gap-2 max-md:w-full md:flex-wrap">
           <Link href={enlace(vista, anio - 1)} className="flex min-h-11 min-w-11 touch-manipulation items-center justify-center border-2 border-navy bg-surface px-3 font-extrabold active:brightness-95" aria-label="Año anterior">
@@ -896,12 +917,14 @@ export async function PanelFinanzas({
           <Link href={enlace(vista, anio + 1)} className="flex min-h-11 min-w-11 touch-manipulation items-center justify-center border-2 border-navy bg-surface px-3 font-extrabold active:brightness-95" aria-label="Año siguiente">
             ›
           </Link>
+          {!comite && (
           <a
             href={`/finanzas/exportar?anio=${anio}`}
             className="flex min-h-11 touch-manipulation items-center justify-center border-2 border-navy bg-orange px-3 text-sm font-extrabold text-tinta-fija shadow-[4px_4px_0_var(--navy)] active:brightness-95 max-md:flex-1 md:px-4 md:text-base"
           >
             Descargar Excel
           </a>
+          )}
         </div>
       </div>
       {cuerpo}

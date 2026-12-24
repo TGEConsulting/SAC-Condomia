@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   cargarEstadoFinanciero,
   cargarMorosidad,
+  cargarMoraUnidades,
   cargarPresupuesto,
   ultimoMesCerrado,
   MESES,
@@ -142,32 +143,31 @@ export async function construirLibro(
   }
   [14, 26, 18, 28, 16].forEach((w, i) => (h3.getColumn(i + 1).width = w));
 
-  // ---------- 3b. Morosidad por unidad ----------
-  const { data: porUnidad } = await supabase.rpc("reporte_morosidad_unidades", { p_condominio: condominioId });
+  // ---------- 3b. Morosidad por unidad (cantidades en mora: no pagado al terminar su mes) ----------
+  const mora = await cargarMoraUnidades(supabase, condominioId);
   const h3b = wb.addWorksheet("Morosidad por unidad", { views: [{ state: "frozen", ySplit: 3 }] });
-  h3b.addRow([`${condominio.toUpperCase()} · Morosidad por unidad al ${new Date().toLocaleDateString("es-MX", { timeZone: "America/Mexico_City", day: "2-digit", month: "2-digit", year: "numeric" })}`]).font = { bold: true, size: 13 };
+  h3b.addRow([`${condominio.toUpperCase()} · Cantidades en mora por unidad al ${new Date().toLocaleDateString("es-MX", { timeZone: "America/Mexico_City", day: "2-digit", month: "2-digit", year: "numeric" })}`]).font = { bold: true, size: 13 };
   h3b.addRow([]);
-  h3b.addRow(["Unidad", "Propietario", "Cuotas abiertas", "Cuotas vencidas", "Saldo vencido", "Saldo total", "Recargos", "Días de atraso", "Último pago"]);
+  h3b.addRow(["Unidad", "Propietario", "Meses en mora", "En mora desde", "Cantidad en mora", "Recargos (incluidos)", "Saldo total", "Último pago"]);
   encabezado(h3b, 3);
-  const pu = (porUnidad ?? []) as { unidad: string; propietario: string | null; cuotas_abiertas: number; cuotas_vencidas: number; saldo_vencido: number; saldo_total: number; recargos: number; dias_max_atraso: number | null; ultimo_pago: string | null }[];
+  const pu = mora.unidades;
   pu.forEach((x) =>
-    h3b.addRow([x.unidad, x.propietario ?? "", Number(x.cuotas_abiertas), Number(x.cuotas_vencidas), Number(x.saldo_vencido), Number(x.saldo_total), Number(x.recargos), x.dias_max_atraso ?? "", x.ultimo_pago ? new Date(`${x.ultimo_pago}T12:00:00`) : ""]),
+    h3b.addRow([x.unidad, x.propietario ?? "", x.meses, new Date(`${x.desde}-01T12:00:00`), x.enMora, x.recargos, x.saldoTotal, x.ultimoPago ? new Date(`${x.ultimoPago}T12:00:00`) : ""]),
   );
   if (pu.length) {
-    resaltar(h3b, h3b.addRow(["Total", "", "", "", pu.reduce((s, x) => s + Number(x.saldo_vencido), 0), pu.reduce((s, x) => s + Number(x.saldo_total), 0), pu.reduce((s, x) => s + Number(x.recargos), 0), "", ""]).number);
+    resaltar(h3b, h3b.addRow(["Total", "", "", "", pu.reduce((s, x) => s + x.enMora, 0), pu.reduce((s, x) => s + x.recargos, 0), pu.reduce((s, x) => s + x.saldoTotal, 0), ""]).number);
   }
+  h3b.getColumn(4).numFmt = "mmm yyyy";
   [5, 6, 7].forEach((c) => (h3b.getColumn(c).numFmt = NUM));
-  h3b.getColumn(9).numFmt = "dd/mm/yyyy";
-  [10, 38, 16, 16, 16, 16, 14, 16, 14].forEach((w, i) => (h3b.getColumn(i + 1).width = w));
+  h3b.getColumn(8).numFmt = "dd/mm/yyyy";
+  [10, 38, 14, 14, 18, 18, 16, 14].forEach((w, i) => (h3b.getColumn(i + 1).width = w));
 
-  // ---------- 3c. Morosidad detallada (como la lista de la mesa directiva) ----------
-  const { data: detalle } = await supabase.rpc("reporte_morosidad_detalle", { p_condominio: condominioId });
+  // ---------- 3c. Morosidad detallada (cargos en mora, como la lista de la mesa directiva) ----------
   const h3c = wb.addWorksheet("Morosidad detallada", { views: [{ state: "frozen", ySplit: 1 }] });
-  h3c.addRow(["Fecha", "Concepto", "Categoría", "Cargo", "Recargo", "Total"]);
+  h3c.addRow(["Fecha", "Concepto", "Categoría", "Cargo en mora", "Recargo", "Total"]);
   encabezado(h3c, 1);
-  const det = (detalle ?? []) as { unidad: string; propietario: string | null; fecha: string; concepto: string; categoria: string; cargo: number; recargo: number; pagado: number; total: number }[];
-  const porU = new Map<string, typeof det>();
-  det.forEach((d) => porU.set(d.unidad, [...(porU.get(d.unidad) ?? []), d]));
+  const porU = new Map<string, typeof mora.cargos>();
+  mora.cargos.forEach((d) => porU.set(d.unidad, [...(porU.get(d.unidad) ?? []), d]));
   let granC = 0;
   let granR = 0;
   porU.forEach((filas, unidad) => {
@@ -176,10 +176,9 @@ export async function construirLibro(
     let sc = 0;
     let sr = 0;
     filas.forEach((d) => {
-      const cargo = Number(d.cargo) - Number(d.pagado);
-      sc += cargo;
-      sr += Number(d.recargo);
-      h3c.addRow([new Date(`${d.fecha}T12:00:00`), d.concepto, d.categoria, cargo, Number(d.recargo), cargo + Number(d.recargo)]);
+      sc += d.cargo;
+      sr += d.recargo;
+      h3c.addRow([new Date(`${d.fecha}T12:00:00`), d.concepto, d.categoria, d.cargo, d.recargo, d.cargo + d.recargo]);
     });
     granC += sc;
     granR += sr;

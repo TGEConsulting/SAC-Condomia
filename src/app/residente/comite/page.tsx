@@ -33,7 +33,8 @@ export default async function ComiteResidente({
         condominioId={condominioId}
         base="/residente/comite"
         anio={Number.isInteger(a) && a >= 2020 && a <= 2100 ? a : Number(hoyISO().slice(0, 4))}
-        vista={vista === "fondos" || vista === "morosidad" || vista === "unidades" || vista === "detalle" || vista === "presupuesto" ? vista : "estado"}
+        vista={vista === "fondos" || vista === "morosidad" || vista === "unidades" ? vista : "estado"}
+        comite
       />
     </div>
   );

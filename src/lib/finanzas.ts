@@ -187,3 +187,77 @@ export function ultimoMesCerrado(anio: number, hoy = new Date()): number {
   if (anio > actual) return 0;
   return mes - 1;
 }
+
+export type CargoEnMora = { unidad: string; propietario: string | null; fecha: string; concepto: string; categoria: string; cargo: number; recargo: number; total: number };
+export type UnidadEnMora = { unidad: string; propietario: string | null; meses: number; desde: string; enMora: number; recargos: number; saldoTotal: number; ultimoPago: string | null };
+
+/**
+ * Morosidad por unidad y detallada en cantidades en mora: lo que no se pagó al terminar su mes de pago
+ * (el mes de la cuota ya pasó). Lo del mes en curso todavía no está en mora y solo cuenta en el saldo total.
+ */
+export async function cargarMoraUnidades(supabase: SupabaseClient, condominioId: string): Promise<{ cargos: CargoEnMora[]; unidades: UnidadEnMora[] }> {
+  const mesHoy = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date()).slice(0, 7);
+  type Q = { unidad: string; concepto: string; tipo: string; periodo: string | null; vence: string; vence_efectiva: string | null; monto: number; recargo: number; monto_pagado: number };
+  // Supabase entrega como máximo 1,000 filas por consulta: se leen por páginas.
+  const abiertas: Q[] = [];
+  for (let desde = 0; desde < 100000; desde += 1000) {
+    const { data, error } = await supabase
+      .from("cuotas")
+      .select("unidad, concepto, tipo, periodo, vence, vence_efectiva, monto, recargo, monto_pagado")
+      .eq("condominio_id", condominioId)
+      .not("estado", "in", "(pagada,cancelada)")
+      .order("id")
+      .range(desde, desde + 999);
+    if (error) throw new Error(`No se pudo leer la morosidad: ${error.message}`);
+    abiertas.push(...((data ?? []) as Q[]));
+    if (!data || data.length < 1000) break;
+  }
+  const [{ data: unidadesData }, { data: porUnidad }] = await Promise.all([
+    supabase.from("unidades").select("numero, propietario").eq("condominio_id", condominioId),
+    supabase.rpc("reporte_morosidad_unidades", { p_condominio: condominioId }),
+  ]);
+  const propietario = new Map(((unidadesData ?? []) as { numero: string; propietario: string | null }[]).map((u) => [u.numero, u.propietario]));
+  const ultimo = new Map(((porUnidad ?? []) as { unidad: string; ultimo_pago: string | null }[]).map((u) => [u.unidad, u.ultimo_pago]));
+  const categoria = (t: string) => (t === "fondo_reserva" ? "Fondo de reserva" : t === "extraordinaria" ? "Extraordinaria" : "Mantenimiento");
+  const saldo = new Map<string, number>();
+  const cargos: (CargoEnMora & { mes: string })[] = [];
+  for (const q of abiertas) {
+    const total = Math.round((Number(q.monto) + Number(q.recargo) - Number(q.monto_pagado)) * 100) / 100;
+    if (total <= 0.009) continue;
+    saldo.set(q.unidad, (saldo.get(q.unidad) ?? 0) + total);
+    // En mora: su mes de pago (el del vencimiento efectivo) ya terminó.
+    const mes = (q.vence_efectiva ?? q.vence).slice(0, 7);
+    if (mes >= mesHoy) continue;
+    cargos.push({
+      unidad: q.unidad,
+      propietario: propietario.get(q.unidad) ?? null,
+      fecha: q.periodo ?? q.vence,
+      concepto: q.concepto,
+      categoria: categoria(q.tipo),
+      cargo: Math.round((total - Number(q.recargo)) * 100) / 100,
+      recargo: Number(q.recargo),
+      total,
+      mes,
+    });
+  }
+  const porNumero = (a: string, b: string) => a.localeCompare(b, "es", { numeric: true });
+  cargos.sort((a, b) => porNumero(a.unidad, b.unidad) || a.fecha.localeCompare(b.fecha) || a.categoria.localeCompare(b.categoria));
+  const grupos = new Map<string, typeof cargos>();
+  for (const d of cargos) grupos.set(d.unidad, [...(grupos.get(d.unidad) ?? []), d]);
+  const unidades = [...grupos.entries()]
+    .map(([unidad, filas]) => {
+      const meses = [...new Set(filas.map((f) => f.mes))].sort();
+      return {
+        unidad,
+        propietario: filas[0].propietario,
+        meses: meses.length,
+        desde: meses[0],
+        enMora: Math.round(filas.reduce((s, f) => s + f.total, 0) * 100) / 100,
+        recargos: filas.reduce((s, f) => s + f.recargo, 0),
+        saldoTotal: Math.round((saldo.get(unidad) ?? 0) * 100) / 100,
+        ultimoPago: ultimo.get(unidad) ?? null,
+      };
+    })
+    .sort((a, b) => b.enMora - a.enMora || porNumero(a.unidad, b.unidad));
+  return { cargos, unidades };
+}
