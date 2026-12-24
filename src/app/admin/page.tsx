@@ -1,25 +1,26 @@
 import Link from "next/link";
 import { conVenceEfectivo } from "@/lib/cuotas";
 import { contextoAdmin } from "@/lib/contexto";
-import { fechaCorta, fechaHora, haceDias, hoyISO, nombreMes, ultimosMeses } from "@/lib/fechas";
-import { cargarEstadoFinanciero, mxn } from "@/lib/finanzas";
+import { fechaCorta, fechaHora, haceDias, hoyISO, ultimosMeses } from "@/lib/fechas";
 import { BotonEnvio } from "./componentes";
 import { Etiqueta, Titulo } from "./ui";
 import { atenderSOS } from "./sos-acciones";
 import { moduloActivo, moduloDeRuta } from "@/lib/modulos";
+import { TableroResumen } from "./tablero-resumen";
 
 export const metadata = { title: "Resumen · Administración" };
 
-export default async function Resumen() {
+export default async function Resumen({ searchParams }: { searchParams: Promise<{ anio?: string; mes?: string }> }) {
+  const { anio: anioParam, mes: mesParam } = await searchParams;
   const { supabase, condominioId, condominio } = await contextoAdmin();
   const hoy = hoyISO();
+  // Periodo del tablero: año (hasta el actual) y, si se eligió, un mes que ya haya empezado
+  const anioTablero = /^\d{4}$/.test(anioParam ?? "") && anioParam! <= hoy.slice(0, 4) ? anioParam! : hoy.slice(0, 4);
+  const mesTablero = /^(0[1-9]|1[0-2])$/.test(mesParam ?? "") && `${anioTablero}-${mesParam}` <= hoy.slice(0, 7) ? mesParam! : "";
   const meses = ultimosMeses(6);
   const desde = `${meses[0]}-01`;
-  const mesActual = hoy.slice(0, 7);
-  const inicioMes = `${mesActual}-01`;
-  const anio = Number(hoy.slice(0, 4));
 
-  const [visitas, paquetes, incidencias, cuotas, reservas, comunicados, proximas, sos, abonosMes, gastosPend, avisosPend, unidades, cuentaPagos, invitados, reglas, estado] = await Promise.all([
+  const [visitas, paquetes, incidencias, cuotas, reservas, comunicados, proximas, sos, gastosPend, avisosPend, unidades, cuentaPagos, invitados, reglas] = await Promise.all([
     supabase.from("visitas").select("id", { count: "exact", head: true }).eq("condominio_id", condominioId).eq("fecha", hoy),
     supabase.from("paquetes").select("id", { count: "exact", head: true }).eq("condominio_id", condominioId).in("estado", ["esperado", "recibido"]),
     supabase.from("incidencias").select("id, categoria, prioridad, ubicacion").eq("condominio_id", condominioId).neq("estado", "cerrada").neq("estado", "resuelta"),
@@ -28,36 +29,18 @@ export default async function Resumen() {
     supabase.from("comunicados").select("id, titulo, creado_en").eq("condominio_id", condominioId).order("creado_en", { ascending: false }).limit(4),
     supabase.from("reservaciones").select("id, area, fecha, estado").eq("condominio_id", condominioId).gte("fecha", hoy).order("fecha").limit(4),
     supabase.from("alertas_sos").select("id, creado_en, motivo").eq("condominio_id", condominioId).eq("atendida", false).gte("creado_en", haceDias(7)).order("creado_en", { ascending: false }).limit(5),
-    supabase.from("abonos").select("monto").eq("condominio_id", condominioId).eq("sin_ingreso", false).gte("fecha", inicioMes),
     supabase.from("gastos").select("id", { count: "exact", head: true }).eq("condominio_id", condominioId).eq("estado", "pendiente"),
     supabase.from("avisos_pago").select("id", { count: "exact", head: true }).eq("condominio_id", condominioId).eq("estado", "pendiente"),
     supabase.from("unidades").select("cuota_mensual, activa").eq("condominio_id", condominioId),
     supabase.from("cuentas").select("id", { count: "exact", head: true }).eq("condominio_id", condominioId).eq("recibe_pagos", true).not("clabe", "is", null),
     supabase.from("contactos_unidad").select("id", { count: "exact", head: true }).eq("condominio_id", condominioId).not("invitado_en", "is", null),
     supabase.from("cobranza_reglas").select("auto_generar_cuotas, auto_recargos, envio_estado_cuenta").eq("condominio_id", condominioId).maybeSingle(),
-    cargarEstadoFinanciero(supabase, condominioId, anio),
   ]);
 
   const lista = conVenceEfectivo(cuotas.data);
   const saldoDe = (c: { monto: number; recargo: number; monto_pagado: number }) =>
     Math.max(0, Number(c.monto) + Number(c.recargo) - Number(c.monto_pagado));
-  // Morosidad en dinero: saldo vencido entre lo facturado en el periodo
   const morosas = lista.filter((c) => c.vence < hoy && saldoDe(c) > 0.009);
-  const facturado = lista.filter((c) => c.vence < hoy).reduce((s, c) => s + Number(c.monto) + Number(c.recargo), 0);
-  const vencido = morosas.reduce((s, c) => s + saldoDe(c), 0);
-  const morosidad = facturado ? Math.round((vencido / facturado) * 100) : 0;
-  const porMes = meses.map((m) => ({ m, n: morosas.filter((c) => c.vence.startsWith(m)).length }));
-  const max = Math.max(1, ...porMes.map((x) => x.n));
-  const { data: devueltoMes } = await supabase.from("devoluciones").select("monto").eq("condominio_id", condominioId).gte("fecha", inicioMes);
-  const cobradoMes = (abonosMes.data ?? []).reduce((s, a) => s + Number(a.monto), 0) - (devueltoMes ?? []).reduce((s, d) => s + Number(d.monto), 0);
-  const saldoCuentas = estado.saldoFinal[Number(hoy.slice(5, 7)) - 1] ?? 0;
-
-  const finanzas = [
-    { etiqueta: "Cobrado este mes", valor: mxn(cobradoMes), tono: "text-navy", href: "/admin/cobranza" },
-    { etiqueta: "Vencido por cobrar", valor: mxn(vencido), tono: vencido > 0 ? "text-red" : "text-navy", href: "/admin/cobranza" },
-    { etiqueta: "Morosidad", valor: `${morosidad}%`, tono: morosidad >= 15 ? "text-red" : "text-navy", href: "/admin/cobranza" },
-    { etiqueta: "Saldo en cuentas", valor: mxn(saldoCuentas), tono: "text-navy", href: "/admin/finanzas" },
-  ];
   const indicadores = [
     { etiqueta: "Visitas del día", valor: visitas.count ?? 0, href: "/admin/visitas" },
     { etiqueta: "Entregas pendientes", valor: paquetes.count ?? 0, href: "/admin/paqueteria" },
@@ -156,27 +139,8 @@ export default async function Resumen() {
         </section>
       )}
 
-      {/* En teléfono cada indicador financiero es un renglón (nombre a la izquierda, monto a la derecha); desde tableta, tarjetas. */}
-      <div className="grid gap-2 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
-        {finanzas.map((i) => {
-          const clase = "flex min-h-14 items-center justify-between gap-3 border-2 border-navy bg-surface px-4 py-2 shadow-[6px_6px_0_var(--navy)] sm:block sm:p-4";
-          const contenido = (
-            <>
-              <span className="block text-sm font-semibold text-mute">{i.etiqueta}</span>
-              <span className={`block text-xl font-extrabold tabular-nums sm:text-3xl ${i.tono}`}>{i.valor}</span>
-            </>
-          );
-          return conModulo(i.href) ? (
-            <Link key={i.etiqueta} href={i.href} className={`${clase} touch-manipulation hover:bg-track active:bg-track`}>
-              {contenido}
-            </Link>
-          ) : (
-            <div key={i.etiqueta} className={clase}>
-              {contenido}
-            </div>
-          );
-        })}
-      </div>
+      <TableroResumen supabase={supabase} condominioId={condominioId} anio={anioTablero} mes={mesTablero} hoy={hoy} />
+
       <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-4">
         {indicadores.map((i) => {
           const clase = "block border-2 border-navy bg-surface p-3 sm:p-4";
@@ -215,19 +179,6 @@ export default async function Resumen() {
               ))}
             </ul>
           )}
-        </section>
-
-        <section className="border-2 border-navy bg-surface p-5">
-          <h2 className="mb-3 text-xl">Cuotas vencidas, últimos 6 meses</h2>
-          <div className="flex h-40 items-end gap-3" role="img" aria-label={`Cuotas vencidas por mes: ${porMes.map(({ m, n }) => `${nombreMes(m)} ${n}`).join(", ")}`}>
-            {porMes.map(({ m, n }) => (
-              <div key={m} className="flex flex-1 flex-col items-center justify-end gap-1">
-                <span className="text-sm font-extrabold">{n}</span>
-                <div className="w-full rounded-t-md bg-orange" style={{ height: `${(n / max) * 100}px`, minHeight: 4 }} />
-                <span className="text-xs capitalize text-mute">{nombreMes(m)}</span>
-              </div>
-            ))}
-          </div>
         </section>
 
         <section className="border-2 border-navy bg-surface p-5">

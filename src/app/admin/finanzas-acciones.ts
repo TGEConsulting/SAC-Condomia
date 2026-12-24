@@ -302,12 +302,19 @@ export async function aplicarSaldoFavor(cuotaId: string) {
 }
 
 /** Pago anticipado: el depósito entra al banco como ingreso y queda como saldo a favor de la unidad para aplicarlo después a sus cuotas. */
+/** Vuelve al estado de cuenta de la unidad si el formulario se envió desde ahí; si no, a Cobranza. */
+function rutaUnidad(formData: FormData): string {
+  const volver = texto(formData, "volver");
+  return /^\/admin\/cobranza\/unidad\/[^/?#]+$/.test(volver) ? volver : "/admin/cobranza";
+}
+
 export async function registrarPagoAnticipado(formData: FormData) {
   const { supabase, condominioId } = await contextoAdmin();
+  const ruta = rutaUnidad(formData);
   const unidad = texto(formData, "unidad");
   const monto = numero(formData, "monto");
   const fecha = texto(formData, "fecha");
-  if (!unidad || !(monto > 0) || !fechaOk(fecha)) aviso("/admin/cobranza", "error", "Revisa la unidad, el monto y la fecha.");
+  if (!unidad || !(monto > 0) || !fechaOk(fecha)) aviso(ruta, "error", "Revisa la unidad, el monto y la fecha.");
   const { error } = await supabase.rpc("registrar_pago_anticipado", {
     p_condominio: condominioId,
     p_unidad: unidad,
@@ -317,9 +324,10 @@ export async function registrarPagoAnticipado(formData: FormData) {
     p_nota: texto(formData, "nota") || null,
   });
   revalidatePath("/admin/cobranza");
+  revalidatePath(ruta);
   revalidatePath("/admin/finanzas");
-  if (error) aviso("/admin/cobranza", "error", mensajeDe(error));
-  aviso("/admin/cobranza", "ok", `Pago anticipado de ${monto.toLocaleString("es-MX", { style: "currency", currency: "MXN" })} registrado como saldo a favor de la unidad ${unidad}.`);
+  if (error) aviso(ruta, "error", mensajeDe(error));
+  aviso(ruta, "ok", `Pago anticipado de ${monto.toLocaleString("es-MX", { style: "currency", currency: "MXN" })} registrado como saldo a favor de la unidad ${unidad}.`);
 }
 
 /** Confirma el pago de la cuota (total o parcial): genera su recibo con folio pero NO cuenta como ingreso. */
@@ -337,7 +345,7 @@ export async function confirmarSinAbonar(cuotaId: string, formData: FormData) {
 /** Cobro de tags vehiculares o peatonales: una cuota por unidad (cantidad × precio), sin chocar con la cuota ordinaria del mes. */
 export async function cobrarTags(formData: FormData) {
   const { supabase, condominioId } = await contextoAdmin();
-  const ruta = "/admin/cobranza";
+  const ruta = rutaUnidad(formData);
   const clase = texto(formData, "clase") === "peatonal" ? "peatonal" : "vehicular";
   const precio = numero(formData, "precio");
   const cantidadBase = Math.max(1, Math.floor(numero(formData, "cantidad")) || 1);
@@ -369,10 +377,11 @@ export async function cobrarTags(formData: FormData) {
   }));
   const { error } = await supabase.from("cuotas").insert(filas);
   revalidatePath(ruta);
+  revalidatePath("/admin/cobranza");
   revalidatePath("/admin");
   if (error) aviso(ruta, "error", "No se pudieron crear los cobros de tags. Intenta de nuevo.");
   const total = filas.reduce((t, x) => t + x.monto, 0);
-  aviso(ruta, "ok", `Se crearon ${filas.length} cobros de tag ${clase} por ${total.toLocaleString("es-MX", { style: "currency", currency: "MXN" })}. Búscalos en la tabla con el filtro «Con saldo».`);
+  aviso(ruta, "ok", `Se crearon ${filas.length} cobros de tag ${clase} por ${total.toLocaleString("es-MX", { style: "currency", currency: "MXN" })}. ${ruta === "/admin/cobranza" ? "Búscalos en la tabla con el filtro «Con saldo»." : "Ya aparecen en el estado de cuenta."}`);
 }
 
 export async function editarCuota(cuotaId: string, formData: FormData) {

@@ -6,6 +6,7 @@ import { mxn } from "@/lib/finanzas";
 import { BotonImprimir } from "../../../estados-bancarios/firmas/imprimir";
 import { Aviso, celda, Datos, Etiqueta, Tabla, Titulo } from "../../../ui";
 import { FormularioPago } from "../../[id]/formulario-pago";
+import { AccionesUnidad } from "./acciones-unidad";
 
 export const metadata = { title: "Estado de cuenta · Unidad · Administración" };
 
@@ -113,6 +114,7 @@ export default async function EstadoDeCuenta({
         {unidad ? ` · Cuota mensual ${mxn(Number(unidad.cuota_mensual))}` : ""}
       </p>
       <Aviso ok={ok} error={error} />
+      <AccionesUnidad numero={numero} volver={base} hoy={hoy} cuentasPago={cuentasPago ?? []} abierto={!!error} />
 
       <div className="print:hidden">
         <Datos

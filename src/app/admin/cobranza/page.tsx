@@ -5,9 +5,8 @@ import { conOrden, leerOrden, ordenarLista, type CamposOrden } from "../orden-ta
 import { contextoAdmin } from "@/lib/contexto";
 import { fechaCorta, hoyISO } from "@/lib/fechas";
 import { mxn } from "@/lib/finanzas";
-import { crearCuota } from "../acciones";
-import { BotonConfirmar, BotonEnvio } from "../componentes";
-import { cobrarTags, generarCuotasMes, generarExtraordinaria, registrarPagoAnticipado } from "../finanzas-acciones";
+import { BotonConfirmar } from "../componentes";
+import { generarCuotasMes, generarExtraordinaria } from "../finanzas-acciones";
 import { TableroCobranza } from "./tablero-cobranza";
 import { Aviso, botonPrimario, campo, celda, Datos, Etiqueta, paginar, Paginas, Tabla, Titulo } from "../ui";
 
@@ -112,7 +111,6 @@ export default async function Cobranza({
   const { data: favorData } = await favorQ;
   const aFavor = (favorData ?? []).reduce((s, x) => s + Number(x.monto) - Number(x.aplicado), 0);
   const { data: proyectos } = await supabase.from("proyectos").select("id, nombre").eq("condominio_id", condominioId).eq("cerrado", false).order("nombre");
-  const { data: cuentasPago } = await supabase.from("cuentas").select("id, nombre").eq("condominio_id", condominioId).eq("activa", true).eq("recibe_pagos", true).order("nombre");
 
   const filtro = (e: string, texto: string) => (
     <Link
@@ -151,10 +149,8 @@ export default async function Cobranza({
       </div>
       <Aviso ok={ok} error={error} />
 
-      <TableroCobranza supabase={supabase} condominioId={condominioId} anio={anio} hoy={hoy} />
-
-      {/* Los formularios de alta van plegados para que las cuotas queden a la vista; se abren si hubo un error. */}
-      <div className="mb-3 grid gap-3 lg:grid-cols-3 lg:items-start">
+      {/* Cargos para todo el condominio, arriba y plegados; se abren si hubo un error. Los de una sola unidad están en su estado de cuenta. */}
+      <div className="mb-3 grid gap-3 lg:grid-cols-2 lg:items-start">
         <details className="border-2 border-navy bg-surface" open={!!error}>
         <summary className="con-flecha flex min-h-11 cursor-pointer items-center px-5 py-2 text-lg font-extrabold"><span>Generar las cuotas de un mes</span></summary>
         <form action={generarCuotasMes} className="grid gap-3 border-t border-line p-5 sm:grid-cols-2 sm:items-end">
@@ -226,105 +222,11 @@ export default async function Cobranza({
         </form>
         </details>
 
-        <details className="border-2 border-navy bg-surface" open={!!error}>
-        <summary className="con-flecha flex min-h-11 cursor-pointer items-center px-5 py-2 text-lg font-extrabold"><span>Registrar pago anticipado</span></summary>
-        <form action={registrarPagoAnticipado} className="grid gap-3 border-t border-line p-5 sm:grid-cols-2 sm:items-end">
-          <p className="text-sm text-mute sm:col-span-2">
-            Para un depósito que aún no corresponde a una cuota. Entra al banco como ingreso y queda como saldo a favor de la unidad; al aplicarlo a sus cuotas el recibo se genera sin ingreso.
-          </p>
-          <label className="block text-sm font-semibold">
-            Unidad
-            <input name="unidad" required placeholder="27" className={campo} />
-          </label>
-          <label className="block text-sm font-semibold">
-            Monto
-            <input name="monto" type="number" min={0.01} step="0.01" inputMode="decimal" required className={campo} />
-          </label>
-          <label className="block text-sm font-semibold">
-            Fecha del depósito
-            <input name="fecha" type="date" defaultValue={hoy} max={hoy} required className={campo} />
-          </label>
-          <label className="block text-sm font-semibold">
-            Cuenta de depósito
-            <select name="cuenta" required className={campo}>
-              {(cuentasPago ?? []).map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.nombre}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="block text-sm font-semibold sm:col-span-2">
-            Nota (opcional)
-            <input name="nota" className={campo} />
-          </label>
-          <BotonEnvio className={`${botonPrimario} sm:col-span-2`} pendiente="Registrando…">
-            Registrar pago anticipado
-          </BotonEnvio>
-        </form>
-        </details>
       </div>
 
-      <details className="mb-3 border-2 border-navy bg-surface px-5 py-1">
-        <summary className="con-flecha flex min-h-11 cursor-pointer items-center text-lg font-extrabold"><span>Cobro de tags (vehiculares o peatonales)</span></summary>
-        <form action={cobrarTags} className="mb-4 mt-2 grid gap-4 md:grid-cols-4 md:items-end">
-          <label className="block text-sm font-semibold">
-            Tipo de tag
-            <select name="clase" className={campo}>
-              <option value="vehicular">Vehicular</option>
-              <option value="peatonal">Peatonal</option>
-            </select>
-          </label>
-          <label className="block text-sm font-semibold">
-            Precio por tag (MXN)
-            <input name="precio" type="number" min={1} step="0.01" inputMode="decimal" required className={campo} />
-          </label>
-          <label className="block text-sm font-semibold">
-            Cantidad por unidad
-            <input name="cantidad" type="number" min={1} max={20} defaultValue={1} className={campo} />
-          </label>
-          <label className="block text-sm font-semibold">
-            Vence
-            <input name="vence" type="date" required className={campo} />
-          </label>
-          <label className="block text-sm font-semibold md:col-span-4">
-            Unidades (una por línea; para otra cantidad escribe «unidad, cantidad», por ejemplo 12, 2)
-            <textarea name="unidades" required rows={4} placeholder={"5\n12, 2\n40"} className={`${campo} py-2`} />
-          </label>
-          <BotonConfirmar className={`${botonPrimario} md:col-span-4 md:justify-self-start`} mensaje="¿Crear los cobros de tags para las unidades indicadas?">Crear los cobros</BotonConfirmar>
-        </form>
-      </details>
+      <p className="-mt-1 mb-4 text-sm text-mute">Pago anticipado, cobro de tags y cuota individual: en el estado de cuenta de cada unidad (filtro «Unidad» o la tabla «Resumen por unidad»).</p>
 
-      <details className="mb-6 border-2 border-navy bg-surface px-5 py-1">
-        <summary className="con-flecha flex min-h-11 cursor-pointer items-center text-lg font-extrabold"><span>Nueva cuota individual</span></summary>
-        <form action={crearCuota} className="mb-4 mt-2 grid gap-4 md:grid-cols-[1fr_2fr_1.2fr_1fr_1fr_auto] md:items-end">
-          <label className="block text-sm font-semibold">
-            Unidad
-            <input name="unidad" required className={campo} />
-          </label>
-          <label className="block text-sm font-semibold">
-            Concepto
-            <input name="concepto" required defaultValue="Cuota ordinaria" className={campo} />
-          </label>
-          <label className="block text-sm font-semibold">
-            Tipo
-            <select name="tipo" defaultValue="extraordinaria" className={campo}>
-              <option value="extraordinaria">Extraordinaria / otro cargo</option>
-              <option value="ordinaria">Cuota ordinaria</option>
-              <option value="fondo_reserva">Fondo de reserva</option>
-            </select>
-          </label>
-          <label className="block text-sm font-semibold">
-            Monto (MXN)
-            <input name="monto" type="number" min={1} step="0.01" inputMode="decimal" required className={campo} />
-          </label>
-          <label className="block text-sm font-semibold">
-            Vence
-            <input name="vence" type="date" required className={campo} />
-          </label>
-          <BotonEnvio className={botonPrimario} pendiente="Creando…">Crear</BotonEnvio>
-        </form>
-      </details>
+      <TableroCobranza supabase={supabase} condominioId={condominioId} anio={anio} hoy={hoy} />
 
       <details id="cuotas" open={listaAbierta} className="group mt-6">
         <summary className="con-flecha flex min-h-12 cursor-pointer touch-manipulation items-center border-2 border-navy bg-surface px-4 text-lg font-extrabold">
