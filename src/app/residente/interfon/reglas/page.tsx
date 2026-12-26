@@ -22,7 +22,7 @@ export default async function ReglasCasa({ searchParams }: { searchParams: Promi
   const r = leidas && { ...leidas, reglas: leidas.reglas.map((x) => (esReglaCasa(x.regla) ? x : { ...x, regla: REGLA_INICIAL, por: null, cuando: null })) };
   return (
     <>
-      <Regreso href="/residente/interfon">Caseta</Regreso>
+      <Regreso href="/residente/interfon/llamadas">Llamadas y avisos</Regreso>
       <h1 className="text-2xl">Si nadie contesta</h1>
       {ok && <p role="status" className="rounded-lg bg-green-soft p-3 text-sm font-semibold">{ok}</p>}
       {error && <p role="alert" className="rounded-lg bg-red-soft p-3 text-sm font-semibold text-red">{error}</p>}
