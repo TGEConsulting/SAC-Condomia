@@ -4,7 +4,7 @@ import { urlsFirmadas } from "@/lib/fotos";
 import { Miniatura } from "@/app/miniatura";
 import { celda, Etiqueta, Tabla, Titulo } from "../ui";
 import { Paginacion } from "../visitas/paginacion";
-import { autorizacionEntrega } from "@/lib/entregas";
+import { autorizacionEntrega, cierreEntrega } from "@/lib/entregas";
 import { Renglon, Renglones } from "@/app/renglon";
 
 export const metadata = { title: "Entregas / Servicios · Administración" };
@@ -31,7 +31,17 @@ export default async function Paqueteria({ searchParams }: { searchParams: Promi
   const enlace = (n: number) => (n > 1 ? `/admin/paqueteria?pagina=${n}` : "/admin/paqueteria");
   const paquetes = data ?? [];
   const fotos = await urlsFirmadas(supabase, paquetes.flatMap((p) => [p.foto_url, p.foto_placa, p.foto_ine]));
-  const estado = (p: { estado: string; cierre_automatico?: boolean | null }) => <Etiqueta tono={TONO[p.estado]}>{p.cierre_automatico ? "venció sin llegar" : p.estado.replace("_", " ")}</Etiqueta>;
+  const estado = (p: { estado: string; cierre_automatico?: boolean | null }) => {
+    const cierre = cierreEntrega(p);
+    return <Etiqueta tono={cierre?.tono ?? TONO[p.estado]}>{cierre?.texto ?? p.estado.replace("_", " ")}</Etiqueta>;
+  };
+  /** Lo que contestó la casa, o por qué se cerró sin respuesta. */
+  const comentario = (p: { estado: string; cierre_comentario?: string | null; sin_recibir_en?: string | null }) =>
+    p.cierre_comentario ? (
+      <span className="block text-xs text-mute">{p.cierre_comentario}</span>
+    ) : p.estado === "recibido" && p.sin_recibir_en ? (
+      <span className="block text-xs font-semibold text-red">El residente dice que no la tiene ({fechaHora(p.sin_recibir_en)})</span>
+    ) : null;
   const autorizacion = (p: { origen?: string | null; modo?: string | null; interfon_regla_id?: string | null }) => {
     const a = autorizacionEntrega(p);
     return <Etiqueta tono={a.autorizada ? "verde" : a.porRegla ? "ambar" : "gris"}>{a.porRegla ? "Por regla de la casa" : a.autorizada ? "Autorizada por residente" : "Sin autorización"}</Etiqueta>;
@@ -55,6 +65,7 @@ export default async function Paqueteria({ searchParams }: { searchParams: Promi
               <Renglon key={p.id} titulo={`Unidad ${p.unidad ?? "—"}`} detalle={[p.mensajeria ?? "Empresa sin indicar", p.llegada_en ? fechaHora(p.llegada_en) : null].filter(Boolean).join(" · ")} estado={estado(p)}>
                 <div className="space-y-2">
                   {autorizacion(p)}
+                  {comentario(p)}
                   <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
                     <dt className="font-semibold text-mute">Entrega</dt>
                     <dd>{autorizacionEntrega(p).modo}</dd>
@@ -100,7 +111,12 @@ export default async function Paqueteria({ searchParams }: { searchParams: Promi
               <td className={`${celda} font-mono`}>{p.guia ?? "—"}</td>
               <td className={celda}>{autorizacion(p)}</td>
               <td className={celda}>{autorizacionEntrega(p).modo}</td>
-              <td className={celda}>{estado(p)}</td>
+              <td className={celda}>
+                <div>
+                  {estado(p)}
+                  {comentario(p)}
+                </div>
+              </td>
               <td className={celda}>{p.llegada_en ? fechaHora(p.llegada_en) : "—"}</td>
               <td className={celda}>{p.repartidor ?? "—"}</td>
               <td className={celda}>{p.placa ?? "—"}</td>

@@ -94,7 +94,7 @@ export function AvisosVisita({ userId, condominioId }: { userId: string; condomi
     router.refresh();
   }
 
-  function sigueAqui(id: string) {
+  async function sigueAqui(id: string) {
     const p = pospuestas();
     const ahora = Date.now();
     for (const k of Object.keys(p)) if (p[k] < ahora) delete p[k];
@@ -103,9 +103,13 @@ export function AvisosVisita({ userId, condominioId }: { userId: string; condomi
       localStorage.setItem(CLAVE, JSON.stringify(p));
     } catch {}
     setDentro((lista) => lista.filter((v) => v.id !== id));
+    // La respuesta también se guarda: así la visita no se cierra a los 3 días como si nadie hubiera contestado.
+    const { error } = await createClient().rpc("residente_visita_sigue", { p_visita: id });
+    if (error) setFallo("No se pudo guardar tu respuesta. Abre Visitas y contesta otra vez.");
+    else router.refresh();
   }
 
-  if (!ingresos.length && !dentro.length) return null;
+  if (!ingresos.length && !dentro.length && !fallo) return null;
 
   return (
     <section

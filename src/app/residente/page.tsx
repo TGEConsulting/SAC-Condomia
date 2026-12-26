@@ -5,8 +5,7 @@ import { contextoRol } from "@/lib/contexto";
 import { moduloActivo } from "@/lib/modulos";
 import { fechaCorta, haceDias, hoyISO } from "@/lib/fechas";
 import { Etiqueta } from "@/app/admin/ui";
-import { BotonConfirmar } from "@/app/admin/componentes";
-import { confirmarPaquete } from "./acciones";
+import { RespuestaEntrega } from "./por-confirmar";
 import { DatosDePago } from "./datos-pago";
 import { BotonPagar } from "./boton-pagar";
 import { Tarjeta } from "./tarjeta";
@@ -40,7 +39,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
 
   const [aviso, paquete, cuota, reserva, incidencia, contacto, avisoPriv, firmaPriv] = await Promise.all([
     supabase.from("comunicados").select("titulo, creado_en").eq("condominio_id", condominioId).is("programado_para", null).gte("creado_en", haceDias(30)).order("creado_en", { ascending: false }).limit(1),
-    supabase.from("paquetes").select("id, mensajeria, estado, modo").or(`residente_id.eq.${user.id},unidad.eq.${unidad ?? "-"}`).in("estado", ["esperado", "recibido"]).order("creado_en", { ascending: false }).limit(1),
+    supabase.from("paquetes").select("id, mensajeria, estado, modo, sin_recibir_en").or(`residente_id.eq.${user.id},unidad.eq.${unidad ?? "-"}`).in("estado", ["esperado", "recibido"]).order("creado_en", { ascending: false }).limit(1),
     supabase.from("cuotas").select("id, concepto, monto, recargo, monto_pagado, vence, estado, vence_efectiva").eq("condominio_id", condominioId).eq("unidad", unidad ?? "").not("estado", "in", "(pagada,cancelada)").order("vence").limit(1),
     supabase.from("reservaciones").select("area, fecha, estado").eq("residente_id", user.id).gte("fecha", hoy).order("fecha").limit(1),
     supabase.from("incidencias").select("categoria, estado").eq("reportada_por", user.id).not("estado", "in", "(resuelta,cerrada)").order("creado_en", { ascending: false }).limit(1),
@@ -87,17 +86,13 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
   if (on("paqueteria")) {
     if (p)
       tarjetas.push({
-        orden: p.estado === "recibido" ? 1 : 5,
+        orden: p.estado === "recibido" && !p.sin_recibir_en ? 1 : 5,
         nodo: (
-          <Tarjeta key="paquete" titulo={p.estado === "recibido" ? "Tu entrega ya llegó" : "Entregas"}>
+          <Tarjeta key="paquete" titulo={p.estado === "recibido" && !p.sin_recibir_en ? "¿Recibiste tu entrega?" : "Entregas"}>
             <div className="space-y-2">
               <p className="font-extrabold">{p.mensajeria ?? "Entrega"}</p>
               {p.estado === "recibido" ? (
-                <form action={confirmarPaquete.bind(null, p.id)}>
-                  <BotonConfirmar mensaje="¿Confirmas que ya tienes tu paquete? Quedará como entregado." className={`min-h-11 w-full touch-manipulation border-2 border-navy bg-green font-extrabold text-tinta-fija active:brightness-95 ${FOCO}`}>
-                    Confirmar recepción
-                  </BotonConfirmar>
-                </form>
+                p.sin_recibir_en ? <Etiqueta tono="ambar">Dijiste que no la tienes</Etiqueta> : <RespuestaEntrega entrega={p} volver="/residente" />
               ) : (
                 <Etiqueta tono="ambar">Esperado</Etiqueta>
               )}

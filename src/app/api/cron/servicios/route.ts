@@ -35,7 +35,8 @@ export async function GET(request: Request) {
     .is("aviso_previo_enviado_en", null)
     .select("condominio_id, titulo, hora_inicio, lugar");
   if (error) return Response.json({ error: "No se pudieron leer los servicios." }, { status: 500 });
-  if (!servicios?.length) return Response.json({ servicios: 0, notificaciones: 0 });
+  // Sin servicios también se entregan los avisos que creó la base en la mañana (preguntas a residentes, recordatorios).
+  if (!servicios?.length) return Response.json({ servicios: 0, notificaciones: 0, push: await despacharPush().catch(() => 0) });
 
   const condominios = [...new Set(servicios.map((s) => s.condominio_id as string))];
   const { data: insc } = await db.from("inscripciones").select("user_id, condominio_id").in("condominio_id", condominios).eq("rol", "residente").eq("estado", "activo");
