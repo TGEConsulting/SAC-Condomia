@@ -233,7 +233,7 @@ try {
   await hasta("la casa todavía puede decidir unos minutos", () => boton(ana, "Autorizar").isVisible());
   base(`update public.interfon_llamadas set expira_en = now() - interval '6 minutes' where id = '${cuatro}'`);
   await ana.reload();
-  await hasta("después, la casa ve que faltó decidir", () => ana.getByText("Faltó autorizar o no", { exact: true }).isVisible());
+  await hasta("después, la casa ve que faltó decidir", () => ana.getByText("Nadie tocó Autorizar ni No autorizar", { exact: true }).isVisible());
   ok(!(await ana.getByText("Llamada perdida").count()), "y no «Llamada perdida»");
   await caseta.goto(`${CON}/vigilante/sin-qr?sin_respuesta=${cuatro}`);
   ok(!(await caseta.getByText("no contestó").count()), "el registro no abre con esa llamada");
@@ -321,7 +321,7 @@ try {
   base(`insert into public.notificaciones (user_id, condominio_id, titulo, cuerpo, url) values ('${quien}', 'a0000000-0000-0000-0000-000000000001', 'Llegó un paquete', 'Está en la caseta', '/residente/visitas')`);
   await fetch(CON + "/api/push/despachar", { method: "POST" });
   await hasta("app: los demás avisos también llegan, sin ser llamadas", async () => avisos.some((m) => m.message.data.titulo === "Llegó un paquete" && m.message.data.url === "/residente/visitas" && !m.message.data.llamada));
-  await app.goto(CON + "/residente/interfon");
+  await app.goto(CON + "/residente/interfon/llamadas");
   await boton(app, "Probar el aviso de la caseta").click();
   await hasta("app: la prueba primero revisa el registro sin sonar", async () => avisos.some((m) => m.validate_only && m.message.data.prueba === "1"));
   await hasta("app: y dice que cierres la app", () => app.getByText("va a sonar en unos 15 segundos").isVisible());
