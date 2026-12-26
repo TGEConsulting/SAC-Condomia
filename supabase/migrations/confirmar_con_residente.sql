@@ -237,3 +237,6 @@ grant execute on function public.residente_responde_entrega(uuid, boolean) to au
 -- 6:32 a. m. cierra lo vencido; 8:45 a. m. pregunta, para que el aviso al celular salga con las tareas de las 9:00 (hora de México).
 select cron.schedule('cerrar-sin-confirmar', '32 12 * * *', 'select private.cerrar_sin_confirmar()');
 select cron.schedule('preguntar-a-residentes', '45 14 * * *', 'select private.preguntar_a_residentes()');
+-- El cierre de entregas esperadas a los 14 días sobra, y cerraría algunas antes de preguntar. Para volver a él:
+-- select cron.schedule('cerrar-paquetes-olvidados', '35 12 * * *', 'select private.cerrar_paquetes_olvidados()');
+select cron.unschedule(jobid) from cron.job where jobname = 'cerrar-paquetes-olvidados';
