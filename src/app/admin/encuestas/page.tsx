@@ -10,6 +10,7 @@ import { URL_SITIO } from "@/lib/envio";
 import { QR } from "../qr";
 import { InterruptorEnlace, InterruptorVisible } from "../interruptor-visible";
 import { Aviso, botonPrimario, campo, Etiqueta, Titulo } from "../ui";
+import { Renglon, Renglones } from "@/app/renglon";
 
 export const metadata = { title: "Encuestas · Administración" };
 
@@ -46,7 +47,7 @@ export default async function Encuestas({ searchParams }: { searchParams: Promis
         </BotonEnvio>
         <p className="w-full text-xs text-mute">El borrador se edita (secciones, preguntas, opciones, escalas), se revisa en vista previa y formato impreso, y se publica cuando esté listo. Se responde en la app, por enlace público o QR, o en papel, y se descarga en Excel.</p>
       </form>
-      <div className="mb-8 grid max-w-3xl gap-3">
+      <Renglones className={cuestionarios?.length ? "mb-8 max-w-3xl" : "hidden"}>
         {cuestionarios?.map((c) => {
           const mias = (conteo ?? []).filter((r) => r.cuestionario_id === c.id);
           const casas = new Set(mias.map((r) => r.unidad).filter(Boolean)).size;
@@ -54,15 +55,8 @@ export default async function Encuestas({ searchParams }: { searchParams: Promis
           const lnk = "inline-flex min-h-11 items-center justify-center border-2 border-navy px-3 py-1 text-center text-sm font-extrabold";
           if (c.borrador)
             return (
-              <div key={c.id} className="border-2 border-dashed border-navy bg-surface p-4">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <p className="font-extrabold">{c.titulo}</p>
-                    <p className="text-xs text-mute">Borrador · creado {fechaCorta(c.creado_en)} · aún no lo ven los residentes</p>
-                  </div>
-                  <Etiqueta tono="ambar">Borrador</Etiqueta>
-                </div>
-                <div className="mt-3 flex flex-wrap items-end gap-2 border-t border-line pt-3">
+              <Renglon key={c.id} titulo={c.titulo} detalle={`Creado el ${fechaCorta(c.creado_en)} · aún no lo ven los residentes`} estado={<Etiqueta tono="ambar">Borrador</Etiqueta>}>
+                <div className="flex flex-wrap items-end gap-2">
                   <a href={`/admin/encuestas/${c.id}/editar`} className={`${lnk} bg-green text-tinta-fija`}>
                     Editar
                   </a>
@@ -95,29 +89,28 @@ export default async function Encuestas({ searchParams }: { searchParams: Promis
                     Publicar encuesta
                   </BotonConfirmar>
                 </form>
-              </div>
+              </Renglon>
             );
           return (
-            <div key={c.id} className="border-2 border-navy bg-surface p-4">
+            <Renglon
+              key={c.id}
+              titulo={c.titulo}
+              detalle={`${mias.length} ${mias.length === 1 ? "respuesta" : "respuestas"} de ${casas} ${casas === 1 ? "casa" : "casas"}${c.cierra_en ? ` · cierra ${fechaCorta(`${c.cierra_en}T12:00:00`)}` : ""}`}
+              estado={c.abierto ? <Etiqueta tono="verde">Abierta</Etiqueta> : <Etiqueta>Cerrada</Etiqueta>}
+            >
               <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <p className="font-extrabold">{c.titulo}</p>
-                  <p className="text-xs text-mute">
-                    {fechaCorta(c.creado_en)}
-                    {c.abierto && !c.visible ? " · NO visible en la app" : ""}{c.abierto && !c.enlace_activo ? " · enlace inactivo" : ""}{c.cierra_en ? ` · cierra ${fechaCorta(`${c.cierra_en}T12:00:00`)}` : ""} · {mias.length} respuestas de {casas} casas ({mias.filter((r) => r.origen === "app").length} app · {mias.filter((r) => r.origen === "web").length} enlace/QR · {mias.filter((r) => r.origen === "impresa").length} impresas)
-                  </p>
-                </div>
+                <p className="text-mute">
+                  Creada el {fechaCorta(c.creado_en)} · {mias.filter((r) => r.origen === "app").length} por la app, {mias.filter((r) => r.origen === "web").length} por enlace o QR y {mias.filter((r) => r.origen === "impresa").length} en papel
+                </p>
                 <div className="flex flex-wrap items-center gap-2">
                   {c.abierto && <InterruptorVisible id={c.id} visible={c.visible} />}
                   {c.abierto && <InterruptorEnlace id={c.id} activo={c.enlace_activo} />}
-                  {c.abierto ? (
+                  {c.abierto && (
                     <form action={cerrarCuestionario.bind(null, c.id)}>
                       <BotonConfirmar className="min-h-11 border-2 border-navy px-3 text-sm font-extrabold" mensaje="¿Cerrar esta encuesta? Ya no se podrá responder por la app, el enlace ni el QR.">
                         Cerrar
                       </BotonConfirmar>
                     </form>
-                  ) : (
-                    <Etiqueta>Cerrada</Etiqueta>
                   )}
                 </div>
               </div>
@@ -156,10 +149,10 @@ export default async function Encuestas({ searchParams }: { searchParams: Promis
                   </div>
                 </div>
               </div>
-            </div>
+            </Renglon>
           );
         })}
-      </div>
+      </Renglones>
 
       <h2 className="mb-3 text-lg">Pregunta rápida</h2>
       <details className="mb-8 max-w-xl border-2 border-navy bg-surface" open={!data?.length}>
@@ -184,28 +177,20 @@ export default async function Encuestas({ searchParams }: { searchParams: Promis
 
       <h2 className="mb-3 text-lg">Encuestas publicadas</h2>
       {!data?.length && <p className="text-mute">Aún no hay encuestas.</p>}
-      <div className="grid max-w-3xl gap-4">
+      <Renglones className={data?.length ? "max-w-3xl" : "hidden"}>
         {data?.map((e) => (
-          <div key={e.id} className="border-2 border-navy bg-surface p-4">
-            <div className="mb-2 flex items-start justify-between gap-2">
-              <div>
-                <p className="font-extrabold">{e.pregunta}</p>
-                <p className="text-xs text-mute">{fechaCorta(e.creado_en)}</p>
-              </div>
-              {e.abierta ? (
-                <form action={cerrarEncuestaAdmin.bind(null, e.id)}>
-                  <BotonConfirmar className="min-h-11 border-2 border-navy px-3 text-sm font-extrabold" mensaje="¿Cerrar esta encuesta? Los residentes ya no podrán votar.">
-                    Cerrar
-                  </BotonConfirmar>
-                </form>
-              ) : (
-                <Etiqueta>Cerrada</Etiqueta>
-              )}
-            </div>
+          <Renglon key={e.id} titulo={e.pregunta} detalle={fechaCorta(e.creado_en)} estado={e.abierta ? <Etiqueta tono="verde">Abierta</Etiqueta> : <Etiqueta>Cerrada</Etiqueta>}>
             <Resultados encuestaId={e.id} opciones={e.opciones as string[]} />
-          </div>
+            {e.abierta && (
+              <form action={cerrarEncuestaAdmin.bind(null, e.id)} className="mt-3">
+                <BotonConfirmar className="min-h-11 border-2 border-navy px-3 text-sm font-extrabold" mensaje="¿Cerrar esta encuesta? Los residentes ya no podrán votar.">
+                  Cerrar encuesta
+                </BotonConfirmar>
+              </form>
+            )}
+          </Renglon>
         ))}
-      </div>
+      </Renglones>
     </>
   );
 }

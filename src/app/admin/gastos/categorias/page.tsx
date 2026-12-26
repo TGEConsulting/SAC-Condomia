@@ -3,7 +3,8 @@ import { contextoAdmin } from "@/lib/contexto";
 import { hoyISO } from "@/lib/fechas";
 import { alternarCategoria, crearCategoria, eliminarCategoria } from "../../finanzas-acciones";
 import { BotonConfirmar, BotonEnvio } from "../../componentes";
-import { Aviso, botonPrimario, campo, Titulo } from "../../ui";
+import { Aviso, botonPrimario, campo, Titulo, Etiqueta } from "../../ui";
+import { Renglon, Renglones } from "@/app/renglon";
 
 export const metadata = { title: "Categorías de gasto · Administración" };
 
@@ -96,7 +97,7 @@ export default async function Categorias({ searchParams }: { searchParams: Promi
         {Object.entries(GRUPOS).map(([tipo, titulo]) => (
           <section key={tipo} className="border-2 border-navy bg-surface p-4">
             <h2 className="mb-3 text-lg">{titulo}</h2>
-            <ul className="divide-y divide-line">
+            <Renglones>
               {categorias
                 .filter((c) => c.tipo === tipo)
                 .map((c) => {
@@ -105,16 +106,18 @@ export default async function Categorias({ searchParams }: { searchParams: Promi
                   const programada = enPrograma.has(c.id);
                   const sePuedeBorrar = t === 0 && !programada;
                   return (
-                    <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
-                      <span>
-                        <span className={`block ${c.activa ? "font-semibold" : "text-mute line-through"}`}>{c.nombre}</span>
-                        <span className="block text-xs text-mute">
-                          {n ? `${n} ${n === 1 ? "gasto" : "gastos"} en ${anio}` : `Sin gastos en ${anio}`}
-                          {!n && t > 0 ? ` · ${t} en otros años` : ""}
-                          {programada ? " · en el programa de gastos" : ""}
-                        </span>
-                      </span>
-                      <span className="flex gap-2">
+                    <Renglon
+                      key={c.id}
+                      titulo={<span className={c.activa ? "font-semibold" : "font-normal text-mute line-through"}>{c.nombre}</span>}
+                      detalle={n ? `${n} ${n === 1 ? "gasto" : "gastos"} en ${anio}` : `Sin gastos en ${anio}`}
+                      estado={c.activa ? undefined : <Etiqueta tono="gris">Inactiva</Etiqueta>}
+                    >
+                      {(programada || (!n && t > 0)) && (
+                        <p className="mb-2 text-mute">
+                          {[!n && t > 0 ? `${t} ${t === 1 ? "gasto" : "gastos"} en otros años` : null, programada ? "Está en el programa de gastos" : null].filter(Boolean).join(" · ")}
+                        </p>
+                      )}
+                      <span className="flex flex-wrap gap-2">
                         {sePuedeBorrar && (
                           <form action={eliminarCategoria.bind(null, c.id)}>
                             <input type="hidden" name="anio" value={anio} />
@@ -127,11 +130,11 @@ export default async function Categorias({ searchParams }: { searchParams: Promi
                           <BotonEnvio className="min-h-11 border-2 border-navy px-3 text-xs font-extrabold" pendiente="…">{c.activa ? "Desactivar" : "Activar"}</BotonEnvio>
                         </form>
                       </span>
-                    </li>
+                    </Renglon>
                   );
                 })}
-              {!categorias.some((c) => c.tipo === tipo) && <li className="py-2 text-sm text-mute">Sin categorías.</li>}
-            </ul>
+              {!categorias.some((c) => c.tipo === tipo) && <li className="p-3 text-sm text-mute">Sin categorías.</li>}
+            </Renglones>
           </section>
         ))}
       </div>

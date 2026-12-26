@@ -6,6 +6,7 @@ import { ImagenAmpliable } from "@/components/ImagenAmpliable";
 import { cancelarComunicadoProgramado, enviarComunicadoPorCorreo, publicarComunicado } from "../acciones";
 import { Aviso, botonPrimario, campo, Etiqueta, Titulo } from "../ui";
 import { BotonConfirmar } from "../componentes";
+import { Renglon, Renglones } from "@/app/renglon";
 
 export const metadata = { title: "Comunicados · Administración" };
 
@@ -74,14 +75,20 @@ export default async function Comunicados({ searchParams }: { searchParams: Prom
         </form>
         </details>
 
-        <ul className="space-y-3">
+        <Renglones>
           {data?.length ? (
             data.map((c) => (
-              <li key={c.id} className="border-2 border-navy bg-surface p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="text-base font-extrabold">{c.titulo}</h2>
-                  <span className="text-sm text-mute">{fechaCorta(c.creado_en)}</span>
-                </div>
+              <Renglon
+                key={c.id}
+                titulo={c.titulo}
+                detalle={c.programado_para ? `Sale el ${fechaHora(c.programado_para)}` : fechaCorta(c.creado_en)}
+                estado={
+                  c.programado_para ? <Etiqueta tono="azul">Programado</Etiqueta>
+                  : c.confirmar_lectura ? <span className="text-sm font-semibold text-mute">{(lecturas ?? []).filter((l) => l.comunicado_id === c.id).length} de {ids.length} leído</span>
+                  : c.correo_enviado_en ? <Etiqueta tono="verde">Por correo</Etiqueta>
+                  : undefined
+                }
+              >
                 {c.cuerpo && <p className="mt-1 whitespace-pre-line text-sm">{c.cuerpo}</p>}
                 {c.imagen_ruta && <ImagenAmpliable url={urlImagenComunicado(c.imagen_ruta)!} alt={c.titulo} className="mt-2" />}
                 {c.programado_para ? (
@@ -144,12 +151,12 @@ export default async function Comunicados({ searchParams }: { searchParams: Prom
                     </details>
                   );
                 })()}
-              </li>
+              </Renglon>
             ))
           ) : (
-            <li className="border-2 border-navy bg-surface p-4 text-mute">Aún no hay comunicados.</li>
+            <li className="p-4 text-mute">Aún no hay comunicados.</li>
           )}
-        </ul>
+        </Renglones>
       </div>
     </>
   );

@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { cargarEstadoFinanciero, MESES, mxn, type Fila } from "@/lib/finanzas";
 import { anclarAlBanco, cargarFondos, cargarProyectos, NOMBRE_FONDO, USO_FONDO, type EstadoFondo } from "@/lib/fondos";
 import { seriesEgresos, seriesIngresos, TableroMeses } from "./tablero";
+import { FilaCorta } from "@/app/renglon";
 
 const num = (n: number) => (Math.abs(n) < 0.005 ? "–" : n < 0 ? `-${mxn(-n)}` : mxn(n));
 const rojo = (n: number) => (n < -0.005 ? "text-red" : "");
@@ -225,10 +226,11 @@ export async function VistaFondos({
                     <tbody>
                       {proyectos.map((p) => (
                         <tr key={p.id}>
-                          <th scope="row" className="border-b border-line p-3 font-semibold">
+                          <FilaCorta titulo={p.nombre} detalle={p.cerrado ? "Cerrado" : `Recaudado ${mxn(p.recaudado + p.otrosIngresos)}`} valor={mxn(p.saldo)} />
+                          <td className="border-b border-line p-3 font-semibold">
                             {p.nombre}
                             {p.cerrado && <span className="ml-2 rounded-md bg-track px-2 py-0.5 text-xs">Cerrado</span>}
-                          </th>
+                          </td>
                           <td className="border-b border-line p-3 text-right tabular-nums">{p.presupuesto === null ? "—" : mxn(p.presupuesto)}</td>
                           <td className="border-b border-line p-3 text-right tabular-nums">{num(p.facturado)}</td>
                           <td className="border-b border-line p-3 text-right tabular-nums">{num(p.recaudado + p.otrosIngresos)}</td>

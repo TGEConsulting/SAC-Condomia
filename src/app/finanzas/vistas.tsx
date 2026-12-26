@@ -15,7 +15,7 @@ import {
 import { seriesEgresos, seriesIngresos, TableroMeses } from "./tablero";
 import { VistaFondos } from "./fondos";
 import { cargarFondos, NOMBRE_FONDO, USO_FONDO } from "@/lib/fondos";
-import { Renglon, Renglones } from "@/app/renglon";
+import { FilaCorta, Renglon, Renglones } from "@/app/renglon";
 
 const celda = "whitespace-nowrap border-b border-line px-2 py-1.5 text-right text-xs tabular-nums";
 const etiqueta = "sticky left-0 z-10 whitespace-nowrap border-b border-line bg-surface px-2 py-1.5 text-left text-xs";
@@ -376,6 +376,7 @@ export async function VistaPresupuesto({ supabase, condominioId, anio }: { supab
     };
     const filaCobranza = (etiqueta: string, mensual: number, anual: number, acumulado: number, clase = "border-b border-line") => (
       <tr className={clase}>
+        <FilaCorta titulo={etiqueta} valor={mxn(anual)} />
         <td className="px-3 py-2 font-semibold">{etiqueta}</td>
         <td className="px-3 py-2">{mxn(mensual)}</td>
         <td className="px-3 py-2">{mxn(anual)}</td>
@@ -457,6 +458,7 @@ export async function VistaPresupuesto({ supabase, condominioId, anio }: { supab
                 {filaCobranza("Cobranza supuesta de la cuota ordinaria", supuestaAnual / 12, supuestaAnual, supuestaAcum)}
                 {filaCobranza("Fondo de reserva acumulado (para gastos variables)", reservaInicial / 12, reservaInicial, (reservaInicial * mesCerrado) / 12)}
                 <tr className="border-b border-line">
+                  <FilaCorta titulo="Recuperado de adeudos de años anteriores (real)" valor={mxn(recuperadoAnual)} />
                   <td className="px-3 py-2 font-semibold">
                     Recuperado de adeudos de años anteriores (real)
                     <span className="block text-xs font-normal text-mute">
@@ -670,6 +672,7 @@ export async function PanelFinanzas({
                   <tbody>
                     {aniosMora.map(([a, f]) => (
                       <tr key={a} className="border-b border-line">
+                        <FilaCorta titulo={a} valor={<span className="text-red">{mxn(f[0] + f[1] + f[2])}</span>} />
                         <td className="px-3 py-2 font-extrabold">{a}</td>
                         {f.map((v, i) => (
                           <td key={i} className="px-3 py-2">
@@ -680,6 +683,7 @@ export async function PanelFinanzas({
                       </tr>
                     ))}
                     <tr className="bg-track font-extrabold">
+                      <FilaCorta titulo="Total" valor={<span className="text-red">{mxn(totMora[0] + totMora[1] + totMora[2])}</span>} />
                       <td className="px-3 py-2">Total</td>
                       {totMora.map((v, i) => (
                         <td key={i} className="px-3 py-2">

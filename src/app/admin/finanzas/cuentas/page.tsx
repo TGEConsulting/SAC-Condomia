@@ -1,9 +1,10 @@
 import { contextoAdmin } from "@/lib/contexto";
 import { BotonEnvio } from "../../componentes";
-import { Aviso, botonPrimario, campo, Titulo } from "../../ui";
+import { Aviso, botonPrimario, campo, Titulo, Etiqueta } from "../../ui";
 import { fechaCorta } from "@/lib/fechas";
 import { mxn } from "@/lib/finanzas";
 import { actualizarCuenta, crearCuenta, crearTraspaso } from "../../finanzas-acciones";
+import { Renglon, Renglones } from "@/app/renglon";
 
 export const metadata = { title: "Cuentas bancarias y caja · Administración" };
 
@@ -50,10 +51,17 @@ export default async function Cuentas({ searchParams }: { searchParams: Promise<
         <BotonEnvio className={botonPrimario}>Crear</BotonEnvio>
       </form>
 
-      <div className="space-y-3">
-        {(data ?? []).length === 0 && <p className="border-2 border-navy bg-surface p-4 text-mute">Aún no hay cuentas.</p>}
+      <Renglones>
+        {(data ?? []).length === 0 && <li className="p-4 text-mute">Aún no hay cuentas.</li>}
         {(data ?? []).map((c) => (
-          <form key={c.id} action={actualizarCuenta.bind(null, c.id)} className="grid gap-3 border-2 border-navy bg-surface p-4 md:grid-cols-[2fr_1fr_1fr_auto_auto] md:items-end">
+          <Renglon
+            key={c.id}
+            titulo={c.nombre}
+            detalle={`${c.tipo === "caja" ? "Caja" : "Banco"} · saldo inicial al ${fechaCorta(`${c.fecha_saldo}T12:00:00`)}`}
+            valor={mxn(Number(c.saldo_inicial))}
+            estado={!c.activa ? <Etiqueta tono="gris">Inactiva</Etiqueta> : c.recibe_pagos ? <Etiqueta tono="verde">Recibe pagos</Etiqueta> : undefined}
+          >
+          <form action={actualizarCuenta.bind(null, c.id)} className="grid gap-3 md:grid-cols-[2fr_1fr_1fr_auto_auto] md:items-end">
             <label className="block text-sm font-semibold">
               Nombre ({c.tipo === "caja" ? "caja" : "banco"})
               <input name="nombre" required defaultValue={c.nombre} className={campo} />
@@ -98,8 +106,9 @@ export default async function Cuentas({ searchParams }: { searchParams: Promise<
             </details>
             <BotonEnvio className="min-h-11 border-2 border-navy px-4 font-extrabold">Guardar</BotonEnvio>
           </form>
+          </Renglon>
         ))}
-      </div>
+      </Renglones>
 
       <form action={crearTraspaso} className="mt-8 grid gap-4 border-2 border-navy bg-surface p-5 md:grid-cols-5 md:items-end">
         <h2 className="text-xl md:col-span-5">Traspaso entre cuentas</h2>
