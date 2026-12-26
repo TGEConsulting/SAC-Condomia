@@ -7,6 +7,7 @@ import { Miniatura } from "@/app/miniatura";
 import { botonSecundario, celda, Etiqueta, Tabla, Titulo } from "../ui";
 import { Paginacion } from "./paginacion";
 import { conOrden, leerOrden, type CamposOrden, type Direccion } from "../orden-tabla";
+import { FilaCorta } from "@/app/renglon";
 
 export const metadata = { title: "Bitácora de visitas · Administración" };
 
@@ -133,6 +134,7 @@ export default async function Visitas({ searchParams }: { searchParams: Promise<
         vacio={hayFiltro ? "Ninguna visita coincide con los filtros." : "Aún no hay visitas."}>
         {(data ?? []).map((v) => (
           <tr key={v.id}>
+            <FilaCorta titulo={v.visitante} detalle={`Unidad ${v.unidad ?? "—"} · ${fechaCorta(`${v.fecha}T12:00:00`)}`} estado={<Etiqueta tono={TONO[v.estado]}>{v.estado}</Etiqueta>} />
             <td className={`${celda} font-extrabold`}>{v.visitante}</td>
             <td className={celda}>{v.unidad ?? "—"}</td>
             <td className={celda}>{TIPO[v.tipo]}</td>

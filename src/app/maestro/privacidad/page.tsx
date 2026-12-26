@@ -7,6 +7,7 @@ import { resumenPrivacidad, TOPE_DIARIO } from "@/lib/privacidad-envio";
 import { BotonConfirmar, BotonEnvio } from "@/app/admin/componentes";
 import { Aviso, botonPrimario, botonSecundario, celda, Datos, Tabla } from "@/app/admin/ui";
 import { enviarAvisoPrivacidad, enviarPruebaPrivacidad } from "../privacidad-acciones";
+import { FilaCorta } from "@/app/renglon";
 
 export const metadata = { title: "Privacidad · Panel maestro" };
 
@@ -51,6 +52,7 @@ export default async function Privacidad({ searchParams }: { searchParams: Promi
           <Tabla columnas={["Condominio", "Cuentas", "Con correo confirmado", "Sin confirmar", "Correos enviados", "Vieron el aviso"]}>
             {r.condominios.map((c) => (
               <tr key={c.id}>
+                <FilaCorta titulo={c.nombre} detalle={`${c.cuentas} cuentas`} estado={`${c.vistos} lo vieron`} />
                 <td className={`${celda} font-extrabold`}>{c.nombre}</td>
                 <td className={celda}>{c.cuentas}</td>
                 <td className={celda}>{c.conCorreo}</td>

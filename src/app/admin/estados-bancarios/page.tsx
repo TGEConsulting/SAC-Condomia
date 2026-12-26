@@ -5,6 +5,7 @@ import Link from "next/link";
 import { BotonConfirmar, BotonEnvio } from "../componentes";
 import { SubirEstados } from "./subir";
 import { Aviso, botonSecundario, celda, enlaceTactil, Etiqueta, paginar, Paginas, Tabla, Titulo } from "../ui";
+import { FilaCorta } from "@/app/renglon";
 
 export const metadata = { title: "Estados de cuenta del banco · Administración" };
 
@@ -92,6 +93,7 @@ export default async function EstadosBancarios({ searchParams }: { searchParams:
       <Tabla columnas={["Estado de cuenta", "Subido", "Pendientes de envío", ""]} vacio="Aún no has subido estados de cuenta.">
         {lista.map((e) => (
           <tr key={e.id}>
+            <FilaCorta titulo={e.titulo} detalle={`Subido el ${fechaCorta(e.creado_en)}`} estado={(pendientes.get(e.id) ?? 0) > 0 ? <Etiqueta tono="ambar">{`${pendientes.get(e.id)} por enviar`}</Etiqueta> : <Etiqueta tono="verde">Enviado</Etiqueta>} />
             <td className={celda}>
               {enlaces.get(e.id) ? (
                 <a href={enlaces.get(e.id)} target="_blank" rel="noreferrer" className={`${enlaceTactil} font-semibold`}>
@@ -166,6 +168,7 @@ export default async function EstadosBancarios({ searchParams }: { searchParams:
         <Tabla columnas={["Unidad", "Propietario", "Aviso", "Cuotas", "Recibe estado"]} vacio="Sin unidades.">
           {p.filas.map((u) => (
             <tr key={u.unidad}>
+              <FilaCorta titulo={`Unidad ${u.unidad}`} detalle={u.propietario} estado={u.firmantes > 0 ? <Etiqueta tono="verde">Firmado</Etiqueta> : <Etiqueta tono="ambar">Sin firma</Etiqueta>} />
               <td className={celda}>{u.unidad}</td>
               <td className={celda}>{u.propietario ?? "—"}</td>
               <td className={celda}>{u.firmantes > 0 ? <Etiqueta tono="verde">firmado {u.firmado_en ? fechaCorta(u.firmado_en) : ""}</Etiqueta> : <Etiqueta tono="ambar">pendiente</Etiqueta>}

@@ -5,6 +5,7 @@ import { mxn } from "@/lib/finanzas";
 import { alternarActivo, alternarProgramado, cambiarEstadoOrden, cerrarOrden, crearActivo, crearOrden, crearProgramado } from "../mantenimiento-acciones";
 import { BotonConfirmar, BotonEnvio } from "../componentes";
 import { Aviso, botonPrimario, campo, celda, Etiqueta, Tabla, Titulo } from "../ui";
+import { FilaCorta } from "@/app/renglon";
 
 export const metadata = { title: "Mantenimiento · Administración" };
 
@@ -272,6 +273,7 @@ export default async function Mantenimiento({ searchParams }: { searchParams: Pr
           <Tabla columnas={["Mantenimiento", "Cada", "Próxima", "Proveedor", "Estado"]} vacio="Aún no hay mantenimientos programados.">
             {(programados ?? []).map((p) => (
               <tr key={p.id}>
+                <FilaCorta titulo={p.titulo} detalle={`Próxima: ${fechaCorta(`${p.proxima}T12:00:00`)}`} estado={<Etiqueta tono={p.activo ? "verde" : "gris"}>{p.activo ? "Activo" : "Pausado"}</Etiqueta>} />
                 <td className={celda}>
                   <div>
                     <strong>{p.titulo}</strong>
@@ -342,6 +344,7 @@ export default async function Mantenimiento({ searchParams }: { searchParams: Pr
               const os = todas.filter((o) => o.activo_id === a.id);
               return (
                 <tr key={a.id} className={a.activo ? "" : "opacity-60"}>
+                  <FilaCorta titulo={a.nombre} detalle={[CATEGORIAS[a.categoria] ?? a.categoria, a.ubicacion].filter(Boolean).join(" · ")} estado={a.activo ? undefined : <Etiqueta tono="gris">De baja</Etiqueta>} />
                   <td className={celda}>
                     <div>
                       <strong>{a.nombre}</strong>
@@ -380,6 +383,7 @@ export default async function Mantenimiento({ searchParams }: { searchParams: Pr
               const prom = p.cal.length ? p.cal.reduce((s, n) => s + n, 0) / p.cal.length : null;
               return (
                 <tr key={nombre}>
+                  <FilaCorta titulo={nombre} detalle={`${p.n} ${p.n === 1 ? "trabajo" : "trabajos"}`} valor={mxn(p.costo)} />
                   <td className={`${celda} font-semibold`}>{nombre}</td>
                   <td className={celda}>{p.n}</td>
                   <td className={celda}>{mxn(p.costo)}</td>

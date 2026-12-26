@@ -257,7 +257,7 @@ export function CalendarioServicios({ titulo, eventos, hoy, guardar, eliminar }:
                   onClick={() => setSel(c.iso)}
                   aria-label={`${fechaLarga(c.iso)}${lista.length ? `, ${lista.length} servicio${lista.length > 1 ? "s" : ""}` : ""}`}
                   aria-pressed={esSel}
-                  className={`flex h-12 min-w-0 flex-col overflow-hidden border-b border-r border-line px-1 py-px text-left sm:h-[107px] sm:py-1 ${esSel ? "bg-green-soft" : ""} ${c.delMes ? "" : "opacity-45"}`}
+                  className={`flex h-12 min-w-0 flex-col overflow-hidden border-b border-r border-line px-1 py-px text-left sm:h-[107px] sm:py-1 ${esSel ? "bg-green-soft" : ""} ${c.delMes ? "" : "bg-track text-mute"}`}
                 >
                   <span className={`grid size-5 shrink-0 place-items-center rounded-full text-xs font-extrabold ${esHoy ? "bg-primary text-primary-foreground" : ""}`}>{c.dia}</span>
                   {/* Móvil: solo iconos; escritorio: icono + título */}

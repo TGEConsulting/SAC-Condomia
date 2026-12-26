@@ -53,11 +53,11 @@ export function Renglones({ children, className = "", id }: { children: React.Re
   );
 }
 
-/** Renglón corto que se despliega al tocarlo. Va dentro de <Renglones>. */
-export function Renglon({ children, abierto = false, className = "", ...corto }: Corto & { children: React.ReactNode; abierto?: boolean; className?: string }) {
+/** Renglón corto que se despliega al tocarlo. Va dentro de <Renglones>. Con el mismo `grupo`, abrir uno cierra los demás. */
+export function Renglon({ children, abierto = false, className = "", id, grupo, ...corto }: Corto & { children: React.ReactNode; abierto?: boolean; className?: string; id?: string; grupo?: string }) {
   return (
-    <li data-fila className={`border-b border-line last:border-b-0 ${className}`}>
-      <details open={abierto}>
+    <li id={id} data-fila className={`scroll-mt-24 border-b border-line last:border-b-0 ${className}`}>
+      <details open={abierto} name={grupo}>
         <summary className={`con-flecha ${LINEA}`}>
           <Contenido {...corto} />
         </summary>

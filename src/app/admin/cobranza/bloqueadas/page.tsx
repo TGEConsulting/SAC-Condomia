@@ -6,6 +6,7 @@ import { contarRecordatorios, enviarRecordatorioPago, guardarFechasBloqueo } fro
 import { BotonEnvio } from "../../componentes";
 import { CheckConvenio } from "./check-convenio";
 import { Aviso, botonPrimario, campo, celda, Etiqueta, Tabla, Titulo } from "../../ui";
+import { FilaCorta } from "@/app/renglon";
 
 export const metadata = { title: "Unidades bloqueadas: reservaciones y pases · Administración" };
 
@@ -134,6 +135,7 @@ export default async function UnidadesBloqueadas({ searchParams }: { searchParam
         <Tabla columnas={["Unidad", "Propietario", "Motivo", "Meses de adeudo", "Saldo morosidad", "Saldo fondo de reserva", "Convenio morosidad", "Convenio fondo de reserva", ""]} vacio="Ninguna unidad bloqueada.">
           {filas.map((f) => (
             <tr key={f.unidad}>
+              <FilaCorta titulo={`Unidad ${f.unidad}`} detalle={f.propietario} valor={f.por_morosidad || f.moroso ? MXN.format(f.saldo_morosidad) : f.fondo_desde ? MXN.format(f.saldo_fondo) : undefined} estado={f.por_morosidad ? <Etiqueta tono="rojo">morosidad</Etiqueta> : f.por_fondo ? <Etiqueta tono="ambar">fondo de reserva</Etiqueta> : f.convenio || f.convenio_fondo ? <Etiqueta tono="azul">convenio</Etiqueta> : <Etiqueta tono="gris">próxima</Etiqueta>} />
               <td className={`${celda} font-extrabold`}>{f.unidad}</td>
               <td className={celda}>{f.propietario ?? "—"}</td>
               <td className={celda}>

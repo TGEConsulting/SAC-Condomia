@@ -7,6 +7,7 @@ import { BotonImprimir } from "../../../estados-bancarios/firmas/imprimir";
 import { Aviso, celda, Datos, Etiqueta, Tabla, Titulo } from "../../../ui";
 import { FormularioPago } from "../../[id]/formulario-pago";
 import { AccionesUnidad } from "./acciones-unidad";
+import { FilaCorta } from "@/app/renglon";
 
 export const metadata = { title: "Estado de cuenta · Unidad · Administración" };
 
@@ -295,6 +296,7 @@ export default async function EstadoDeCuenta({
       <Tabla columnas={["Folio", "Fecha", "Concepto", "Monto", "Método"]} vacio="Aún no hay pagos.">
         {(abonos ?? []).map((a) => (
           <tr key={a.id}>
+            <FilaCorta titulo={conceptoDe.get(a.cuota_id) ?? "Pago"} detalle={`${fechaCorta(`${a.fecha}T12:00:00`)} · folio ${a.folio}`} valor={mxn(Number(a.monto))} />
             <td className={`${celda} font-mono`}>{a.folio}</td>
             <td className={celda}>{fechaCorta(`${a.fecha}T12:00:00`)}</td>
             <td className={celda}>{conceptoDe.get(a.cuota_id)}</td>

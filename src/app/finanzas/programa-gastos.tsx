@@ -8,13 +8,14 @@ import { cambiarFrecuencia, programarGasto, quitarProgramado, registrarProgramad
 import { FRECUENCIAS, tocaEnMes } from "@/lib/programa";
 import { BotonConfirmar, BotonEnvio } from "@/app/admin/componentes";
 import { Aviso, botonPrimario, campo, Etiqueta, Titulo } from "@/app/admin/ui";
+import { Renglon, Renglones } from "@/app/renglon";
 
 const GRUPOS: Record<string, string> = { fijo: "Gastos fijos", variable: "Gastos variables", otro: "Otros egresos" };
 const DIAS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
 
 type Situacion = "por_registrar" | "pendiente" | "aprobado" | "pagado";
 const SITUACION: Record<Situacion, { texto: string; tono: string; caja: string; punto: string }> = {
-  por_registrar: { texto: "Por registrar", tono: "ambar", caja: "bg-amber-soft", punto: "bg-surface" },
+  por_registrar: { texto: "Por registrar", tono: "ambar", caja: "bg-amber-soft", punto: "bg-orange" },
   pendiente: { texto: "En espera del Presidente", tono: "azul", caja: "bg-blue-soft", punto: "rounded-none! bg-blue" },
   aprobado: { texto: "Aprobado, por pagar", tono: "verde", caja: "bg-green-soft", punto: "bg-success" },
   pagado: { texto: "Pagado", tono: "gris", caja: "bg-track", punto: "bg-navy" },
@@ -187,27 +188,25 @@ export async function ProgramaGastosVista({
         {items.length === 0 ? (
           <p className="mt-2 text-mute">{todos.length ? "Este mes no toca pagar ninguno de los gastos programados." : soloLectura ? "La administración aún no ha programado gastos." : "Aún no hay gastos en el programa. Agrega el primero abajo, por ejemplo la luz o el agua."}</p>
         ) : (
-          <ul className="mt-3 divide-y divide-line">
+          <Renglones className="mt-3">
             {items.map((x) => (
-              <li key={x.id} id={`g-${x.id}`} className="scroll-mt-24 space-y-3 py-4 first:pt-0 last:pb-0">
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div>
-                    <p className="font-extrabold">{x.concepto}</p>
-                    <p className="text-sm text-mute">
-                      {[`Día ${x.diaMes}`, FRECUENCIAS[x.cada_meses] ?? "Mensual", x.categoria_id ? nombreCategoria.get(x.categoria_id) : "Sin categoría", x.proveedor].filter(Boolean).join(" · ")}
-                    </p>
-                    {x.proveedor_id && bancos.get(x.proveedor_id)?.clabe && (
-                      <p className="text-sm">
-                        Pagar a: {[bancos.get(x.proveedor_id)!.titular, bancos.get(x.proveedor_id)!.banco, `CLABE ${bancos.get(x.proveedor_id)!.clabe}`].filter(Boolean).join(" · ")}
-                      </p>
-                    )}
-                    {!soloLectura && x.proveedor_id && !bancos.get(x.proveedor_id)?.clabe && <p className="text-sm font-semibold text-amber">El proveedor no tiene datos bancarios registrados.</p>}
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-lg font-extrabold tabular-nums">{mxn(x.montoMes)}</span>
-                    <Etiqueta tono={SITUACION[x.situacion].tono}>{SITUACION[x.situacion].texto}</Etiqueta>
-                  </div>
-                </div>
+              <Renglon
+                key={x.id}
+                grupo="programa"
+                titulo={x.concepto}
+                detalle={[`Día ${x.diaMes}`, x.proveedor].filter(Boolean).join(" · ")}
+                valor={mxn(x.montoMes)}
+                estado={<Etiqueta tono={SITUACION[x.situacion].tono}>{SITUACION[x.situacion].texto}</Etiqueta>}
+              >
+                {/* El calendario enlaza aquí: el navegador abre el renglón que contiene el ancla. */}
+                <div id={`g-${x.id}`} className="scroll-mt-40 space-y-3">
+                <p className="text-mute">{[FRECUENCIAS[x.cada_meses] ?? "Mensual", x.categoria_id ? nombreCategoria.get(x.categoria_id) : "Sin categoría"].filter(Boolean).join(" · ")}</p>
+                {x.proveedor_id && bancos.get(x.proveedor_id)?.clabe && (
+                  <p className="[overflow-wrap:anywhere]">
+                    Pagar a: {[bancos.get(x.proveedor_id)!.titular, bancos.get(x.proveedor_id)!.banco, `CLABE ${bancos.get(x.proveedor_id)!.clabe}`].filter(Boolean).join(" · ")}
+                  </p>
+                )}
+                {!soloLectura && x.proveedor_id && !bancos.get(x.proveedor_id)?.clabe && <p className="font-semibold text-amber">El proveedor no tiene datos bancarios registrados.</p>}
                 {!soloLectura && x.situacion === "por_registrar" && (
                   <form action={registrarProgramado.bind(null, x.id, mes)} className="grid gap-3 md:grid-cols-[10rem_1fr_auto] md:items-end">
                     <label className="block text-sm font-semibold">
@@ -232,9 +231,10 @@ export async function ProgramaGastosVista({
                     </BotonConfirmar>
                   </form>
                 )}
-              </li>
+                </div>
+              </Renglon>
             ))}
-          </ul>
+          </Renglones>
         )}
       </section>
 
@@ -243,22 +243,14 @@ export async function ProgramaGastosVista({
           <h2 id="otros-meses" className="text-xl">
             No toca pagarlos en {MESES_LARGO[m - 1].toLowerCase()}
           </h2>
-          <ul className="mt-3 divide-y divide-line">
+          <Renglones className="mt-3">
             {otros.map((x) => (
-              <li key={x.id} className="space-y-3 py-4 first:pt-0 last:pb-0">
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div>
-                    <p className="font-extrabold">{x.concepto}</p>
-                    <p className="text-sm text-mute">
-                      {[FRECUENCIAS[x.cada_meses] ?? "Mensual", `día ${x.dia}`, `próximo pago: ${proximoMes(x.cada_meses, x.mes_inicio, mes)}`].join(" · ")}
-                    </p>
-                  </div>
-                  <span className="text-lg font-extrabold tabular-nums">{mxn(Number(x.monto))}</span>
-                </div>
+              <Renglon key={x.id} grupo="programa" titulo={x.concepto} detalle={`Próximo pago: ${proximoMes(x.cada_meses, x.mes_inicio, mes)}`} valor={mxn(Number(x.monto))}>
+                <p className="mb-3 text-mute">{[FRECUENCIAS[x.cada_meses] ?? "Mensual", `día ${x.dia}`].join(" · ")}</p>
                 {!soloLectura && <FormFrecuencia id={x.id} mes={mes} cada={x.cada_meses} />}
-              </li>
+              </Renglon>
             ))}
-          </ul>
+          </Renglones>
         </section>
       )}
 

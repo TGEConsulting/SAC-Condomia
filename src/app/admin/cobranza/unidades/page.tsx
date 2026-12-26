@@ -2,8 +2,11 @@ import Link from "next/link";
 import { BotonConfirmar, BotonEnvio } from "../../componentes";
 import { contextoAdmin } from "@/lib/contexto";
 import { mxn } from "@/lib/finanzas";
-import { Aviso, botonPrimario, botonSecundario, campo, Datos, paginar, Paginas, Titulo } from "../../ui";
+import { Aviso, botonPrimario, botonSecundario, campo, celda, Datos, Etiqueta, paginar, Paginas, Tabla, Titulo } from "../../ui";
 import { actualizarUnidad, aplicarCuotaATodas, crearUnidad, importarUnidades } from "../../finanzas-acciones";
+import { FilaCorta } from "@/app/renglon";
+import { ahoraMs } from "@/lib/fechas";
+import { PanelEdicion } from "../../panel-edicion";
 
 export const metadata = { title: "Unidades y cuotas · Administración" };
 
@@ -31,6 +34,8 @@ export default async function Unidades({ searchParams }: { searchParams: Promise
     const cadena = sp.toString();
     return cadena ? `/admin/cobranza/unidades?${cadena}` : "/admin/cobranza/unidades";
   };
+
+  const sello = ahoraMs();
 
   return (
     <>
@@ -118,60 +123,52 @@ export default async function Unidades({ searchParams }: { searchParams: Promise
         </p>
       )}
       <Paginas p={p} enlace={enlacePagina} etiqueta="Páginas de unidades (arriba)" className="mb-3" />
-      <div id="tabla-unidades" className="overflow-x-auto border-2 border-navy bg-surface">
-        <table className="w-full min-w-[960px] text-left text-sm">
-          <thead className="border-b-2 border-navy bg-track">
-            <tr>
-              {["Unidad", "Propietario", "Cuota mensual", "Coeficiente (%)", "Notas", "Activa", ""].map((h) => (
-                <th key={h} scope="col" className="p-3 font-extrabold">
-                  {h}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {p.filas.length === 0 && (
-              <tr>
-                <td colSpan={7} className="p-4 text-mute">
-                  {q ? "Ninguna unidad coincide con la búsqueda." : "Aún no hay unidades. Impórtalas arriba o agrégalas una por una."}
-                </td>
-              </tr>
-            )}
-            {p.filas.map((u) => {
-              const formId = `u-${u.id}`;
-              return (
-                <tr key={u.id} className="border-b border-line align-middle">
-                  <td className="p-3 font-extrabold">
-                    <form id={formId} action={actualizarUnidad.bind(null, u.id)} />
-                    {u.numero}
-                  </td>
-                  <td className="p-2">
-                    <input form={formId} name="propietario" defaultValue={u.propietario ?? ""} aria-label={`Propietario de la unidad ${u.numero}`} className={campo} />
-                  </td>
-                  <td className="p-2">
-                    <input form={formId} name="cuota_mensual" type="number" min={0} step="0.01" inputMode="decimal" defaultValue={Number(u.cuota_mensual)} aria-label={`Cuota de la unidad ${u.numero}`} className={campo} />
-                  </td>
-                  <td className="p-2">
-                    <input form={formId} name="coeficiente" type="number" min={0} step="0.00001" inputMode="decimal" defaultValue={u.coeficiente ?? ""} aria-label={`Coeficiente de la unidad ${u.numero}`} className={campo} />
-                  </td>
-                  <td className="p-2">
-                    <input form={formId} name="notas" defaultValue={u.notas ?? ""} aria-label={`Notas de la unidad ${u.numero}`} className={campo} />
-                  </td>
-                  <td className="p-1">
-                    <label className="flex min-h-11 min-w-11 cursor-pointer items-center justify-center">
-                      <input form={formId} type="checkbox" name="activa" defaultChecked={u.activa} aria-label={`Unidad ${u.numero} activa`} className="size-5 accent-green" />
+      <div id="tabla-unidades">
+        <Tabla columnas={["Unidad", "Propietario", "Cuota mensual", "Coeficiente (%)", "Notas", "Estado", ""]} vacio={q ? "Ninguna unidad coincide con la búsqueda." : "Aún no hay unidades. Impórtalas arriba o agrégalas una por una."}>
+          {p.filas.map((u) => (
+            <tr key={u.id}>
+              <FilaCorta
+                titulo={`Unidad ${u.numero}`}
+                detalle={u.propietario ?? "Sin propietario"}
+                valor={mxn(Number(u.cuota_mensual))}
+                estado={!u.activa ? <Etiqueta tono="gris">Inactiva</Etiqueta> : Number(u.cuota_mensual) > 0 ? undefined : <Etiqueta tono="rojo">Sin cuota</Etiqueta>}
+              />
+              <td className={`${celda} font-extrabold`}>{u.numero}</td>
+              <td className={celda}>{u.propietario ?? <span className="text-mute">Sin propietario</span>}</td>
+              <td className={`${celda} tabular-nums ${Number(u.cuota_mensual) > 0 ? "" : "font-extrabold text-red"}`}>{mxn(Number(u.cuota_mensual))}</td>
+              <td className={`${celda} tabular-nums`}>{u.coeficiente ?? "—"}</td>
+              <td className={`${celda} [overflow-wrap:anywhere]`}>{u.notas || "—"}</td>
+              <td className={celda}>{u.activa ? <Etiqueta tono="verde">Activa</Etiqueta> : <Etiqueta tono="gris">Inactiva</Etiqueta>}</td>
+              <td className={celda}>
+                <PanelEdicion etiqueta={`Editar la unidad ${u.numero}`} titulo={`Unidad ${u.numero}`} descripcion="Propietario, cuota y notas" sello={sello} className={botonSecundario}>
+                  <form action={actualizarUnidad.bind(null, u.id)} className="grid gap-3">
+                    <label className="block text-sm font-semibold">
+                      Propietario
+                      <input name="propietario" defaultValue={u.propietario ?? ""} className={campo} />
                     </label>
-                  </td>
-                  <td className="p-2">
-                    <button form={formId} className="min-h-11 border-2 border-navy px-3 text-sm font-extrabold">
-                      Guardar
-                    </button>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+                    <label className="block text-sm font-semibold">
+                      Cuota mensual
+                      <input name="cuota_mensual" type="number" min={0} step="0.01" inputMode="decimal" defaultValue={Number(u.cuota_mensual)} className={campo} />
+                    </label>
+                    <label className="block text-sm font-semibold">
+                      Coeficiente (%)
+                      <input name="coeficiente" type="number" min={0} step="0.00001" inputMode="decimal" defaultValue={u.coeficiente ?? ""} className={campo} />
+                    </label>
+                    <label className="block text-sm font-semibold">
+                      Notas
+                      <input name="notas" defaultValue={u.notas ?? ""} className={campo} />
+                    </label>
+                    <label className="flex min-h-11 items-center gap-3 text-sm font-semibold">
+                      <input type="checkbox" name="activa" defaultChecked={u.activa} className="size-5 accent-green" />
+                      Unidad activa
+                    </label>
+                    <BotonEnvio className={botonPrimario}>Guardar</BotonEnvio>
+                  </form>
+                </PanelEdicion>
+              </td>
+            </tr>
+          ))}
+        </Tabla>
       </div>
       <Paginas p={p} enlace={enlacePagina} etiqueta="Páginas de unidades" className="mt-4" />
     </>

@@ -3,6 +3,7 @@ import { fechaHora } from "@/lib/fechas";
 import { BotonEnvio } from "@/app/admin/componentes";
 import { Aviso, celda, Etiqueta, Tabla } from "@/app/admin/ui";
 import { atenderDemo } from "../acciones";
+import { FilaCorta } from "@/app/renglon";
 
 export const metadata = { title: "Demostraciones · Panel maestro" };
 
@@ -18,6 +19,7 @@ export default async function Demos({ searchParams }: { searchParams: Promise<{ 
     <Tabla columnas={["Fecha", "Nombre", "Correo", "Condominio", "Unidades", "Estado"]} vacio="Aún no hay solicitudes de demostración.">
       {(data ?? []).map((d) => (
         <tr key={d.id}>
+          <FilaCorta titulo={d.nombre} detalle={`${d.condominio} · ${fechaHora(d.creado_en)}`} estado={d.atendida ? <Etiqueta tono="verde">Atendida</Etiqueta> : <Etiqueta tono="ambar">Por atender</Etiqueta>} />
           <td className={celda}>{fechaHora(d.creado_en)}</td>
           <td className={`${celda} font-extrabold`}>{d.nombre}</td>
           <td className={`${celda} break-all`}>{d.correo}</td>

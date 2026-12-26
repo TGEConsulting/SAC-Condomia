@@ -11,6 +11,7 @@ import { asignarProveedor } from "../acciones";
 import { cambiarEstadoIncidencia, cambiarPrioridadIncidencia, comentarIncidencia, crearIncidenciaAdmin, multarIncidencia, ordenDesdeIncidencia, reenviarRespuesta } from "../incidencias-acciones";
 import { Aviso, botonPrimario, botonSecundario, campo, Etiqueta, Titulo } from "../ui";
 import { Paginacion } from "../visitas/paginacion";
+import { Renglon, Renglones } from "@/app/renglon";
 
 export const metadata = { title: "Incidencias · Mesa de ayuda · Administración" };
 
@@ -190,32 +191,37 @@ export default async function Incidencias({ searchParams }: { searchParams: Prom
         )}
         <Paginacion pagina={pagina} paginas={paginas} enlace={enlace} etiqueta="Páginas de incidencias (arriba)" className="mb-4" />
       </div>
-      <div className="grid max-w-4xl gap-4">
+      <Renglones className={visibles.length ? "max-w-4xl" : "hidden"}>
         {visibles.map((i) => {
           const hilo = porIncidencia.get(i.id) ?? [];
           const cerrada = i.estado === "resuelta" || i.estado === "cerrada";
           const reportante = i.origen === "administracion" ? "Administración" : (nombres.get(i.reportada_por) ?? (i.origen === "vigilancia" ? "Vigilancia" : "Residente"));
           const unidadRep = i.unidad ?? (i.origen === "residente" ? unidadDe.get(i.reportada_por) : null);
           return (
-            <article key={i.id} id={`inc-${i.id}`} className="scroll-mt-24 border-2 border-navy bg-surface p-4">
+            <Renglon
+              key={i.id}
+              id={`inc-${i.id}`}
+              abierto={inc === i.id}
+              titulo={i.categoria}
+              detalle={[`#${i.numero}`, i.ubicacion, unidadRep ? `unidad ${unidadRep}` : reportante, cerrada ? null : edad(dias(i.creado_en, ahora))].filter(Boolean).join(" · ")}
+              estado={
+                <>
+                  {!cerrada && i.prioridad === "alta" && <Etiqueta tono="rojo">Alta</Etiqueta>}
+                  <Etiqueta tono={cerrada ? "verde" : "azul"}>{ETIQUETA[i.estado]}</Etiqueta>
+                </>
+              }
+            >
               {inc === i.id && <Aviso ok={ok} error={error} />}
               <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <p className="text-xs font-semibold text-mute">
-                    #{i.numero} · {fechaCorta(i.creado_en)} ({cerrada && i.resuelta_en ? `resuelta en ${dias(i.creado_en, Date.parse(i.resuelta_en))} días` : edad(dias(i.creado_en, ahora))})
-                  </p>
-                  <h2 className="text-lg font-extrabold">{i.categoria}</h2>
-                  <p className="text-sm text-mute">
-                    {reportante}
-                    {unidadRep ? ` · Unidad ${unidadRep}` : ""}
-                    {i.ubicacion ? ` · ${i.ubicacion}` : ""}
-                  </p>
-                </div>
+                <p className="text-sm text-mute">
+                  Reportó {reportante}
+                  {unidadRep ? `, unidad ${unidadRep}` : ""} el {fechaCorta(i.creado_en)}
+                  {cerrada && i.resuelta_en ? ` · resuelta en ${dias(i.creado_en, Date.parse(i.resuelta_en))} días` : ""}
+                </p>
                 <div className="flex flex-wrap items-center gap-2">
                   {i.origen === "administracion" && <Etiqueta tono="azul">Creada por administración</Etiqueta>}
                   {i.origen === "vigilancia" && <Etiqueta tono="azul">Reportada por vigilancia</Etiqueta>}
-                  <Etiqueta tono={PRIORIDAD[i.prioridad]}>{i.prioridad}</Etiqueta>
-                  <Etiqueta tono={cerrada ? "verde" : "azul"}>{ETIQUETA[i.estado]}</Etiqueta>
+                  <Etiqueta tono={PRIORIDAD[i.prioridad]}>{`Prioridad ${i.prioridad}`}</Etiqueta>
                 </div>
               </div>
 
@@ -415,10 +421,10 @@ export default async function Incidencias({ searchParams }: { searchParams: Prom
                 </form>
               </Plegable>
               </div>
-            </article>
+            </Renglon>
           );
         })}
-      </div>
+      </Renglones>
       <div className="max-w-4xl">
         <Paginacion pagina={pagina} paginas={paginas} enlace={enlace} etiqueta="Páginas de incidencias" className="mt-4" />
       </div>

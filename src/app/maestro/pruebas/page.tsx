@@ -5,6 +5,7 @@ import { PLANES_CONDOMINIO } from "@/lib/modulos";
 import { BotonConfirmar, BotonEnvio } from "@/app/admin/componentes";
 import { Aviso, botonPrimario, botonSecundario, campo, celda, Datos, Etiqueta, Tabla } from "@/app/admin/ui";
 import { guardarConfigPrueba, marcarCliente } from "../pruebas-acciones";
+import { FilaCorta } from "@/app/renglon";
 
 export const metadata = { title: "Pruebas · Panel maestro" };
 
@@ -109,6 +110,7 @@ export default async function Pruebas({ searchParams }: { searchParams: Promise<
           const restan = a.vence_en ? Math.ceil((Date.parse(a.vence_en) - ahora) / DIA) : null;
           return (
             <tr key={a.id}>
+              <FilaCorta titulo={a.condominio} detalle={`${a.nombre} · ${fechaCorta(a.creado_en)}`} estado={<Etiqueta tono={ESTADOS[a.estado].tono}>{ESTADOS[a.estado].texto}</Etiqueta>} />
               <td className={celda}>{fechaHora(a.creado_en)}</td>
               <td className={`${celda} font-extrabold`}>{a.nombre}</td>
               <td className={`${celda} break-all`}>

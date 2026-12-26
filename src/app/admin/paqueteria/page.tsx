@@ -5,6 +5,7 @@ import { Miniatura } from "@/app/miniatura";
 import { celda, Etiqueta, Tabla, Titulo } from "../ui";
 import { Paginacion } from "../visitas/paginacion";
 import { autorizacionEntrega } from "@/lib/entregas";
+import { Renglon, Renglones } from "@/app/renglon";
 
 export const metadata = { title: "Entregas / Servicios · Administración" };
 
@@ -46,48 +47,49 @@ export default async function Paqueteria({ searchParams }: { searchParams: Promi
       </p>
       <Paginacion pagina={pagina} paginas={paginas} enlace={enlace} etiqueta="Páginas de paquetería (arriba)" className="mb-3" />
 
-      {/* Celular: lo esencial a la vista y el resto plegado. */}
-      <ul className="space-y-3 md:hidden">
-        {paquetes.map((p) => {
-          const hayMas = p.repartidor || p.placa || fotos.get(p.foto_placa ?? "") || fotos.get(p.foto_ine ?? "") || fotos.get(p.foto_url ?? "");
-          return (
-            <li key={p.id} className="rounded-xl border border-line bg-surface p-3">
-              <div className="flex items-start justify-between gap-2">
-                <p className="font-extrabold">Unidad {p.unidad ?? "—"}</p>
-                {estado(p)}
-              </div>
-              <p className="mt-1 text-sm">
-                {p.mensajeria ?? "Empresa sin indicar"}
-                {p.guia ? <span className="font-mono"> · {p.guia}</span> : ""}
-              </p>
-              <div className="mt-1">{autorizacion(p)}</div>
-              <p className="text-sm text-mute">
-                {autorizacionEntrega(p).modo}
-                {p.llegada_en ? ` · llegó ${fechaHora(p.llegada_en)}` : ""}
-              </p>
-              {hayMas && (
-                <details className="mt-1">
-                  <summary className="con-flecha flex min-h-11 cursor-pointer items-center text-sm font-semibold">
-                    <span>Registro de la persona</span>
-                  </summary>
-                  <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-                    <dt className="font-semibold text-mute">Nombre</dt>
-                    <dd>{p.repartidor ?? "—"}</dd>
-                    <dt className="font-semibold text-mute">Placa</dt>
-                    <dd>{p.placa ?? "—"}</dd>
+      {/* Celular: un renglón por entrega; al tocarlo aparece el resto. */}
+      <div className="md:hidden">
+        {paquetes.length ? (
+          <Renglones>
+            {paquetes.map((p) => (
+              <Renglon key={p.id} titulo={`Unidad ${p.unidad ?? "—"}`} detalle={[p.mensajeria ?? "Empresa sin indicar", p.llegada_en ? fechaHora(p.llegada_en) : null].filter(Boolean).join(" · ")} estado={estado(p)}>
+                <div className="space-y-2">
+                  {autorizacion(p)}
+                  <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+                    <dt className="font-semibold text-mute">Entrega</dt>
+                    <dd>{autorizacionEntrega(p).modo}</dd>
+                    {p.guia && (
+                      <>
+                        <dt className="font-semibold text-mute">Guía</dt>
+                        <dd className="font-mono [overflow-wrap:anywhere]">{p.guia}</dd>
+                      </>
+                    )}
+                    {p.repartidor && (
+                      <>
+                        <dt className="font-semibold text-mute">Persona</dt>
+                        <dd>{p.repartidor}</dd>
+                      </>
+                    )}
+                    {p.placa && (
+                      <>
+                        <dt className="font-semibold text-mute">Placa</dt>
+                        <dd>{p.placa}</dd>
+                      </>
+                    )}
                   </dl>
                   <div className="flex flex-wrap gap-3">
                     {foto(p.foto_placa, `Placa de la persona, unidad ${p.unidad ?? ""}`)}
                     {foto(p.foto_ine, `INE de la persona, unidad ${p.unidad ?? ""}`)}
                     {foto(p.foto_url, `Foto del paquete, unidad ${p.unidad ?? ""}`)}
                   </div>
-                </details>
-              )}
-            </li>
-          );
-        })}
-        {!paquetes.length && <li className="border-2 border-navy bg-surface p-6 text-center text-mute">Aún no hay entregas.</li>}
-      </ul>
+                </div>
+              </Renglon>
+            ))}
+          </Renglones>
+        ) : (
+          <p className="border-2 border-navy bg-surface p-6 text-center text-mute">Aún no hay entregas.</p>
+        )}
+      </div>
 
       <div className="hidden md:block">
         <Tabla columnas={["Unidad", "Empresa", "Guía", "Autorizada por residente", "Modo de entrega", "Estado", "Llegada", "Persona", "Placa", "Foto placa", "INE", "Foto"]} vacio="Aún no hay entregas.">

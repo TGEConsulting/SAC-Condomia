@@ -2,6 +2,7 @@ import Link from "next/link";
 import { contextoAdmin } from "@/lib/contexto";
 import { mxn } from "@/lib/finanzas";
 import { celda, Datos, enlaceTactil, Etiqueta, Tabla, Titulo } from "../ui";
+import { FilaCorta } from "@/app/renglon";
 
 export const metadata = { title: "Todos mis condominios · Administración" };
 
@@ -29,6 +30,7 @@ export default async function Consolidado() {
           const pendientes = Number(f.avisos_pendientes) + Number(f.gastos_pendientes) + Number(f.incidencias_abiertas);
           return (
             <tr key={f.condominio_id}>
+              <FilaCorta titulo={f.nombre} detalle={`${f.unidades} unidades · vencido ${mxn(Number(f.vencido))}`} estado={pendientes === 0 ? <Etiqueta tono="verde">Al día</Etiqueta> : <Etiqueta tono="ambar">{`${pendientes} por atender`}</Etiqueta>} />
               <td className={`${celda} font-extrabold`}>
                 {f.nombre} {f.condominio_id === condominioId && <Etiqueta tono="verde">actual</Etiqueta>}
               </td>

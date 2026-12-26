@@ -5,11 +5,74 @@ import { actualizarContacto, crearContacto, eliminarContacto } from "../director
 import { invitarDirectorio, reenviarInvitacion } from "../invitar-directorio";
 import { pendientesDeInvitar } from "@/lib/invitar";
 import { BotonConfirmar, BotonEnvio } from "../componentes";
-import { Aviso, botonPrimario, botonSecundario, campo, Etiqueta, paginar, Paginas, Titulo } from "../ui";
+import { Aviso, botonPrimario, botonSecundario, campo, celda, Etiqueta, paginar, Paginas, Tabla, Titulo } from "../ui";
+import { Renglon, Renglones } from "@/app/renglon";
+import { ahoraMs } from "@/lib/fechas";
+import { PanelEdicion } from "../panel-edicion";
 
 export const metadata = { title: "Directorio · Administración" };
 
 export const maxDuration = 60;
+
+type Contacto = { id: string; unidad: string; nombre: string; tipo: string; correo: string | null; telefono: string | null; celular: string | null; verificado: boolean; invitado_en: string | null; codigo_invitacion: string | null };
+
+/** Formulario de un contacto, con invitar y eliminar. Lo usan el renglón del celular y el panel de la computadora. */
+function EdicionContacto({ f }: { f: Contacto }) {
+  return (
+    <>
+      <form action={actualizarContacto.bind(null, f.id)} className="grid gap-3 pb-4">
+        <label className="block text-sm font-semibold">
+          Unidad
+          <input name="unidad" required defaultValue={f.unidad} className={campo} />
+        </label>
+        <label className="block text-sm font-semibold">
+          Nombre
+          <input name="nombre" required defaultValue={f.nombre} className={campo} />
+        </label>
+        <label className="block text-sm font-semibold">
+          Tipo
+          <select name="tipo" defaultValue={f.tipo} className={campo}>
+            <option value="propietario">Propietario</option>
+            <option value="residente">Residente</option>
+          </select>
+        </label>
+        <label className="block text-sm font-semibold">
+          Correo
+          <input name="correo" type="email" defaultValue={f.correo ?? ""} className={campo} />
+        </label>
+        <label className="block text-sm font-semibold">
+          Teléfono
+          <input name="telefono" type="tel" defaultValue={f.telefono ?? ""} className={campo} />
+        </label>
+        <label className="block text-sm font-semibold">
+          Celular
+          <input name="celular" type="tel" defaultValue={f.celular ?? ""} className={campo} />
+        </label>
+        <label className="flex min-h-11 items-center gap-3 text-sm font-semibold">
+          <input type="checkbox" name="verificado" defaultChecked={f.verificado} className="size-5 accent-green" />
+          Datos verificados
+        </label>
+        <BotonEnvio className={botonPrimario}>Guardar</BotonEnvio>
+      </form>
+      <div className="grid grid-cols-2 gap-2 border-t border-line pt-3">
+        {f.correo ? (
+          <form action={reenviarInvitacion.bind(null, f.id)}>
+            <BotonConfirmar className={`${botonSecundario} w-full`} mensaje={`¿Enviar la invitación por correo a ${f.correo}? Se genera un código nuevo y el anterior deja de servir.`}>
+              {f.invitado_en ? "Reenviar invitación" : "Invitar"}
+            </BotonConfirmar>
+          </form>
+        ) : (
+          <span className="flex min-h-11 items-center text-xs text-mute">Sin correo para invitar</span>
+        )}
+        <form action={eliminarContacto.bind(null, f.id)}>
+          <BotonConfirmar className={`${botonSecundario} w-full text-red`} mensaje={`¿Eliminar a ${f.nombre} del directorio? Esta acción no se puede deshacer.`}>
+            Eliminar
+          </BotonConfirmar>
+        </form>
+      </div>
+    </>
+  );
+}
 
 export default async function Directorio({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; q?: string; pagina?: string }> }) {
   const { ok, error, q: qCruda, pagina } = await searchParams;
@@ -31,6 +94,7 @@ export default async function Directorio({ searchParams }: { searchParams: Promi
     const cadena = sp.toString();
     return cadena ? `/admin/directorio?${cadena}` : "/admin/directorio";
   };
+  const sello = ahoraMs();
   const marcar = (numero: string) => `tel:${numero.replace(/[^\d+]/g, "")}`;
   const diaInvitado = (cuando: string) => new Date(cuando).toLocaleDateString("es-MX", { timeZone: "America/Mexico_City", day: "2-digit", month: "2-digit", year: "numeric" });
 
@@ -113,194 +177,88 @@ export default async function Directorio({ searchParams }: { searchParams: Promi
 
       <Paginas p={p} enlace={enlacePagina} etiqueta="Páginas del directorio (arriba)" className="mb-3" />
 
-      {/* Celular: tarjeta de lectura con enlaces para llamar y escribir; la edición va plegada. */}
-      <ul className="space-y-3 md:hidden">
-        {p.filas.length === 0 && <li className="border-2 border-navy bg-surface p-6 text-center text-mute">{q ? "Ningún contacto coincide con la búsqueda." : "Aún no hay contactos."}</li>}
-        {p.filas.map((f) => (
-          <li key={f.id} className="border-2 border-navy bg-surface p-4">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p className="font-extrabold [overflow-wrap:anywhere]">{f.nombre}</p>
-                <p className="text-sm text-mute">
-                  Unidad {f.unidad} · {f.tipo === "propietario" ? "Propietario" : "Residente"}
+      {/* Celular: un renglón por contacto; al tocarlo aparecen los enlaces para llamar y escribir, y la edición plegada. */}
+      <div className="md:hidden">
+        {p.filas.length === 0 ? (
+          <p className="border-2 border-navy bg-surface p-6 text-center text-mute">{q ? "Ningún contacto coincide con la búsqueda." : "Aún no hay contactos."}</p>
+        ) : (
+          <Renglones>
+            {p.filas.map((f) => (
+              <Renglon key={f.id} titulo={f.nombre} detalle={`Unidad ${f.unidad} · ${f.tipo === "propietario" ? "Propietario" : "Residente"}`} estado={f.verificado ? <Etiqueta tono="verde">Verificado</Etiqueta> : undefined}>
+                <ul>
+                  {f.celular && (
+                    <li>
+                      <a href={marcar(f.celular)} className="flex min-h-11 items-center gap-2 font-semibold underline">
+                        <Phone size={18} aria-hidden="true" className="shrink-0" />
+                        <span className="sr-only">Llamar al celular</span>
+                        {f.celular}
+                      </a>
+                    </li>
+                  )}
+                  {f.telefono && (
+                    <li>
+                      <a href={marcar(f.telefono)} className="flex min-h-11 items-center gap-2 font-semibold underline">
+                        <Phone size={18} aria-hidden="true" className="shrink-0" />
+                        <span className="sr-only">Llamar al teléfono</span>
+                        {f.telefono}
+                      </a>
+                    </li>
+                  )}
+                  {f.correo && (
+                    <li>
+                      <a href={`mailto:${f.correo}`} className="flex min-h-11 items-center gap-2 font-semibold underline [overflow-wrap:anywhere]">
+                        <Mail size={18} aria-hidden="true" className="shrink-0" />
+                        <span className="sr-only">Escribir a</span>
+                        {f.correo}
+                      </a>
+                    </li>
+                  )}
+                </ul>
+                {!f.celular && !f.telefono && !f.correo && <p className="text-mute">Sin teléfono ni correo.</p>}
+                <p className="mt-1 text-xs text-mute">
+                  {f.invitado_en ? `Invitado el ${diaInvitado(f.invitado_en)}` : "Sin invitar"}
+                  {f.codigo_invitacion ? ` · código de respaldo ${f.codigo_invitacion}` : ""}
                 </p>
-              </div>
-              {f.verificado && <Etiqueta tono="verde">Verificado</Etiqueta>}
-            </div>
-            <ul className="mt-1">
-              {f.celular && (
-                <li>
-                  <a href={marcar(f.celular)} className="flex min-h-11 items-center gap-2 font-semibold underline">
-                    <Phone size={18} aria-hidden="true" className="shrink-0" />
-                    <span className="sr-only">Llamar al celular</span>
-                    {f.celular}
-                  </a>
-                </li>
-              )}
-              {f.telefono && (
-                <li>
-                  <a href={marcar(f.telefono)} className="flex min-h-11 items-center gap-2 font-semibold underline">
-                    <Phone size={18} aria-hidden="true" className="shrink-0" />
-                    <span className="sr-only">Llamar al teléfono</span>
-                    {f.telefono}
-                  </a>
-                </li>
-              )}
-              {f.correo && (
-                <li>
-                  <a href={`mailto:${f.correo}`} className="flex min-h-11 items-center gap-2 font-semibold underline [overflow-wrap:anywhere]">
-                    <Mail size={18} aria-hidden="true" className="shrink-0" />
-                    <span className="sr-only">Escribir a</span>
-                    {f.correo}
-                  </a>
-                </li>
-              )}
-            </ul>
-            {!f.celular && !f.telefono && !f.correo && <p className="mt-1 text-sm text-mute">Sin teléfono ni correo.</p>}
-            <p className="mt-1 text-xs text-mute">
-              {f.invitado_en ? `Invitado el ${diaInvitado(f.invitado_en)}` : "Sin invitar"}
-              {f.codigo_invitacion ? ` · código de respaldo ${f.codigo_invitacion}` : ""}
-            </p>
-            <details className="mt-2 border-t border-line">
-              <summary className="con-flecha flex min-h-11 cursor-pointer items-center text-sm font-semibold">
-                <span>Editar, invitar o eliminar</span>
-              </summary>
-              <form action={actualizarContacto.bind(null, f.id)} className="grid gap-3 pb-3">
-                <label className="block text-sm font-semibold">
-                  Unidad
-                  <input name="unidad" required defaultValue={f.unidad} className={campo} />
-                </label>
-                <label className="block text-sm font-semibold">
-                  Nombre
-                  <input name="nombre" required defaultValue={f.nombre} className={campo} />
-                </label>
-                <label className="block text-sm font-semibold">
-                  Tipo
-                  <select name="tipo" defaultValue={f.tipo} className={campo}>
-                    <option value="propietario">Propietario</option>
-                    <option value="residente">Residente</option>
-                  </select>
-                </label>
-                <label className="block text-sm font-semibold">
-                  Correo
-                  <input name="correo" type="email" defaultValue={f.correo ?? ""} className={campo} />
-                </label>
-                <label className="block text-sm font-semibold">
-                  Teléfono
-                  <input name="telefono" type="tel" defaultValue={f.telefono ?? ""} className={campo} />
-                </label>
-                <label className="block text-sm font-semibold">
-                  Celular
-                  <input name="celular" type="tel" defaultValue={f.celular ?? ""} className={campo} />
-                </label>
-                <label className="flex min-h-11 items-center gap-3 text-sm font-semibold">
-                  <input type="checkbox" name="verificado" defaultChecked={f.verificado} className="size-5 accent-green" />
-                  Datos verificados
-                </label>
-                <BotonEnvio className={botonPrimario}>Guardar</BotonEnvio>
-              </form>
-              <div className="grid grid-cols-2 gap-2 border-t border-line pt-3">
-                {f.correo ? (
-                  <form action={reenviarInvitacion.bind(null, f.id)}>
-                    <BotonConfirmar className={`${botonSecundario} w-full`} mensaje={`¿Enviar la invitación por correo a ${f.correo}? Se genera un código nuevo y el anterior deja de servir.`}>
-                      {f.invitado_en ? "Reenviar invitación" : "Invitar"}
-                    </BotonConfirmar>
-                  </form>
-                ) : (
-                  <span className="flex min-h-11 items-center text-xs text-mute">Sin correo para invitar</span>
-                )}
-                <form action={eliminarContacto.bind(null, f.id)}>
-                  <BotonConfirmar className={`${botonSecundario} w-full text-red`} mensaje={`¿Eliminar a ${f.nombre} del directorio? Esta acción no se puede deshacer.`}>
-                    Eliminar
-                  </BotonConfirmar>
-                </form>
-              </div>
-            </details>
-          </li>
-        ))}
-      </ul>
+                <PanelEdicion boton="Editar, invitar o eliminar" titulo={f.nombre} descripcion={`Unidad ${f.unidad}`} sello={sello} className={`${botonSecundario} mt-2 w-full`}>
+                  <EdicionContacto f={f} />
+                </PanelEdicion>
+              </Renglon>
+            ))}
+          </Renglones>
+        )}
+      </div>
 
-      {/* Escritorio: tabla editable en línea. */}
-      <div id="tabla-directorio" className="hidden overflow-x-auto border-2 border-navy bg-surface md:block">
-        <table className="w-full min-w-[1250px] text-left text-sm">
-          <thead className="border-b-2 border-navy bg-track">
-            <tr>
-              {["Unidad", "Nombre", "Tipo", "Correo", "Teléfono", "Celular", "Verificado", "Invitado", "Código de respaldo", "", "", ""].map((h, i) => (
-                <th key={i} scope="col" className="p-3 font-extrabold">
-                  {h}
-                </th>
-              ))}
+      {/* Computadora: tabla de lectura; cada contacto se edita en su panel, para no cambiar un dato sin querer. */}
+      <div id="tabla-directorio" className="hidden md:block">
+        <Tabla columnas={["Unidad", "Nombre", "Correo", "Teléfonos", "Estado", ""]} vacio={q ? "Ningún contacto coincide con la búsqueda." : "Aún no hay contactos."}>
+          {p.filas.map((f) => (
+            <tr key={f.id}>
+              <td className={`${celda} font-extrabold`}>{f.unidad}</td>
+              <td className={celda}>
+                <span className="font-semibold [overflow-wrap:anywhere]">{f.nombre}</span>
+                <span className="block text-xs text-mute">{f.tipo === "propietario" ? "Propietario" : "Residente"}</span>
+              </td>
+              <td className={`${celda} [overflow-wrap:anywhere]`}>{f.correo ? <a href={`mailto:${f.correo}`} className="underline">{f.correo}</a> : <span className="text-mute">Sin correo</span>}</td>
+              <td className={`${celda} whitespace-nowrap`}>
+                {f.celular && <span className="block">{f.celular}</span>}
+                {f.telefono && <span className="block">{f.telefono}</span>}
+                {!f.celular && !f.telefono && <span className="text-mute">Sin teléfono</span>}
+              </td>
+              <td className={celda}>
+                {f.verificado ? <Etiqueta tono="verde">Verificado</Etiqueta> : <Etiqueta tono="gris">Sin verificar</Etiqueta>}
+                <span className="mt-1 block text-xs text-mute">
+                  {f.invitado_en ? `Invitado el ${diaInvitado(f.invitado_en)}` : "Sin invitar"}
+                  {f.codigo_invitacion ? ` · código ${f.codigo_invitacion}` : ""}
+                </span>
+              </td>
+              <td className={celda}>
+                <PanelEdicion etiqueta={`Editar a ${f.nombre}`} titulo={f.nombre} descripcion={`Unidad ${f.unidad}`} sello={sello} className={botonSecundario}>
+                  <EdicionContacto f={f} />
+                </PanelEdicion>
+              </td>
             </tr>
-          </thead>
-          <tbody>
-            {p.filas.length === 0 && (
-              <tr>
-                <td colSpan={12} className="p-4 text-mute">
-                  {q ? "Ningún contacto coincide con la búsqueda." : "Aún no hay contactos."}
-                </td>
-              </tr>
-            )}
-            {p.filas.map((f) => {
-              const formId = `c-${f.id}`;
-              return (
-                <tr key={f.id} className="border-b border-line align-middle">
-                  <td className="w-20 p-2">
-                    <form id={formId} action={actualizarContacto.bind(null, f.id)} />
-                    <input form={formId} name="unidad" required defaultValue={f.unidad} aria-label={`Unidad de ${f.nombre}`} className={campo} />
-                  </td>
-                  <td className="p-2">
-                    <input form={formId} name="nombre" required defaultValue={f.nombre} aria-label={`Nombre, unidad ${f.unidad}`} className={campo} />
-                  </td>
-                  <td className="p-2">
-                    <select form={formId} name="tipo" defaultValue={f.tipo} aria-label={`Tipo de ${f.nombre}`} className={campo}>
-                      <option value="propietario">Propietario</option>
-                      <option value="residente">Residente</option>
-                    </select>
-                  </td>
-                  <td className="p-2">
-                    <input form={formId} name="correo" type="email" defaultValue={f.correo ?? ""} aria-label={`Correo de ${f.nombre}`} className={campo} />
-                  </td>
-                  <td className="p-2">
-                    <input form={formId} name="telefono" type="tel" defaultValue={f.telefono ?? ""} aria-label={`Teléfono de ${f.nombre}`} className={campo} />
-                  </td>
-                  <td className="p-2">
-                    <input form={formId} name="celular" type="tel" defaultValue={f.celular ?? ""} aria-label={`Celular de ${f.nombre}`} className={campo} />
-                  </td>
-                  <td className="p-1">
-                    <label className="flex min-h-11 min-w-11 cursor-pointer items-center justify-center">
-                      <input form={formId} type="checkbox" name="verificado" defaultChecked={f.verificado} aria-label={`${f.nombre}: datos verificados`} className="size-5 accent-green" />
-                    </label>
-                  </td>
-                  <td className="p-3 text-xs">{f.invitado_en ? diaInvitado(f.invitado_en) : "–"}</td>
-                  <td className="p-3 font-mono text-xs tracking-wider">{f.codigo_invitacion ?? "–"}</td>
-                  <td className="p-2">
-                    <button form={formId} className="min-h-11 border-2 border-navy px-3 text-sm font-extrabold">
-                      Guardar
-                    </button>
-                  </td>
-                  <td className="p-2">
-                    {f.correo ? (
-                      <form action={reenviarInvitacion.bind(null, f.id)}>
-                        <BotonConfirmar className="min-h-11 border-2 border-navy px-3 text-sm font-extrabold" etiqueta={`${f.invitado_en ? "Reenviar" : "Invitar"} a ${f.nombre}`} mensaje={`¿Enviar la invitación por correo a ${f.correo}? Se genera un código nuevo y el anterior deja de servir.`}>
-                          {f.invitado_en ? "Reenviar" : "Invitar"}
-                        </BotonConfirmar>
-                      </form>
-                    ) : (
-                      <span className="text-xs text-mute">sin correo</span>
-                    )}
-                  </td>
-                  <td className="p-2">
-                    <form action={eliminarContacto.bind(null, f.id)}>
-                      <BotonConfirmar className="min-h-11 border-2 border-navy px-3 text-sm font-extrabold text-red" etiqueta={`Eliminar a ${f.nombre}`} mensaje={`¿Eliminar a ${f.nombre} del directorio? Esta acción no se puede deshacer.`}>
-                        Eliminar
-                      </BotonConfirmar>
-                    </form>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+          ))}
+        </Tabla>
       </div>
       <Paginas p={p} enlace={enlacePagina} etiqueta="Páginas del directorio" className="mt-4" />
     </>

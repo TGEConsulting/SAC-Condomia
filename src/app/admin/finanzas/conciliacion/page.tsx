@@ -5,7 +5,8 @@ import { fechaCorta } from "@/lib/fechas";
 import { mxn } from "@/lib/finanzas";
 import { conciliarMovimiento, conciliarSeleccion, deshacerMovimiento, ignorarMovimiento, importarEstadoBancario } from "../../conciliacion-acciones";
 import { BotonConfirmar, BotonEnvio } from "../../componentes";
-import { Aviso, botonPrimario, campo, Etiqueta, Titulo } from "../../ui";
+import { Aviso, botonPrimario, campo, enlaceTactil, Etiqueta, Titulo } from "../../ui";
+import { Renglon, Renglones } from "@/app/renglon";
 
 export const metadata = { title: "Conciliación bancaria · Administración" };
 
@@ -78,7 +79,7 @@ export default async function Conciliacion({ searchParams }: { searchParams: Pro
             </BotonEnvio>
           </form>
 
-          <nav className="mb-2 flex flex-wrap gap-2" aria-label="Cuenta">
+          <nav className="mb-4 flex flex-wrap gap-2" aria-label="Cuenta">
             {(cuentas ?? []).map((c) => (
               <Link key={c.id} href={`/admin/finanzas/conciliacion?cuenta=${c.id}`} aria-current={c.id === cuentaId ? "page" : undefined} className={`flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold ${c.id === cuentaId ? "bg-green text-tinta-fija" : "bg-surface"}`}>
                 {c.nombre}
@@ -111,34 +112,35 @@ export default async function Conciliacion({ searchParams }: { searchParams: Pro
 
           {lista.length === 0 && <p className="border-2 border-navy bg-surface p-6 text-center text-mute">{estado === "pendiente" ? "No hay movimientos pendientes. Carga el estado de cuenta del banco para empezar." : "Nada por aquí."}</p>}
 
-          <ul className="space-y-3">
+          <Renglones className={lista.length ? "" : "hidden"}>
             {lista.map((m) => {
               const monto = Number(m.monto);
               const cand = monto > 0 ? depositos : retiros;
               const sug = estado === "pendiente" ? sugerir(m, cand, monto > 0 ? 5 : 10) : [];
               const otros = estado === "pendiente" ? cand.filter((c) => Math.abs(Date.parse(`${c.fecha}T12:00:00Z`) - Date.parse(`${m.fecha}T12:00:00Z`)) <= 30 * 86400000 && !sug.includes(c)).slice(0, 40) : [];
               return (
-                <li key={m.id} className="border-2 border-navy bg-surface p-3">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className={`text-lg font-extrabold ${monto < 0 ? "text-red" : ""}`}>
-                        {monto > 0 ? "Depósito" : "Retiro"} {mxn(Math.abs(monto))}
-                      </p>
-                      <p className="text-sm text-mute [overflow-wrap:anywhere]">
-                        {fechaCorta(`${m.fecha}T12:00:00`)} · {m.descripcion ?? "Sin descripción"}
-                        {m.referencia ? ` · ref. ${m.referencia}` : ""}
-                      </p>
-                      {m.nota && <p className="text-sm">«{m.nota}»</p>}
+                <Renglon
+                  key={m.id}
+                  titulo={m.descripcion ?? "Sin descripción"}
+                  detalle={`${monto > 0 ? "Depósito" : "Retiro"} · ${fechaCorta(`${m.fecha}T12:00:00`)}`}
+                  valor={<span className={monto < 0 ? "text-red" : ""}>{mxn(Math.abs(monto))}</span>}
+                  estado={estado === "conciliado" ? <Etiqueta tono="verde">Conciliado</Etiqueta> : estado === "pendiente" && sug.length > 0 ? <Etiqueta tono="azul">Hay sugerencia</Etiqueta> : undefined}
+                >
+                  {(m.referencia || m.nota || estado !== "pendiente") && (
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        {m.referencia && <p className="text-mute [overflow-wrap:anywhere]">Referencia {m.referencia}</p>}
+                        {m.nota && <p>«{m.nota}»</p>}
+                      </div>
+                      {estado !== "pendiente" && (
+                        <form action={deshacerMovimiento.bind(null, m.id, cuentaId!)}>
+                          <BotonConfirmar className="min-h-11 rounded-lg border border-line px-3 text-sm font-semibold" mensaje="¿Regresar este movimiento a pendientes?">
+                            Deshacer
+                          </BotonConfirmar>
+                        </form>
+                      )}
                     </div>
-                    {estado !== "pendiente" && (
-                      <form action={deshacerMovimiento.bind(null, m.id, cuentaId!)}>
-                        <BotonConfirmar className="min-h-11 rounded-lg border border-line px-3 text-sm font-semibold" mensaje="¿Regresar este movimiento a pendientes?">
-                          Deshacer
-                        </BotonConfirmar>
-                      </form>
-                    )}
-                    {estado === "conciliado" && <Etiqueta tono="verde">Conciliado</Etiqueta>}
-                  </div>
+                  )}
 
                   {estado === "pendiente" && (
                     <div className="mt-3 grid gap-3 lg:grid-cols-2">
@@ -176,7 +178,7 @@ export default async function Conciliacion({ searchParams }: { searchParams: Pro
                         )}
                         {monto > 0 && (
                           <p className="text-xs text-mute">
-                            ¿Falta el pago? Regístralo en <Link href="/admin/cobranza" className="underline">Cobranza</Link> o confirma el aviso del residente en <Link href="/admin/cobranza/avisos" className="underline">Avisos de pago</Link> y vuelve aquí.
+                            ¿Falta el pago? Regístralo en <Link href="/admin/cobranza" className={enlaceTactil}>Cobranza</Link> o confirma el aviso del residente en <Link href="/admin/cobranza/avisos" className={enlaceTactil}>Avisos de pago</Link> y vuelve aquí.
                           </p>
                         )}
                       </div>
@@ -188,10 +190,10 @@ export default async function Conciliacion({ searchParams }: { searchParams: Pro
                       </form>
                     </div>
                   )}
-                </li>
+                </Renglon>
               );
             })}
-          </ul>
+          </Renglones>
         </>
       )}
     </>
