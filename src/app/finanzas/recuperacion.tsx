@@ -1,0 +1,226 @@
+import Link from "next/link";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { fechaCorta } from "@/lib/fechas";
+import { mxn } from "@/lib/finanzas";
+import { nombreMesLargo } from "@/lib/informe-residentes";
+import { cargarRecuperacion, type EstadoCasa } from "@/lib/recuperacion-cartera";
+import { EncabezadoDocumento } from "@/app/encabezado-documento";
+import { AZUL, Barras, BarrasPorMes, NARANJA, pesos, Seccion, Tarjeta } from "@/app/piezas-informe";
+import { BotonImprimir } from "../admin/qr";
+import { botonPrimario, botonSecundario, campo } from "../admin/ui";
+
+const ROJO = "#a1260f";
+const VERDE = "#8cc56f";
+const MARINO = "#132c4b";
+const TONO: Partial<Record<EstadoCasa, string>> = { Abonó: "text-blue", "Pagó lo anterior": "text-blue", Nueva: "text-amber", "Sin pago": "text-red" };
+const casasDe = (n: number) => `${n} ${n === 1 ? "casa" : "casas"}`;
+
+/** Reporte mensual de recuperación de cartera, para administración, Presidente y contador. Lleva adeudos por casa: no es para residentes. */
+export async function RecuperacionVista({ supabase, condominioId, condominio, base, volver, mes: pedido }: { supabase: SupabaseClient; condominioId: string; condominio: { nombre: string; logo_url: string | null }; base: string; volver: { href: string; texto: string }; mes?: string }) {
+  const r = await cargarRecuperacion(supabase, condominioId, pedido);
+  const regreso = <Link href={volver.href} className="inline-flex min-h-11 items-center text-sm underline">← {volver.texto}</Link>;
+  if (!r)
+    return (
+      <div className="mx-auto max-w-[860px]">
+        {regreso}
+        <h1 className="titulo-panel mt-2 text-2xl">Recuperación de cartera</h1>
+        <p className="mt-3 rounded-xl border border-line bg-surface p-4 text-sm">Todavía no hay un mes completo de cobranza en Condomia para medir la recuperación.</p>
+      </div>
+    );
+
+  const periodo = nombreMesLargo(r.mes);
+  const corte = fechaCorta(`${r.corte}T12:00:00`);
+  const cambio = r.cierre - r.inicio;
+  const alCorriente = r.casas.filter((c) => c.situacion === "Al corriente");
+  const conAdeudo = r.casas.filter((c) => c.cierre > 0).sort((a, b) => b.cierre - a.cierre || a.unidad.localeCompare(b.unidad, "es", { numeric: true }));
+  const cierreTexto = r.enCurso ? "hoy" : "al terminar el mes";
+  const movimiento: [string, number, "+" | "-" | "="][] = [
+    [`Vencido al iniciar ${periodo.split(" ")[0]}`, r.inicio, "="],
+    ["Vencido nuevo en el mes", r.nuevo, "+"],
+    ["Recuperado en el mes", r.recuperado, "-"],
+    ...(r.sinRecibo ? [["Marcado como pagado sin recibo", r.sinRecibo, "-"] as [string, number, "-"]] : []),
+    ...(r.canceladas ? [["Cuotas canceladas", r.canceladas, "-"] as [string, number, "-"]] : []),
+    ...(r.porPlazo ? [["Resto del fondo de reserva que aún no vence", r.porPlazo, "-"] as [string, number, "-"]] : []),
+    [`Vencido ${cierreTexto}`, r.cierre, "="],
+  ];
+
+  return (
+    <div className="mx-auto max-w-[860px]">
+      <div className="mb-4 space-y-3 print:hidden">
+        {regreso}
+        <form method="get" action={base} className="grid gap-3 rounded-xl border border-line bg-surface p-4 sm:grid-cols-[1fr_auto] sm:items-end">
+          <label className="block text-sm font-semibold">
+            <span className="block">Mes</span>
+            <select key={r.mes} name="mes" defaultValue={r.mes} className={campo}>
+              {r.meses.map((m) => (
+                <option key={m} value={m}>{nombreMesLargo(m)}{m === r.hoy.slice(0, 7) ? " (en curso)" : ""}</option>
+              ))}
+            </select>
+          </label>
+          <button className={botonSecundario}>Ver</button>
+        </form>
+        <div className="flex flex-wrap items-center gap-2">
+          <BotonImprimir className={botonPrimario} />
+          <a href={`/finanzas/cartera?mes=${r.mes}`} className={`${botonSecundario} inline-flex items-center`}>Descargar Excel</a>
+          <span className="text-sm text-mute">Para uso de la administración. El Excel lleva nombres.</span>
+        </div>
+      </div>
+
+      <article className="papel rounded-xl border border-line p-4 sm:p-8">
+        <EncabezadoDocumento condominio={condominio} titulo={`Recuperación de cartera · ${periodo}`} nota={`Al ${corte}${r.enCurso ? " · mes en curso, cifras parciales" : ""}`} />
+
+        <p className="text-base leading-relaxed">
+          {r.inicio > 0 ? (
+            <>
+              Se recuperaron <strong>{pesos(r.recuperado)}</strong> de los <strong>{pesos(r.inicio)}</strong> que estaban vencidos al iniciar el mes{r.porcentaje !== null && <>, el <strong>{r.porcentaje.toFixed(1)} %</strong></>}.{" "}
+            </>
+          ) : (
+            <>El mes empezó sin cartera vencida. </>
+          )}
+          {r.enCurso ? "Hoy la cartera es de " : "Al terminar, la cartera quedó en "}<strong>{pesos(r.cierre)}</strong>{Math.abs(cambio) >= 1 ? <>: {cambio > 0 ? "subió" : "bajó"} <strong>{pesos(Math.abs(cambio))}</strong>.</> : "."}
+        </p>
+
+        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4 print:grid-cols-4">
+          <Tarjeta rotulo="Vencido al inicio" valor={pesos(r.inicio)} nota={casasDe(r.casasInicio)} color={MARINO} />
+          <Tarjeta rotulo="Recuperado" valor={pesos(r.recuperado)} nota={r.porcentaje !== null ? `${r.porcentaje.toFixed(1)} % de lo vencido` : "nada que recuperar"} color={VERDE} />
+          {r.enCurso ? (
+            <Tarjeta rotulo="Falta cobrar del mes" valor={pesos(r.porVencer)} nota="vence al terminar el mes" color={NARANJA} />
+          ) : (
+            <Tarjeta rotulo="Vencido nuevo" valor={pesos(r.nuevo)} nota="no se pagó en su mes" color={NARANJA} />
+          )}
+          <Tarjeta rotulo={r.enCurso ? "Vencido hoy" : "Vencido al cierre"} valor={pesos(r.cierre)} nota={casasDe(r.casasCierre)} color={ROJO} />
+        </div>
+
+        <div className="grid gap-x-8 sm:grid-cols-2 print:grid-cols-2">
+          <Seccion titulo="Cómo se movió la cartera">
+            <dl className="text-sm">
+              {movimiento.map(([nombre, monto, signo], k) => (
+                <div key={nombre} className={`flex justify-between gap-3 py-1.5 ${signo === "=" ? `font-extrabold ${k ? "border-t-2 border-navy" : "border-b border-line"}` : "border-b border-line"}`}>
+                  <dt>{nombre}</dt>
+                  <dd className="shrink-0 tabular-nums">{signo === "=" || !monto ? "" : signo === "+" ? "+ " : "− "}{mxn(monto)}</dd>
+                </div>
+              ))}
+            </dl>
+          </Seccion>
+          <Seccion titulo="Todo lo cobrado en el mes">
+            <Barras
+              filas={[
+                { nombre: "Recuperado de meses anteriores", monto: r.cobrado.vencido },
+                { nombre: `Cuotas de ${periodo.split(" ")[0]}, a tiempo`, monto: r.cobrado.delMes },
+                ...(r.cobrado.antes ? [{ nombre: "Pagos adelantados", monto: r.cobrado.antes }] : []),
+              ]}
+              color={AZUL}
+              total={["Total cobrado de cuotas", r.cobrado.total]}
+            />
+            {r.sinIngreso > 0 && <p className="mt-2 text-xs text-mute">De lo recuperado, {mxn(r.sinIngreso)} se aplicó sin ingreso nuevo: saldo a favor o depósitos ya registrados.</p>}
+          </Seccion>
+        </div>
+
+        <div className="grid gap-x-8 sm:grid-cols-2 print:grid-cols-2">
+          <Seccion titulo="Recuperado y vencido nuevo" nota={r.evolucion.length < 6 ? `Hay datos desde ${nombreMesLargo(r.primero)}` : undefined}>
+            <BarrasPorMes datos={r.evolucion.map((m) => ({ mes: m.mes, valores: [m.recuperado, m.nuevo] }))} series={[["Recuperado", VERDE], ["Vencido nuevo", NARANJA]]} />
+          </Seccion>
+          <Seccion titulo="Cartera vencida al cierre de cada mes">
+            <BarrasPorMes datos={r.evolucion.map((m) => ({ mes: m.mes, valores: [m.cierre] }))} series={[["Vencido", MARINO]]} />
+          </Seccion>
+        </div>
+
+        <div className="grid break-inside-avoid gap-x-8 sm:grid-cols-2 print:grid-cols-2">
+          <Seccion titulo="Antigüedad del adeudo" nota="Meses que lleva vencida cada cuota">
+            <Barras filas={r.antiguedad.filter((a) => a.monto > 0).map((a) => ({ nombre: `${a.nombre} (${casasDe(a.casas)})`, monto: a.monto }))} color={ROJO} total={["Total vencido", r.cierre]} />
+          </Seccion>
+          <Seccion titulo="Por tipo de cuota" nota="Lo recuperado y lo que sigue vencido">
+            {r.tipos.length === 0 ? (
+              <p className="text-sm">Sin adeudos.</p>
+            ) : (
+              <table className="sin-cajas w-full text-sm">
+                <thead>
+                  <tr className="border-b-2 border-navy text-xs text-mute">
+                    <th className="px-2 py-1 text-left">Tipo</th>
+                    <th className="px-2 py-1 text-right">Recuperado</th>
+                    <th className="px-2 py-1 text-right">Vencido</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {r.tipos.map((t) => (
+                    <tr key={t.nombre} className="border-b border-line">
+                      <td className="px-2 py-1.5">{t.nombre}</td>
+                      <td className="px-2 py-1.5 !text-right tabular-nums">{mxn(t.recuperado)}</td>
+                      <td className="px-2 py-1.5 !text-right font-semibold tabular-nums">{mxn(t.cierre)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </Seccion>
+        </div>
+
+        <Seccion titulo="Casas que se pusieron al corriente" nota="Debían al iniciar el mes y pagaron todo lo vencido">
+          {alCorriente.length === 0 ? (
+            <p className="text-sm">Ninguna en el mes.</p>
+          ) : (
+            <ul className="flex flex-wrap gap-1.5 text-sm">
+              {alCorriente.map((c) => (
+                <li key={c.unidad} className="break-inside-avoid rounded-md bg-green-soft px-2.5 py-1"><strong>{c.unidad}</strong> · {pesos(c.recuperado)}</li>
+              ))}
+            </ul>
+          )}
+        </Seccion>
+
+        <Seccion titulo={`Casas con adeudo ${cierreTexto}`} nota={`${casasDe(conAdeudo.length)}; ${r.casasDosOMas} ${r.casasDosOMas === 1 ? "debe" : "deben"} dos o más cuotas ordinarias, o una extraordinaria`}>
+          {conAdeudo.length === 0 ? (
+            <p className="text-sm">Ninguna casa tiene adeudos vencidos.</p>
+          ) : (
+            <table className="sin-cajas w-full text-sm">
+              <thead>
+                <tr className="bg-[#132c4b] text-xs text-white">
+                  <th className="px-2 py-1 text-left">Casa</th>
+                  <th className="px-2 py-1 text-right max-sm:hidden">Al inicio</th>
+                  <th className="px-2 py-1 text-right">Pagó</th>
+                  <th className="px-2 py-1 text-right max-sm:hidden">Nuevo</th>
+                  <th className="px-2 py-1 text-right">Debe</th>
+                  <th className="px-2 py-1 text-right max-sm:hidden">Meses</th>
+                  <th className="px-2 py-1 text-left">Situación</th>
+                </tr>
+              </thead>
+              <tbody>
+                {conAdeudo.map((c) => (
+                  <tr key={c.unidad} className="break-inside-avoid border-b border-line">
+                    <td className="px-2 py-1 font-extrabold">{c.unidad}{c.convenio ? " *" : ""}</td>
+                    <td className="px-2 py-1 !text-right tabular-nums max-sm:hidden!">{c.inicio ? mxn(c.inicio) : ""}</td>
+                    <td className="px-2 py-1 !text-right tabular-nums">{c.recuperado ? mxn(c.recuperado) : ""}</td>
+                    <td className="px-2 py-1 !text-right tabular-nums max-sm:hidden!">{c.nuevo ? mxn(c.nuevo) : ""}</td>
+                    <td className="px-2 py-1 !text-right font-semibold tabular-nums">{mxn(c.cierre)}</td>
+                    <td className="px-2 py-1 !text-right tabular-nums max-sm:hidden!">{c.meses}</td>
+                    <td className={`px-2 py-1 font-semibold ${TONO[c.situacion] ?? ""}`}>{c.situacion}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          {conAdeudo.some((c) => c.convenio) && <p className="mt-2 text-xs text-mute">* Hoy tiene convenio de pago.</p>}
+        </Seccion>
+
+        <Seccion titulo="Convenios de pago" nota="Casas marcadas hoy con convenio que tuvieron adeudo en el mes">
+          <p className="text-sm">
+            {r.convenios.casas === 0
+              ? "Ninguna."
+              : `${casasDe(r.convenios.casas)}: ${r.convenios.abonaron} ${r.convenios.abonaron === 1 ? "abonó" : "abonaron"} en el mes, por ${mxn(r.convenios.recuperado)}. Entre todas deben ${mxn(r.convenios.cierre)} ${cierreTexto}.`}{" "}
+            Condomia no guarda los plazos ni los montos pactados, así que este reporte no puede decir si el convenio se cumplió.
+          </p>
+        </Seccion>
+
+        <section className="mt-6 break-inside-avoid border-t border-line pt-3 text-xs text-mute">
+          <h2 className="text-sm font-extrabold">Qué criterio usa</h2>
+          <ul className="mt-1 list-disc space-y-0.5 pl-4">
+            <li>Está vencida toda cuota que no se pagó completa al terminar su mes de pago: cuenta desde el primer mes, aunque el reglamento llame moroso a quien debe más.</li>
+            <li>Recuperado son los pagos del mes a cuotas que ya estaban vencidas al empezarlo. El pago de la cuota del propio mes va aparte.</li>
+            <li>El recargo se cuenta junto con su cuota desde que venció, porque Condomia no guarda el día en que se aplicó.</li>
+            <li>Si un pago o una cuota de un mes pasado se corrige después, este reporte se recalcula.</li>
+          </ul>
+          <p className="mt-2">Contiene adeudos por casa: es para la administración de {condominio.nombre}, no para compartir con residentes. Generado por Condomia.</p>
+        </section>
+      </article>
+    </div>
+  );
+}

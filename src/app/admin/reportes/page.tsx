@@ -31,6 +31,13 @@ export default async function Reportes({ searchParams }: { searchParams: Promise
         </p>
         <Link href="/admin/reportes/residentes" className={`${botonPrimario} inline-flex items-center`}>Ver el informe de {etiquetaMes(mesAnteriorMx())}</Link>
       </section>
+      <section className="mb-8 max-w-2xl border-2 border-navy bg-surface p-4">
+        <h2 className="mb-1 text-xl">Recuperación de cartera</h2>
+        <p className="mb-3 text-sm text-mute">
+          Cuánto se debía al iniciar el mes, cuánto se recuperó, qué venció nuevo y cómo cerró, con antigüedad, casas al corriente y convenios. Es para la administración, el Presidente y el contador; en PDF o Excel.
+        </p>
+        <Link href="/admin/reportes/cartera" className={`${botonPrimario} inline-flex items-center`}>Ver recuperación de cartera</Link>
+      </section>
       <h2 className="mb-2 text-2xl">Resumen por correo a la mesa directiva</h2>
       <p className="mb-4 max-w-3xl text-sm text-mute">
         El día 1 de cada mes se envía a la mesa directiva un resumen del mes anterior: cobrado, otros ingresos, gastos aprobados, flujo, gastos por categoría, cuotas vencidas y los diez mayores adeudos. El Excel completo se descarga desde Finanzas.

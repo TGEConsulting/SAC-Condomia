@@ -2,95 +2,15 @@ import Link from "next/link";
 import { contextoAdmin } from "@/lib/contexto";
 import { fechaCorta } from "@/lib/fechas";
 import { MESES, mxn } from "@/lib/finanzas";
-import { cargarInforme, mesesInforme, mesValido, nombreMesLargo, type InformeResidentes, type Par } from "@/lib/informe-residentes";
+import { cargarInforme, mesesInforme, mesValido, nombreMesLargo } from "@/lib/informe-residentes";
 import { EncabezadoDocumento } from "@/app/encabezado-documento";
+import { AZUL, Barras, BarrasPorMes, NARANJA, NEUTRO, pesos, Seccion, Tarjeta } from "@/app/piezas-informe";
 import { BotonImprimir } from "../../qr";
 import { botonPrimario, botonSecundario, campo } from "../../ui";
 
 export const metadata = { title: "Informe mensual a residentes · Administración" };
 
-const AZUL = "#1d6fa5";
-const NARANJA = "#f08a3c";
-const NEUTRO = "#c5cdd9";
 const corto = (n: number) => `$${Math.round(n / 1000).toLocaleString("es-MX")} mil`;
-const pesos = (n: number) => `$${Math.round(n).toLocaleString("es-MX")}`;
-
-function Seccion({ titulo, nota, children }: { titulo: string; nota?: string; children: React.ReactNode }) {
-  return (
-    <section className="mt-6">
-      <h2 className="break-after-avoid border-l-4 border-[#8cc56f] pl-2 text-lg leading-tight">{titulo}</h2>
-      {nota && <p className="mt-0.5 break-after-avoid text-sm text-mute">{nota}</p>}
-      <div className="mt-3">{children}</div>
-    </section>
-  );
-}
-
-function Tarjeta({ rotulo, valor, nota, color }: { rotulo: string; valor: string; nota: string; color: string }) {
-  return (
-    <div className="break-inside-avoid rounded-r-lg border border-l-4 border-line bg-surface px-3 py-2" style={{ borderLeftColor: color }}>
-      <p className="text-xs font-semibold text-mute">{rotulo}</p>
-      <p className="text-xl font-extrabold tabular-nums">{valor}</p>
-      <p className="text-xs text-mute">{nota}</p>
-    </div>
-  );
-}
-
-/** Renglones con nombre, barra proporcional y monto. El total cierra la lista. */
-function Barras({ filas, color, total }: { filas: Par[]; color: string; total?: [string, number] }) {
-  const max = Math.max(1, ...filas.map((f) => f.monto));
-  return (
-    <ul className="text-sm">
-      {filas.map((f, i) => (
-        <li key={`${f.nombre}-${i}`} className="break-inside-avoid py-1">
-          <span className="flex items-baseline justify-between gap-3">
-            <span className="min-w-0 [overflow-wrap:anywhere]">{f.nombre}</span>
-            <span className="shrink-0 font-semibold tabular-nums">{mxn(f.monto)}</span>
-          </span>
-          <span aria-hidden className="mt-0.5 block h-2 rounded-r bg-track">
-            <span className="block h-full rounded-r" style={{ width: `${Math.max(0, Math.min(100, (f.monto / max) * 100))}%`, background: color }} />
-          </span>
-        </li>
-      ))}
-      {total && (
-        <li className="mt-1 flex justify-between gap-3 border-t-2 border-navy pt-1.5 font-extrabold">
-          <span>{total[0]}</span>
-          <span className="tabular-nums">{mxn(total[1])}</span>
-        </li>
-      )}
-    </ul>
-  );
-}
-
-/** Ingresos y gastos de seis meses, en barras con su cifra. */
-function Tendencia({ datos }: { datos: InformeResidentes["tendencia"] }) {
-  const max = Math.max(1, ...datos.flatMap((d) => [d.ingresos, d.gastos]));
-  return (
-    <figure className="break-inside-avoid">
-      <figcaption className="mb-2 flex flex-wrap gap-x-4 text-sm font-semibold">
-        <span className="inline-flex items-center gap-1.5"><span aria-hidden className="size-3 rounded-sm" style={{ background: AZUL }} />Ingresos</span>
-        <span className="inline-flex items-center gap-1.5"><span aria-hidden className="size-3 rounded-sm" style={{ background: NARANJA }} />Gastos</span>
-        <span className="font-normal text-mute">miles de pesos</span>
-      </figcaption>
-      <div role="img" aria-label={`Ingresos y gastos por mes. ${datos.map((d) => `${d.mes}: ingresos ${mxn(d.ingresos)}, gastos ${mxn(d.gastos)}`).join(". ")}.`}>
-        <div aria-hidden className="flex h-40 items-end gap-1 border-b border-navy">
-          {datos.map((d) => (
-            <div key={d.mes} className="flex h-full min-w-0 flex-1 items-end justify-center gap-0.5">
-              {([[d.ingresos, AZUL], [d.gastos, NARANJA]] as const).map(([v, c]) => (
-                <div key={c} className="flex h-full w-full max-w-7 flex-col justify-end">
-                  <span className="text-center text-[11px] font-semibold leading-4 tabular-nums">{v > 0 ? Math.round(v / 1000).toLocaleString("es-MX") : ""}</span>
-                  <span className="block shrink-0 rounded-t-sm" style={{ height: `${(v / max) * 88}%`, background: c }} />
-                </div>
-              ))}
-            </div>
-          ))}
-        </div>
-        <div aria-hidden className="flex gap-1 pt-1 text-center text-xs text-mute">
-          {datos.map((d) => <span key={d.mes} className="flex-1">{d.mes}</span>)}
-        </div>
-      </div>
-    </figure>
-  );
-}
 
 /** Informe mensual para residentes: finanzas del mes, morosidad por casa sin nombres, casas bloqueadas, mantenimiento y avisos. Se imprime o se guarda en PDF; no se envía solo. */
 export default async function InformeMensual({ searchParams }: { searchParams: Promise<{ mes?: string; casas?: string }> }) {
@@ -163,7 +83,7 @@ export default async function InformeMensual({ searchParams }: { searchParams: P
               {r.ingresos.length ? <Barras filas={r.ingresos} color={AZUL} total={["Total de ingresos", r.totalIngresos]} /> : <p className="text-sm text-mute">Sin ingresos registrados.</p>}
             </Seccion>
             <Seccion titulo="Últimos seis meses">
-              <Tendencia datos={r.tendencia} />
+              <BarrasPorMes datos={r.tendencia.map((t) => ({ mes: t.mes, valores: [t.ingresos, t.gastos] }))} series={[["Ingresos", AZUL], ["Gastos", NARANJA]]} />
             </Seccion>
           </div>
           <Seccion titulo="En qué se gastó">
