@@ -112,7 +112,7 @@ export default async function Directorio({ searchParams }: { searchParams: Promi
       </p>
 
       <form action="/admin/directorio" className="mb-3 flex flex-wrap items-center gap-2">
-        <input name="q" type="search" defaultValue={q} placeholder="Buscar por nombre, unidad, correo o teléfono…" aria-label="Buscar en el directorio" className="min-h-11 w-full max-w-sm border-2 border-navy bg-bg px-3" />
+        <input name="q" type="search" defaultValue={q} placeholder="Nombre, unidad o correo…" aria-label="Buscar en el directorio" className="min-h-11 w-full max-w-sm border-2 border-navy bg-bg px-3" />
         <button className={botonSecundario}>Buscar</button>
       </form>
       {q && (

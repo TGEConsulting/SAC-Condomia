@@ -76,7 +76,7 @@
   --green-soft: var(--tge-color-success-soft);
   --verde-texto: var(--tge-color-success);
   --orange: var(--tge-color-client-accent);
-  --orange-dark: #c2540a; /* texto naranja: 5.1:1 con blanco y 4.9:1 con el fondo */
+  --orange-dark: #ad4a08; /* texto naranja: 5.6:1 con blanco y 4.9:1 con el fondo */
   --blue: var(--tge-color-info);
   --blue-soft: var(--tge-color-info-soft);
   --red: var(--tge-color-danger);
@@ -313,7 +313,7 @@ h1, h2, h3 {
     /* Valores claros de TGE UI (tge-tokens.css). */
     --ink: #0f172a; --surface: #ffffff; --bg: #ffffff; --line: #e2e8f0; --track: #e2e8f0; --mute: #475569;
     --green: #003a71; --tge-color-on-primary: #ffffff; --green-soft: #e7f5ec; --verde-texto: #087a37;
-    --orange-dark: #b84e08; --blue: #1d4ed8; --blue-soft: #e8eefc;
+    --orange-dark: #ad4a08; --blue: #1d4ed8; --blue-soft: #e8eefc;
     --red: #b91c1c; --red-soft: #fdecec; --amber: #b45309; --amber-soft: #fef3e2;
   }
 }

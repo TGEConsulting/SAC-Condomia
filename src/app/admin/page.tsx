@@ -109,7 +109,7 @@ export default async function Resumen({ searchParams }: { searchParams: Promise<
               <li key={s.id}>
                 <form action={atenderSOS.bind(null, s.id)} className="flex flex-wrap items-center justify-between gap-3">
                   <span className="min-w-0">
-                    <span className="block text-lg font-extrabold">{s.motivo ?? "Emergencia"}</span>
+                    <span className="block text-lg font-extrabold first-letter:uppercase">{s.motivo ?? "Emergencia"}</span>
                     <span className="block font-semibold">La mandó {quienSos(s.emitida_por as string)}</span>
                     <span className="block text-sm">{fechaHora(s.creado_en)}</span>
                   </span>
