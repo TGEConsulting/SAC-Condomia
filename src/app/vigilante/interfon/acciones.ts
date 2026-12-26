@@ -57,9 +57,13 @@ export async function leerEnCaseta(unidad: string): Promise<void> {
 }
 
 /** El audio ya se subió desde el celular al bucket interfon_audios; la base comprueba que sea de esta persona y de esta casa. */
-export async function enviarAudioDesdeCaseta(unidad: string, ruta: string, segundos: number): Promise<string | null> {
+export async function enviarAudioDesdeCaseta(unidad: string, ruta: string, segundos: number, transcripcion = ""): Promise<string | null> {
   const { supabase, condominioId } = await caseta();
-  const { error } = await supabase.rpc("interfon_enviar_audio", { p_condominio: condominioId, p_unidad: String(unidad), p_de: "caseta", p_audio: String(ruta), p_segundos: Math.round(Number(segundos)) });
+  const base = { p_condominio: condominioId, p_unidad: String(unidad), p_de: "caseta", p_audio: String(ruta), p_segundos: Math.round(Number(segundos)) };
+  const texto = String(transcripcion ?? "").trim().slice(0, 280);
+  let { error } = await supabase.rpc("interfon_enviar_audio", texto ? { ...base, p_transcripcion: texto } : base);
+  // Si la base aún no tiene la versión con transcripción, el audio se manda sin ella.
+  if (error?.code === "PGRST202" && texto) ({ error } = await supabase.rpc("interfon_enviar_audio", base));
   if (error) return mensajeDeError(error, "No se pudo enviar el audio. Intenta de nuevo.");
   avisar();
   return null;

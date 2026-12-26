@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, CheckCheck, Check, History, Phone, SendHorizontal, ShieldCheck, Smile } from "lucide-react";
+import { ArrowLeft, CheckCheck, Check, History, Phone, SendHorizontal, ShieldCheck, Smile, WifiOff } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { AVISO_LECTURA, COLUMNAS_MENSAJE, RAPIDOS, type Lado, type Mensaje } from "@/lib/interfon";
-import { AudioMensaje, Microfono, PanelEmojis, type ModoVoz } from "./voz-mensaje";
+import { AudioMensaje, ETIQUETA_VOZ, Microfono, PanelEmojis, type ModoVoz } from "./voz-mensaje";
 import { cn } from "@/components/tge";
 
 const CADA_MS = 4000;
@@ -27,8 +27,8 @@ export type Pantalla = {
   volver: string;
   titulo: string;
   subtitulo: string;
-  /** Botón a la derecha: llamar a la casa (caseta) o ver las llamadas (residente). */
-  accion?: { href: string; etiqueta: string; tipo: "llamar" | "historial" };
+  /** Botón a la derecha, con texto corto: llamar a la casa (caseta) o ver las llamadas (residente). */
+  accion?: { href: string; etiqueta: string; texto: string; tipo: "llamar" | "historial" };
 };
 
 /**
@@ -36,17 +36,17 @@ export type Pantalla = {
  * `enviar` y `leer` son acciones del servidor de cada lado; la lectura va directo a la base, con las reglas de acceso de la tabla.
  * Con `pantalla` ocupa toda la pantalla y tapa las barras de la aplicación; sin ella va dentro de la página (en una llamada).
  */
-export function ChatCaseta({ condominioId, unidad, lado, iniciales, enviar, enviarAudio, leer, pantalla, arriba }: {
+export function ChatCaseta({ condominioId, unidad, lado, iniciales, enviar, enviarAudio, leer, pantalla, franja }: {
   condominioId: string;
   unidad: string;
   lado: Lado;
   iniciales: Mensaje[];
   enviar: (unidad: string, texto: string) => Promise<string | null>;
-  enviarAudio: (unidad: string, ruta: string, segundos: number) => Promise<string | null>;
+  enviarAudio: (unidad: string, ruta: string, segundos: number, transcripcion: string) => Promise<string | null>;
   leer: (unidad: string) => Promise<void>;
   pantalla?: Pantalla;
-  /** Algo que va antes de los mensajes, como el botón para encender los avisos. */
-  arriba?: ReactNode;
+  /** Franja fija bajo el encabezado (no se desliza con los mensajes), como el aviso para encender los avisos. */
+  franja?: ReactNode;
 }) {
   const [mensajes, setMensajes] = useState(iniciales);
   const [texto, setTexto] = useState("");
@@ -57,6 +57,8 @@ export function ChatCaseta({ condominioId, unidad, lado, iniciales, enviar, envi
   const campo = useRef<HTMLInputElement>(null);
   const antesDeDictar = useRef("");
   const lista = useRef<HTMLDivElement>(null);
+  const alFinal = useRef(true);
+  const [sinConexion, setSinConexion] = useState(false);
 
   const cargar = useCallback(async () => {
     if (document.visibilityState !== "visible") return;
@@ -67,7 +69,8 @@ export function ChatCaseta({ condominioId, unidad, lado, iniciales, enviar, envi
       .eq("unidad", unidad)
       .order("creado_en", { ascending: false })
       .limit(MAXIMO);
-    if (error || !data) return; // sin conexión: se conserva lo que ya se ve y se intenta en la siguiente vuelta
+    setSinConexion(!!error || !data);
+    if (error || !data) return; // se conserva lo que ya se ve y se intenta en la siguiente vuelta
     setMensajes((data as Mensaje[]).reverse());
   }, [condominioId, unidad]);
 
@@ -92,10 +95,12 @@ export function ChatCaseta({ condominioId, unidad, lado, iniciales, enviar, envi
 
   const ultimo = mensajes.at(-1)?.id;
   const sinLeer = mensajes.some((m) => m.de !== lado && !m.leido_en);
+  const ultimoEsMio = mensajes.at(-1)?.de === lado;
+  // Baja al mensaje nuevo solo si ya estaba abajo o si lo mandó esta persona: no interrumpe a quien lee lo de antes.
   useEffect(() => {
-    lista.current?.scrollTo({ top: lista.current.scrollHeight });
+    if (alFinal.current || ultimoEsMio) lista.current?.scrollTo({ top: lista.current.scrollHeight });
     if (sinLeer) void leer(unidad).catch(() => null);
-  }, [ultimo, sinLeer, leer, unidad]);
+  }, [ultimo, ultimoEsMio, sinLeer, leer, unidad]);
 
   async function mandar(t: string) {
     const limpio = t.trim();
@@ -122,8 +127,14 @@ export function ChatCaseta({ condominioId, unidad, lado, iniciales, enviar, envi
   const enfoque = "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue";
 
   const hilo = (
-    <div ref={lista} className={cn("overflow-y-auto overscroll-contain px-3 py-2", pantalla ? "min-h-0 flex-1" : "max-h-[55dvh]")}>
-      {arriba}
+    <div
+      ref={lista}
+      onScroll={(e) => {
+        const d = e.currentTarget;
+        alFinal.current = d.scrollHeight - d.scrollTop - d.clientHeight < 80;
+      }}
+      className={cn("overflow-y-auto overscroll-contain px-3 py-2", pantalla ? "min-h-0 flex-1" : "max-h-[50dvh]")}
+    >
       <p className="mx-auto my-2 w-fit max-w-[90%] rounded-lg bg-amber-soft px-3 py-1 text-center text-xs text-navy">{AVISO_LECTURA}</p>
       {mensajes.length ? (
         <ul aria-live="polite" className="space-y-1">
@@ -141,8 +152,12 @@ export function ChatCaseta({ condominioId, unidad, lado, iniciales, enviar, envi
                     )}
                   >
                     <span className="sr-only">{mio ? "Tú" : lado === "casa" ? "Caseta" : `Casa ${unidad}`}: </span>
-                    {m.audio ? <AudioMensaje ruta={m.audio} segundos={m.segundos} mio={mio} /> : <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{m.texto}</p>}
-                    <p className={cn("mt-0.5 flex items-center justify-end gap-1 text-[0.7rem]", mio ? "text-white/75" : "text-mute")}>
+                    {m.audio ? (
+                      <AudioMensaje ruta={m.audio} segundos={m.segundos} mio={mio} transcripcion={m.texto === ETIQUETA_VOZ ? "" : m.texto.replace(/^🎤\s*/, "")} />
+                    ) : (
+                      <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{m.texto}</p>
+                    )}
+                    <p className={cn("mt-0.5 flex items-center justify-end gap-1 text-xs", mio ? "text-white/80" : "text-mute")}>
                       {hora(m.creado_en)}
                       {mio &&
                         (m.leido_en ? (
@@ -165,14 +180,22 @@ export function ChatCaseta({ condominioId, unidad, lado, iniciales, enviar, envi
 
   const pie = (
     <div className="border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]">
-      <div className="flex gap-2 overflow-x-auto px-3 pt-2 [scrollbar-width:none]" role="group" aria-label="Mensajes rápidos">
+      {sinConexion && (
+        <p role="status" className="flex items-center gap-2 bg-amber-soft px-4 py-1.5 text-sm font-semibold text-navy">
+          <WifiOff size={16} aria-hidden /> Sin conexión. Lo nuevo aparecerá al volver la señal.
+        </p>
+      )}
+      <div className="flex gap-2 overflow-x-auto px-3 pt-2 [scrollbar-width:none]" role="group" aria-label="Mensajes rápidos (tócalo y luego envía)">
         {RAPIDOS[lado].map((r) => (
           <button
             key={r}
             type="button"
-            disabled={enviando}
-            onClick={() => void mandar(r)}
-            className={cn("min-h-9 shrink-0 touch-manipulation whitespace-nowrap rounded-full border border-navy bg-surface px-3 text-sm font-semibold text-navy active:bg-track disabled:opacity-60", enfoque)}
+            onClick={() => {
+              // Se pone en el campo para revisarlo antes de enviar: un toque por error no manda nada.
+              setTexto(r);
+              requestAnimationFrame(() => campo.current?.focus());
+            }}
+            className={cn("min-h-11 shrink-0 touch-manipulation whitespace-nowrap rounded-full border border-navy bg-surface px-3 text-sm font-semibold text-navy active:bg-track disabled:opacity-60", enfoque)}
           >
             {r}
           </button>
@@ -251,8 +274,9 @@ export function ChatCaseta({ condominioId, unidad, lado, iniciales, enviar, envi
 
   if (!pantalla) {
     return (
-      <section aria-label={titulo} className="overflow-hidden rounded-2xl border-2 border-navy bg-bg">
-        <h2 className="bg-surface px-4 py-3 text-lg">{titulo}</h2>
+      <section aria-label={titulo} className="overflow-hidden rounded-2xl border border-line bg-bg shadow-[0_1px_3px_rgb(19_44_75/0.12)]">
+        <h2 className="bg-marca-fija px-4 py-3 text-base text-white">{titulo}</h2>
+        {franja}
         {hilo}
         {pie}
       </section>
@@ -261,7 +285,7 @@ export function ChatCaseta({ condominioId, unidad, lado, iniciales, enviar, envi
 
   const Icono = pantalla.accion?.tipo === "llamar" ? Phone : History;
   return (
-    <section aria-label={titulo} className="fixed inset-0 z-[80] flex flex-col bg-bg">
+    <section aria-label={titulo} className="fixed inset-0 z-50 flex flex-col bg-bg">
       <div className="mx-auto flex h-full w-full max-w-3xl flex-col">
         <header className="flex items-center gap-2 bg-marca-fija px-2 pb-2 pt-[calc(0.5rem+env(safe-area-inset-top))] text-white">
           <Link href={pantalla.volver} aria-label="Regresar" className={cn("flex size-11 shrink-0 touch-manipulation items-center justify-center rounded-full active:bg-white/15", enfoque)}>
@@ -275,11 +299,17 @@ export function ChatCaseta({ condominioId, unidad, lado, iniciales, enviar, envi
             <p className="truncate text-xs text-white/80">{pantalla.subtitulo}</p>
           </div>
           {pantalla.accion && (
-            <Link href={pantalla.accion.href} aria-label={pantalla.accion.etiqueta} className={cn("flex size-11 shrink-0 touch-manipulation items-center justify-center rounded-full active:bg-white/15", enfoque)}>
-              <Icono size={22} aria-hidden />
+            <Link
+              href={pantalla.accion.href}
+              aria-label={pantalla.accion.etiqueta}
+              className={cn("flex min-h-11 shrink-0 touch-manipulation items-center gap-1.5 rounded-full bg-white/15 px-3 text-sm font-extrabold text-white active:bg-white/25", enfoque)}
+            >
+              <Icono size={18} aria-hidden />
+              {pantalla.accion.texto}
             </Link>
           )}
         </header>
+        {franja}
         {hilo}
         {pie}
       </div>

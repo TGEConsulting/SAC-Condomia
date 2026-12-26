@@ -23,8 +23,8 @@ export default async function MensajesCasa({ params }: { params: Promise<{ unida
       pantalla={{
         volver: "/vigilante/interfon",
         titulo: `Casa ${unidad}`,
-        subtitulo: "Un mensaje no autoriza una entrada: llama a la casa",
-        accion: { href: `/vigilante/interfon?${new URLSearchParams({ casa: unidad })}#llamar`, etiqueta: `Llamar a la casa ${unidad}`, tipo: "llamar" },
+        subtitulo: "Para autorizar una entrada, llama",
+        accion: { href: `/vigilante/interfon?${new URLSearchParams({ casa: unidad })}#llamar`, etiqueta: `Llamar a la casa ${unidad}`, texto: "Llamar", tipo: "llamar" },
       }}
     />
   );

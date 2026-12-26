@@ -61,18 +61,22 @@ export default async function Interfon({ searchParams }: { searchParams: Promise
         </div>
         <form role="search" action="/vigilante/interfon" className="px-4 pb-3">
           {enLlamadas && <input type="hidden" name="ver" value="llamadas" />}
-          <label className="flex min-h-11 items-center gap-2 rounded-full bg-white/15 px-4">
-            <Search size={18} aria-hidden className="shrink-0 text-white/80" />
-            <span className="sr-only">Buscar casa</span>
-            <input name="buscar" defaultValue={filtro} inputMode="numeric" autoComplete="off" maxLength={10} placeholder="Buscar casa" className="min-w-0 flex-1 bg-transparent text-base text-white placeholder:text-white/70 focus:outline-none" />
-          </label>
+          <div className="flex gap-2">
+            <label className="flex min-h-11 flex-1 items-center gap-2 rounded-full bg-white/15 px-4">
+              <Search size={18} aria-hidden className="shrink-0 text-white/80" />
+              <span className="sr-only">Buscar casa</span>
+              {/* Teclado normal: el numérico de iPhone no tiene tecla para buscar, y hay casas con letras. */}
+              <input name="buscar" type="search" defaultValue={filtro} enterKeyHint="search" autoComplete="off" maxLength={10} placeholder="Buscar casa" className="min-w-0 flex-1 bg-transparent text-base text-white placeholder:text-white/70 focus:outline-none" />
+            </label>
+            <button className="min-h-11 shrink-0 touch-manipulation rounded-full bg-white px-4 text-sm font-extrabold text-marca-fija active:bg-white/85 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue">Buscar</button>
+          </div>
         </form>
         <nav aria-label="Interfón" className="flex">
-          <Link href={con({})} aria-current={!enLlamadas ? "page" : undefined} className={pestana(!enLlamadas)}>
+          <Link href={con({})} aria-current={!enLlamadas && !abrirLlamada ? "page" : undefined} className={pestana(!enLlamadas && !abrirLlamada)}>
             Mensajes
             {sinLeer > 0 && <span className="rounded-full bg-green px-2 text-xs text-tinta-fija">{sinLeer}<span className="sr-only"> casas sin leer</span></span>}
           </Link>
-          <Link href={con({ ver: "llamadas" })} aria-current={enLlamadas ? "page" : undefined} className={pestana(enLlamadas)}>
+          <Link href={con({ ver: "llamadas" })} aria-current={enLlamadas && !abrirLlamada ? "page" : undefined} className={pestana(enLlamadas && !abrirLlamada)}>
             Llamadas
           </Link>
         </nav>
@@ -89,7 +93,12 @@ export default async function Interfon({ searchParams }: { searchParams: Promise
 
       {abrirLlamada && (
         <section id="llamar" aria-labelledby="t-llamar" className="scroll-mt-4 p-4">
-          <h2 id="t-llamar" className="mb-2 text-lg">Llamar a una casa</h2>
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <h2 id="t-llamar" className="text-lg">Llamar a una casa</h2>
+            <Link href={con(enLlamadas ? { ver: "llamadas" } : {})} className="flex min-h-11 items-center px-2 font-semibold text-navy underline">
+              Cancelar
+            </Link>
+          </div>
           <FormularioLlamada key={`${casa}/${llega}/${motivo}`} casas={casas} inicial={{ unidad: String(casa ?? "").slice(0, 10), visitante: String(llega ?? "").slice(0, 80), motivo: motivo && Object.hasOwn(MOTIVOS, motivo) ? motivo : "" }} />
         </section>
       )}

@@ -5,6 +5,7 @@ import { COLUMNAS_LLAMADA, etiquetaLlamada, MOTIVOS, type Llamada } from "@/lib/
 import { Etiqueta } from "@/app/admin/ui";
 import { PushBoton } from "../../push-boton";
 import { Regreso } from "../../regreso";
+import { EncabezadoInterfon } from "@/app/interfon/encabezado";
 import { Tarjeta } from "../../tarjeta";
 
 export const metadata = { title: "Llamadas de la caseta · Residente" };
@@ -30,11 +31,10 @@ export default async function LlamadasCaseta() {
   const ahora = ahoraMs();
   return (
     <>
-      <Regreso href="/residente/interfon">Mensajes</Regreso>
-      <h1 className="text-2xl">Llamadas y avisos</h1>
+      <EncabezadoInterfon volver="/residente/interfon" etiquetaVolver="los mensajes con la caseta" titulo="Llamadas y avisos" subtitulo={`Casa ${unidad}`} />
       {/* Sin los avisos encendidos, la llamada solo se ve con la app abierta. Con ellos encendidos queda la prueba con la app cerrada. */}
       <PushBoton soloActivar conPrueba />
-      <Link href="/residente/interfon/reglas" className="flex min-h-14 touch-manipulation items-center justify-between gap-3 border-2 border-navy bg-surface px-4 py-2 active:bg-track">
+      <Link href="/residente/interfon/reglas" className="flex min-h-14 touch-manipulation items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-4 py-2 shadow-[0_1px_3px_rgb(19_44_75/0.12)] active:bg-track">
         <span>
           <span className="block font-extrabold">Si nadie contesta</span>
           <span className="block text-sm text-mute">Qué hace la caseta con visitas, paquetes y proveedores</span>
@@ -63,7 +63,7 @@ export default async function LlamadasCaseta() {
           <p className="text-sm text-mute">Cuando alguien llegue a la caseta a buscarte, aquí verás la llamada.</p>
         )}
       </Tarjeta>
-      <p className="text-xs text-mute">Los mensajes los leen la caseta, las cuentas de tu casa y la administración. El interfón no usa ni muestra tu teléfono.</p>
+      <p className="text-sm text-mute">Los mensajes los leen la caseta, las cuentas de tu casa y la administración. El interfón no usa ni muestra tu teléfono.</p>
     </>
   );
 }

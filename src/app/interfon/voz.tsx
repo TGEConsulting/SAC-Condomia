@@ -49,6 +49,8 @@ export function Conversacion({ id, lado, alColgar }: { id: string; lado: Lado; a
   const sala = useRef<Room | null>(null);
   const bocina = useRef<HTMLDivElement>(null);
   const colgar = useRef(alColgar);
+  /** Cuelga en cualquier momento, también mientras conecta: si la conexión se traba, siempre hay salida. */
+  const cortar = useRef<(() => void) | null>(null);
   useEffect(() => {
     colgar.current = alColgar;
   }, [alColgar]);
@@ -67,6 +69,8 @@ export function Conversacion({ id, lado, alColgar }: { id: string; lado: Lado; a
       void propia?.disconnect();
       colgar.current?.(motivo);
     };
+
+    cortar.current = () => terminar(null);
 
     async function entrar() {
       const [{ Room, RoomEvent }, r] = await Promise.all([
@@ -101,6 +105,7 @@ export function Conversacion({ id, lado, alColgar }: { id: string; lado: Lado; a
     }
     entrar().catch(() => terminar("No se pudo conectar la voz."));
     return () => {
+      cortar.current = null;
       vivo = false;
       clearTimeout(limite);
       sala.current = null;
@@ -145,7 +150,7 @@ export function Conversacion({ id, lado, alColgar }: { id: string; lado: Lado; a
             {mudo ? <MicOff aria-hidden size={18} /> : <Mic aria-hidden size={18} />}
             {mudo ? "Activar micrófono" : "Silenciarme"}
           </button>
-          <button type="button" onClick={() => void sala.current?.disconnect()} disabled={fase === "conectando"} className={buttonVariants({ variant: "secondary" })}>
+          <button type="button" onClick={() => cortar.current?.()} className={buttonVariants({ variant: "secondary" })}>
             <PhoneOff aria-hidden size={18} />
             Colgar
           </button>

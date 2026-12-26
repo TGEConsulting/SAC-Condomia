@@ -3,9 +3,12 @@ import { contextoRol } from "@/lib/contexto";
 import { fechaHora } from "@/lib/fechas";
 import { esReglaCasa, nombreRegla, REGLA_INICIAL, reglasPara, TIPOS_REGLA, type ReglasDeCasa } from "@/lib/interfon";
 import { BotonEnvio } from "@/app/admin/componentes";
-import { Regreso } from "../../regreso";
+import { EncabezadoInterfon } from "@/app/interfon/encabezado";
 import { Tarjeta } from "../../tarjeta";
 import { guardarReglasCasa } from "../acciones";
+
+/** Si la cuenta no tiene nombre, la base devuelve su correo: no se enseña a las demás cuentas. */
+const quien = (por: string | null | undefined, siNo: string) => (!por || por.includes("@") ? siNo : por);
 
 export const metadata = { title: "Si nadie contesta · Residente" };
 
@@ -22,8 +25,7 @@ export default async function ReglasCasa({ searchParams }: { searchParams: Promi
   const r = leidas && { ...leidas, reglas: leidas.reglas.map((x) => (esReglaCasa(x.regla) ? x : { ...x, regla: REGLA_INICIAL, por: null, cuando: null })) };
   return (
     <>
-      <Regreso href="/residente/interfon/llamadas">Llamadas y avisos</Regreso>
-      <h1 className="text-2xl">Si nadie contesta</h1>
+      <EncabezadoInterfon volver="/residente/interfon/llamadas" etiquetaVolver="Llamadas y avisos" titulo="Si nadie contesta" subtitulo={`Casa ${unidad}`} />
       {ok && <p role="status" className="rounded-lg bg-green-soft p-3 text-sm font-semibold">{ok}</p>}
       {error && <p role="alert" className="rounded-lg bg-red-soft p-3 text-sm font-semibold text-red">{error}</p>}
       {!r ? (
@@ -44,16 +46,20 @@ export default async function ReglasCasa({ searchParams }: { searchParams: Promi
                       {nombreRegla(x, motivo)}
                     </label>
                   ))}
-                  {motivo !== "entrega" && <p className="text-xs text-mute">Con «Dejar pasar», entra cualquier persona que diga que viene a tu casa, sin que nadie la autorice. La caseta toma su identificación y su placa.</p>}
-                  {motivo === "entrega" && <p className="text-xs text-mute">Con «Entregar en la puerta de mi casa», el repartidor entra y lo deja en tu puerta, haya o no alguien. La caseta toma su identificación y su placa.</p>}
-                  {motivo === "entrega" && <p className="text-xs text-mute">Con «Recibirlo en caseta», el repartidor te espera en la caseta y tú recibes ahí tu paquete. El vigilante no lo recibe ni lo guarda, y nadie entra. Si nadie llega a recibirlo, el repartidor se lo lleva.</p>}
-                  {motivo === "entrega" && <p className="text-xs text-mute">Si avisaste la entrega con «Llamar cuando llegue», manda ese aviso y no esta regla: si nadie contesta, no se recibe.</p>}
-                  {cuando && <p className="text-xs text-mute">La eligió {por ?? "alguien de tu casa"} · {fechaHora(cuando)}</p>}
+                  <details className="text-sm text-mute">
+                    <summary className="min-h-9 cursor-pointer py-1 font-semibold text-navy">¿Qué significa cada opción?</summary>
+                    <ul className="list-disc space-y-1 pl-5">
+                      {motivo !== "entrega" && <li>«Dejar pasar»: entra quien diga que viene a tu casa, sin que nadie lo autorice. La caseta anota su identificación y su placa.</li>}
+                      {motivo === "entrega" && <li>«Entregar en la puerta»: el repartidor entra y lo deja en tu puerta. La caseta anota su identificación y su placa.</li>}
+                      {motivo === "entrega" && <li>«Recibirlo en caseta»: el repartidor te espera en la caseta y tú lo recibes ahí. El vigilante no lo guarda.</li>}
+                      {motivo === "entrega" && <li>Si avisaste la entrega con «Llamar cuando llegue», vale ese aviso y no esta regla.</li>}
+                    </ul>
+                  </details>
+                  {cuando && <p className="text-sm text-mute">La eligió {quien(por, "alguien de tu casa")} · {fechaHora(cuando)}</p>}
                 </fieldset>
               ))}
               <BotonEnvio className="min-h-12 w-full touch-manipulation border-2 border-navy bg-green font-extrabold text-tinta-fija" pendiente="Guardando…">Guardar reglas</BotonEnvio>
-              <p className="text-xs text-mute">Si tu casa tiene restringidos los pases y la paquetería, no aplican «Dejar pasar», «Entregar en la puerta de mi casa» ni «Recibirlo en caseta». En visitas y proveedores, tú puedes autorizar cuando te llamen.</p>
-              <p className="text-xs text-mute">Cualquier cuenta de tu casa puede cambiarlas, y las demás reciben un aviso. La administración también las ve.</p>
+              <p className="text-sm text-mute">Cualquier cuenta de tu casa puede cambiarlas y las demás reciben un aviso. Si tu casa tiene restringidos los pases por adeudo, estas reglas no aplican.</p>
             </form>
           </Tarjeta>
           {r.cambios.length > 0 && (
@@ -62,7 +68,7 @@ export default async function ReglasCasa({ searchParams }: { searchParams: Promi
                 {r.cambios.map((c, i) => (
                   <li key={i} className="py-2">
                     <span className="block font-semibold">{NOMBRE_TIPO[c.motivo]}: {nombreRegla(c.regla, c.motivo).toLowerCase()}</span>
-                    <span className="block text-mute">{c.por ?? "Una cuenta que ya no existe"} · {fechaHora(c.cuando)}</span>
+                    <span className="block text-mute">{quien(c.por, c.por ? "Alguien de tu casa" : "Una cuenta que ya no existe")} · {fechaHora(c.cuando)}</span>
                   </li>
                 ))}
               </ul>
