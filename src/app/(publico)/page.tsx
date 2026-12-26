@@ -177,6 +177,20 @@ export default async function Empresa({ searchParams }: { searchParams: Promise<
             </div>
           </div>
 
+          <figure className="mt-10">
+            <video
+              controls
+              playsInline
+              preload="none"
+              poster="/landing/condomia-video.webp"
+              className="aspect-video w-full rounded-2xl bg-black shadow-[0_12px_40px_rgb(0_0_0/0.35)]"
+            >
+              <source src="/landing/condomia-video.mp4" type="video/mp4" />
+              Tu navegador no puede reproducir el video.
+            </video>
+            <figcaption className="mt-3 text-sm text-[#d9e3ee]">Conoce Condomia en menos de un minuto.</figcaption>
+          </figure>
+
           <div className="mt-10 rounded-2xl bg-bg p-4 text-navy sm:p-6">
             <PestanasRol />
           </div>
