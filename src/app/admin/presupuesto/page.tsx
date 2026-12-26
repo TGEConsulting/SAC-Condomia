@@ -18,7 +18,14 @@ export default async function Presupuesto({
 }) {
   const { ok, error, anio, vista } = await searchParams;
   const { supabase, condominioId } = await contextoAdmin();
-  const a = Number(anio) >= 2020 && Number(anio) <= 2100 ? Number(anio) : Number(new Date().toLocaleDateString("en-CA", { timeZone: "America/Mexico_City" }).slice(0, 4));
+  const hoy = new Date().toLocaleDateString("en-CA", { timeZone: "America/Mexico_City" });
+  const anioHoy = Number(hoy.slice(0, 4));
+  let a = Number(anio) >= 2020 && Number(anio) <= 2100 ? Number(anio) : anioHoy;
+  // En diciembre, si el año siguiente ya tiene presupuesto capturado, abre en ese año (arranca el 1 de enero).
+  if (!anio && hoy.slice(5, 7) === "12") {
+    const { count } = await supabase.from("presupuestos").select("id", { count: "exact", head: true }).eq("condominio_id", condominioId).eq("anio", anioHoy + 1);
+    if ((count ?? 0) > 0) a = anioHoy + 1;
+  }
   const captura = vista === "captura";
   const enlace = (v: "avance" | "captura", anioDestino = a) => `/admin/presupuesto?vista=${v}&anio=${anioDestino}`;
   const pestana = (v: "avance" | "captura", texto: string) => {
