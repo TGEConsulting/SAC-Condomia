@@ -4,6 +4,7 @@ import { botonPrimario, campo, Etiqueta } from "@/app/admin/ui";
 import { BotonEnvio } from "@/app/admin/componentes";
 import { FotoInput } from "@/app/foto-input";
 import { reportarIncidenciaVigilante } from "../acciones";
+import { Renglon, Renglones } from "@/app/renglon";
 
 export const metadata = { title: "Incidencias · Vigilancia" };
 
@@ -64,23 +65,14 @@ export default async function IncidenciasVigilante({ searchParams }: { searchPar
 
       <h2 className="text-lg">Mis reportes (últimos 30 días)</h2>
       {mias?.length ? (
-        <ul className="space-y-2">
+        <Renglones>
           {mias.map((i) => (
-            <li key={i.id} className="space-y-1 break-words rounded-xl border border-line bg-surface p-3 text-sm">
-              <div className="flex items-start justify-between gap-2">
-                <strong>
-                  #{i.numero} · {i.categoria}
-                </strong>
-                <Etiqueta tono={TONO[i.estado]}>{ESTADO[i.estado] ?? i.estado}</Etiqueta>
-              </div>
-              <p className="text-xs text-mute">
-                {fechaHora(i.creado_en)}
-                {i.ubicacion ? ` · ${i.ubicacion}` : ""}
-              </p>
-              {i.descripcion && <p className="break-words">{i.descripcion}</p>}
-            </li>
+            <Renglon key={i.id} titulo={`#${i.numero} · ${i.categoria}`} detalle={fechaHora(i.creado_en)} estado={<Etiqueta tono={TONO[i.estado]}>{ESTADO[i.estado] ?? i.estado}</Etiqueta>}>
+              {i.ubicacion && <p className="text-mute">Lugar: {i.ubicacion}</p>}
+              <p className="whitespace-pre-line [overflow-wrap:anywhere]">{i.descripcion || "Sin descripción."}</p>
+            </Renglon>
           ))}
-        </ul>
+        </Renglones>
       ) : (
         <p className="rounded-xl border border-line bg-surface p-4 text-sm text-mute">No has reportado incidencias en los últimos 30 días.</p>
       )}

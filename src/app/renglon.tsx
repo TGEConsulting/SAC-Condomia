@@ -16,8 +16,8 @@ function Contenido({ titulo, detalle, valor, estado }: Corto) {
   return (
     <>
       <span className="min-w-0 flex-1">
-        <span className="line-clamp-2 font-extrabold [overflow-wrap:anywhere]">{titulo}</span>
-        {detalle && <span className="line-clamp-2 text-sm text-mute [overflow-wrap:anywhere]">{detalle}</span>}
+        <span className="line-clamp-2 group-open/r:line-clamp-none group-aria-expanded/r:line-clamp-none font-extrabold [overflow-wrap:anywhere]">{titulo}</span>
+        {detalle && <span className="line-clamp-2 group-open/r:line-clamp-none group-aria-expanded/r:line-clamp-none text-sm text-mute [overflow-wrap:anywhere]">{detalle}</span>}
       </span>
       {(valor || estado) && (
         <span className="flex max-w-[46%] shrink-0 flex-col items-end gap-0.5 text-right">
@@ -37,7 +37,7 @@ export function FilaCorta({ abierta: alInicio = false, ...corto }: Corto & { abi
   const [abierta, setAbierta] = useState(alInicio);
   return (
     <td className="fila-corta">
-      <button type="button" aria-expanded={abierta} onClick={() => setAbierta((a) => !a)} className={`con-flecha ${LINEA}`}>
+      <button type="button" aria-expanded={abierta} onClick={() => setAbierta((a) => !a)} className={`group/r con-flecha ${LINEA}`}>
         <Contenido {...corto} />
       </button>
     </td>
@@ -57,7 +57,7 @@ export function Renglones({ children, className = "", id }: { children: React.Re
 export function Renglon({ children, abierto = false, className = "", id, grupo, ...corto }: Corto & { children: React.ReactNode; abierto?: boolean; className?: string; id?: string; grupo?: string }) {
   return (
     <li id={id} data-fila className={`scroll-mt-24 border-b border-line last:border-b-0 ${className}`}>
-      <details open={abierto} name={grupo}>
+      <details open={abierto} name={grupo} className="group/r">
         <summary className={`con-flecha ${LINEA}`}>
           <Contenido {...corto} />
         </summary>

@@ -6,6 +6,7 @@ import { BotonEnvio, BuscadorTabla } from "@/app/admin/componentes";
 import { FotoInput } from "@/app/foto-input";
 import { entradaProveedor } from "../proveedores-acciones";
 import { Regreso } from "../regreso";
+import { Renglon, Renglones } from "@/app/renglon";
 
 export const metadata = { title: "Proveedores · Vigilancia" };
 
@@ -28,27 +29,25 @@ export default async function ProveedoresVigilante({ searchParams }: { searchPar
       {error && <p role="alert" className="rounded-lg bg-red-soft p-3 text-sm font-semibold text-red">{error}</p>}
       <p className="text-sm text-mute">Telmex, CFE, gas, agua, internet y otras compañías de servicios que van a una casa no se dan de alta aquí: regístralos en <Link href="/vigilante/paquetes" className="font-semibold underline">Entregas / Servicios</Link>.</p>
       <BuscadorTabla tabla="lista-prov-vig" placeholder="Buscar nombre, empresa o servicio…" />
-      <ul id="lista-prov-vig" className="space-y-3">
-        {lista.length === 0 && <li className="rounded-xl border border-line bg-surface p-5 text-center text-mute">Aún no hay proveedores. Da de alta al primero.</li>}
+      <Renglones id="lista-prov-vig">
+        {lista.length === 0 && <li className="p-5 text-center text-mute">Aún no hay proveedores. Da de alta al primero.</li>}
         {lista.map((p) => {
           const ahora = permitidoAhora(p);
           const pendiente = p.estado === "pendiente";
           return (
-            <li key={p.id} data-fila className="space-y-2 rounded-xl border border-line bg-surface p-4">
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div className="min-w-0 break-words">
-                  <p className="font-extrabold">{p.nombre}</p>
-                  <p className="text-sm text-mute">
-                    {[p.empresa, p.servicio].filter(Boolean).join(" · ") || "Sin empresa"}
-                  </p>
-                </div>
-                {pendiente ? <Etiqueta tono="ambar">Por aprobar</Etiqueta> : <Etiqueta tono={ahora ? "verde" : "gris"}>{ahora ? "Puede entrar" : "Fuera de horario"}</Etiqueta>}
-              </div>
-              <p className="text-xs text-mute">
+            <Renglon
+              key={p.id}
+              abierto={lista.length === 1}
+              titulo={p.nombre}
+              detalle={[p.empresa, p.servicio].filter(Boolean).join(" · ") || "Sin empresa"}
+              estado={pendiente ? <Etiqueta tono="ambar">Por aprobar</Etiqueta> : <Etiqueta tono={ahora ? "verde" : "gris"}>{ahora ? "Puede entrar" : "Fuera de horario"}</Etiqueta>}
+            >
+              <div className="space-y-2">
+              <p className="text-mute">
                 {resumenHorario(p)} · {p.unidades.length ? `unidades ${p.unidades.join(", ")}` : "áreas comunes o todas"}
               </p>
               {pendiente ? (
-                <p className="text-xs">Pendiente de aprobación del administrador. Para dejarlo pasar usa <Link href="/vigilante/sin-qr" className="underline">Visita sin QR</Link> y confirma con el residente.</p>
+                <p>Pendiente de aprobación del administrador. Para dejarlo pasar usa <Link href="/vigilante/sin-qr" className="underline">Visita sin QR</Link> y confirma con el residente.</p>
               ) : (
                 <form action={entradaProveedor.bind(null, p.id)} className="space-y-2">
                   {p.unidades.length > 0 ? (
@@ -78,10 +77,11 @@ export default async function ProveedoresVigilante({ searchParams }: { searchPar
                   </BotonEnvio>
                 </form>
               )}
-            </li>
+              </div>
+            </Renglon>
           );
         })}
-      </ul>
+      </Renglones>
     </>
   );
 }

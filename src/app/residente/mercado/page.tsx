@@ -22,6 +22,7 @@ import { FotoInput } from "@/app/foto-input";
 import { Tarjeta } from "../tarjeta";
 import { Regreso } from "../regreso";
 import { borrarAnuncio, editarAnuncio, marcarVendido, publicarAnuncio, renovarAnuncio, reportarAnuncio } from "../mercado-acciones";
+import { Renglon, Renglones } from "@/app/renglon";
 
 export const metadata: Metadata = { title: "Mercado vecinal · SAC Condomia" };
 
@@ -48,9 +49,9 @@ const SALTO = "scroll-mt-[calc(6rem+env(safe-area-inset-top))]";
 const contacto = "flex min-h-11 flex-1 touch-manipulation items-center justify-center border-2 border-navy px-3 text-sm font-extrabold active:translate-y-px";
 
 function Precio({ a }: { a: Anuncio }) {
-  if (a.tipo === "regalo") return <p className="text-lg font-extrabold">Gratis</p>;
-  if (a.precio === null) return a.tipo === "busco" ? null : <p className="text-sm font-semibold text-mute">Precio a convenir</p>;
-  return <p className="text-lg font-extrabold tabular-nums">{mxn(Number(a.precio))}</p>;
+  if (a.tipo === "regalo") return <span>Gratis</span>;
+  if (a.precio === null) return a.tipo === "busco" ? null : <span className="text-sm font-semibold text-mute">A convenir</span>;
+  return <span>{mxn(Number(a.precio))}</span>;
 }
 
 function Fotos({ a, urls }: { a: Anuncio; urls: Map<string, string> }) {
@@ -200,14 +201,17 @@ export default async function MercadoResidente({
           <p className="text-mute">{filtrado ? "No hay anuncios con esos filtros." : "Aún no hay anuncios. ¡Publica el primero!"}</p>
         </Tarjeta>
       )}
+      {!!lista.length && (
+      <Renglones>
       {lista.map((a) => (
-        <Tarjeta key={a.id} id={`anuncio-${a.id}`}>
-          <div className="flex flex-wrap items-center gap-2">
-            <Etiqueta tono={TONO_TIPO[a.tipo]}>{etiquetaTipo(a.tipo)}</Etiqueta>
-            <span className="text-sm text-mute">{etiquetaRubro(a.rubro)}</span>
-          </div>
-          <h3 className="mt-2 text-lg font-extrabold [overflow-wrap:anywhere]">{a.titulo}</h3>
-          <Precio a={a} />
+        <Renglon
+          key={a.id}
+          id={`anuncio-${a.id}`}
+          titulo={a.titulo}
+          detalle={`${etiquetaRubro(a.rubro)} · unidad ${a.unidad}${a.fotos.length ? " · con fotos" : ""}`}
+          valor={<Precio a={a} />}
+          estado={<Etiqueta tono={TONO_TIPO[a.tipo]}>{etiquetaTipo(a.tipo)}</Etiqueta>}
+        >
           {a.descripcion && <p className="mt-1 whitespace-pre-line text-sm [overflow-wrap:anywhere]">{a.descripcion}</p>}
           <Fotos a={a} urls={urls} />
           <p className="mt-2 text-sm text-mute">
@@ -246,8 +250,10 @@ export default async function MercadoResidente({
               </form>
             </details>
           )}
-        </Tarjeta>
+        </Renglon>
       ))}
+      </Renglones>
+      )}
 
       <section id="publicar" className={`${SALTO} border-2 border-navy bg-surface p-4 shadow-[6px_6px_0_var(--navy)]`}>
         <h2 className="mb-3 text-lg">Publicar un anuncio</h2>
@@ -281,23 +287,33 @@ export default async function MercadoResidente({
 
       <h2 id="mis-anuncios" className={`${SALTO} pt-2 text-2xl`}>Mis anuncios</h2>
       {!propios.length && <p className="text-sm text-mute">Aún no has publicado anuncios.</p>}
+      {!!propios.length && (
+      <Renglones>
       {propios.map((a) => {
         const dias = diasRestantes(a.vence_en);
         const vencido = a.estado === "activo" && dias === 0;
         const moderado = a.estado === "oculto" || a.estado === "en_revision";
         return (
-          <Tarjeta key={a.id} id={`anuncio-${a.id}`}>
-            <div className="flex flex-wrap items-center gap-2">
-              {a.estado === "activo" && !vencido && <Etiqueta tono="verde">Visible · quedan {dias} {dias === 1 ? "día" : "días"}</Etiqueta>}
-              {vencido && <Etiqueta tono="ambar">Venció: renuévalo para que se vea</Etiqueta>}
-              {a.estado === "vendido" && <Etiqueta>Cerrado</Etiqueta>}
-              {a.estado === "en_revision" && <Etiqueta tono="ambar">En revisión por reportes de vecinos</Etiqueta>}
-              {a.estado === "oculto" && <Etiqueta tono="rojo">Oculto por la administración</Etiqueta>}
-            </div>
-            <h3 className="mt-2 text-lg font-extrabold [overflow-wrap:anywhere]">{a.titulo}</h3>
-            <p className="text-sm text-mute">
-              {etiquetaTipo(a.tipo)} · {etiquetaRubro(a.rubro)} · publicado el {fechaCorta(a.creado_en)}
+          <Renglon
+            key={a.id}
+            id={`anuncio-${a.id}`}
+            abierto={vencido || moderado}
+            titulo={a.titulo}
+            detalle={a.estado === "activo" && !vencido ? `${etiquetaTipo(a.tipo)} · ${dias === 1 ? "queda 1 día" : `quedan ${dias} días`}` : etiquetaTipo(a.tipo)}
+            valor={<Precio a={a} />}
+            estado={
+              a.estado === "vendido" ? <Etiqueta>Cerrado</Etiqueta>
+              : a.estado === "en_revision" ? <Etiqueta tono="ambar">En revisión</Etiqueta>
+              : a.estado === "oculto" ? <Etiqueta tono="rojo">Oculto</Etiqueta>
+              : vencido ? <Etiqueta tono="ambar">Venció</Etiqueta>
+              : <Etiqueta tono="verde">Visible</Etiqueta>
+            }
+          >
+            <p className="text-mute">
+              {etiquetaRubro(a.rubro)} · publicado el {fechaCorta(a.creado_en)}
             </p>
+            {vencido && <p className="mt-1 font-semibold">Renuévalo para que tus vecinos lo vuelvan a ver.</p>}
+            {a.estado === "oculto" && !a.motivo_moderacion && <p className="mt-1 font-semibold">Lo ocultó la administración.</p>}
             {a.estado === "oculto" && a.motivo_moderacion && <p className="mt-2 rounded-lg bg-red-soft p-3 text-sm font-semibold text-red">Motivo: {a.motivo_moderacion}</p>}
             {a.estado === "en_revision" && <p className="mt-2 text-sm">Varios vecinos lo reportaron. No se muestra hasta que la administración lo revise.</p>}
             <Fotos a={a} urls={urls} />
@@ -352,9 +368,11 @@ export default async function MercadoResidente({
                 Borrar anuncio
               </BotonConfirmar>
             </form>
-          </Tarjeta>
+          </Renglon>
         );
       })}
+      </Renglones>
+      )}
     </>
   );
 }

@@ -16,6 +16,7 @@ import { urlImagenComunicado } from "@/lib/fotos";
 import { IncidenciasSeccion } from "../incidencias-seccion";
 import { estadoReserva } from "../estados";
 import { AreaConReglamento } from "./area-reglamento";
+import { Renglon, Renglones } from "@/app/renglon";
 
 export const metadata = { title: "Comunidad · Residente" };
 
@@ -64,6 +65,10 @@ export default async function Comunidad({ searchParams }: { searchParams: Promis
   const contestados = new Set(misRespuestas?.map((r) => r.cuestionario_id));
   const pendientes = (cuestionarios ?? []).filter((c) => !contestados.has(c.id) && (!c.cierra_en || c.cierra_en >= hoy));
   const ya = new Set(leidos?.map((l) => l.comunicado_id));
+  // Llega abierta la reservación más próxima que espera algo del residente: pagar la cuota o avisar la entrega.
+  const porAtender = (reservas ?? [])
+    .filter((r) => (r.estado === "solicitada" && r.fecha >= hoy) || (r.estado === "aprobada" && Number(r.reembolso) > 0 && r.fecha <= hoy && !r.reembolso_estado && !r.entrega_reportada_en))
+    .sort((a, b) => a.fecha.localeCompare(b.fecha))[0];
   const votadas = new Set(misVotos?.map((v) => v.encuesta_id));
 
   return (
@@ -120,45 +125,31 @@ export default async function Comunidad({ searchParams }: { searchParams: Promis
       ))}
       {on("comunicados") && <h2 id="comunicados" className={`${SALTO} text-2xl`}>Comunicados</h2>}
       {!on("comunicados") ? null : coms?.length ? (
-        coms.map((c, n) => {
-          const porConfirmar = c.confirmar_lectura && !ya.has(c.id);
-          const plegable = !!(c.cuerpo || c.imagen_ruta || c.confirmar_lectura);
-          const encabezado = (
-            <span className="block min-w-0">
-              <span className="block font-extrabold [overflow-wrap:anywhere]">{c.titulo}</span>
-              <span className="block text-xs font-normal text-mute">
-                {fechaCorta(c.creado_en)}
-                {porConfirmar ? " · Falta confirmar lectura" : ""}
-              </span>
-            </span>
-          );
-          return (
-            <Tarjeta key={c.id}>
-              {plegable ? (
-                // Plegados para que la pantalla no crezca sin fin: abierto el más reciente y los que piden confirmar lectura.
-                <details open={n === 0 || porConfirmar}>
-                  <summary className="con-flecha flex min-h-11 cursor-pointer touch-manipulation items-center gap-2">{encabezado}</summary>
-                  {c.cuerpo && <p className="mt-2 whitespace-pre-line text-sm [overflow-wrap:anywhere]">{c.cuerpo}</p>}
-                  {c.imagen_ruta && <ImagenAmpliable url={urlImagenComunicado(c.imagen_ruta)!} alt={c.titulo} className="mt-2" />}
-                  {c.confirmar_lectura &&
-                    (ya.has(c.id) ? (
-                      <div className="mt-3">
-                        <Etiqueta tono="verde">Lectura confirmada</Etiqueta>
-                      </div>
-                    ) : (
-                      <form action={confirmarLectura.bind(null, c.id)}>
-                        <BotonEnvio className="mt-3 min-h-11 w-full border-2 border-navy bg-green font-extrabold text-tinta-fija" pendiente="Confirmando…">
-                          Confirmar lectura
-                        </BotonEnvio>
-                      </form>
-                    ))}
-                </details>
-              ) : (
-                encabezado
-              )}
-            </Tarjeta>
-          );
-        })
+        <Renglones>
+          {coms.map((c, n) => {
+            const porConfirmar = c.confirmar_lectura && !ya.has(c.id);
+            return (
+              // Abierto el más reciente y los que piden confirmar lectura; los demás se leen al tocarlos.
+              <Renglon key={c.id} abierto={n === 0 || porConfirmar} titulo={c.titulo} detalle={fechaCorta(c.creado_en)} estado={porConfirmar ? <Etiqueta tono="ambar">Falta confirmar</Etiqueta> : undefined}>
+                {c.cuerpo && <p className="whitespace-pre-line [overflow-wrap:anywhere]">{c.cuerpo}</p>}
+                {c.imagen_ruta && <ImagenAmpliable url={urlImagenComunicado(c.imagen_ruta)!} alt={c.titulo} className="mt-2" />}
+                {!c.cuerpo && !c.imagen_ruta && <p className="text-mute">Sin más detalles.</p>}
+                {c.confirmar_lectura &&
+                  (ya.has(c.id) ? (
+                    <div className="mt-3">
+                      <Etiqueta tono="verde">Lectura confirmada</Etiqueta>
+                    </div>
+                  ) : (
+                    <form action={confirmarLectura.bind(null, c.id)}>
+                      <BotonEnvio className="mt-3 min-h-11 w-full border-2 border-navy bg-green font-extrabold text-tinta-fija" pendiente="Confirmando…">
+                        Confirmar lectura
+                      </BotonEnvio>
+                    </form>
+                  ))}
+              </Renglon>
+            );
+          })}
+        </Renglones>
       ) : (
         <Tarjeta>
           <p className="text-mute">Aún no hay comunicados.</p>
@@ -224,14 +215,17 @@ export default async function Comunidad({ searchParams }: { searchParams: Promis
         </form>
       </Tarjeta>
       {!reservas?.length && <p className="text-sm text-mute">Aún no tienes reservaciones.</p>}
-      {reservas?.map((r) => (
-        <Tarjeta key={r.id}>
-          <div className="flex items-center justify-between gap-2">
-            <span className="min-w-0 font-semibold [overflow-wrap:anywhere]">
-              {r.area} · {fechaCorta(`${r.fecha}T12:00:00`)}
-            </span>
-            <Etiqueta tono={estadoReserva(r.estado).tono}>{estadoReserva(r.estado).texto}</Etiqueta>
-          </div>
+      {!!reservas?.length && (
+      <Renglones>
+      {reservas.map((r) => (
+        <Renglon
+          key={r.id}
+          abierto={r.id === porAtender?.id}
+          titulo={r.area}
+          detalle={fechaCorta(`${r.fecha}T12:00:00`)}
+          estado={<Etiqueta tono={estadoReserva(r.estado).tono}>{estadoReserva(r.estado).texto}</Etiqueta>}
+        >
+          <p className="text-mute">Lo solicitaste el {fechaCorta(r.creado_en)}.</p>
           {r.reglamento_firmado_en && <p className="mt-1 text-xs text-mute">Firmaste de enterado «{r.reglamento_titulo}» el {fechaHora(r.reglamento_firmado_en)}.</p>}
           {r.estado === "solicitada" && r.fecha >= hoy && (() => {
             const c = r.cuota_id ? cuotaDe.get(r.cuota_id) : null;
@@ -297,8 +291,10 @@ export default async function Comunidad({ searchParams }: { searchParams: Promis
                 </form>
               </details>
             ))}
-        </Tarjeta>
+        </Renglon>
       ))}
+      </Renglones>
+      )}
       </>)}
 
       {on("incidencias") && <IncidenciasSeccion supabase={supabase} user={user} condominioId={condominioId} ok={inc_ok} error={inc_error} />}

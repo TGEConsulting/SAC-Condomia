@@ -2,12 +2,13 @@ import Link from "next/link";
 import { contextoRol } from "@/lib/contexto";
 import { fechaCorta, fechaHora } from "@/lib/fechas";
 import { Etiqueta } from "@/app/admin/ui";
-import { BotonConfirmar, BotonEnvio } from "@/app/admin/componentes";
+import { BotonConfirmar, BotonEnvio, BuscadorTabla } from "@/app/admin/componentes";
 import { noContesto, registrarLlegada } from "../acciones";
 import { SelectorUnidades } from "../selector-unidades";
 import { DatosRepartidor } from "../datos-repartidor";
 import { Regreso } from "../regreso";
 import { moduloActivo } from "@/lib/modulos";
+import { Renglon, Renglones } from "@/app/renglon";
 
 export const metadata = { title: "Entregas esperadas · Vigilancia" };
 
@@ -17,7 +18,11 @@ const MODO: Record<string, string> = {
   llamar: "Llamar al residente cuando llegue",
 };
 
+/** Lo mismo en dos palabras, para el renglón. */
+const MODO_CORTO: Record<string, string> = { puerta: "En su puerta", vigilancia: "No recibir", llamar: "Llamar" };
+
 const TONO: Record<string, string> = { recibido: "azul", entregado: "verde", no_recibido: "rojo" };
+const ESTADO: Record<string, string> = { recibido: "Recibido", entregado: "Entregado", no_recibido: "No recibido" };
 const MAXIMO = 60;
 
 export default async function PaquetesEsperados({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; p?: string }> }) {
@@ -49,16 +54,23 @@ export default async function PaquetesEsperados({ searchParams }: { searchParams
       {error && !enTarjeta && <p role="alert" className="rounded-lg bg-red-soft p-3 text-sm font-semibold text-red">{textoError}</p>}
 
       {esperados?.length ? (
-        esperados.map((p) => (
-          <section key={p.id} aria-label={`Paquete de la unidad ${p.unidad ?? "sin indicar"}`} className="space-y-2 rounded-xl border border-line bg-surface p-4 shadow-[0_6px_16px_rgb(19_44_75/0.1)]">
-            <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0">
-                <h2 className="text-lg">Unidad {p.unidad ?? "—"}</h2>
-                <p className="break-words text-sm">{p.mensajeria ?? "Empresa sin indicar"}</p>
-                <p className="break-all font-mono text-xs text-mute">{p.guia ?? "Sin guía"}</p>
-              </div>
-              {p.fecha_estimada && <span className="shrink-0 text-xs text-mute">Estimado {fechaCorta(`${p.fecha_estimada}T12:00:00`)}</span>}
-            </div>
+        <>
+        {esperados.length > 5 && <BuscadorTabla tabla="lista-entregas" placeholder="Buscar unidad, empresa o guía…" />}
+        <Renglones id="lista-entregas">
+        {esperados.map((p) => (
+          <Renglon
+            key={p.id}
+            id={`paquete-${p.id}`}
+            abierto={esperados.length === 1 || (enTarjeta && abierto === p.id)}
+            titulo={`Unidad ${p.unidad ?? "—"}`}
+            detalle={p.mensajeria ?? "Empresa sin indicar"}
+            estado={<Etiqueta tono={p.modo === "vigilancia" ? "ambar" : p.modo === "llamar" ? "azul" : "verde"}>{MODO_CORTO[p.modo] ?? "Sin modo"}</Etiqueta>}
+          >
+            <div className="space-y-2">
+            <p className="break-all text-mute">
+              Guía: {p.guia ? <span className="font-mono">{p.guia}</span> : "sin guía"}
+              {p.fecha_estimada && ` · se espera el ${fechaCorta(`${p.fecha_estimada}T12:00:00`)}`}
+            </p>
             <p className={`rounded-lg p-2 text-sm font-semibold ${p.modo === "vigilancia" ? "bg-amber-soft text-amber" : "bg-blue-soft text-blue"}`}>{p.modo === "llamar" && conInterfon ? "Llama a la casa desde Condomia. Si no contesta, no se recibe." : MODO[p.modo]}</p>
             {p.modo === "llamar" && conInterfon && p.unidad && (
               <Link href={`/vigilante/interfon?${new URLSearchParams({ casa: p.unidad, llega: p.mensajeria ?? "Entrega", motivo: "entrega" })}`} className="flex min-h-12 touch-manipulation items-center justify-center rounded-lg border border-navy bg-surface px-4 font-extrabold active:bg-track">
@@ -95,8 +107,11 @@ export default async function PaquetesEsperados({ searchParams }: { searchParams
                 </BotonConfirmar>
               </form>
             )}
-          </section>
-        ))
+            </div>
+          </Renglon>
+        ))}
+        </Renglones>
+        </>
       ) : (
         <p className="rounded-xl border border-line bg-surface p-4 text-mute">No hay entregas esperadas.</p>
       )}
@@ -105,17 +120,20 @@ export default async function PaquetesEsperados({ searchParams }: { searchParams
       {!!recientes?.length && (
         <>
           <h2 className="text-lg">Recientes</h2>
-          <ul className="space-y-2">
+          <Renglones>
             {recientes.map((p) => (
-              <li key={p.id} className="flex items-center justify-between gap-2 rounded-xl border border-line bg-surface p-3 text-sm">
-                <span className="min-w-0 break-words">
-                  Unidad {p.unidad ?? "—"} · {p.mensajeria ?? "Entrega"}
-                  {p.llegada_en && <span className="block text-xs text-mute">{fechaHora(p.llegada_en)}</span>}
-                </span>
-                <Etiqueta tono={TONO[p.estado]}>{p.cierre_automatico ? "venció sin llegar" : p.estado.replace("_", " ")}</Etiqueta>
-              </li>
+              <Renglon
+                key={p.id}
+                titulo={`Unidad ${p.unidad ?? "—"}`}
+                detalle={p.mensajeria ?? "Entrega"}
+                estado={<Etiqueta tono={TONO[p.estado]}>{p.cierre_automatico ? "Venció sin llegar" : (ESTADO[p.estado] ?? p.estado)}</Etiqueta>}
+              >
+                <p>{p.llegada_en ? `Llegó el ${fechaHora(p.llegada_en)}.` : "Sin hora de llegada registrada."}</p>
+                <p className="break-all">Guía: {p.guia ?? "sin guía"}</p>
+                {MODO[p.modo] && <p className="text-mute">{MODO[p.modo]}</p>}
+              </Renglon>
             ))}
-          </ul>
+          </Renglones>
         </>
       )}
     </>

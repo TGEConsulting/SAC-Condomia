@@ -1,5 +1,5 @@
 import { contextoRol } from "@/lib/contexto";
-import { fechaCorta, haceDias, hoyISO } from "@/lib/fechas";
+import { fechaCorta, fechaHora, haceDias, hoyISO } from "@/lib/fechas";
 import { botonPrimario, campo, Etiqueta } from "@/app/admin/ui";
 import { avisarPaquete, cancelarVisita } from "../acciones";
 import { FormularioVisita } from "./formulario-visita";
@@ -12,6 +12,7 @@ import { urlsFirmadas } from "@/lib/fotos";
 import { AvisoBloqueo, cargarBloqueo, estaBloqueada } from "../bloqueo";
 import { Actualizar } from "@/app/actualizar";
 import { estadoPaquete } from "../estados";
+import { Renglon, Renglones } from "@/app/renglon";
 
 export const metadata = { title: "Visitas y paquetes · Residente" };
 
@@ -39,6 +40,9 @@ export default async function Visitas({ searchParams }: { searchParams: Promise<
     supabase.from("paquetes").select("*").or(`residente_id.eq.${user.id},unidad.eq.${unidad ?? "-"}`).or(`creado_en.gte.${haceDias(7)},estado.in.(esperado,recibido)`).order("creado_en", { ascending: false }).limit(10),
   ]);
 
+  const proxima = (visitas ?? []).filter((v) => v.estado === "pendiente" && !vencido(v, hoy)).sort((a, b) => a.fecha.localeCompare(b.fecha))[0];
+  const porRecoger = (paquetes ?? []).find((p) => p.estado === "recibido");
+
   const fotos = await urlsFirmadas(supabase, (paquetes ?? []).map((p) => p.foto_url));
 
   return (
@@ -60,29 +64,40 @@ export default async function Visitas({ searchParams }: { searchParams: Promise<
       )}
 
       {!visitas?.length && <p className="text-sm text-mute">Aún no has avisado visitas.</p>}
-      {visitas?.map((v) => (
-        <Tarjeta key={v.id}>
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <p className="font-extrabold">{v.visitante}</p>
-              <p className="text-sm text-mute">
-                {periodo(v)}
-                {v.horario ? ` · ${v.horario}` : ""}
-              </p>
-            </div>
-            <Etiqueta tono={vencido(v, hoy) ? "gris" : TONO[v.estado]}>{textoVisita(v, hoy)}</Etiqueta>
-          </div>
-          {v.estado === "pendiente" && !vencido(v, hoy) && (
-            <div className="mt-3 space-y-3">
-              <PaseQR codigo={v.codigo} recurrente={!!v.fecha_hasta} />
-              <CompartirPase codigo={v.codigo} visitante={v.visitante} fecha={periodo(v)} />
-              <form action={cancelarVisita.bind(null, v.id)}>
-                <BotonConfirmar mensaje={`¿Cancelar el pase de ${v.visitante}? El QR dejará de funcionar.`} className="min-h-11 w-full border-2 border-red bg-surface text-sm font-extrabold text-red">Cancelar pase</BotonConfirmar>
-              </form>
-            </div>
-          )}
-        </Tarjeta>
-      ))}
+      {!!visitas?.length && (
+        <Renglones>
+          {visitas.map((v) => {
+            const vigente = v.estado === "pendiente" && !vencido(v, hoy);
+            return (
+              <Renglon
+                key={v.id}
+                // El pase más próximo llega abierto: su QR es lo que se busca al entrar.
+                abierto={v.id === proxima?.id}
+                titulo={v.visitante}
+                detalle={`${periodo(v)}${v.horario ? ` · ${v.horario}` : ""}`}
+                estado={<Etiqueta tono={vencido(v, hoy) ? "gris" : TONO[v.estado]}>{textoVisita(v, hoy)}</Etiqueta>}
+              >
+                {vigente ? (
+                  <div className="space-y-3">
+                    <PaseQR codigo={v.codigo} recurrente={!!v.fecha_hasta} />
+                    <CompartirPase codigo={v.codigo} visitante={v.visitante} fecha={periodo(v)} />
+                    <form action={cancelarVisita.bind(null, v.id)}>
+                      <BotonConfirmar mensaje={`¿Cancelar el pase de ${v.visitante}? El QR dejará de funcionar.`} className="min-h-11 w-full border-2 border-red bg-surface text-sm font-extrabold text-red">Cancelar pase</BotonConfirmar>
+                    </form>
+                  </div>
+                ) : (
+                  <div className="space-y-1">
+                    {v.ingreso_en && <p>Ingresó el {fechaHora(v.ingreso_en)}.</p>}
+                    {v.salida_en && <p>{v.salida_automatica ? "No se registró su salida." : `Se retiró el ${fechaHora(v.salida_en)}.`}</p>}
+                    {v.vehiculo && <p>Vehículo: {v.vehiculo}</p>}
+                    {!v.ingreso_en && <p className="text-mute">{v.estado === "cancelada" ? "Cancelaste este pase; su QR ya no funciona." : "Este pase ya no sirve para entrar."}</p>}
+                  </div>
+                )}
+              </Renglon>
+            );
+          })}
+        </Renglones>
+      )}
 
       <span id="paquetes" className="block scroll-mt-[calc(6rem+env(safe-area-inset-top))]" />
       {!estaBloqueada(bloqueo) && (
@@ -123,20 +138,22 @@ export default async function Visitas({ searchParams }: { searchParams: Promise<
       )}
 
       {!paquetes?.length && <p className="text-sm text-mute">Aún no tienes entregas registradas.</p>}
-      {paquetes?.map((p) => (
-        <Tarjeta key={p.id}>
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <p className="font-extrabold">{p.mensajeria ?? "Entrega"}</p>
-              <p className="font-mono text-sm text-mute">{p.guia ?? "Sin guía"}</p>
-            </div>
-            <Etiqueta tono={estadoPaquete(p.estado).tono}>
-              {p.cierre_automatico ? "Venció sin llegar" : estadoPaquete(p.estado).texto}
-            </Etiqueta>
-          </div>
-          <Miniatura url={fotos.get(p.foto_url ?? "")} alt="Foto de tu entrega a su llegada" />
-        </Tarjeta>
-      ))}
+      {!!paquetes?.length && (
+        <Renglones>
+          {paquetes.map((p) => (
+            <Renglon
+              key={p.id}
+              abierto={p.id === porRecoger?.id}
+              titulo={p.mensajeria ?? "Entrega"}
+              detalle={p.llegada_en ? `Llegó el ${fechaHora(p.llegada_en)}` : p.fecha_estimada ? `Se espera el ${fechaCorta(`${p.fecha_estimada}T12:00:00`)}` : `Avisada el ${fechaCorta(p.creado_en)}`}
+              estado={<Etiqueta tono={estadoPaquete(p.estado).tono}>{p.cierre_automatico ? "Venció sin llegar" : estadoPaquete(p.estado).texto}</Etiqueta>}
+            >
+              <p>Guía: {p.guia ? <span className="font-mono [overflow-wrap:anywhere]">{p.guia}</span> : "sin guía"}</p>
+              <Miniatura url={fotos.get(p.foto_url ?? "")} alt="Foto de tu entrega a su llegada" />
+            </Renglon>
+          ))}
+        </Renglones>
+      )}
     </>
   );
 }

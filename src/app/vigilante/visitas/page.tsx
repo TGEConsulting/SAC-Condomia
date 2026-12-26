@@ -6,8 +6,9 @@ import { moduloActivo } from "@/lib/modulos";
 import { BotonEnvio, BuscadorTabla } from "@/app/admin/componentes";
 import { registrarLlegada } from "../acciones";
 import { DatosRepartidor } from "../datos-repartidor";
-import { TarjetaVisita, type Visita } from "../tarjeta-visita";
+import { RenglonVisita, type Visita } from "../tarjeta-visita";
 import { VisitasDentro } from "../visitas-dentro";
+import { Renglon, Renglones } from "@/app/renglon";
 
 export const metadata = { title: "Visitas esperadas · Vigilancia" };
 
@@ -58,11 +59,11 @@ export default async function VisitasEsperadas({ searchParams }: { searchParams:
 
       {(esperadas?.length ?? 0) > 5 && <BuscadorTabla tabla="lista-esperadas" placeholder="Buscar nombre, unidad o código…" />}
       {esperadas?.length ? (
-        <div id="lista-esperadas" className="space-y-4">
+        <Renglones id="lista-esperadas">
           {esperadas.map((v) => (
-            <TarjetaVisita key={v.id} v={v as Visita} condominioId={condominioId} volver="/vigilante/visitas" />
+            <RenglonVisita key={v.id} v={v as Visita} condominioId={condominioId} abierto={esperadas.length === 1} />
           ))}
-        </div>
+        </Renglones>
       ) : (
         <p className="rounded-xl border border-line bg-surface p-4 text-mute">{casa ? `No hay visitas esperadas hoy para la casa ${casa}.` : "No hay visitas esperadas hoy."}</p>
       )}
@@ -74,17 +75,19 @@ export default async function VisitasEsperadas({ searchParams }: { searchParams:
             <span className="shrink-0 rounded-full bg-orange px-3 py-1 text-lg text-tinta-fija">{totalPaquetes ?? paquetes?.length ?? 0}</span>
           </h2>
           {paquetes?.length ? (
-            <ul className="space-y-2">
+            <Renglones>
               {paquetes.map((p) => (
-                <li key={p.id} id={`paquete-${p.id}`} className="space-y-2 rounded-xl border border-line bg-surface p-3">
-                  <p className="break-words font-extrabold">Casa {p.unidad ?? "—"} · {p.mensajeria ?? "Entrega"}</p>
-                  <p className="text-sm text-mute">
-                    {MODO[p.modo] ?? ""}
-                    {p.fecha_estimada ? ` · Estimado ${fechaCorta(`${p.fecha_estimada}T12:00:00`)}` : ""}
-                  </p>
+                <Renglon
+                  key={p.id}
+                  id={`paquete-${p.id}`}
+                  abierto={abierto === p.id || paquetes.length === 1}
+                  titulo={`Casa ${p.unidad ?? "—"} · ${p.mensajeria ?? "Entrega"}`}
+                  detalle={MODO[p.modo] ?? ""}
+                >
+                  <div className="space-y-2">
+                  {p.fecha_estimada && <p className="text-mute">Se espera el {fechaCorta(`${p.fecha_estimada}T12:00:00`)}</p>}
                   {error && abierto === p.id && <p role="alert" className="rounded-lg bg-red-soft p-3 text-sm font-semibold text-red">{error}</p>}
                   {p.modo === "vigilancia" && <p className="rounded-lg bg-amber-soft p-2 text-sm font-semibold text-amber">El residente lo atiende en vigilancia: no recibir el paquete.</p>}
-                  {(
                     <details open={!!error && abierto === p.id}>
                       <summary className="con-flecha flex min-h-12 cursor-pointer touch-manipulation items-center rounded-lg border border-navy bg-green px-4 font-extrabold text-tinta-fija focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue">
                         <span>
@@ -99,10 +102,10 @@ export default async function VisitasEsperadas({ searchParams }: { searchParams:
                         </BotonEnvio>
                       </form>
                     </details>
-                  )}
-                </li>
+                  </div>
+                </Renglon>
               ))}
-            </ul>
+            </Renglones>
           ) : (
             <p className="rounded-xl border border-line bg-surface p-4 text-mute">{casa ? `No hay paquetes esperados para la casa ${casa}.` : "No hay paquetes esperados."}</p>
           )}

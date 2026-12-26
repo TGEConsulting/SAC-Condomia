@@ -7,6 +7,7 @@ import { Miniatura } from "@/app/miniatura";
 import { urlsFirmadas } from "@/lib/fotos";
 import { reportarIncidencia, responderIncidencia } from "./acciones";
 import { Tarjeta } from "./tarjeta";
+import { Renglon, Renglones } from "@/app/renglon";
 
 const FLUJO = ["nueva", "asignada", "en_proceso", "resuelta", "cerrada"];
 const ETIQUETA = ["Nueva", "Asignada", "En proceso", "Resuelta", "Cerrada"];
@@ -64,23 +65,19 @@ export async function IncidenciasSeccion({ supabase, user, condominioId, ok, err
       </Tarjeta>
 
       {!data?.length && <p className="text-sm text-mute">Aún no has reportado incidencias.</p>}
-      {data?.map((i) => {
+      {!!data?.length && (
+      <Renglones>
+      {data.map((i) => {
         const paso = FLUJO.indexOf(i.estado);
         return (
-          <Tarjeta key={i.id}>
-            <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0 [overflow-wrap:anywhere]">
-                <p className="font-extrabold">
-                  {i.numero ? `#${i.numero} · ` : ""}
-                  {i.categoria}
-                </p>
-                <p className="text-sm text-mute">
-                  {fechaCorta(i.creado_en)}
-                  {i.ubicacion ? ` · ${i.ubicacion}` : ""}
-                </p>
-              </div>
-              <Etiqueta tono={paso >= 3 ? "verde" : "azul"}>{ETIQUETA[paso]}</Etiqueta>
-            </div>
+          <Renglon
+            key={i.id}
+            abierto={data.length === 1}
+            titulo={`${i.numero ? `#${i.numero} · ` : ""}${i.categoria}`}
+            detalle={`${fechaCorta(i.creado_en)}${i.ubicacion ? ` · ${i.ubicacion}` : ""}`}
+            estado={<Etiqueta tono={paso >= 3 ? "verde" : "azul"}>{ETIQUETA[paso]}</Etiqueta>}
+          >
+            {i.descripcion && <p className="whitespace-pre-line [overflow-wrap:anywhere]">{i.descripcion}</p>}
             <Miniatura url={fotos.get(i.foto_url ?? "")} alt="Tu foto del reporte" />
             {i.evidencia && <p className="mt-2 text-sm"><strong>Trabajo realizado:</strong> {i.evidencia}</p>}
             {(i.evidencia_fotos?.length ? i.evidencia_fotos : i.evidencia_foto ? [i.evidencia_foto] : []).map((r: string, n: number) => <Miniatura key={r} url={fotos.get(r)} alt={`Evidencia del trabajo ${n + 1}`} />)}
@@ -108,9 +105,11 @@ export async function IncidenciasSeccion({ supabase, user, condominioId, ok, err
                 <BotonEnvio className="min-h-11 shrink-0 rounded-lg border border-mute bg-surface px-3 text-sm font-extrabold" pendiente="…">Enviar</BotonEnvio>
               </form>
             </div>
-          </Tarjeta>
+          </Renglon>
         );
       })}
+      </Renglones>
+      )}
     </>
   );
 }
