@@ -5,6 +5,8 @@ import { redirect } from "next/navigation";
 import { contextoAdmin } from "@/lib/contexto";
 import { correoConfigurado, enviarCorreo, plantillaMulta, plantillaRespuestaIncidencia } from "@/lib/envio";
 import { responderA } from "@/lib/responder-a";
+import { urlLogo } from "@/lib/correo-marca";
+import { cargarMarca } from "@/lib/logo";
 import { pdfMulta } from "@/lib/multa-pdf";
 import { adminClient } from "@/lib/supabase/admin";
 
@@ -131,7 +133,7 @@ async function avisarMulta(condominioId: string, unidad: string, monto: number, 
   const db = adminClient();
   const [{ data: ins }, { data: condo }] = await Promise.all([
     db.from("inscripciones").select("user_id").eq("condominio_id", condominioId).eq("unidad", unidad).eq("rol", "residente").eq("estado", "activo"),
-    db.from("condominios").select("nombre").eq("id", condominioId).single(),
+    db.from("condominios").select("nombre, logo_ruta").eq("id", condominioId).single(),
   ]);
   const ids = [...new Set((ins ?? []).map((i) => i.user_id as string))];
   // La administración recibe copia del mismo correo, con el PDF.
@@ -149,7 +151,8 @@ async function avisarMulta(condominioId: string, unidad: string, monto: number, 
   let adjuntos: { filename: string; content: string }[] | undefined;
   try {
     const fecha = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date());
-    adjuntos = [{ filename: `Multa-unidad-${unidad.replace(/[^\w-]/g, "_")}${numero ? `-incidencia-${numero}` : ""}.pdf`, content: await pdfMulta({ condominio: condo?.nombre ?? "", unidad, monto, vence, motivo, numero, fecha }) }];
+    const marca = await cargarMarca({ nombre: condo?.nombre ?? "", logo_url: urlLogo(db, condo?.logo_ruta) });
+    adjuntos = [{ filename: `Multa-unidad-${unidad.replace(/[^\w-]/g, "_")}${numero ? `-incidencia-${numero}` : ""}.pdf`, content: await pdfMulta({ marca, unidad, monto, vence, motivo, numero, fecha }) }];
   } catch (e) {
     console.error("No se pudo generar el PDF de la multa", e);
   }

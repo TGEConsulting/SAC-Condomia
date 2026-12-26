@@ -1,5 +1,7 @@
 import { type NextRequest } from "next/server";
 import { contextoRol } from "@/lib/contexto";
+import { cargarMarca } from "@/lib/logo";
+import { descargarExcel } from "@/lib/excel-marca";
 import type { Estructura } from "@/lib/cuestionarios";
 import { construirLibroEncuesta, fusionarRespuestas, type FilaRespuesta } from "@/lib/excel-encuesta";
 
@@ -26,18 +28,11 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   }
   const buf = await construirLibroEncuesta({
     titulo: c.titulo,
-    condominio: condominio.nombre,
+    marca: await cargarMarca(condominio),
     estructura: c.estructura as Estructura,
     filas,
     unidades: (unidades ?? []).map((u) => String(u.numero)),
     complementos: titulosComplemento,
   });
-  const nombre = `Encuesta ${condominio.nombre}.xlsx`.replace(/[^\w .-]/g, "");
-  return new Response(new Uint8Array(buf), {
-    headers: {
-      "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      "Content-Disposition": `attachment; filename="${nombre}"`,
-      "Cache-Control": "no-store",
-    },
-  });
+  return descargarExcel(buf, `Encuesta ${condominio.nombre}.xlsx`);
 }

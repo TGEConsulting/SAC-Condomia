@@ -35,7 +35,7 @@ export async function enviarVistaPrevia() {
   d.setUTCMonth(d.getUTCMonth() - 1);
   const { data, error } = await supabase.rpc("resumen_mensual", { p_condominio: condominioId, p_mes: `${d.toISOString().slice(0, 7)}-01` });
   if (error || !data) aviso("error", "No se pudo preparar el resumen.");
-  const { asunto, html } = plantillaReporteMensual(condominio.nombre, data as ResumenMensual);
+  const { asunto, html } = plantillaReporteMensual(condominio.nombre, data as ResumenMensual, condominio.logo_url);
   const r = await enviarCorreo([user.email!], `[Vista previa] ${asunto}`, html);
   if (!r.ok) aviso("error", r.detalle ?? "No se pudo enviar.");
   aviso("ok", `Vista previa enviada a ${user.email}.`);

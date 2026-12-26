@@ -25,7 +25,7 @@ const CLAVES: Record<string, string> = {
   "/admin/finanzas": "estado financiero ingresos morosidad fondos saldos conciliar cuentas",
   "/admin/presupuesto": "planear año capturar",
   "/admin/estados-bancarios": "banco subir pdf firmas",
-  "/admin/reportes": "enviar informe mensual correo",
+  "/admin/reportes": "enviar informe mensual residentes morosidad correo",
   "/admin/directorio": "invitar propietarios inquilinos correo teléfono contacto",
   "/admin/servicios": "calendario programar limpieza jardinería",
   "/admin/documentos": "reglamento archivos subir",
