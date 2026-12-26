@@ -1,0 +1,45 @@
+# Entrega como archivo suelto, sin zip, el instalador de una compilación ya probada. No compila ni publica nada.
+# Para entregar otra versión, cambia COMPILACION por el número de su corrida de «App de Android».
+name: Instalador de prueba
+
+on:
+  push:
+    paths:
+      - ".github/workflows/movil-instalador.yml"
+    branches-ignore:
+      - main
+
+permissions:
+  actions: read
+
+env:
+  COMPILACION: "51395735475" # 0.2.0, la versión que ya está conectada con condomia.mx
+
+jobs:
+  entregar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: app
+          path: app
+          run-id: ${{ env.COMPILACION }}
+          github-token: ${{ github.token }}
+      - name: Revisar que esté completo, firmado y sea el correcto
+        run: |
+          set -euo pipefail
+          herramientas=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)
+          apk=app/debug/app-debug.apk
+          unzip -tq "$apk"
+          "$herramientas/apksigner" verify --verbose --print-certs "$apk" | grep -E 'Verifies|scheme|SHA-256'
+          datos=$("$herramientas/aapt2" dump badging "$apk")
+          grep -E "^package|[sS]dkVersion|native-code|testOnly|application-label:" <<<"$datos"
+          grep -q "name='mx.condomia.app.prueba'" <<<"$datos"
+          if grep -qi testonly <<<"$datos"; then echo "Solo se instala con herramientas de desarrollo"; exit 1; fi
+          mv "$apk" Condomia-prueba.apk
+          ls -l Condomia-prueba.apk; sha256sum Condomia-prueba.apk
+      - uses: actions/upload-artifact@v7
+        with:
+          path: Condomia-prueba.apk
+          archive: false
