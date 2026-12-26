@@ -62,7 +62,7 @@ export default async function Interfon({ searchParams }: { searchParams: Promise
         <form role="search" action="/vigilante/interfon" className="px-4 pb-3">
           {enLlamadas && <input type="hidden" name="ver" value="llamadas" />}
           <div className="flex gap-2">
-            <label className="flex min-h-11 flex-1 items-center gap-2 rounded-full bg-white/15 px-4">
+            <label className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-full bg-white/15 px-4">
               <Search size={18} aria-hidden className="shrink-0 text-white/80" />
               <span className="sr-only">Buscar casa</span>
               {/* Teclado normal: el numérico de iPhone no tiene tecla para buscar, y hay casas con letras. */}

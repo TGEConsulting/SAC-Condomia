@@ -13,7 +13,7 @@ import { logoNavideno } from "@/lib/temporada";
 export async function ShellRol({ supabase, userId, rol, condominio, logoUrl, notificaciones, items, children }: { supabase: SupabaseClient; userId: string; rol: string; condominio: string; logoUrl?: string | null; notificaciones: string; items: ItemNav[]; children: React.ReactNode }) {
   const { count } = await supabase.from("notificaciones").select("id", { count: "exact", head: true }).eq("user_id", userId).is("leida_en", null);
   return (
-    <div className="mx-auto min-h-dvh w-full max-w-[420px] bg-bg pb-[calc(6rem+env(safe-area-inset-bottom))]">
+    <div className="mx-auto min-h-dvh w-full max-w-[420px] overflow-x-clip bg-bg pb-[calc(6rem+env(safe-area-inset-bottom))]">
       <FondoTemporada />
       <header style={{ viewTransitionName: "cabecera" }} className="sticky top-0 z-30 rounded-b-2xl border-b border-borde-barra bg-barra shadow-[0_2px_10px_rgb(19_44_75/0.08)] px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] pr-16 text-sobre-barra">
         <div className="flex items-center gap-3">
