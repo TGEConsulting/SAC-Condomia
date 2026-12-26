@@ -7,6 +7,7 @@ import { cerrarSesion } from "@/app/acciones";
 import { conciliarPago } from "@/lib/mercadopago";
 import { conciliarOrdenPaypal } from "@/lib/paypal";
 import { cargarConfig } from "@/lib/pagos-config";
+import { configSpei } from "@/lib/spei";
 import { BotonPagar } from "../boton-pagar";
 import { DatosDePago } from "../datos-pago";
 import { Tarjeta } from "../tarjeta";
@@ -170,6 +171,11 @@ export default async function Perfil({
 
       {!!unidad && (
       <Tarjeta titulo="Cómo pagar">
+        {propietario && (await configSpei(condominioId)) && (
+          <Link href="/residente/spei" className="mb-3 flex min-h-11 items-center justify-center border-2 border-navy bg-green font-extrabold text-tinta-fija">
+            Pagar por SPEI con la CLABE de mi unidad
+          </Link>
+        )}
         <DatosDePago supabase={supabase} condominioId={condominioId} unidad={unidad} />
       </Tarjeta>
       )}

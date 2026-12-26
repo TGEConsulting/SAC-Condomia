@@ -9,6 +9,7 @@ import { BotonConfirmar } from "../componentes";
 import { generarCuotasMes, generarExtraordinaria } from "../finanzas-acciones";
 import { TableroCobranza } from "./tablero-cobranza";
 import { Aviso, botonPrimario, campo, celda, Datos, Etiqueta, paginar, Paginas, Tabla, Titulo } from "../ui";
+import { speiHabilitado } from "@/lib/spei";
 
 export const metadata = { title: "Cobranza · Administración" };
 
@@ -145,6 +146,11 @@ export default async function Cobranza({
           <Link href="/admin/cobranza/automatizada" className="flex min-h-11 items-center border-2 border-navy bg-surface px-4 font-extrabold">
             Recordatorios y recargos
           </Link>
+          {speiHabilitado() && (
+            <Link href="/admin/cobranza/spei" className="flex min-h-11 items-center border-2 border-navy bg-surface px-4 font-extrabold">
+              SPEI por unidad
+            </Link>
+          )}
         </div>
       </div>
       <Aviso ok={ok} error={error} />

@@ -1,5 +1,6 @@
 import { cargarConfig } from "@/lib/pagos-config";
 import { conciliarSesionStripe, firmaStripeValida } from "@/lib/stripe";
+import { procesarTransferencia, type MovimientoSaldo } from "@/lib/spei";
 
 /** Aviso de Stripe de un condominio (?c=). La firma se valida sobre el cuerpo exacto con el secreto de su webhook. */
 export async function POST(request: Request) {
@@ -20,6 +21,11 @@ export async function POST(request: Request) {
   // «async_payment_succeeded»: métodos diferidos, como OXXO o transferencia
   if (evento.type === "checkout.session.completed" || evento.type === "checkout.session.async_payment_succeeded") {
     await conciliarSesionStripe(evento.data?.object as Parameters<typeof conciliarSesionStripe>[0], condominioId);
+  }
+  // Transferencia SPEI a la CLABE fija de una unidad: se cobra del saldo del cliente y se aplica a sus cuotas
+  if (evento.type === "customer_cash_balance_transaction.created") {
+    const r = await procesarTransferencia(evento.data?.object as MovimientoSaldo, condominioId);
+    if (!r.ok) return new Response("No se pudo procesar", { status: 500 }); // Stripe reintenta
   }
   return new Response("OK", { status: 200 });
 }
