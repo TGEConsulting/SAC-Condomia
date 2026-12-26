@@ -27,7 +27,7 @@ export default async function Asambleas({ searchParams }: { searchParams: Promis
         {(lista ?? []).length === 0 ? (
           <p className="text-mute">Aún no hay asambleas convocadas.</p>
         ) : (
-          <Renglones>
+          <Renglones className="-mx-4 rounded-none border-x-0 sm:-mx-5">
             {(lista ?? []).map((a) => (
               <li key={a.id} className="border-b border-line last:border-b-0">
                 <Link href={`/residente/asambleas?id=${a.id}`} className="flex min-h-14 items-center justify-between gap-3 px-3 py-2 active:bg-track focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-blue">

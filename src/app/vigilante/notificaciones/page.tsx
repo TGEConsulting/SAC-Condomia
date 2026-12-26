@@ -29,7 +29,7 @@ export default async function Notificaciones() {
           <p className="text-mute">Aún no tienes notificaciones.</p>
         ) : (
           <>
-            <ListaNotificaciones avisos={data ?? []} />
+            <ListaNotificaciones avisos={data ?? []} className="-mx-4 rounded-none border-x-0 sm:-mx-5" />
             {sinLeer > 0 && (
               <form action={marcarLeidas} className="mt-3">
                 <BotonEnvio className="min-h-11 w-full border-2 border-navy bg-surface font-extrabold">Marcar todas como leídas</BotonEnvio>

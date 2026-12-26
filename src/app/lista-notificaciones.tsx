@@ -7,10 +7,10 @@ const cuando = (iso: string) =>
   new Date(iso).toLocaleString("es-MX", { timeZone: "America/Mexico_City", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
 
 /** Notificaciones de cualquier rol: un renglón por aviso; al tocarlo se lee completo. La más reciente sin leer llega abierta. */
-export function ListaNotificaciones({ avisos }: { avisos: Notificacion[] }) {
+export function ListaNotificaciones({ avisos, className }: { avisos: Notificacion[]; className?: string }) {
   const primera = avisos.find((n) => !n.leida_en)?.id;
   return (
-    <Renglones>
+    <Renglones className={className}>
       {avisos.map((n) => (
         <Renglon
           key={n.id}

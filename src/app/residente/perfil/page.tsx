@@ -95,7 +95,7 @@ export default async function Perfil({
           </div>
         )}
         {cuotas?.length ? (
-          <Renglones>
+          <Renglones className="-mx-4 rounded-none border-x-0 sm:-mx-5">
             {cuotas.map((c) => {
               const total = Number(c.monto) + Number(c.recargo);
               const pagado = Number(c.monto_pagado);
@@ -122,6 +122,12 @@ export default async function Perfil({
                       </Link>
                     ) : (
                       c.estado === "pagada" && <p className="text-mute">Sin folio de recibo.</p>
+                    )}
+                    {c.estado !== "pagada" && (
+                      <p className="flex flex-wrap gap-x-5">
+                        <a href="#como-pagar" className="inline-flex min-h-11 items-center font-semibold underline">Cómo pagar</a>
+                        <a href="#avisar-pago" className="inline-flex min-h-11 items-center font-semibold underline">Ya la pagué: avisar</a>
+                      </p>
                     )}
                     {c.estado !== "pagada" && <BotonPagar cuotaId={c.id} saldo={total - pagado} />}
                   </div>
@@ -175,7 +181,7 @@ export default async function Perfil({
       )}
 
       {!!unidad && (
-      <Tarjeta titulo="Cómo pagar">
+      <Tarjeta titulo="Cómo pagar" id="como-pagar">
         <DatosDePago supabase={supabase} condominioId={condominioId} unidad={unidad} />
       </Tarjeta>
       )}
@@ -230,7 +236,7 @@ export default async function Perfil({
         {(avisosPago ?? []).length > 0 && (
           <>
             <h3 className="mb-2 mt-4 border-t border-line pt-3 text-base">Avisos que enviaste</h3>
-            <Renglones>
+            <Renglones className="-mx-4 rounded-none border-x-0 sm:-mx-5">
               {(avisosPago ?? []).map((a) => (
                 <Renglon
                   key={a.id}

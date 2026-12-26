@@ -35,7 +35,7 @@ export default async function Notificaciones() {
                 <BotonEnvio className="min-h-11 w-full rounded-lg border border-mute bg-surface font-extrabold" pendiente="Marcando…">Marcar todas como leídas ({sinLeer})</BotonEnvio>
               </form>
             )}
-            <ListaNotificaciones avisos={data ?? []} />
+            <ListaNotificaciones avisos={data ?? []} className="-mx-4 rounded-none border-x-0 sm:-mx-5" />
           </>
         )}
       </Tarjeta>

@@ -16,12 +16,12 @@ function Contenido({ titulo, detalle, valor, estado }: Corto) {
   return (
     <>
       <span className="min-w-0 flex-1">
-        <span className="line-clamp-2 group-open/r:line-clamp-none group-aria-expanded/r:line-clamp-none font-extrabold [overflow-wrap:anywhere]">{titulo}</span>
-        {detalle && <span className="line-clamp-2 group-open/r:line-clamp-none group-aria-expanded/r:line-clamp-none text-sm text-mute [overflow-wrap:anywhere]">{detalle}</span>}
+        <span className="line-clamp-2 group-open/r:line-clamp-none group-aria-expanded/r:line-clamp-none text-sm font-extrabold leading-snug sm:text-base [overflow-wrap:anywhere]">{titulo}</span>
+        {detalle && <span className="line-clamp-2 group-open/r:line-clamp-none group-aria-expanded/r:line-clamp-none text-[0.8125rem] leading-snug text-mute sm:text-sm [overflow-wrap:anywhere]">{detalle}</span>}
       </span>
       {(valor || estado) && (
         <span className="flex max-w-[46%] shrink-0 flex-col items-end gap-0.5 text-right">
-          {valor && <span className="font-extrabold tabular-nums">{valor}</span>}
+          {valor && <span className="text-sm font-extrabold tabular-nums sm:text-base">{valor}</span>}
           {estado}
         </span>
       )}
