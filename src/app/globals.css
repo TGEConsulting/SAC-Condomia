@@ -221,6 +221,10 @@ body {
   font-size: 16px;
 }
 
+/* Android estira toda la página al llegar arriba o abajo, y con ella mueve la barra inferior y la cabecera fijas:
+ * sin ese rebote, las barras se quedan quietas. (También quita «jalar para recargar»; la app ya se actualiza sola.) */
+html, body { overscroll-behavior-y: none; }
+
 /* Teléfono acostado: el contenido no queda bajo el notch (requiere viewport-fit=cover, ver layout.tsx). */
 body {
   padding-left: env(safe-area-inset-left);
