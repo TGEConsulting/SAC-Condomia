@@ -61,7 +61,7 @@ export default async function Pruebas({ searchParams }: { searchParams: Promise<
         </label>
         <label className="block text-sm font-semibold">
           Plan durante la prueba
-          <select name="plan" defaultValue={config?.plan ?? "premium"} className={`${campo} capitalize`}>
+          <select key={config?.plan ?? "premium"} name="plan" defaultValue={config?.plan ?? "premium"} className={`${campo} capitalize`}>
             {PLANES_CONDOMINIO.map((p) => (
               <option key={p} value={p}>
                 {p}

@@ -149,7 +149,7 @@ export default async function Proveedores({ searchParams }: { searchParams: Prom
                       <form action={asignarQrProveedor.bind(null, p.id)} className="flex flex-wrap items-end gap-2">
                         <label className="block text-sm font-semibold">
                           Usuario de la app
-                          <select name="user_id" defaultValue={p.user_id ?? ""} className="mt-1 block min-h-11 w-full min-w-48 rounded-lg border border-line bg-bg px-3 font-normal">
+                          <select key={p.user_id ?? ""} name="user_id" defaultValue={p.user_id ?? ""} className="mt-1 block min-h-11 w-full min-w-48 rounded-lg border border-line bg-bg px-3 font-normal">
                             <option value="">Sin usuario (QR impreso)</option>
                             {usuarios.map((u) => (
                               <option key={u.id} value={u.id}>

@@ -31,7 +31,7 @@ function EdicionContacto({ f }: { f: Contacto }) {
         </label>
         <label className="block text-sm font-semibold">
           Tipo
-          <select name="tipo" defaultValue={f.tipo} className={campo}>
+          <select key={f.tipo} name="tipo" defaultValue={f.tipo} className={campo}>
             <option value="propietario">Propietario</option>
             <option value="residente">Residente</option>
           </select>

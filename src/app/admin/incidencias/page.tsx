@@ -240,7 +240,8 @@ export default async function Incidencias({ searchParams }: { searchParams: Prom
                 <form action={cambiarEstadoIncidencia.bind(null, i.id)} className="flex items-end gap-2">
                   <label className="block text-xs font-semibold">
                     Estado
-                    <select name="estado" defaultValue={i.estado} className="mt-1 block min-h-11 border-2 border-navy bg-bg px-2 text-sm">
+                    {/* Con key, al guardar la lista muestra el valor nuevo; sin ella React la regresa al anterior. */}
+                    <select key={i.estado} name="estado" defaultValue={i.estado} className="mt-1 block min-h-11 border-2 border-navy bg-bg px-2 text-sm">
                       {ESTADOS.map((e) => (
                         <option key={e} value={e}>
                           {ETIQUETA[e]}
@@ -253,7 +254,7 @@ export default async function Incidencias({ searchParams }: { searchParams: Prom
                 <form action={cambiarPrioridadIncidencia.bind(null, i.id)} className="flex items-end gap-2">
                   <label className="block text-xs font-semibold">
                     Prioridad
-                    <select name="prioridad" defaultValue={i.prioridad} className="mt-1 block min-h-11 border-2 border-navy bg-bg px-2 text-sm">
+                    <select key={i.prioridad} name="prioridad" defaultValue={i.prioridad} className="mt-1 block min-h-11 border-2 border-navy bg-bg px-2 text-sm">
                       <option value="baja">Baja</option>
                       <option value="media">Media</option>
                       <option value="alta">Alta</option>

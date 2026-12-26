@@ -61,7 +61,7 @@ export default async function Detalle({ params, searchParams }: { params: Promis
           <form action={cambiarPlan.bind(null, id)} className="mb-4 flex flex-wrap items-end gap-2">
             <label className="block text-sm font-semibold">
               Plan
-              <select name="plan" defaultValue={c.plan} className="mt-1 min-h-11 border-2 border-navy bg-bg px-3">
+              <select key={c.plan} name="plan" defaultValue={c.plan} className="mt-1 min-h-11 border-2 border-navy bg-bg px-3">
                 <option value="basico">Básico</option>
                 <option value="esencial">Esencial</option>
                 <option value="pro">Pro</option>

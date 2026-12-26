@@ -176,7 +176,7 @@ export default async function Gastos({
                           <>
                         <label className="block text-sm font-semibold">
                           Asignar a
-                          <select name="categoria" required defaultValue={g.categoria_id ?? ""} className="mt-1 block min-h-11 w-full border-2 border-navy bg-bg px-2">
+                          <select key={g.categoria_id ?? ""} name="categoria" required defaultValue={g.categoria_id ?? ""} className="mt-1 block min-h-11 w-full border-2 border-navy bg-bg px-2">
                             <option value="" disabled>
                               Elige la categoría
                             </option>

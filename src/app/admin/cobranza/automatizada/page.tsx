@@ -76,7 +76,7 @@ export default async function Automatizada({ searchParams }: { searchParams: Pro
             <legend className="text-lg font-extrabold">Recargos por mora</legend>
             <label className="block text-sm font-semibold">
               Tipo de recargo
-              <select name="recargo_tipo" defaultValue={r.recargo_tipo} className={campo}>
+              <select key={r.recargo_tipo} name="recargo_tipo" defaultValue={r.recargo_tipo} className={campo}>
                 <option value="ninguno">Sin recargo</option>
                 <option value="porcentaje">Porcentaje del monto, por cada mes de atraso</option>
                 <option value="fijo">Monto fijo, por cada mes de atraso</option>
@@ -129,7 +129,7 @@ export default async function Automatizada({ searchParams }: { searchParams: Pro
             </label>
             <label className="block pl-8 text-sm font-semibold">
               Comunicado que se envía
-              <select name="comunicado_mensual_id" defaultValue={r.comunicado_mensual_id ?? ""} className={campo}>
+              <select key={r.comunicado_mensual_id ?? ""} name="comunicado_mensual_id" defaultValue={r.comunicado_mensual_id ?? ""} className={campo}>
                 <option value="">Elige un comunicado publicado</option>
                 {(comunicados ?? []).map((c) => (
                   <option key={c.id} value={c.id}>

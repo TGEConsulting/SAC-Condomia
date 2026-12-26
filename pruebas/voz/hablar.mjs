@@ -120,7 +120,7 @@ const volumen = (p) =>
     return mayor;
   });
 const llamar = async (p, base, quien, casa = "104") => {
-  await p.goto(base + "/vigilante/interfon");
+  await p.goto(base + "/vigilante/interfon?llamar=1");
   await p.getByLabel("Número de casa").fill(casa);
   await p.getByLabel("Quién llega").fill(quien);
   await p.getByRole("button", { name: "Llamar a la casa" }).click();

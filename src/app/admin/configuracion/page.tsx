@@ -82,7 +82,7 @@ export default async function Configuracion({ searchParams }: { searchParams: Pr
                 <form key={`reg|${a.reglamento_id ?? ""}`} action={asignarReglamento.bind(null, a.id)} className="grid items-end gap-3 sm:flex">
                   <label className="block text-sm font-semibold sm:flex-1">
                     Reglamento que se firma al apartar
-                    <select name="reglamento" defaultValue={a.reglamento_id ?? ""} className={campo}>
+                    <select key={a.reglamento_id ?? ""} name="reglamento" defaultValue={a.reglamento_id ?? ""} className={campo}>
                       <option value="">Sin reglamento</option>
                       {(docsPublicados ?? []).map((d) => (
                         <option key={d.id} value={d.id}>{d.titulo}</option>
@@ -190,7 +190,7 @@ export default async function Configuracion({ searchParams }: { searchParams: Pr
                       </label>
                       <label className="block text-sm font-semibold">
                         Modo
-                        <select name="modo" defaultValue={e?.modo ?? "prueba"} className={campoSecreto}>
+                        <select key={e?.modo ?? "prueba"} name="modo" defaultValue={e?.modo ?? "prueba"} className={campoSecreto}>
                           <option value="prueba">Pruebas (Sandbox)</option>
                           <option value="produccion">Producción (Live)</option>
                         </select>

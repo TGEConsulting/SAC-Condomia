@@ -76,7 +76,7 @@ function CamposAnuncio({ a, nombre, whatsapp }: { a?: Anuncio; nombre: string; w
       <div className="grid grid-cols-2 gap-3">
         <label className="block text-sm font-semibold">
           Quiero
-          <select name="tipo" defaultValue={a?.tipo ?? "vendo"} className={campo}>
+          <select key={a?.tipo ?? "vendo"} name="tipo" defaultValue={a?.tipo ?? "vendo"} className={campo}>
             {TIPOS_ANUNCIO.map((t) => (
               <option key={t.clave} value={t.clave}>{t.etiqueta}</option>
             ))}
@@ -84,7 +84,7 @@ function CamposAnuncio({ a, nombre, whatsapp }: { a?: Anuncio; nombre: string; w
         </label>
         <label className="block text-sm font-semibold">
           Rubro
-          <select name="rubro" defaultValue={a?.rubro ?? "hogar"} className={campo}>
+          <select key={a?.rubro ?? "hogar"} name="rubro" defaultValue={a?.rubro ?? "hogar"} className={campo}>
             {RUBROS_ANUNCIO.map((r) => (
               <option key={r.clave} value={r.clave}>{r.etiqueta}</option>
             ))}

@@ -320,14 +320,14 @@ export default async function Reservaciones({ searchParams }: { searchParams: Pr
             <form key={`${r.area}|${r.fecha}|${r.horario}|${r.estado}`} action={editarReservacion.bind(null, r.id)} className="space-y-2 md:min-w-52">
               <label className="block text-sm font-semibold">
                 Tipo
-                <select name="estado" defaultValue={r.estado} className={campo}>
+                <select key={r.estado} name="estado" defaultValue={r.estado} className={campo}>
                   <option value="solicitada">Apartado (por aprobar)</option>
                   <option value="aprobada">Reservación confirmada</option>
                 </select>
               </label>
               <label className="block text-sm font-semibold">
                 Área
-                <select name="area" defaultValue={r.area} className={campo}>
+                <select key={r.area} name="area" defaultValue={r.area} className={campo}>
                   {(nombresAreas.includes(r.area) ? nombresAreas : [r.area, ...nombresAreas]).map((a) => (
                     <option key={a}>{a}</option>
                   ))}

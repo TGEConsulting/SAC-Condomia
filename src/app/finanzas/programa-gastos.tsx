@@ -365,7 +365,7 @@ function FormFrecuencia({ id, mes, cada }: { id: string; mes: string; cada: numb
       <form action={cambiarFrecuencia.bind(null, id, mes)} className="mt-2 grid gap-3 md:grid-cols-[12rem_12rem_auto] md:items-end">
         <label className="block text-sm font-semibold">
           Cada cuánto
-          <select name="cada_meses" defaultValue={String(cada)} className={campo}>
+          <select key={String(cada)} name="cada_meses" defaultValue={String(cada)} className={campo}>
             {Object.entries(FRECUENCIAS).map(([n, t]) => (
               <option key={n} value={n}>
                 {t}

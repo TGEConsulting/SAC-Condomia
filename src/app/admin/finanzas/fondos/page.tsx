@@ -69,7 +69,7 @@ export default async function Fondos({ searchParams }: { searchParams: Promise<{
         </label>
         <label className="block text-sm font-semibold md:col-span-2">
           Los recargos cobrados se suman a
-          <select name="fondo_recargos" defaultValue={cfg?.fondo_recargos ?? "reserva"} className={campo}>
+          <select key={cfg?.fondo_recargos ?? "reserva"} name="fondo_recargos" defaultValue={cfg?.fondo_recargos ?? "reserva"} className={campo}>
             {FONDOS.map((f) => (
               <option key={f} value={f}>
                 {NOMBRE_FONDO[f]} ({USO_FONDO[f].toLowerCase()})
@@ -134,7 +134,7 @@ export default async function Fondos({ searchParams }: { searchParams: Promise<{
               <td className={celda}>
                 <form key={g.proyecto ?? "sin"} action={asignarCuotasProyecto} className="flex flex-wrap items-center gap-2">
                   <input type="hidden" name="concepto" value={concepto} />
-                  <select name="proyecto" defaultValue={g.proyecto ?? ""} aria-label={`Proyecto de ${concepto}`} className="min-h-11 w-56 max-w-full border-2 border-navy bg-bg px-2">
+                  <select key={g.proyecto ?? ""} name="proyecto" defaultValue={g.proyecto ?? ""} aria-label={`Proyecto de ${concepto}`} className="min-h-11 w-56 max-w-full border-2 border-navy bg-bg px-2">
                     <option value="">Sin proyecto</option>
                     {(g.proyecto && !abiertos.some((p) => p.id === g.proyecto) ? [{ id: g.proyecto, nombre: `${nombreProyecto.get(g.proyecto) ?? "Proyecto"} (cerrado)` }, ...abiertos] : abiertos).map((p) => (
                       <option key={p.id} value={p.id}>
