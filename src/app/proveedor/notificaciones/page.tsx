@@ -20,9 +20,6 @@ export default async function Notificaciones() {
   return (
     <>
       <h1 className="sr-only">Notificaciones</h1>
-      <Link href="/proveedor" className="inline-flex min-h-11 items-center text-sm font-semibold underline">
-        ← Inicio
-      </Link>
       {/* La tarjeta se oculta mientras el botón no tenga nada que mostrar (teléfono sin avisos, o app sin instalar en iPhone). */}
       <div className="[&:not(:has(section>div))]:hidden">
         <Tarjeta titulo="Avisos en tu teléfono">

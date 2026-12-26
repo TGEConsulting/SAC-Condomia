@@ -87,13 +87,6 @@ export async function ProgramaGastosVista({
 
   return (
     <>
-      {!soloLectura && (
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <Link href="/admin/gastos" className="inline-flex min-h-11 items-center text-sm underline">
-            ← Gastos
-          </Link>
-        </div>
-      )}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Titulo>Programa de gastos · {titulo}</Titulo>
         <div className="flex items-center gap-2">

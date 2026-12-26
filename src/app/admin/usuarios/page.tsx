@@ -56,9 +56,6 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
 
   return (
     <>
-      <Link href="/admin/directorio" className="inline-flex min-h-11 items-center text-sm underline">
-        ← Directorio
-      </Link>
       <Titulo>Usuarios</Titulo>
       <Aviso ok={ok} error={error} />
 

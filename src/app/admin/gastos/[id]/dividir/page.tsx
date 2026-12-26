@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { contextoAdmin } from "@/lib/contexto";
 import { fechaCorta } from "@/lib/fechas";
@@ -83,9 +82,6 @@ export default async function DividirGasto({
 
   return (
     <>
-      <Link href="/admin/gastos" className="inline-flex min-h-11 items-center text-sm underline">
-        ← Gastos
-      </Link>
       <Titulo>Dividir gasto entre fondos</Titulo>
       <Aviso ok={ok} error={error} />
 

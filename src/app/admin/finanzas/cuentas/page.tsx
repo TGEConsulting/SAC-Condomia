@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { contextoAdmin } from "@/lib/contexto";
 import { BotonEnvio } from "../../componentes";
 import { Aviso, botonPrimario, campo, Titulo } from "../../ui";
@@ -20,9 +19,6 @@ export default async function Cuentas({ searchParams }: { searchParams: Promise<
 
   return (
     <>
-      <Link href="/admin/finanzas" className="inline-flex min-h-11 items-center text-sm underline">
-        ← Finanzas
-      </Link>
       <Titulo>Cuentas bancarias y caja</Titulo>
       <Aviso ok={ok} error={error} />
       <p className="mb-6 max-w-3xl text-sm text-mute">

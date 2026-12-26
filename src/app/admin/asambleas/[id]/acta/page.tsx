@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { contextoAdmin } from "@/lib/contexto";
 import { fechaHora } from "@/lib/fechas";
@@ -26,9 +25,6 @@ export default async function ActaResumen({ params }: { params: Promise<{ id: st
   return (
     <div className="mx-auto max-w-3xl">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 print:hidden">
-        <Link href={`/admin/asambleas/${id}`} className="inline-flex min-h-11 items-center text-sm underline">
-          ← Asamblea
-        </Link>
         <BotonImprimir className="min-h-11 border-2 border-navy bg-surface px-3 text-sm font-extrabold" />
       </div>
       {condominio.logo_url && (

@@ -46,9 +46,6 @@ export default async function Avisos({ searchParams }: { searchParams: Promise<{
 
   return (
     <>
-      <Link href="/admin/cobranza" className="inline-flex min-h-11 items-center text-sm underline">
-        ← Cobranza
-      </Link>
       <Titulo>Avisos de pago de los residentes</Titulo>
       <Aviso ok={ok} error={error} />
       <nav className="mb-4 flex gap-2" aria-label="Estado">

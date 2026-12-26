@@ -96,9 +96,6 @@ export default async function EstadoDeCuenta({
   return (
     <div className="estado-cuenta">
       <div className="mb-4 flex items-center justify-between gap-3 print:hidden">
-        <Link href="/admin/cobranza" className="inline-flex min-h-11 items-center text-sm underline">
-          ← Cobranza
-        </Link>
         <BotonImprimir>Imprimir o guardar PDF</BotonImprimir>
       </div>
 

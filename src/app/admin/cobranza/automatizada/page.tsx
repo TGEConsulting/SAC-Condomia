@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { contextoAdmin } from "@/lib/contexto";
 import { correoConfigurado } from "@/lib/envio";
 import { fechaCorta, fechaHora } from "@/lib/fechas";
@@ -34,9 +33,6 @@ export default async function Automatizada({ searchParams }: { searchParams: Pro
 
   return (
     <>
-      <Link href="/admin/cobranza" className="inline-flex min-h-11 items-center text-sm underline">
-        ← Cobranza
-      </Link>
       <Titulo>Recordatorios y recargos por mora</Titulo>
       <Aviso ok={ok} error={error} />
 

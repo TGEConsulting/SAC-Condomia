@@ -1,8 +1,7 @@
-import Link from "next/link";
 import { contextoAdmin } from "@/lib/contexto";
 import { fechaHora } from "@/lib/fechas";
 import { NOMBRE_LADO, type Mensaje } from "@/lib/interfon";
-import { celda, enlaceTactil, Paginas, Tabla, Titulo } from "../../../ui";
+import { celda, Paginas, Tabla, Titulo } from "../../../ui";
 
 export const metadata = { title: "Mensajes del interfón · Administración" };
 
@@ -25,9 +24,6 @@ export default async function MensajesDeCasa({ params, searchParams }: { params:
 
   return (
     <>
-      <Link href="/admin/interfon" className={`${enlaceTactil} text-sm`}>
-        ← Interfón de caseta
-      </Link>
       <Titulo>Mensajes con la casa {unidad}</Titulo>
       <p className="mb-4 max-w-3xl text-sm text-mute">Solo lectura. La caseta y la casa ven en su chat que la administración puede leerlos.</p>
       <Tabla columnas={["Fecha", "Escribió", "Mensaje"]} vacio="No hay mensajes con esta casa.">

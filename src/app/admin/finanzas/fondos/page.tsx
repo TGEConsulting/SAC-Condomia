@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { contextoAdmin } from "@/lib/contexto";
 import { fechaCorta, hoyISO } from "@/lib/fechas";
 import { mxn } from "@/lib/finanzas";
@@ -38,9 +37,6 @@ export default async function Fondos({ searchParams }: { searchParams: Promise<{
 
   return (
     <>
-      <Link href="/admin/finanzas?vista=fondos" className="inline-flex min-h-11 items-center text-sm underline">
-        ← Fondos
-      </Link>
       <Titulo>Fondos y proyectos</Titulo>
       <Aviso ok={ok} error={error} />
       <p className="mb-6 max-w-3xl text-sm text-mute">

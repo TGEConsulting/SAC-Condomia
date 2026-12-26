@@ -53,9 +53,6 @@ export default async function Categorias({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <Link href="/admin/gastos" className="inline-flex min-h-11 items-center text-sm underline">
-        ← Gastos
-      </Link>
       <Titulo>Categorías de gasto</Titulo>
       <Aviso ok={ok} error={error} />
       <p className="mb-6 max-w-3xl text-sm text-mute">

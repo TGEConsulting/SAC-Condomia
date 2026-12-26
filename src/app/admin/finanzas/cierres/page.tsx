@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { contextoAdmin } from "@/lib/contexto";
 import { hoyISO } from "@/lib/fechas";
 import { MESES } from "@/lib/finanzas";
@@ -30,9 +29,6 @@ export default async function Cierres({ searchParams }: { searchParams: Promise<
 
   return (
     <>
-      <Link href="/admin/finanzas" className="inline-flex min-h-11 items-center text-sm underline">
-        ← Finanzas
-      </Link>
       <Titulo>Cierre de periodos</Titulo>
       <Aviso ok={ok} error={error} />
       <p className="mb-6 max-w-3xl text-sm text-mute">

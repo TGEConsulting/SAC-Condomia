@@ -41,9 +41,6 @@ export default async function UnidadesBloqueadas({ searchParams }: { searchParam
 
   return (
     <>
-      <Link href="/admin/cobranza" className="inline-flex min-h-11 items-center text-sm underline">
-        ← Cobranza
-      </Link>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <Titulo>Unidades bloqueadas: reservaciones y pases</Titulo>
         <div className="flex flex-wrap gap-2">

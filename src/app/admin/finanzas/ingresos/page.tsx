@@ -1,5 +1,4 @@
 import { cuentaDeshabilitada, cuentaPorDefecto } from "@/lib/cuentas";
-import Link from "next/link";
 import { contextoAdmin } from "@/lib/contexto";
 import { fechaCorta } from "@/lib/fechas";
 import { mxn } from "@/lib/finanzas";
@@ -42,9 +41,6 @@ export default async function Ingresos({ searchParams }: { searchParams: Promise
 
   return (
     <>
-      <Link href="/admin/finanzas" className="inline-flex min-h-11 items-center text-sm underline">
-        ← Finanzas
-      </Link>
       <Titulo>Otros ingresos</Titulo>
       <Aviso ok={ok} error={error} />
       <p className="mb-6 max-w-3xl text-sm text-mute">

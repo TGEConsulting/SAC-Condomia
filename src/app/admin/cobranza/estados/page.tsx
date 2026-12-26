@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { contextoAdmin } from "@/lib/contexto";
 import { correoConfigurado } from "@/lib/envio";
 import { prepararEstados } from "@/lib/estados";
@@ -27,9 +26,6 @@ export default async function Estados({ searchParams }: { searchParams: Promise<
 
   return (
     <>
-      <Link href="/admin/cobranza" className="inline-flex min-h-11 items-center text-sm underline">
-        ← Cobranza
-      </Link>
       <Titulo>Estados de cuenta por correo</Titulo>
       <Aviso ok={ok} error={error} />
       <p className="mb-4 max-w-3xl text-sm text-mute">

@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { contextoAdmin } from "@/lib/contexto";
 import type { Estructura } from "@/lib/cuestionarios";
@@ -24,9 +23,6 @@ export default async function Capturar({ params, searchParams }: { params: Promi
       <p className="mb-3 max-w-xl text-sm text-mute">
         Transcribe aquí cada formato en papel que te entreguen. Se guarda como respuesta del canal «impresa» y entra al mismo Excel. Máximo 2 por casa. Lo que vas capturando se guarda en este dispositivo: si el envío falla, no se pierde.
       </p>
-      <Link href="/admin/encuestas" className="mb-2 inline-flex min-h-11 items-center text-sm font-semibold underline">
-        ← Volver a Encuestas
-      </Link>
       <Aviso ok={ok} error={error} />
       {/* Tras guardar se borra lo capturado en el dispositivo; tras un error el formulario se vuelve a montar y lo recupera. */}
       {ok && <LimpiarBorradorCuestionario key={vuelta} />}

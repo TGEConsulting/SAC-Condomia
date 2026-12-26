@@ -34,9 +34,6 @@ export default async function Unidades({ searchParams }: { searchParams: Promise
 
   return (
     <>
-      <Link href="/admin/cobranza" className="inline-flex min-h-11 items-center text-sm underline">
-        ← Cobranza
-      </Link>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <Titulo>Unidades y cuotas</Titulo>
         <div className="flex flex-wrap gap-2">

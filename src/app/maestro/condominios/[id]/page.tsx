@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -49,9 +48,6 @@ export default async function Detalle({ params, searchParams }: { params: Promis
     <div className="space-y-8">
       <Aviso ok={ok} error={error} />
       <div>
-        <Link href="/maestro" className="inline-flex min-h-11 items-center text-sm underline">
-          ← Condominios
-        </Link>
         <h2 className="mt-2 break-words text-3xl">{c.nombre}</h2>
         <p className="text-mute capitalize">
           Plan {c.plan} · {c.unidades} unidades · {c.estatus}

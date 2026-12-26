@@ -60,11 +60,6 @@ export async function CobranzaMesVista({
 
   return (
     <>
-      {!soloLectura && (
-        <Link href="/admin/cobranza" className="inline-flex min-h-11 items-center text-sm underline">
-          ← Cobranza
-        </Link>
-      )}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <Titulo>Cobranza por mes</Titulo>
         <a href={`/admin/cobranza/reporte/excel?mes=${mes}`} className="flex min-h-11 items-center border-2 border-navy bg-surface px-4 font-extrabold">
