@@ -5,12 +5,16 @@ import { mxn } from "@/lib/finanzas";
 import { alternarActivo, alternarProgramado, cambiarEstadoOrden, cerrarOrden, crearActivo, crearOrden, crearProgramado } from "../mantenimiento-acciones";
 import { BotonConfirmar, BotonEnvio } from "../componentes";
 import { Aviso, botonPrimario, campo, celda, Etiqueta, Tabla, Titulo } from "../ui";
+import { FilaCorta } from "@/app/renglon";
+import { Renglon, Renglones } from "@/app/renglon";
 
 export const metadata = { title: "Mantenimiento · Administración" };
 
 const VISTAS: [string, string][] = [["ordenes", "Órdenes de trabajo"], ["programados", "Programados"], ["activos", "Activos"], ["proveedores", "Proveedores"]];
 const PRIORIDAD: Record<string, string> = { baja: "gris", media: "ambar", alta: "rojo" };
 const CATEGORIAS: Record<string, string> = { alberca: "Alberca", elevador: "Elevador", bomba: "Bomba de agua", jardin: "Jardín", seguridad: "Seguridad", electrico: "Eléctrico", otro: "Otro" };
+
+const ESTADO_ORDEN: Record<string, string> = { abierta: "Abierta", en_proceso: "En proceso", hecha: "Hecha", cancelada: "Cancelada" };
 
 export default async function Mantenimiento({ searchParams }: { searchParams: Promise<{ vista?: string; ok?: string; error?: string; ver?: string }> }) {
   const { vista: v, ok, error, ver } = await searchParams;
@@ -142,17 +146,25 @@ export default async function Mantenimiento({ searchParams }: { searchParams: Pr
           </nav>
 
           {lista.length === 0 && <p className="border-2 border-navy bg-surface p-6 text-center text-mute">{historial ? "Aún no hay órdenes cerradas." : "No hay órdenes abiertas."}</p>}
-          <ul className="space-y-3">
-            {lista.map((o) => (
-              <li key={o.id} className="border-2 border-navy bg-surface p-4">
+          {lista.length > 0 && (
+          <Renglones>
+            {lista.map((o) => {
+              const atrasada = !!o.fecha_programada && o.fecha_programada < hoy && (o.estado === "abierta" || o.estado === "en_proceso");
+              return (
+              <Renglon
+                key={o.id}
+                abierto={lista.length === 1}
+                titulo={o.titulo}
+                detalle={o.fecha_programada ? `${atrasada ? "Era para el" : "Programada"} ${fechaCorta(`${o.fecha_programada}T12:00:00`)}` : "Sin fecha"}
+                estado={
+                  atrasada ? <Etiqueta tono="rojo">Vencida</Etiqueta>
+                  : <Etiqueta tono={o.estado === "hecha" ? "verde" : o.estado === "cancelada" ? "gris" : o.estado === "en_proceso" ? "azul" : "ambar"}>{ESTADO_ORDEN[o.estado] ?? o.estado}</Etiqueta>
+                }
+              >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <p className="text-lg font-extrabold">{o.titulo}</p>
                     <p className="text-sm text-mute">
-                      {o.activo_id ? `${nombreActivo.get(o.activo_id) ?? "Activo"} · ` : ""}
-                      {o.fecha_programada ? `Programada ${fechaCorta(`${o.fecha_programada}T12:00:00`)}` : "Sin fecha"}
-                      {o.proveedor ? ` · ${o.proveedor}` : ""}
-                      {o.programado_id ? " · automática" : ""}
+                      {[o.activo_id ? (nombreActivo.get(o.activo_id) ?? "Activo") : null, o.proveedor, o.costo_estimado ? `estimado ${mxn(Number(o.costo_estimado))}` : null, o.programado_id ? "creada automáticamente" : null].filter(Boolean).join(" · ") || "Sin activo ni proveedor"}
                     </p>
                     {o.descripcion && <p className="mt-1 text-sm">{o.descripcion}</p>}
                     {o.estado === "hecha" && (
@@ -165,9 +177,8 @@ export default async function Mantenimiento({ searchParams }: { searchParams: Pr
                     )}
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <Etiqueta tono={PRIORIDAD[o.prioridad]}>{o.prioridad}</Etiqueta>
-                    <Etiqueta tono={o.estado === "hecha" ? "verde" : o.estado === "cancelada" ? "gris" : o.estado === "en_proceso" ? "azul" : "ambar"}>{o.estado.replace("_", " ")}</Etiqueta>
-                    {o.fecha_programada && o.fecha_programada < hoy && (o.estado === "abierta" || o.estado === "en_proceso") && <Etiqueta tono="rojo">vencida</Etiqueta>}
+                    <Etiqueta tono={PRIORIDAD[o.prioridad]}>Prioridad {o.prioridad}</Etiqueta>
+                    {atrasada && <Etiqueta tono={o.estado === "en_proceso" ? "azul" : "ambar"}>{ESTADO_ORDEN[o.estado]}</Etiqueta>}
                   </div>
                 </div>
                 {(o.estado === "abierta" || o.estado === "en_proceso") && (
@@ -219,9 +230,11 @@ export default async function Mantenimiento({ searchParams }: { searchParams: Pr
                     </details>
                   </div>
                 )}
-              </li>
-            ))}
-          </ul>
+              </Renglon>
+              );
+            })}
+          </Renglones>
+          )}
         </>
       )}
 
@@ -272,6 +285,7 @@ export default async function Mantenimiento({ searchParams }: { searchParams: Pr
           <Tabla columnas={["Mantenimiento", "Cada", "Próxima", "Proveedor", "Estado"]} vacio="Aún no hay mantenimientos programados.">
             {(programados ?? []).map((p) => (
               <tr key={p.id}>
+                <FilaCorta titulo={p.titulo} detalle={`Próxima: ${fechaCorta(`${p.proxima}T12:00:00`)}`} estado={<Etiqueta tono={p.activo ? "verde" : "gris"}>{p.activo ? "Activo" : "Pausado"}</Etiqueta>} />
                 <td className={celda}>
                   <div>
                     <strong>{p.titulo}</strong>
@@ -342,6 +356,7 @@ export default async function Mantenimiento({ searchParams }: { searchParams: Pr
               const os = todas.filter((o) => o.activo_id === a.id);
               return (
                 <tr key={a.id} className={a.activo ? "" : "opacity-60"}>
+                  <FilaCorta titulo={a.nombre} detalle={[CATEGORIAS[a.categoria] ?? a.categoria, a.ubicacion].filter(Boolean).join(" · ")} estado={a.activo ? undefined : <Etiqueta tono="gris">De baja</Etiqueta>} />
                   <td className={celda}>
                     <div>
                       <strong>{a.nombre}</strong>
@@ -380,6 +395,7 @@ export default async function Mantenimiento({ searchParams }: { searchParams: Pr
               const prom = p.cal.length ? p.cal.reduce((s, n) => s + n, 0) / p.cal.length : null;
               return (
                 <tr key={nombre}>
+                  <FilaCorta titulo={nombre} detalle={`${p.n} ${p.n === 1 ? "trabajo" : "trabajos"}`} valor={mxn(p.costo)} />
                   <td className={`${celda} font-semibold`}>{nombre}</td>
                   <td className={celda}>{p.n}</td>
                   <td className={celda}>{mxn(p.costo)}</td>

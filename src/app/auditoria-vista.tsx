@@ -4,6 +4,7 @@ import { fechaHora } from "@/lib/fechas";
 import { BuscadorTabla } from "@/app/admin/componentes";
 import { celda, Etiqueta, Tabla, Titulo } from "@/app/admin/ui";
 import { Paginacion } from "@/app/admin/visitas/paginacion";
+import { FilaCorta } from "@/app/renglon";
 
 const ENTIDADES: Record<string, string> = {
   pago: "Pagos",
@@ -94,6 +95,7 @@ export async function VistaAuditoria({ supabase, condominioId, entidad, base, pa
             ));
             return (
               <tr key={f.id}>
+                <FilaCorta titulo={f.resumen} detalle={`${fechaHora(f.creado_en)} · ${(f.user_id && nombres.get(f.user_id)) || "Sistema"}`} estado={<Etiqueta tono={TONO[f.accion] ?? "gris"}>{VERBO[f.accion] ?? f.accion}</Etiqueta>} />
                 <td className={`${celda} whitespace-nowrap`}>{fechaHora(f.creado_en)}</td>
                 <td className={celda}>{(f.user_id && nombres.get(f.user_id)) || "—"}</td>
                 <td className={celda}>

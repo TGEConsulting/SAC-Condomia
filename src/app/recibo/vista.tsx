@@ -50,8 +50,10 @@ export async function Recibo({
             <p className="font-extrabold">{condominio.nombre}</p>
           </div>
           <div className="text-right">
-            <p className="text-sm font-semibold text-mute">Recibo de pago</p>
-            <p className="text-2xl font-extrabold">{abono.folio}</p>
+            <h1 className="text-2xl font-extrabold">
+              <span className="block text-sm font-semibold text-mute">Recibo de pago</span>
+              {abono.folio}
+            </h1>
           </div>
         </header>
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">

@@ -115,11 +115,11 @@ export default async function Landing({
         </div>
       </section>
 
-      <section className="border-y-2 border-primary bg-primary text-surface">
+      <section className="border-y-2 border-primary bg-primary text-primary-foreground">
         <div className="mx-auto grid w-full max-w-[1200px] gap-6 px-6 py-10 sm:grid-cols-2 lg:grid-cols-4">
           {CIFRAS.map((c) => (
             <div key={c.etiqueta}>
-              <p className="text-4xl font-extrabold text-[#ffb877]">{c.valor}</p>
+              <p className="text-4xl font-extrabold">{c.valor}</p>
               <p className="text-sm opacity-90">{c.etiqueta}</p>
             </div>
           ))}

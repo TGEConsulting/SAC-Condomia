@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
-import { Bell, CalendarDays, ChevronDown, CreditCard, Settings } from "lucide-react";
+import { Bell, CalendarDays, ChevronDown, Settings } from "lucide-react";
 import { cerrarSesion } from "../acciones";
 import { ITEMS } from "./menu";
 import { LogoCondominio } from "../navidad";
@@ -52,7 +52,6 @@ export function BarraSuperior({ condominio, logo, navidad, nombre, sinLeer, esSu
       .slice(0, 2)
       .map((p) => p[0]?.toUpperCase())
       .join("") || "A";
-  const hayCobranza = !apagados.includes("cobranza");
   const hayPrograma = !apagados.includes("servicios");
   const icono = "relative grid size-11 touch-manipulation place-items-center rounded-full text-mute hover:bg-track active:bg-track";
 
@@ -60,25 +59,20 @@ export function BarraSuperior({ condominio, logo, navidad, nombre, sinLeer, esSu
     <header style={{ viewTransitionName: "cabecera" }} className="fixed inset-x-0 top-0 z-40 flex h-[calc(74px+env(safe-area-inset-top))] items-center gap-2 border-b-2 border-orange bg-barra text-sobre-barra pt-[env(safe-area-inset-top)] pl-[calc(0.75rem+env(safe-area-inset-left))] pr-16 md:h-[calc(4rem+env(safe-area-inset-top))] md:gap-3 md:pl-5 md:pr-20">
       <div className="flex min-w-0 items-center gap-3">
         <LogoCondominio url={logo} navidad={!!navidad} className="max-h-9 max-w-[90px] object-contain" claseArbol="h-10 w-10 shrink-0" />
-        <p className="truncate font-extrabold">{condominio}</p>
+        <p className="line-clamp-2 text-sm font-extrabold leading-tight [overflow-wrap:anywhere] md:truncate md:text-base">{condominio}</p>
       </div>
-      <span aria-hidden className="hidden h-6 w-px bg-line md:block" />
+      <span aria-hidden className="hidden h-6 w-px bg-line lg:block" />
       <Link href="/admin/configuracion" aria-label="Configuración" className={`${icono} hidden md:grid`}>
         <Settings size={20} />
       </Link>
       {actual && Icono && (
-        <span className="hidden min-h-9 items-center gap-2 rounded-full bg-blue-soft px-3 text-sm font-bold text-blue md:inline-flex" aria-current="page">
+        <span className="hidden min-h-9 items-center gap-2 rounded-full bg-blue-soft px-3 text-sm font-bold text-blue lg:inline-flex" aria-current="page">
           <Icono size={16} /> {actual.etiqueta}
         </span>
       )}
 
       <div className="ml-auto flex shrink-0 items-center gap-1 md:gap-2">
         <Buscador apagados={apagados} varios={varios} />
-        {hayCobranza && (
-          <Link href="/admin/cobranza" className="hidden min-h-10 items-center gap-2 rounded-full bg-primary px-4 text-sm font-extrabold text-bg md:inline-flex">
-            <CreditCard size={16} /> Cobranza
-          </Link>
-        )}
         {hayPrograma && (
           <Link href="/admin/servicios" aria-label="Programa" className={`${icono} hidden md:grid`}>
             <CalendarDays size={20} />
@@ -91,12 +85,12 @@ export function BarraSuperior({ condominio, logo, navidad, nombre, sinLeer, esSu
         <span aria-hidden className="hidden h-6 w-px bg-line md:block" />
         <details ref={cuenta} className="relative">
           <summary aria-label={`Cuenta de ${nombre || (presidente ? "Presidente" : "Administrador")}`} className="flex min-h-11 cursor-pointer touch-manipulation list-none items-center gap-2 rounded-full py-1 pl-1 pr-2 hover:bg-track active:bg-track [&::-webkit-details-marker]:hidden">
-            <span className="grid size-9 place-items-center rounded-full bg-primary text-sm font-extrabold text-bg">{iniciales}</span>
-            <span className="hidden text-left leading-tight md:block">
+            <span className="grid size-9 place-items-center rounded-full bg-primary text-sm font-extrabold text-primary-foreground">{iniciales}</span>
+            <span className="hidden text-left leading-tight lg:block">
               <span className="block max-w-40 truncate text-sm font-extrabold">{nombre || (presidente ? "Presidente" : "Administrador")}</span>
               <span className="block text-xs text-mute">{presidente ? "Presidente" : "Administrador"}</span>
             </span>
-            <ChevronDown size={14} className="hidden md:block" />
+            <ChevronDown size={14} className="hidden lg:block" />
           </summary>
           <div className="absolute right-0 top-12 w-56 space-y-1 rounded-xl border border-navy bg-surface p-2 shadow-lg">
             {esSuperadmin && (

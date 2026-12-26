@@ -5,6 +5,7 @@ import { cargarProyectos, FONDOS, INICIO_SEPARACION, NOMBRE_FONDO, USO_FONDO } f
 import { BotonConfirmar, BotonEnvio } from "../../componentes";
 import { asignarCuotasProyecto, cerrarProyecto, crearProyecto, crearTraspasoFondo, guardarFondos, quitarTraspasoFondo } from "../../fondos-acciones";
 import { Aviso, botonPrimario, botonSecundario, campo, celda, Tabla, Titulo } from "../../ui";
+import { FilaCorta } from "@/app/renglon";
 
 export const metadata = { title: "Fondos y proyectos · Administración" };
 
@@ -68,7 +69,7 @@ export default async function Fondos({ searchParams }: { searchParams: Promise<{
         </label>
         <label className="block text-sm font-semibold md:col-span-2">
           Los recargos cobrados se suman a
-          <select name="fondo_recargos" defaultValue={cfg?.fondo_recargos ?? "reserva"} className={campo}>
+          <select key={cfg?.fondo_recargos ?? "reserva"} name="fondo_recargos" defaultValue={cfg?.fondo_recargos ?? "reserva"} className={campo}>
             {FONDOS.map((f) => (
               <option key={f} value={f}>
                 {NOMBRE_FONDO[f]} ({USO_FONDO[f].toLowerCase()})
@@ -95,6 +96,7 @@ export default async function Fondos({ searchParams }: { searchParams: Promise<{
         <Tabla columnas={["Proyecto", "Presupuesto", "Facturado", "Recaudado", "Gastado", "Saldo", ""]} vacio="Aún no hay proyectos.">
           {proyectos.map((p) => (
             <tr key={p.id}>
+              <FilaCorta titulo={p.nombre} detalle={p.cerrado ? "Cerrado" : `Gastado ${mxn(p.gastado)}`} valor={p.saldo < 0 ? <span className="text-red">-{mxn(-p.saldo)}</span> : mxn(p.saldo)} />
               <td className={`${celda} font-extrabold`}>
                 {p.nombre}
                 {p.cerrado && <span className="ml-2 rounded-md bg-track px-2 py-0.5 text-xs font-semibold">Cerrado</span>}
@@ -124,6 +126,7 @@ export default async function Fondos({ searchParams }: { searchParams: Promise<{
         <Tabla columnas={["Concepto", "Cuotas", "Facturado", "Cobrado", "Proyecto"]} vacio="No hay cuotas extraordinarias.">
           {[...conceptos.entries()].map(([concepto, g]) => (
             <tr key={concepto}>
+              <FilaCorta titulo={concepto} detalle={g.proyecto ? (nombreProyecto.get(g.proyecto) ?? "Con proyecto") : "Sin proyecto"} valor={mxn(g.cobrado)} />
               <td className={`${celda} font-semibold`}>{concepto}</td>
               <td className={`${celda} tabular-nums`}>{g.cuotas}</td>
               <td className={`${celda} tabular-nums`}>{mxn(g.facturado)}</td>
@@ -131,7 +134,7 @@ export default async function Fondos({ searchParams }: { searchParams: Promise<{
               <td className={celda}>
                 <form key={g.proyecto ?? "sin"} action={asignarCuotasProyecto} className="flex flex-wrap items-center gap-2">
                   <input type="hidden" name="concepto" value={concepto} />
-                  <select name="proyecto" defaultValue={g.proyecto ?? ""} aria-label={`Proyecto de ${concepto}`} className="min-h-11 w-56 max-w-full border-2 border-navy bg-bg px-2">
+                  <select key={g.proyecto ?? ""} name="proyecto" defaultValue={g.proyecto ?? ""} aria-label={`Proyecto de ${concepto}`} className="min-h-11 w-56 max-w-full border-2 border-navy bg-bg px-2">
                     <option value="">Sin proyecto</option>
                     {(g.proyecto && !abiertos.some((p) => p.id === g.proyecto) ? [{ id: g.proyecto, nombre: `${nombreProyecto.get(g.proyecto) ?? "Proyecto"} (cerrado)` }, ...abiertos] : abiertos).map((p) => (
                       <option key={p.id} value={p.id}>
@@ -185,6 +188,7 @@ export default async function Fondos({ searchParams }: { searchParams: Promise<{
       <Tabla columnas={["Fecha", "Sale de", "Entra a", "Monto", "Motivo", ""]} vacio="Aún no hay traspasos entre fondos.">
         {(traspasos ?? []).map((t) => (
           <tr key={t.id}>
+            <FilaCorta titulo={`${NOMBRE_FONDO[t.origen as "ordinario"]} a ${NOMBRE_FONDO[t.destino as "ordinario"]}`} detalle={fechaCorta(`${t.fecha}T12:00:00`)} valor={mxn(Number(t.monto))} />
             <td className={celda}>{fechaCorta(`${t.fecha}T12:00:00`)}</td>
             <td className={celda}>{NOMBRE_FONDO[t.origen as "ordinario"]}</td>
             <td className={celda}>{NOMBRE_FONDO[t.destino as "ordinario"]}</td>

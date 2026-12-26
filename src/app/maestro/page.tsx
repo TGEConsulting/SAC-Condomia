@@ -2,7 +2,8 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { cambiarEstatus, crearCondominio } from "./acciones";
 import { BotonConfirmar, BotonEnvio } from "@/app/admin/componentes";
-import { Aviso } from "@/app/admin/ui";
+import { Aviso, Etiqueta } from "@/app/admin/ui";
+import { FilaCorta } from "@/app/renglon";
 
 export const metadata = { title: "Condominios · Panel maestro" };
 
@@ -38,6 +39,7 @@ export default async function Condominios({ searchParams }: { searchParams: Prom
           <tbody>
             {condos?.map((c) => (
               <tr key={c.id} className="border-b border-line">
+                <FilaCorta titulo={c.nombre} detalle={`${c.unidades} unidades · ${usuarios.get(c.id) ?? 0} usuarios`} estado={<Etiqueta tono={c.estatus === "activo" ? "verde" : "rojo"}>{c.estatus === "activo" ? "Activo" : "Suspendido"}</Etiqueta>} />
                 <td className="p-3 font-extrabold">
                   <Link href={`/maestro/condominios/${c.id}`} className="inline-flex min-h-11 items-center break-words underline">
                     {c.nombre}

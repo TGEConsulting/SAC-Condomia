@@ -514,12 +514,14 @@ export async function aprobarGasto(id: string, formData: FormData) {
   aviso("/admin/gastos", "ok", "Gasto aprobado. Márcalo como pagado cuando salga el dinero.");
 }
 
-/** El Presidente rechaza el gasto; queda en el historial como rechazado. */
-export async function rechazarGasto(id: string) {
+/** El Presidente rechaza el gasto con su motivo; queda en el historial como rechazado y la administración lee por qué. */
+export async function rechazarGasto(id: string, formData: FormData) {
   const { supabase, user, condominioId } = await contextoPresidente();
+  const motivo = texto(formData, "motivo").slice(0, 300);
+  if (motivo.length < 5) aviso("/admin/gastos", "error", "Escribe el motivo del rechazo para que la administración sepa qué corregir.");
   const { data, error } = await supabase
     .from("gastos")
-    .update({ estado: "rechazado", resuelto_por: user.id, resuelto_en: new Date().toISOString() })
+    .update({ estado: "rechazado", resuelto_por: user.id, resuelto_en: new Date().toISOString(), motivo_rechazo: motivo })
     .eq("id", id)
     .eq("condominio_id", condominioId)
     .eq("estado", "pendiente")
@@ -528,7 +530,7 @@ export async function rechazarGasto(id: string) {
   revalidatePath("/admin");
   if (error) aviso("/admin/gastos", "error", mensajeDe(error));
   if (!data?.length) aviso("/admin/gastos", "error", "El gasto ya estaba resuelto.");
-  aviso("/admin/gastos", "ok", "Gasto rechazado.");
+  aviso("/admin/gastos", "ok", "Gasto rechazado. La administración ya puede leer el motivo.");
 }
 
 export async function marcarGastoPagado(id: string, formData: FormData) {

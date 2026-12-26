@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { contextoAdmin } from "@/lib/contexto";
 import { PanelFinanzas } from "@/app/finanzas/vistas";
-import { Titulo } from "../ui";
+import { botonPrimario, botonSecundario, Titulo } from "../ui";
 
 export const metadata = { title: "Finanzas · Administración" };
 
@@ -17,23 +17,31 @@ export default async function Finanzas({
     <>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <Titulo>Finanzas</Titulo>
-        <div className="flex flex-wrap gap-2">
-          <Link href="/admin/finanzas/cuentas" className="flex min-h-11 items-center border-2 border-navy bg-surface px-4 font-extrabold">
-            Cuentas
+        {/* Lo que se administra va en un solo menú; los reportes son las pestañas de abajo. */}
+        <nav aria-label="Administrar finanzas" className="flex flex-wrap gap-2">
+          <Link href="/admin/finanzas/conciliacion" className={botonPrimario}>
+            Conciliar con el banco
           </Link>
-          <Link href="/admin/finanzas/conciliacion" className="flex min-h-11 items-center border-2 border-navy bg-surface px-4 font-extrabold">
-            Conciliación
-          </Link>
-          <Link href="/admin/finanzas/cierres" className="flex min-h-11 items-center border-2 border-navy bg-surface px-4 font-extrabold">
-            Cierres de periodo
-          </Link>
-          <Link href="/admin/finanzas/ingresos" className="flex min-h-11 items-center border-2 border-navy bg-surface px-4 font-extrabold">
-            Otros ingresos
-          </Link>
-          <Link href="/admin/finanzas/fondos" className="flex min-h-11 items-center border-2 border-navy bg-surface px-4 font-extrabold">
-            Fondos y proyectos
-          </Link>
-        </div>
+          <details className="relative">
+            <summary className={`${botonSecundario} con-flecha cursor-pointer list-none`}>
+              <span>Administrar</span>
+            </summary>
+            <ul className="absolute left-0 z-30 mt-1 w-64 overflow-hidden rounded-xl border border-line bg-surface shadow-lg sm:left-auto sm:right-0">
+              {[
+                ["/admin/finanzas/cuentas", "Cuentas de banco y caja"],
+                ["/admin/finanzas/ingresos", "Otros ingresos"],
+                ["/admin/finanzas/fondos", "Fondos y proyectos"],
+                ["/admin/finanzas/cierres", "Cierres de periodo"],
+              ].map(([href, texto]) => (
+                <li key={href} className="border-b border-line last:border-b-0">
+                  <Link href={href} className="flex min-h-12 items-center px-4 font-semibold hover:bg-track active:bg-track">
+                    {texto}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </details>
+        </nav>
       </div>
       <PanelFinanzas
         supabase={supabase}

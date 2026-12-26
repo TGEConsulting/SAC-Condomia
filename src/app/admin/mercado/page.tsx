@@ -8,6 +8,7 @@ import { diasRestantes, etiquetaRubro, etiquetaTipo, REGLAS_MERCADO } from "@/li
 import { BotonConfirmar, BotonEnvio } from "../componentes";
 import { eliminarAnuncioAdmin, ocultarAnuncio, restaurarAnuncio } from "../mercado-acciones";
 import { Aviso, botonSecundario, campo, Etiqueta, Titulo } from "../ui";
+import { Renglon, Renglones } from "@/app/renglon";
 
 export const metadata: Metadata = { title: "Mercado vecinal · Administración" };
 
@@ -100,26 +101,29 @@ export default async function MercadoAdmin({ searchParams }: { searchParams: Pro
       </nav>
 
       {!lista.length && <p className="border-2 border-navy bg-surface p-6 text-center text-mute">{ver === "revisar" ? "No hay anuncios por revisar." : "No hay anuncios aquí."}</p>}
-      <div className="grid gap-4 lg:grid-cols-2">
+      {lista.length > 0 && (
+      <Renglones className="max-w-4xl">
         {lista.map((a) => {
           const reps = porAnuncio.get(a.id) ?? [];
           const fotos = a.fotos.map((r) => urls.get(r)).filter((u): u is string => !!u);
           const vigente = visible(a);
           return (
-            <section key={a.id} className="border-2 border-navy bg-surface p-4">
-              <div className="flex flex-wrap items-center gap-2">
-                {vigente && <Etiqueta tono="verde">Visible · {diasRestantes(a.vence_en, ahora)} días</Etiqueta>}
-                {a.estado === "en_revision" && <Etiqueta tono="ambar">Oculto por reportes</Etiqueta>}
-                {a.estado === "oculto" && <Etiqueta tono="rojo">Oculto por la administración</Etiqueta>}
-                {a.estado === "vendido" && <Etiqueta>Cerrado por su anunciante</Etiqueta>}
-                {a.estado === "activo" && !vigente && <Etiqueta>Vencido</Etiqueta>}
-                {!!reps.length && <Etiqueta tono="rojo">{reps.length} {reps.length === 1 ? "reporte" : "reportes"}</Etiqueta>}
-              </div>
-              <h2 className="mt-2 text-lg font-extrabold [overflow-wrap:anywhere]">{a.titulo}</h2>
-              <p className="text-sm text-mute">
-                {etiquetaTipo(a.tipo)} · {etiquetaRubro(a.rubro)}
-                {a.tipo === "regalo" ? " · Gratis" : a.precio !== null ? ` · ${mxn(Number(a.precio))}` : ""}
-              </p>
+            <Renglon
+              key={a.id}
+              abierto={ver === "revisar" && lista.length === 1}
+              titulo={a.titulo}
+              detalle={`${etiquetaTipo(a.tipo)} · unidad ${a.unidad}`}
+              valor={a.tipo === "regalo" ? "Gratis" : a.precio !== null ? mxn(Number(a.precio)) : undefined}
+              estado={
+                a.estado === "en_revision" ? <Etiqueta tono="ambar">Oculto por reportes</Etiqueta>
+                : a.estado === "oculto" ? <Etiqueta tono="rojo">Oculto</Etiqueta>
+                : reps.length ? <Etiqueta tono="rojo">{reps.length} {reps.length === 1 ? "reporte" : "reportes"}</Etiqueta>
+                : a.estado === "vendido" ? <Etiqueta>Cerrado</Etiqueta>
+                : vigente ? <Etiqueta tono="verde">Visible · {diasRestantes(a.vence_en, ahora)} días</Etiqueta>
+                : <Etiqueta>Vencido</Etiqueta>
+              }
+            >
+              <p className="text-sm text-mute">{etiquetaRubro(a.rubro)}</p>
               <p className="text-sm">
                 {a.nombre} · unidad {a.unidad} · publicado el {fechaCorta(a.creado_en)}
                 {a.whatsapp ? ` · WhatsApp ${a.whatsapp}` : ""}
@@ -187,10 +191,11 @@ export default async function MercadoAdmin({ searchParams }: { searchParams: Pro
                   </BotonConfirmar>
                 </form>
               </div>
-            </section>
+            </Renglon>
           );
         })}
-      </div>
+      </Renglones>
+      )}
     </>
   );
 }

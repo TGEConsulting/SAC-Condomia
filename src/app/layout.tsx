@@ -4,6 +4,7 @@ import "./globals.css";
 import { TemaToggle } from "./tema";
 import { AdornosNavidad } from "./navidad";
 import { Toaster } from "@/components/tge";
+import { VentanaConfirmar } from "./confirmar";
 
 // Letra de TGE UI. Se cargan también 700 (cifras) y 800 (los títulos y botones que ya usan font-extrabold).
 const inter = Inter({
@@ -50,6 +51,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <AdornosNavidad />
         {children}
         <Toaster />
+        <VentanaConfirmar />
       </body>
     </html>
   );

@@ -91,7 +91,7 @@ export function Menu({ condominio, varios, apagados = [] }: { condominio: string
   const ruta = usePathname();
 
   return (
-    <aside className="hidden border-b-2 border-navy bg-surface md:block md:w-60 md:shrink-0 md:border-b-0 md:border-r-2">
+    <aside className="hidden border-b-2 border-navy bg-surface md:sticky md:top-[calc(4rem+env(safe-area-inset-top))] md:block md:h-[calc(100dvh-4rem-env(safe-area-inset-top))] md:w-60 md:shrink-0 md:self-start md:overflow-y-auto md:overscroll-contain md:border-b-0 md:border-r-2">
       {/* En celular este menú no se muestra: la navegación va en la barra inferior. */}
       <div className="p-4">
         <p className="mb-0.5 flex items-center gap-1.5 text-xs font-semibold text-orange-dark"><MarcaSAC ancho={20} />SAC Condomia</p>

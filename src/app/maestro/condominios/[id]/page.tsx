@@ -7,6 +7,7 @@ import { alternarModulo, cambiarPlan, crearInvitacion } from "../../acciones";
 import { CopiarEnlace } from "../../controles";
 
 import { MODULOS, moduloActivo } from "@/lib/modulos";
+import { FilaCorta } from "@/app/renglon";
 
 export const metadata = { title: "Condominio · Panel maestro" };
 
@@ -60,7 +61,7 @@ export default async function Detalle({ params, searchParams }: { params: Promis
           <form action={cambiarPlan.bind(null, id)} className="mb-4 flex flex-wrap items-end gap-2">
             <label className="block text-sm font-semibold">
               Plan
-              <select name="plan" defaultValue={c.plan} className="mt-1 min-h-11 border-2 border-navy bg-bg px-3">
+              <select key={c.plan} name="plan" defaultValue={c.plan} className="mt-1 min-h-11 border-2 border-navy bg-bg px-3">
                 <option value="basico">Básico</option>
                 <option value="esencial">Esencial</option>
                 <option value="pro">Pro</option>
@@ -155,6 +156,7 @@ export default async function Detalle({ params, searchParams }: { params: Promis
                     : `Vigente hasta ${new Date(i.expira_en).toLocaleDateString("es-MX", { timeZone: "America/Mexico_City", day: "2-digit", month: "2-digit", year: "numeric" })}`;
                 return (
                   <tr key={i.id} className="border-b border-line">
+                    <FilaCorta titulo={<span className="font-mono tracking-widest">{i.codigo}</span>} detalle={`${ROLES[i.rol]}${i.unidad ? ` · unidad ${i.unidad}` : ""}`} estado={<span className="text-xs font-semibold text-mute">{estado}</span>} />
                     <td className="p-2 font-mono font-extrabold tracking-widest">{i.codigo}</td>
                     <td className="p-2 text-xs">
                       <div className="flex flex-col items-end gap-1 md:items-start">

@@ -31,6 +31,16 @@ async function todas<T>(pagina: (desde: number, hasta: number) => PromiseLike<{ 
   return filas;
 }
 
+/** Nombre del mes bajo cada barra: en celular solo la inicial, para que quepan los 12 meses. */
+function EtiquetaMes({ nombre }: { nombre: string }) {
+  return (
+    <span aria-hidden="true" className="text-center text-xs capitalize text-mute">
+      <span className="sm:hidden">{nombre.charAt(0)}</span>
+      <span className="hidden sm:inline">{nombre}</span>
+    </span>
+  );
+}
+
 /**
  * Tablero del Resumen: indicadores del año o de un mes. La cobranza y el dinero salen de los mismos cálculos que Finanzas
  * (Morosidad y Estado financiero); el estado de las unidades se calcula al cierre del periodo elegido.
@@ -45,7 +55,7 @@ export async function TableroResumen({ supabase, condominioId, anio, mes, hoy }:
   const mesCorte = corte.slice(0, 7);
   const periodo = mes ? `${anio}-${mes}` : anio;
 
-  const [morosidad, estado, cuotasBase, abonosDespues, { data: unidades }, { data: bloqueos }, { data: favor }, incidencias, { data: primera }, gastosPend, avisosPend] = await Promise.all([
+  const [morosidad, estado, cuotasBase, abonosDespues, { data: unidades }, { data: bloqueos }, { data: favor }, incidencias, { data: primera }] = await Promise.all([
     cargarMorosidad(supabase, condominioId, `${anio}-01-01`),
     cargarEstadoFinanciero(supabase, condominioId, Number(anio)),
     todas<C & { vence_efectiva?: string | null }>((a, b) =>
@@ -60,8 +70,6 @@ export async function TableroResumen({ supabase, condominioId, anio, mes, hoy }:
     supabase.from("saldos_favor").select("monto, aplicado").eq("condominio_id", condominioId),
     todas<Inc>((a, b) => supabase.from("incidencias").select("estado, creado_en, resuelta_en").eq("condominio_id", condominioId).gte("creado_en", `${anio}-01-01`).lt("creado_en", `${Number(anio) + 1}-01-01`).order("id").range(a, b)),
     supabase.from("cuotas").select("vence").eq("condominio_id", condominioId).order("vence").limit(1),
-    supabase.from("gastos").select("id", { count: "exact", head: true }).eq("condominio_id", condominioId).eq("estado", "pendiente"),
-    supabase.from("avisos_pago").select("id", { count: "exact", head: true }).eq("condominio_id", condominioId).eq("estado", "pendiente"),
   ]);
 
   // ---- Cobranza (cuota ordinaria, igual que Finanzas › Morosidad)
@@ -127,18 +135,18 @@ export async function TableroResumen({ supabase, condominioId, anio, mes, hoy }:
   const primerAnio = Number((primera?.[0]?.vence as string | undefined)?.slice(0, 4) ?? anioHoy);
   const anios = Array.from({ length: Number(anioHoy) - primerAnio + 1 }, (_, i) => String(Number(anioHoy) - i));
   const enlace = (a: string, m = "") => `/admin?anio=${a}${m ? `&mes=${m}` : ""}#tablero`;
-  const chip = (activo: boolean) => `flex min-h-11 items-center border-2 border-navy px-3 text-sm font-extrabold ${activo ? "bg-green text-tinta-fija" : "bg-surface"}`;
+  const chip = (activo: boolean) => `flex min-h-11 shrink-0 items-center border-2 border-navy px-3 text-sm font-extrabold ${activo ? "bg-green text-tinta-fija" : "bg-surface"}`;
   const nombrePeriodo = mes ? `${nombreMes(periodo)} ${anio}` : anio;
 
   const grupo = (titulo: string, tarjetas: { e: string; v: string; nota?: string; tono?: string; href?: string }[]) => (
     <div>
       <h3 className="mb-2 text-sm font-extrabold uppercase tracking-wide text-mute">{titulo}</h3>
-      <div className="grid gap-2 sm:grid-cols-2 sm:gap-3 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
         {tarjetas.map((t) => {
           const cuerpo = (
             <>
               <span className="block text-sm font-semibold text-mute">{t.e}</span>
-              <span className={`block text-xl font-extrabold tabular-nums sm:text-2xl ${t.tono ?? ""}`}>{t.v}</span>
+              <span className={`block text-lg font-extrabold tabular-nums [overflow-wrap:anywhere] sm:text-2xl ${t.tono ?? ""}`}>{t.v}</span>
               {t.nota && <span className="block text-xs text-mute">{t.nota}</span>}
             </>
           );
@@ -171,7 +179,8 @@ export async function TableroResumen({ supabase, condominioId, anio, mes, hoy }:
           ))}
         </nav>
       </div>
-      <nav aria-label="Mes" className="-mt-3 flex flex-wrap gap-1.5">
+      {/* En celular los meses van en una sola línea que se desliza, para que las cifras queden a la vista. */}
+      <nav aria-label="Mes" className="-mx-4 -mt-3 flex gap-1.5 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:overflow-visible md:px-0 md:pb-0">
         <Link href={enlace(anio)} aria-current={!mes ? "page" : undefined} className={chip(!mes)}>
           Todo el año
         </Link>
@@ -204,7 +213,7 @@ export async function TableroResumen({ supabase, condominioId, anio, mes, hoy }:
       ])}
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <figure className="border-2 border-navy bg-surface p-4">
+        <figure className="min-w-0 border-2 border-navy bg-surface p-4">
           <figcaption className="mb-1 flex flex-wrap items-baseline justify-between gap-2">
             <span className="text-lg font-extrabold">Ingresos y egresos por mes · {anio}</span>
             <span className="flex gap-3 text-xs text-mute">
@@ -212,34 +221,34 @@ export async function TableroResumen({ supabase, condominioId, anio, mes, hoy }:
               <span className="flex items-center gap-1"><span aria-hidden="true" className="size-3 rounded-sm" style={{ background: "var(--orange)" }} />Egresos</span>
             </span>
           </figcaption>
-          <div className="flex h-44 items-end gap-1.5" role="img" aria-label={`Ingresos y egresos por mes de ${anio}: ${MESES.slice(0, mesesVisibles).map((m, i) => `${nombreMes(`${anio}-${m}`)} ingresos ${mxn(estado.totalIngresos[i] ?? 0)}, egresos ${mxn(estado.totalGastos[i] ?? 0)}`).join("; ")}`}>
+          <div className="flex h-44 items-end gap-0.5 sm:gap-1.5" role="img" aria-label={`Ingresos y egresos por mes de ${anio}: ${MESES.slice(0, mesesVisibles).map((m, i) => `${nombreMes(`${anio}-${m}`)} ingresos ${mxn(estado.totalIngresos[i] ?? 0)}, egresos ${mxn(estado.totalGastos[i] ?? 0)}`).join("; ")}`}>
             {MESES.slice(0, mesesVisibles).map((m, i) => (
-              <Link key={m} href={enlace(anio, m)} title={`${nombreMes(`${anio}-${m}`)}: ingresos ${mxn(estado.totalIngresos[i] ?? 0)} · egresos ${mxn(estado.totalGastos[i] ?? 0)}`} className={`flex h-full flex-1 flex-col justify-end gap-1 rounded-sm ${mes === m ? "bg-track" : "hover:bg-track"}`}>
+              <Link key={m} href={enlace(anio, m)} title={`${nombreMes(`${anio}-${m}`)}: ingresos ${mxn(estado.totalIngresos[i] ?? 0)} · egresos ${mxn(estado.totalGastos[i] ?? 0)}`} className={`flex h-full min-w-0 flex-1 flex-col justify-end gap-1 rounded-sm ${mes === m ? "bg-track" : "hover:bg-track"}`}>
                 <span className="flex flex-1 items-end justify-center gap-0.5">
                   <span className="w-1/2 rounded-t-sm" style={{ height: `${((estado.totalIngresos[i] ?? 0) / tope) * 100}%`, minHeight: 2, background: "var(--blue)" }} />
                   <span className="w-1/2 rounded-t-sm" style={{ height: `${((estado.totalGastos[i] ?? 0) / tope) * 100}%`, minHeight: 2, background: "var(--orange)" }} />
                 </span>
-                <span className="text-center text-[11px] capitalize text-mute">{nombreMes(`${anio}-${m}`)}</span>
+                <EtiquetaMes nombre={nombreMes(`${anio}-${m}`)} />
               </Link>
             ))}
           </div>
         </figure>
 
-        <figure className="border-2 border-navy bg-surface p-4">
+        <figure className="min-w-0 border-2 border-navy bg-surface p-4">
           <figcaption className="mb-1 text-lg font-extrabold">Morosidad de la cuota ordinaria por mes · {anio}</figcaption>
-          <div className="flex h-44 items-end gap-1.5" role="img" aria-label={`Morosidad por mes de ${anio}: ${serieMor.slice(0, mesesVisibles).map((s) => `${nombreMes(`${anio}-${s.m}`)} ${s.porcentaje} %`).join(", ")}`}>
+          <div className="flex h-44 items-end gap-0.5 sm:gap-1.5" role="img" aria-label={`Morosidad por mes de ${anio}: ${serieMor.slice(0, mesesVisibles).map((s) => `${nombreMes(`${anio}-${s.m}`)} ${s.porcentaje} %`).join(", ")}`}>
             {serieMor.slice(0, mesesVisibles).map((s) => (
-              <Link key={s.m} href={enlace(anio, s.m)} title={`${nombreMes(`${anio}-${s.m}`)}: ${s.hay ? `${s.porcentaje} % sin pagar` : "sin cuotas"}`} className={`flex h-full flex-1 flex-col justify-end gap-1 rounded-sm ${mes === s.m ? "bg-track" : "hover:bg-track"}`}>
-                <span className="text-center text-[11px] font-extrabold tabular-nums">{s.hay ? `${Math.round(s.porcentaje)}%` : ""}</span>
+              <Link key={s.m} href={enlace(anio, s.m)} title={`${nombreMes(`${anio}-${s.m}`)}: ${s.hay ? `${s.porcentaje} % sin pagar` : "sin cuotas"}`} className={`flex h-full min-w-0 flex-1 flex-col justify-end gap-1 rounded-sm ${mes === s.m ? "bg-track" : "hover:bg-track"}`}>
+                <span className="text-center text-xs font-extrabold tabular-nums tracking-tight">{s.hay ? `${Math.round(s.porcentaje)}%` : ""}</span>
                 <span className="mx-auto w-3/4 rounded-t-sm" style={{ height: `${Math.min(100, s.porcentaje)}%`, minHeight: s.hay ? 2 : 0, background: s.porcentaje >= 15 ? "var(--red)" : "var(--green)" }} />
-                <span className="text-center text-[11px] capitalize text-mute">{nombreMes(`${anio}-${s.m}`)}</span>
+                <EtiquetaMes nombre={nombreMes(`${anio}-${s.m}`)} />
               </Link>
             ))}
           </div>
           <p className="mt-1 text-xs text-mute">En rojo, los meses con 15 % o más sin pagar.</p>
         </figure>
 
-        <figure className="border-2 border-navy bg-surface p-4">
+        <figure className="min-w-0 border-2 border-navy bg-surface p-4">
           <figcaption className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
             <span className="text-lg font-extrabold">Incidencias reportadas · <span className="capitalize">{nombrePeriodo}</span></span>
             <Link href="/admin/incidencias" className="inline-flex min-h-11 items-center text-sm font-semibold underline">Ver incidencias</Link>
@@ -259,24 +268,6 @@ export async function TableroResumen({ supabase, condominioId, anio, mes, hoy }:
             {incPeriodo.length} en total · {diasResolucion === null ? "sin resueltas todavía" : `resueltas en ${diasResolucion} días en promedio`}
           </p>
         </figure>
-
-        <div className="border-2 border-navy bg-surface p-4">
-          <h3 className="mb-3 text-lg font-extrabold">Pendientes de hoy</h3>
-          <ul className="space-y-1 text-sm">
-            <li>
-              <Link href="/admin/cobranza/avisos" className="flex min-h-11 items-center justify-between gap-3 rounded-lg px-2 hover:bg-track">
-                <span className="font-semibold">Avisos de pago por confirmar</span>
-                <span className="text-lg font-extrabold tabular-nums">{avisosPend.count ?? 0}</span>
-              </Link>
-            </li>
-            <li>
-              <Link href="/admin/gastos" className="flex min-h-11 items-center justify-between gap-3 rounded-lg px-2 hover:bg-track">
-                <span className="font-semibold">Gastos por aprobar</span>
-                <span className="text-lg font-extrabold tabular-nums">{gastosPend.count ?? 0}</span>
-              </Link>
-            </li>
-          </ul>
-        </div>
       </div>
       <p className="text-xs text-mute">
         Cobranza: cuota ordinaria, igual que Finanzas › Morosidad. Dinero: Estado financiero (fecha de depósito o de pago). Unidades: situación al {corte === hoy ? "día de hoy" : `cierre de ${nombrePeriodo}`}.

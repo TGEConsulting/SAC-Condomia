@@ -7,6 +7,7 @@ import { Tarjeta } from "../tarjeta";
 import { confirmarAsistencia, votarPunto } from "../asambleas-acciones";
 import { Regreso } from "../regreso";
 import { Aviso } from "@/app/admin/ui";
+import { Renglones } from "@/app/renglon";
 
 export const metadata = { title: "Asambleas · Residente" };
 
@@ -26,19 +27,19 @@ export default async function Asambleas({ searchParams }: { searchParams: Promis
         {(lista ?? []).length === 0 ? (
           <p className="text-mute">Aún no hay asambleas convocadas.</p>
         ) : (
-          <ul className="space-y-3">
+          <Renglones className="-mx-4 rounded-none border-x-0 sm:-mx-5">
             {(lista ?? []).map((a) => (
-              <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
-                <div className="min-w-0 [overflow-wrap:anywhere]">
-                  <Link href={`/residente/asambleas?id=${a.id}`} className="inline-flex min-h-11 items-center font-extrabold underline">
-                    {a.titulo}
-                  </Link>
-                  <p className="text-sm text-mute">{fechaHora(a.fecha)}</p>
-                </div>
-                <Etiqueta tono={ESTADO[a.estado]?.[1] ?? "gris"}>{ESTADO[a.estado]?.[0] ?? a.estado}</Etiqueta>
+              <li key={a.id} className="border-b border-line last:border-b-0">
+                <Link href={`/residente/asambleas?id=${a.id}`} className="flex min-h-14 items-center justify-between gap-3 px-3 py-2 active:bg-track focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-blue">
+                  <span className="min-w-0 [overflow-wrap:anywhere]">
+                    <span className="block font-extrabold underline">{a.titulo}</span>
+                    <span className="block text-sm text-mute">{fechaHora(a.fecha)}</span>
+                  </span>
+                  <Etiqueta tono={ESTADO[a.estado]?.[1] ?? "gris"}>{ESTADO[a.estado]?.[0] ?? a.estado}</Etiqueta>
+                </Link>
               </li>
             ))}
-          </ul>
+          </Renglones>
         )}
       </Tarjeta>
       </>

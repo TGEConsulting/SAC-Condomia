@@ -9,6 +9,7 @@ import { BotonConfirmar } from "../componentes";
 import { generarCuotasMes, generarExtraordinaria } from "../finanzas-acciones";
 import { TableroCobranza } from "./tablero-cobranza";
 import { Aviso, botonPrimario, campo, celda, Datos, Etiqueta, paginar, Paginas, Tabla, Titulo } from "../ui";
+import { FilaCorta } from "@/app/renglon";
 
 export const metadata = { title: "Cobranza · Administración" };
 
@@ -58,16 +59,23 @@ export default async function Cobranza({
   const { supabase, condominioId } = await contextoAdmin();
   const hoy = hoyISO();
 
-  let consulta = supabase
-    .from("cuotas")
-    .select("id, unidad, concepto, tipo, periodo, vence, monto, recargo, monto_pagado, estado, vence_efectiva")
-    .eq("condominio_id", condominioId)
-    .order("vence", { ascending: false })
-    .limit(1000); // Supabase entrega como máximo 1,000 filas por consulta
-  if (mes && /^\d{4}-\d{2}$/.test(mes)) consulta = consulta.eq("periodo", `${mes}-01`);
-  if (unidad) consulta = consulta.eq("unidad", unidad);
-  const { data } = await consulta;
-  const todas = conVenceEfectivo((data ?? []) as (Cuota & { vence_efectiva?: string | null })[]) as Cuota[];
+  // Supabase entrega como máximo 1,000 filas por consulta: se leen por páginas para que las cifras cuenten todas las cuotas.
+  const data: (Cuota & { vence_efectiva?: string | null })[] = [];
+  for (let desde = 0; desde < 50000; desde += 1000) {
+    let consulta = supabase
+      .from("cuotas")
+      .select("id, unidad, concepto, tipo, periodo, vence, monto, recargo, monto_pagado, estado, vence_efectiva")
+      .eq("condominio_id", condominioId)
+      .order("vence", { ascending: false })
+      .order("id")
+      .range(desde, desde + 999);
+    if (mes && /^\d{4}-\d{2}$/.test(mes)) consulta = consulta.eq("periodo", `${mes}-01`);
+    const { data: lote, error: falla } = await consulta;
+    if (falla) throw new Error(`No se pudieron leer las cuotas: ${falla.message}`);
+    data.push(...((lote ?? []) as typeof data));
+    if ((lote ?? []).length < 1000) break;
+  }
+  const todas = conVenceEfectivo(data) as Cuota[];
 
   // Un pago con centavos de más (p. ej. 950.66 para identificar la unidad 66) deja saldo 0, no negativo.
   const saldo = (c: Cuota) => (c.estado === "cancelada" ? 0 : Math.max(0, Math.round((Number(c.monto) + Number(c.recargo) - Number(c.monto_pagado)) * 100) / 100));
@@ -271,6 +279,7 @@ export default async function Cobranza({
       >
         {p.filas.map((c) => (
           <tr key={c.id}>
+            <FilaCorta titulo={`Unidad ${c.unidad}`} detalle={`${c.concepto} · vence ${fechaCorta(`${c.vence}T12:00:00`)}`} valor={mxn(saldo(c))} estado={c.estado === "cancelada" ? <Etiqueta tono="gris">Cancelada</Etiqueta> : pagada(c) ? <Etiqueta tono="verde">Pagada</Etiqueta> : vencida(c) ? <Etiqueta tono="rojo">Vencida</Etiqueta> : Number(c.monto_pagado) > 0 ? <Etiqueta tono="azul">Parcial</Etiqueta> : <Etiqueta tono="ambar">Pendiente</Etiqueta>} />
             <td className={`${celda} font-extrabold`}>
               <Link href={`/admin/cobranza/unidad/${encodeURIComponent(c.unidad)}`} className="inline-flex min-h-11 min-w-11 items-center underline">
                 {c.unidad}
@@ -307,7 +316,6 @@ export default async function Cobranza({
         ))}
       </Tabla>
       <Paginas p={p} enlace={enlacePagina} etiqueta="Páginas de cuotas" className="mt-4" />
-      {todas.length >= 1000 && <p className="mt-2 text-xs text-mute">Se muestran las 1,000 cuotas más recientes. Usa los filtros de mes o estado para acotar; el tablero de arriba sí cuenta todas.</p>}
         </div>
       </details>
     </>

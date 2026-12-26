@@ -41,11 +41,11 @@ export default async function ResidenteLayout({ children }: { children: React.Re
       <PopupInicioSesion supabase={supabase} user={user} condominioId={condominioId} unidad={unidad} />
       {moduloActivo(condominio.modulos, "visitas") && <AvisosVisita userId={user.id} condominioId={condominioId} />}
       {moduloActivo(condominio.modulos, "interfon") && unidad && <LlamadaEntrante condominioId={condominioId} unidad={unidad} ahoraServidor={ahoraMs()} voz={vozActiva(condominio.modulos)} />}
-      <div className="space-y-4 p-4">
+      <main className="space-y-4 p-4">
         <AvisoPrivacidad supabase={supabase} userId={user.id} />
         <AvisoApp timbre={moduloActivo(condominio.modulos, "interfon") && !!unidad} />
         {children}
-      </div>
+      </main>
       <NavInferior apagados={CLAVES_MODULOS.filter((k) => !moduloActivo(condominio.modulos, k))} />
     </div>
   );

@@ -9,6 +9,7 @@ import { CalendarioReservas } from "@/components/CalendarioReservas";
 import { fechasReservadas } from "@/lib/reservas";
 import { Aviso, campo, celda, Etiqueta, Tabla, Titulo } from "../ui";
 import { BotonDecision } from "./boton-decision";
+import { Renglon, Renglones } from "@/app/renglon";
 
 export const metadata = { title: "Reservaciones · Administración" };
 
@@ -103,7 +104,9 @@ export default async function Reservaciones({ searchParams }: { searchParams: Pr
     return r.reembolso_estado === "autorizado" && !r.reembolso_devuelto_en && porDevolver > 0.009;
   };
   const pendientes = todas.filter(porAtender);
-  const lista = verTodas ? todas : pendientes;
+  // Primero lo que viene, de lo más cercano a lo más lejano; después lo que ya pasó, de lo más reciente a lo más antiguo.
+  const cercania = (a: Reservacion, b: Reservacion) => (a.fecha >= hoy) !== (b.fecha >= hoy) ? (a.fecha >= hoy ? -1 : 1) : a.fecha >= hoy ? a.fecha.localeCompare(b.fecha) : b.fecha.localeCompare(a.fecha);
+  const lista = [...(verTodas ? todas : pendientes)].sort(cercania);
 
   const estadoDe = (r: Reservacion) => (
     <div>
@@ -272,7 +275,7 @@ export default async function Reservaciones({ searchParams }: { searchParams: Pr
 
   const acciones = (r: Reservacion) => {
     const cuando = `${r.area} del ${fechaCorta(`${r.fecha}T12:00:00`)}`;
-    const hayBotones = (r.estado === "solicitada" && !pideCancelar(r)) || (activa(r) && (r.fecha >= hoy || pideCancelar(r))) || pideCancelar(r);
+    const hayBotones = (r.estado === "solicitada" && !pideCancelar(r)) || (r.estado === "aprobada" && r.fecha >= hoy) || pideCancelar(r);
     if (!hayBotones && !activa(r)) return null;
     return (
       <div className="text-left">
@@ -299,7 +302,8 @@ export default async function Reservaciones({ searchParams }: { searchParams: Pr
                 </BotonEnvio>
               </form>
             )}
-            {activa(r) && (r.fecha >= hoy || pideCancelar(r)) && (
+            {/* Un apartado por aprobar se aprueba o se rechaza; cancelar es para lo ya aprobado o cuando el residente lo pide. */}
+            {((r.estado === "aprobada" && r.fecha >= hoy) || pideCancelar(r)) && (
               <form action={cancelarReservacion.bind(null, r.id)}>
                 <BotonConfirmar mensaje={`¿Cancelar la reservación de ${cuando}?`} className={btnRojo}>
                   Cancelar reservación
@@ -316,14 +320,14 @@ export default async function Reservaciones({ searchParams }: { searchParams: Pr
             <form key={`${r.area}|${r.fecha}|${r.horario}|${r.estado}`} action={editarReservacion.bind(null, r.id)} className="space-y-2 md:min-w-52">
               <label className="block text-sm font-semibold">
                 Tipo
-                <select name="estado" defaultValue={r.estado} className={campo}>
+                <select key={r.estado} name="estado" defaultValue={r.estado} className={campo}>
                   <option value="solicitada">Apartado (por aprobar)</option>
                   <option value="aprobada">Reservación confirmada</option>
                 </select>
               </label>
               <label className="block text-sm font-semibold">
                 Área
-                <select name="area" defaultValue={r.area} className={campo}>
+                <select key={r.area} name="area" defaultValue={r.area} className={campo}>
                   {(nombresAreas.includes(r.area) ? nombresAreas : [r.area, ...nombresAreas]).map((a) => (
                     <option key={a}>{a}</option>
                   ))}
@@ -365,34 +369,37 @@ export default async function Reservaciones({ searchParams }: { searchParams: Pr
         </Link>
       </nav>
 
-      {/* Celular: una tarjeta por reservación, con las acciones a todo el ancho. */}
-      <ul className="space-y-3 md:hidden">
-        {lista.map((r) => (
-          <li key={r.id} className="space-y-2 rounded-xl border border-line bg-surface p-3">
-            <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0">
-                <h2 className="text-base font-extrabold">{r.area}</h2>
-                <p className="text-sm">
-                  {fechaCorta(`${r.fecha}T12:00:00`)}
-                  {r.horario ? ` · ${r.horario}` : ""}
-                </p>
-              </div>
-              <div className="shrink-0 text-right">{estadoDe(r)}</div>
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-              <p>
-                <span className="font-semibold">{nombres.get(r.residente_id) ?? "—"}</span>
-                {r.unidad ? <span className="text-mute"> · Unidad {r.unidad}</span> : ""}
-              </p>
-              {cuotasDe(r)}
-            </div>
-            {firmaDe(r)}
-            {cuotaYReembolso(r)}
-            {acciones(r)}
-          </li>
-        ))}
-        {!lista.length && <li className="border-2 border-navy bg-surface p-6 text-center text-mute">{vacio}</li>}
-      </ul>
+      {/* Celular: un renglón por reservación; al tocarlo aparecen sus datos y acciones. */}
+      <div className="md:hidden">
+        {lista.length ? (
+          <Renglones>
+            {lista.map((r) => (
+              <Renglon
+                key={r.id}
+                titulo={r.area}
+                detalle={[fechaCorta(`${r.fecha}T12:00:00`), r.unidad ? `unidad ${r.unidad}` : nombres.get(r.residente_id)].filter(Boolean).join(" · ")}
+                estado={pideCancelar(r) ? <Etiqueta tono="rojo">Pide cancelar</Etiqueta> : <Etiqueta tono={TONO[r.estado]}>{NOMBRE[r.estado] ?? r.estado}</Etiqueta>}
+              >
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p>
+                      <span className="font-semibold">{nombres.get(r.residente_id) ?? "—"}</span>
+                      {r.horario ? <span className="text-mute"> · {r.horario}</span> : ""}
+                    </p>
+                    {cuotasDe(r)}
+                  </div>
+                  {pideCancelar(r) && r.cancelacion_motivo && <p className="text-mute">Motivo: {r.cancelacion_motivo}</p>}
+                  {firmaDe(r)}
+                  {cuotaYReembolso(r)}
+                  {acciones(r)}
+                </div>
+              </Renglon>
+            ))}
+          </Renglones>
+        ) : (
+          <p className="border-2 border-navy bg-surface p-6 text-center text-mute">{vacio}</p>
+        )}
+      </div>
 
       <div className="hidden md:block">
         <Tabla columnas={["Área", "Quién reservó", "Cuotas", "Fecha", "Horario", "Estado", "Cuota y reembolso", "Acciones"]} vacio={vacio}>

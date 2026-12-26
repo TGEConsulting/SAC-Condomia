@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState, useTransition, useEffect } from "react";
+import { confirmar } from "@/app/confirmar";
 import { useAtraparFoco } from "@/lib/atrapar-foco";
 import { useRouter } from "next/navigation";
 import { ArrowUpDown, Bug, CalendarCheck, CalendarDays, ChevronLeft, ChevronRight, ClipboardCheck, Droplets, Gavel, Hammer, PaintRoller, PartyPopper, Pencil, Plus, Search, ShieldCheck, Sparkles, Trash2, Trees, Users, Waves, Wrench, X, Zap } from "lucide-react";
@@ -118,9 +119,9 @@ export function CalendarioServicios({ titulo, eventos, hoy, guardar, eliminar }:
       } else setAviso(r);
     });
   }
-  function borrar(ev: EventoServicio, serie: boolean) {
+  async function borrar(ev: EventoServicio, serie: boolean) {
     if (!eliminar) return;
-    if (!window.confirm(serie ? "¿Eliminar TODA la serie de este servicio?" : `¿Eliminar «${ev.titulo}»?`)) return;
+    if (!(await confirmar(serie ? "¿Eliminar toda la serie de este servicio?" : `¿Eliminar «${ev.titulo}»?`, { accion: "Eliminar" }))) return;
     iniciar(async () => {
       const r = await eliminar(ev.id, serie);
       setAviso(r);
@@ -256,9 +257,9 @@ export function CalendarioServicios({ titulo, eventos, hoy, guardar, eliminar }:
                   onClick={() => setSel(c.iso)}
                   aria-label={`${fechaLarga(c.iso)}${lista.length ? `, ${lista.length} servicio${lista.length > 1 ? "s" : ""}` : ""}`}
                   aria-pressed={esSel}
-                  className={`flex h-12 min-w-0 flex-col overflow-hidden border-b border-r border-line px-1 py-px text-left sm:h-[107px] sm:py-1 ${esSel ? "bg-green-soft" : ""} ${c.delMes ? "" : "opacity-45"}`}
+                  className={`flex h-12 min-w-0 flex-col overflow-hidden border-b border-r border-line px-1 py-px text-left sm:h-[107px] sm:py-1 ${esSel ? "bg-green-soft" : ""} ${c.delMes ? "" : "bg-track text-mute"}`}
                 >
-                  <span className={`grid size-5 shrink-0 place-items-center rounded-full text-xs font-extrabold ${esHoy ? "bg-primary text-bg" : ""}`}>{c.dia}</span>
+                  <span className={`grid size-5 shrink-0 place-items-center rounded-full text-xs font-extrabold ${esHoy ? "bg-primary text-primary-foreground" : ""}`}>{c.dia}</span>
                   {/* Móvil: solo iconos; escritorio: icono + título */}
                   <span className="flex gap-0.5 sm:hidden">
                     {lista.slice(0, lista.length > 3 ? 2 : 3).map((ev) => (

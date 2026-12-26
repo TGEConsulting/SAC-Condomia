@@ -13,6 +13,7 @@ import { Tarjeta } from "../tarjeta";
 import { avisarPago, completarMisDatos } from "../avisos-acciones";
 import { BotonEnvio } from "@/app/admin/componentes";
 import { ComprobanteInput } from "../comprobante-input";
+import { Renglon, Renglones } from "@/app/renglon";
 
 export const metadata = { title: "Cuenta · Residente" };
 
@@ -63,6 +64,8 @@ export default async function Perfil({
   const { data: favorData } = propietario && unidad ? await supabase.from("saldos_favor").select("monto, aplicado").eq("condominio_id", condominioId).eq("unidad", unidad) : { data: null };
   const aFavor = (favorData ?? []).reduce((t, x) => t + Number(x.monto) - Number(x.aplicado), 0);
   const abiertas = cuotas.filter((c) => c.estado !== "pagada");
+  // Llega abierta la cuota más antigua por pagar, con su botón de pago a la vista.
+  const porPagar = [...abiertas].sort((a, b) => a.vence.localeCompare(b.vence))[0];
   const hoyMx = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date());
 
   return (
@@ -92,37 +95,46 @@ export default async function Perfil({
           </div>
         )}
         {cuotas?.length ? (
-          <ul className="space-y-2">
-            {cuotas.map((c) => (
-              <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2 text-sm">
-                <div className="min-w-0">
-                  <p className="font-semibold">{c.concepto}</p>
-                  <p className="text-mute">
-                    {fechaCorta(`${c.vence}T12:00:00`)}
-                    {c.folio && (
-                      <>
-                        {" · "}
-                        <Link href={`/residente/recibo/${encodeURIComponent(c.folio)}`} className="inline-flex min-h-11 items-center underline">
-                          recibo {c.folio}
-                        </Link>
-                      </>
+          <Renglones className="-mx-4 rounded-none border-x-0 sm:-mx-5">
+            {cuotas.map((c) => {
+              const total = Number(c.monto) + Number(c.recargo);
+              const pagado = Number(c.monto_pagado);
+              const vencida = c.vence < hoyMx;
+              return (
+                <Renglon
+                  key={c.id}
+                  abierto={c.id === porPagar?.id}
+                  titulo={c.concepto}
+                  detalle={`${vencida ? "Venció" : "Vence"} el ${fechaCorta(`${c.vence}T12:00:00`)}`}
+                  valor={MXN.format(c.estado === "pagada" ? total : total - pagado)}
+                  estado={
+                    <Etiqueta tono={c.estado === "pagada" ? "verde" : vencida ? "rojo" : pagado > 0 ? "azul" : "ambar"}>
+                      {c.estado === "pagada" ? "Pagada" : vencida ? (pagado > 0 ? "Vencida · pago parcial" : "Vencida") : pagado > 0 ? "Pago parcial" : "Pendiente"}
+                    </Etiqueta>
+                  }
+                >
+                  <div className="space-y-2">
+                    {Number(c.recargo) > 0 && <p className="text-red">Cuota {MXN.format(Number(c.monto))} más recargo {MXN.format(Number(c.recargo))}.</p>}
+                    {pagado > 0 && c.estado !== "pagada" && <p>Total {MXN.format(total)} · pagado {MXN.format(pagado)} · saldo {MXN.format(total - pagado)}</p>}
+                    {c.folio ? (
+                      <Link href={`/residente/recibo/${encodeURIComponent(c.folio)}`} className="inline-flex min-h-11 items-center font-semibold underline">
+                        Ver recibo {c.folio}
+                      </Link>
+                    ) : (
+                      c.estado === "pagada" && <p className="text-mute">Sin folio de recibo.</p>
                     )}
-                  </p>
-                </div>
-                <div className="text-right">
-                  <p className="font-extrabold">{MXN.format(Number(c.monto) + Number(c.recargo))}</p>
-                  {Number(c.recargo) > 0 && <p className="text-xs text-red">incluye recargo {MXN.format(Number(c.recargo))}</p>}
-                  {Number(c.monto_pagado) > 0 && c.estado !== "pagada" && (
-                    <p className="text-xs">pagado {MXN.format(Number(c.monto_pagado))} · saldo {MXN.format(Number(c.monto) + Number(c.recargo) - Number(c.monto_pagado))}</p>
-                  )}
-                  <Etiqueta tono={c.estado === "pagada" ? "verde" : c.vence < hoyMx ? "rojo" : Number(c.monto_pagado) > 0 ? "azul" : "ambar"}>
-                    {c.estado === "pagada" ? "Pagada" : c.vence < hoyMx ? (Number(c.monto_pagado) > 0 ? "Vencida · pago parcial" : "Vencida") : Number(c.monto_pagado) > 0 ? "Pago parcial" : "Pendiente"}
-                  </Etiqueta>
-                </div>
-                {c.estado !== "pagada" && <div className="basis-full"><BotonPagar cuotaId={c.id} saldo={Number(c.monto) + Number(c.recargo) - Number(c.monto_pagado)} /></div>}
-              </li>
-            ))}
-          </ul>
+                    {c.estado !== "pagada" && (
+                      <p className="flex flex-wrap gap-x-5">
+                        <a href="#como-pagar" className="inline-flex min-h-11 items-center font-semibold underline">Cómo pagar</a>
+                        <a href="#avisar-pago" className="inline-flex min-h-11 items-center font-semibold underline">Ya la pagué: avisar</a>
+                      </p>
+                    )}
+                    {c.estado !== "pagada" && <BotonPagar cuotaId={c.id} saldo={total - pagado} />}
+                  </div>
+                </Renglon>
+              );
+            })}
+          </Renglones>
         ) : (
           <p className="text-mute">Sin cuotas registradas.</p>
         )}
@@ -169,7 +181,7 @@ export default async function Perfil({
       )}
 
       {!!unidad && (
-      <Tarjeta titulo="Cómo pagar">
+      <Tarjeta titulo="Cómo pagar" id="como-pagar">
         <DatosDePago supabase={supabase} condominioId={condominioId} unidad={unidad} />
       </Tarjeta>
       )}
@@ -222,20 +234,28 @@ export default async function Perfil({
           </BotonEnvio>
         </form>
         {(avisosPago ?? []).length > 0 && (
-          <ul className="mt-4 space-y-2 border-t border-line pt-3 text-sm">
-            {(avisosPago ?? []).map((a) => (
-              <li key={a.id} className="flex flex-wrap items-center justify-between gap-2">
-                <span className="min-w-0 [overflow-wrap:anywhere]">
-                  {MXN.format(Number(a.monto))} · {fechaCorta(`${a.fecha}T12:00:00`)}
-                  {a.abono_folio ? ` · folio ${a.abono_folio}` : ""}
-                  {a.estado === "rechazado" && a.motivo ? ` · ${a.motivo}` : ""}
-                </span>
-                <Etiqueta tono={a.estado === "aprobado" ? "verde" : a.estado === "rechazado" ? "rojo" : "ambar"}>
-                  {a.estado === "aprobado" ? "Registrado" : a.estado === "rechazado" ? "No confirmado" : "En revisión"}
-                </Etiqueta>
-              </li>
-            ))}
-          </ul>
+          <>
+            <h3 className="mb-2 mt-4 border-t border-line pt-3 text-base">Avisos que enviaste</h3>
+            <Renglones className="-mx-4 rounded-none border-x-0 sm:-mx-5">
+              {(avisosPago ?? []).map((a) => (
+                <Renglon
+                  key={a.id}
+                  titulo={MXN.format(Number(a.monto))}
+                  detalle={`Pago del ${fechaCorta(`${a.fecha}T12:00:00`)}`}
+                  estado={
+                    <Etiqueta tono={a.estado === "aprobado" ? "verde" : a.estado === "rechazado" ? "rojo" : "ambar"}>
+                      {a.estado === "aprobado" ? "Registrado" : a.estado === "rechazado" ? "No confirmado" : "En revisión"}
+                    </Etiqueta>
+                  }
+                >
+                  <p>Lo enviaste el {fechaCorta(a.creado_en)}.</p>
+                  {a.abono_folio && <p>Folio {a.abono_folio}</p>}
+                  {a.estado === "rechazado" && a.motivo && <p className="font-semibold text-red">Motivo: {a.motivo}</p>}
+                  {a.estado !== "aprobado" && a.estado !== "rechazado" && <p className="text-mute">La administración lo está revisando.</p>}
+                </Renglon>
+              ))}
+            </Renglones>
+          </>
         )}
       </Tarjeta>
       )}

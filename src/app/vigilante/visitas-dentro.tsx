@@ -46,7 +46,7 @@ export async function VisitasDentro({ supabase, condominioId, volver, nivel = "h
               </span>
               <form action={registrarSalida.bind(null, v.id)}>
                 <input type="hidden" name="volver" value={volver} />
-                <BotonConfirmar mensaje={`¿Registrar la salida de ${v.visitante}?`} etiqueta={`Se retiró ${v.visitante}`} className="min-h-12 shrink-0 touch-manipulation rounded-lg border border-navy bg-green px-3 font-extrabold text-tinta-fija">Se retiró</BotonConfirmar>
+                <BotonConfirmar mensaje={`¿Registrar la salida de ${v.visitante}?`} etiqueta={`Se retiró ${v.visitante}`} className="min-h-12 shrink-0 touch-manipulation whitespace-nowrap rounded-lg border border-navy bg-green px-3 font-extrabold text-tinta-fija">Se retiró</BotonConfirmar>
               </form>
             </li>
           ))}

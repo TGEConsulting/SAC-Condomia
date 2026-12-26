@@ -7,6 +7,7 @@ import { SelectorFondo } from "@/app/finanzas/selector-fondo";
 import { BotonEnvio } from "../../componentes";
 import { Aviso, botonPrimario, campo, celda, Tabla, Titulo } from "../../ui";
 import { registrarIngreso } from "../../finanzas-acciones";
+import { FilaCorta } from "@/app/renglon";
 
 export const metadata = { title: "Otros ingresos · Administración" };
 
@@ -93,6 +94,7 @@ export default async function Ingresos({ searchParams }: { searchParams: Promise
       <Tabla columnas={["Fecha", "Tipo", "Concepto", "Fondo", "Cuenta", "Monto"]} vacio="Aún no hay otros ingresos.">
         {(data ?? []).map((i) => (
           <tr key={i.id}>
+            <FilaCorta titulo={i.concepto} detalle={`${TIPOS[i.tipo]} · ${fechaCorta(`${i.fecha}T12:00:00`)}`} valor={mxn(Number(i.monto))} />
             <td className={celda}>{fechaCorta(`${i.fecha}T12:00:00`)}</td>
             <td className={celda}>{TIPOS[i.tipo]}</td>
             <td className={celda}>{i.concepto}</td>

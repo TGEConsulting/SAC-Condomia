@@ -6,6 +6,7 @@ import { invitarUsuario } from "../acciones";
 import { alternarComite, alternarPresidente, reactivarAcceso, revocarAcceso, revocarInvitacion } from "../usuarios-acciones";
 import { BotonConfirmar, BotonCopiar, BotonEnvio } from "../componentes";
 import { Aviso, botonPrimario, botonSecundario, campo, celda, Etiqueta, paginar, Paginas, Tabla, Titulo } from "../ui";
+import { FilaCorta } from "@/app/renglon";
 
 export const metadata = { title: "Usuarios · Administración" };
 
@@ -101,6 +102,7 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
       <Tabla columnas={["Usuario", "Rol", "Unidad", "Estado", ""]} vacio="Sin usuarios.">
         {p.filas.map((i) => (
           <tr key={i.id}>
+            <FilaCorta titulo={nombres.get(i.user_id) ?? "Sin nombre"} detalle={[i.presidente ? "Presidente" : i.rol === "comite" ? "Residente" : ROLES[i.rol], i.unidad ? `unidad ${i.unidad}` : null, i.comite || i.rol === "comite" ? "comité" : null].filter(Boolean).join(" · ")} estado={<Etiqueta tono={i.estado === "activo" ? "verde" : i.estado === "invitado" ? "ambar" : "rojo"}>{i.estado}</Etiqueta>} />
             <td className={`${celda} font-semibold`}>{nombres.get(i.user_id) ?? "—"}</td>
             <td className={celda}>
               {i.presidente ? "Presidente" : i.rol === "comite" ? "Residente" : ROLES[i.rol]}
@@ -124,7 +126,9 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
                   <BotonConfirmar className={botonSecundario} mensaje={i.presidente ? `¿Quitar como Presidente a ${nombres.get(i.user_id) ?? "este administrador"}?` : `¿Nombrar Presidente a ${nombres.get(i.user_id) ?? "este administrador"}? Podrá aprobar y pagar gastos.`}>{i.presidente ? "Quitar Presidente" : "Nombrar Presidente"}</BotonConfirmar>
                 </form>
               )}
-              {i.estado === "revocado" ? (
+              {i.user_id === user.id ? (
+                <span className="self-center text-sm text-mute">Es tu cuenta</span>
+              ) : i.estado === "revocado" ? (
                 <form action={reactivarAcceso.bind(null, i.id)}>
                   <BotonEnvio className={botonSecundario}>Reactivar</BotonEnvio>
                 </form>
@@ -147,6 +151,7 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
       <Tabla columnas={["Código", "Enlace de registro", "Rol", "Unidad", "Estado", ""]} vacio="Sin invitaciones.">
         {pi.filas.map((i) => (
           <tr key={i.id}>
+            <FilaCorta titulo={<span className="font-mono tracking-widest">{i.codigo}</span>} detalle={`${ROLES[i.rol]}${i.unidad ? ` · unidad ${i.unidad}` : ""}`} estado={i.usada_por ? <Etiqueta tono="verde">Usada</Etiqueta> : i.expira_en.slice(0, 10) < hoy ? <Etiqueta tono="gris">Vencida</Etiqueta> : <Etiqueta tono="ambar">Vigente</Etiqueta>} />
             <td className={`${celda} font-mono font-extrabold tracking-widest`}>{i.codigo}</td>
             <td className={`${celda} break-all text-xs`}>
               <div className="min-w-0">

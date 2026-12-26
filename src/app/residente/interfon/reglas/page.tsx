@@ -47,7 +47,7 @@ export default async function ReglasCasa({ searchParams }: { searchParams: Promi
                     </label>
                   ))}
                   <details className="text-sm text-mute">
-                    <summary className="min-h-9 cursor-pointer py-1 font-semibold text-navy">¿Qué significa cada opción?</summary>
+                    <summary className="con-flecha flex min-h-11 cursor-pointer items-center font-semibold text-navy">¿Qué significa cada opción?</summary>
                     <ul className="list-disc space-y-1 pl-5">
                       {motivo !== "entrega" && <li>«Dejar pasar»: entra quien diga que viene a tu casa, sin que nadie lo autorice. La caseta anota su identificación y su placa.</li>}
                       {motivo === "entrega" && <li>«Entregar en la puerta»: el repartidor entra y lo deja en tu puerta. La caseta anota su identificación y su placa.</li>}

@@ -12,6 +12,8 @@ const nombre = (ym: string) => {
   const [a, m] = ym.split("-").map(Number);
   return `${MESES[m - 1]} de ${a}`;
 };
+/** Parte cobrada de lo facturado. La base entrega la morosidad (lo que falta), así que se resta de 100. */
+const cobradoPct = (m: { facturado: number; porcentaje: number }) => (m.facturado > 0 ? `${Math.max(0, 100 - m.porcentaje).toFixed(1)} %` : "Sin cuotas");
 const TONO = { pagada: "verde", parcial: "azul", pendiente: "ambar", vencida: "rojo" } as const;
 
 /** Cobranza por mes: resumen de cada mes y detalle por unidad. Con `soloLectura` (contador) no enlaza a pantallas de la administración. */
@@ -49,8 +51,8 @@ export async function CobranzaMesVista({
             <span className="block text-sm text-mute">Pendiente {MXN.format(m.pendiente)}{ym === mes ? " · viendo" : ""}</span>
           </span>
           <span className="shrink-0 text-right">
-            <span className="block font-extrabold tabular-nums">{m.porcentaje.toFixed(1)} %</span>
-            <span className="block text-xs text-mute">cobrado</span>
+            <span className="block font-extrabold tabular-nums">{cobradoPct(m)}</span>
+            {m.facturado > 0 && <span className="block text-xs text-mute">cobrado</span>}
           </span>
         </Link>
       </li>
@@ -97,7 +99,7 @@ export async function CobranzaMesVista({
               <td className={celda}>{MXN.format(m.facturado)}</td>
               <td className={celda}>{MXN.format(m.cobrado)}</td>
               <td className={celda}>{MXN.format(m.pendiente)}</td>
-              <td className={celda}>{m.porcentaje.toFixed(1)} %</td>
+              <td className={celda}>{cobradoPct(m)}</td>
               <td className={celda}>
                 <Link href={`${base}?mes=${ym}#detalle`} className="inline-flex min-h-11 items-center border-2 border-navy px-3 text-sm font-extrabold">
                   {ym === mes ? "Viendo" : "Ver detalle"}

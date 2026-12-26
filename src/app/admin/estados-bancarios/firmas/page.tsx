@@ -30,6 +30,7 @@ export default async function ConstanciasFirmadas({ searchParams }: { searchPara
   return (
     <div className="mx-auto max-w-3xl">
       <div className="mb-4 print:hidden">
+        <h1 className="mb-2 text-2xl">Avisos de privacidad firmados</h1>
         <div className="flex items-center justify-between gap-3">
           <p className="text-sm text-mute">{firmas.length} constancia(s). Elige «Guardar como PDF» al imprimir.</p>
           <BotonImprimir>Imprimir / guardar PDF</BotonImprimir>

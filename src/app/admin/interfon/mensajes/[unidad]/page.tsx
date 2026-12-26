@@ -4,6 +4,7 @@ import { COLUMNAS_MENSAJE, NOMBRE_LADO, type Mensaje } from "@/lib/interfon";
 import { AudioMensaje, ETIQUETA_VOZ } from "@/app/interfon/voz-mensaje";
 import { celda, Paginas, Tabla, Titulo } from "../../../ui";
 import { conFiltros, finDia, FormFiltros, inicioDia, leerFiltros } from "../../filtros";
+import { FilaCorta } from "@/app/renglon";
 
 export const metadata = { title: "Mensajes del interfón · Administración" };
 
@@ -35,6 +36,7 @@ export default async function MensajesDeCasa({ params, searchParams }: { params:
       >
         {mensajes.map((m) => (
           <tr key={m.id}>
+            <FilaCorta titulo={m.audio && m.texto === ETIQUETA_VOZ ? "Mensaje de voz" : m.texto} detalle={`${NOMBRE_LADO[m.de]} · ${fechaHora(m.creado_en)}`} />
             <td className={`${celda} whitespace-nowrap`}>{fechaHora(m.creado_en)}</td>
             <td className={`${celda} font-extrabold`}>{NOMBRE_LADO[m.de]}</td>
             <td className={celda}>

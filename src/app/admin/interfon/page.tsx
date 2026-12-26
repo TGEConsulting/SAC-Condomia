@@ -4,6 +4,7 @@ import { ahoraMs, fechaHora } from "@/lib/fechas";
 import { COLUMNAS_LLAMADA, esReglaCasa, etiquetaLlamada, MOTIVOS, nombreReglaAjena, NOMBRE_LADO, TIPOS_REGLA, type Lado, type Llamada, type Motivo } from "@/lib/interfon";
 import { celda, enlaceTactil, Etiqueta, paginar, Paginas, Tabla, Titulo } from "../ui";
 import { conFiltros, finDia, FormFiltros, inicioDia, leerFiltros, mismaCasa, patronCasa, resolverNombres } from "./filtros";
+import { FilaCorta } from "@/app/renglon";
 
 export const metadata = { title: "Interfón de caseta · Administración" };
 
@@ -87,6 +88,7 @@ export default async function BitacoraInterfon({ searchParams }: { searchParams:
       >
         {casas.map((c) => (
           <tr key={`${c.unidad}/${c.motivo}`}>
+            <FilaCorta titulo={`Casa ${c.unidad} · ${TIPOS_REGLA.find((t) => t.motivo === c.motivo)?.titulo ?? c.motivo}`} detalle={nombreReglaAjena(c.regla, c.motivo)} />
             <td className={`${celda} font-extrabold`}>{c.unidad}</td>
             <td className={celda}>{TIPOS_REGLA.find((t) => t.motivo === c.motivo)?.titulo ?? c.motivo}</td>
             <td className={celda}>{nombreReglaAjena(c.regla, c.motivo)}</td>
@@ -106,6 +108,7 @@ export default async function BitacoraInterfon({ searchParams }: { searchParams:
           const registrada = l.usada_en ?? l.regla_usada_en;
           return (
             <tr key={l.id}>
+              <FilaCorta titulo={l.visitante} detalle={`Casa ${l.unidad} · ${fechaHora(l.creado_en)}`} estado={<Etiqueta tono={e.tono}>{e.texto}</Etiqueta>} />
               <td className={`${celda} whitespace-nowrap`}>{fechaHora(l.creado_en)}</td>
               <td className={`${celda} font-extrabold`}>{l.unidad}</td>
               <td className={celda}>
@@ -156,6 +159,7 @@ export default async function BitacoraInterfon({ searchParams }: { searchParams:
       <Tabla columnas={["Casa", "Último mensaje", "Fecha"]} vacio={hilosR.error ? "No se pudieron leer los mensajes. Vuelve a cargar la página." : f.casa || f.desde || f.hasta ? "No hay mensajes con estos filtros." : "Aún no hay mensajes."}>
         {pm.filas.map((h) => (
           <tr key={h.unidad}>
+            <FilaCorta titulo={`Casa ${h.unidad}`} detalle={`${NOMBRE_LADO[h.de]}: ${h.texto}`} />
             <td className={celda}>
               <Link href={conFiltros(`${BASE}/mensajes/${encodeURIComponent(h.unidad)}`, { casa: "", desde: f.desde, hasta: f.hasta })} className={`${enlaceTactil} font-extrabold`}>
                 Casa {h.unidad}

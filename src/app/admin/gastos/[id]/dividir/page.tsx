@@ -117,7 +117,7 @@ export default async function DividirGasto({
             </details>
           )}
           {/* En celular la suma y el botón se quedan a la vista, sobre la barra inferior, mientras se capturan las partidas. */}
-          <div className="space-y-2 max-md:sticky max-md:bottom-[calc(4.5rem+env(safe-area-inset-bottom))] max-md:z-10 max-md:rounded-xl max-md:border max-md:border-line max-md:bg-surface max-md:p-3">
+          <div className="space-y-2 max-md:sticky max-md:bottom-[calc(3.625rem+env(safe-area-inset-bottom))] max-md:z-10 max-md:rounded-xl max-md:border max-md:border-line max-md:bg-surface max-md:p-3 max-md:shadow-[0_-4px_12px_rgb(0_0_0/0.12)]">
             <SumaPartidas formId={formId} total={Number(gasto.monto)} />
             <BotonEnvio className={botonPrimario} pendiente="Guardando…">Guardar división</BotonEnvio>
           </div>

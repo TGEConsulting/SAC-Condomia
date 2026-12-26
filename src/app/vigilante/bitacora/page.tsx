@@ -6,6 +6,7 @@ import { haceDias } from "@/lib/fechas";
 import { urlsFirmadas } from "@/lib/fotos";
 import { Miniatura } from "@/app/miniatura";
 import { TIPO_VISITA } from "../tarjeta-visita";
+import { Renglon, Renglones } from "@/app/renglon";
 
 export const metadata = { title: "Bitácora · Vigilancia" };
 
@@ -81,7 +82,7 @@ export default async function Bitacora({ searchParams }: { searchParams: Promise
   return (
     <>
       <h1 className="text-2xl">Bitácora</h1>
-      <p className="text-sm text-mute">Últimos {DIAS} días. Toca un día para abrirlo y una foto para verla completa.</p>
+      <p className="text-sm text-mute">Últimos {DIAS} días. Toca un día y luego un registro para ver su detalle y su foto.</p>
       <nav aria-label="Qué mostrar" className="grid grid-cols-3 gap-2">
         {(Object.keys(VISTAS) as Vista[]).map((v) => (
           <Link
@@ -103,19 +104,15 @@ export default async function Bitacora({ searchParams }: { searchParams: Promise
                 {d.texto} <span className="font-semibold text-mute">· {d.eventos.length}</span>
               </h2>
             </summary>
-            <ul className="mt-2 space-y-2">
+            <Renglones className="mt-2">
               {d.eventos.map((e) => (
-                <li key={e.clave} className="break-words border-2 border-navy bg-surface p-3 text-sm">
-                  <p className="text-xs font-semibold text-mute">
-                    {hora(e.cuando)} · {ETIQUETA[e.clase]}
-                  </p>
-                  <p className="font-extrabold">{e.titulo}</p>
-                  {e.detalle && <p>{e.detalle}</p>}
-                  {e.nota && <p className="text-mute first-letter:uppercase">{e.nota}</p>}
+                <Renglon key={e.clave} titulo={e.titulo} detalle={`${hora(e.cuando)} · ${ETIQUETA[e.clase]}${e.foto?.ruta ? " · con foto" : ""}`} estado={e.nota ? <span className="text-xs font-semibold text-mute first-letter:uppercase">{e.nota}</span> : undefined}>
+                  {e.detalle && <p className="break-words">{e.detalle}</p>}
                   {e.foto?.ruta && <Miniatura url={fotos.get(e.foto.ruta)} alt={e.foto.alt} />}
-                </li>
+                  {!e.detalle && !e.foto?.ruta && <p className="text-mute">Sin más detalles.</p>}
+                </Renglon>
               ))}
-            </ul>
+            </Renglones>
           </details>
         ))
       ) : (

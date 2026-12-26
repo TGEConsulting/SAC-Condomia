@@ -293,7 +293,7 @@ export default async function Asamblea({ params, searchParams }: { params: Promi
         <form action={vincularActa.bind(null, id)} className="grid gap-3 sm:flex sm:flex-wrap sm:items-end">
           <label className="block text-sm font-semibold">
             Documento del acta
-            <select name="documento" defaultValue={a.acta_documento ?? ""} className={campo}>
+            <select key={a.acta_documento ?? ""} name="documento" defaultValue={a.acta_documento ?? ""} className={campo}>
               <option value="" disabled>
                 Elige un documento de tipo «Acta»…
               </option>

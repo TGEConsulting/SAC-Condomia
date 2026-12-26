@@ -5,6 +5,7 @@ import { ejecutarCobranza, guardarReglas } from "../../acciones";
 import { aplicarRecargos, ejecutarAutomatizacion } from "../../finanzas-acciones";
 import { BotonConfirmar, BotonEnvio } from "../../componentes";
 import { Aviso, botonPrimario, campo, celda, Etiqueta, Tabla, Titulo } from "../../ui";
+import { FilaCorta } from "@/app/renglon";
 
 export const metadata = { title: "Recordatorios y recargos por mora · Administración" };
 
@@ -75,7 +76,7 @@ export default async function Automatizada({ searchParams }: { searchParams: Pro
             <legend className="text-lg font-extrabold">Recargos por mora</legend>
             <label className="block text-sm font-semibold">
               Tipo de recargo
-              <select name="recargo_tipo" defaultValue={r.recargo_tipo} className={campo}>
+              <select key={r.recargo_tipo} name="recargo_tipo" defaultValue={r.recargo_tipo} className={campo}>
                 <option value="ninguno">Sin recargo</option>
                 <option value="porcentaje">Porcentaje del monto, por cada mes de atraso</option>
                 <option value="fijo">Monto fijo, por cada mes de atraso</option>
@@ -128,7 +129,7 @@ export default async function Automatizada({ searchParams }: { searchParams: Pro
             </label>
             <label className="block pl-8 text-sm font-semibold">
               Comunicado que se envía
-              <select name="comunicado_mensual_id" defaultValue={r.comunicado_mensual_id ?? ""} className={campo}>
+              <select key={r.comunicado_mensual_id ?? ""} name="comunicado_mensual_id" defaultValue={r.comunicado_mensual_id ?? ""} className={campo}>
                 <option value="">Elige un comunicado publicado</option>
                 {(comunicados ?? []).map((c) => (
                   <option key={c.id} value={c.id}>
@@ -209,6 +210,7 @@ export default async function Automatizada({ searchParams }: { searchParams: Pro
           const c = h.cuotas as unknown as { unidad: string; concepto: string } | null;
           return (
             <tr key={h.id}>
+              <FilaCorta titulo={`Unidad ${c?.unidad ?? "—"}`} detalle={`${c?.concepto ?? ""} · ${fechaHora(h.generado_en)}`} estado={<Etiqueta tono={h.estado === "enviado" ? "verde" : h.estado === "fallido" ? "rojo" : "gris"}>{h.estado.replace("_", " ")}</Etiqueta>} />
               <td className={celda}>{fechaHora(h.generado_en)}</td>
               <td className={`${celda} font-extrabold`}>{c?.unidad}</td>
               <td className={celda}>{c?.concepto}</td>

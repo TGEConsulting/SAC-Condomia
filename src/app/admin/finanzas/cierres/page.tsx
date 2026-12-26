@@ -4,6 +4,7 @@ import { MESES } from "@/lib/finanzas";
 import { cerrarPeriodo, reabrirPeriodo } from "../../cierres-acciones";
 import { BotonConfirmar } from "../../componentes";
 import { Aviso, campo, Etiqueta, Titulo } from "../../ui";
+import { Renglon, Renglones } from "@/app/renglon";
 
 export const metadata = { title: "Cierre de periodos · Administración" };
 
@@ -34,15 +35,11 @@ export default async function Cierres({ searchParams }: { searchParams: Promise<
       <p className="mb-6 max-w-3xl text-sm text-mute">
         Cuando un mes ya está revisado y conciliado, ciérralo: nadie podrá registrar, editar ni eliminar pagos, gastos, ingresos o traspasos con fecha de ese mes, y sus cifras quedan fijas en los reportes. Para corregir algo hay que reabrirlo indicando el motivo, y queda anotado en la bitácora de cambios.
       </p>
-      <ul className="max-w-3xl space-y-2">
+      <Renglones className="max-w-3xl">
         {meses.map(({ clave, etiqueta }) => {
           const cierre = cerrados.get(clave);
           return (
-            <li key={clave} className="flex flex-wrap items-center justify-between gap-3 border-2 border-navy bg-surface p-3">
-              <div className="flex items-center gap-3">
-                <span className="w-32 font-extrabold capitalize">{etiqueta}</span>
-                {cierre ? <Etiqueta tono="verde">Cerrado</Etiqueta> : <Etiqueta tono="ambar">Abierto</Etiqueta>}
-              </div>
+            <Renglon key={clave} titulo={<span className="capitalize">{etiqueta}</span>} estado={cierre ? <Etiqueta tono="verde">Cerrado</Etiqueta> : <Etiqueta tono="ambar">Abierto</Etiqueta>}>
               {cierre ? (
                 <form action={reabrirPeriodo.bind(null, clave)} className="flex flex-wrap items-center gap-2">
                   <input name="motivo" required minLength={5} placeholder="Motivo para reabrir" aria-label={`Motivo para reabrir ${etiqueta}`} className={`${campo} !mt-0 max-w-64`} />
@@ -57,10 +54,10 @@ export default async function Cierres({ searchParams }: { searchParams: Promise<
                   </BotonConfirmar>
                 </form>
               )}
-            </li>
+            </Renglon>
           );
         })}
-      </ul>
+      </Renglones>
     </>
   );
 }

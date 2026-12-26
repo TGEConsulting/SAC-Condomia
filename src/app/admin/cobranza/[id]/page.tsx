@@ -7,6 +7,7 @@ import { aplicarSaldoFavor, cancelarCuota, confirmarSinAbonar, editarCuota } fro
 import { BotonConfirmar, BotonEnvio } from "../../componentes";
 import { Aviso, botonPrimario, campo, celda, Datos, enlaceTactil, Etiqueta, Tabla, Titulo } from "../../ui";
 import { FormularioPago, METODOS } from "./formulario-pago";
+import { FilaCorta } from "@/app/renglon";
 
 export const metadata = { title: "Unidad · Administración" };
 
@@ -121,6 +122,7 @@ export default async function DetalleCuota({
       <Tabla columnas={["Folio", "Fecha", "Monto", "Método", "Cuenta", "Referencia", "Nota"]} vacio="Aún no hay pagos.">
         {(abonos ?? []).map((a) => (
           <tr key={a.id}>
+            <FilaCorta titulo={`Folio ${a.folio}`} detalle={`${fechaCorta(`${a.fecha}T12:00:00`)} · ${METODOS[a.metodo]}`} valor={mxn(Number(a.monto))} />
             <td className={`${celda} font-mono font-extrabold`}>
               <Link href={`/admin/cobranza/recibo/${encodeURIComponent(a.folio)}`} className={enlaceTactil}>
                 {a.folio}

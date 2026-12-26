@@ -15,6 +15,7 @@ import {
 import { seriesEgresos, seriesIngresos, TableroMeses } from "./tablero";
 import { VistaFondos } from "./fondos";
 import { cargarFondos, NOMBRE_FONDO, USO_FONDO } from "@/lib/fondos";
+import { FilaCorta, Renglon, Renglones } from "@/app/renglon";
 
 const celda = "whitespace-nowrap border-b border-line px-2 py-1.5 text-right text-xs tabular-nums";
 const etiqueta = "sticky left-0 z-10 whitespace-nowrap border-b border-line bg-surface px-2 py-1.5 text-left text-xs";
@@ -75,7 +76,7 @@ function EstadoMovil({ ef }: { ef: EstadoFinanciero }) {
   const sec = (t: string) => <p className="border-b border-line bg-blue-soft px-3 py-1.5 text-xs font-extrabold text-blue">{t}</p>;
   return (
     <div className="border-2 border-navy bg-surface @3xl:hidden">
-      <p className="border-b border-line bg-primary px-3 py-2 text-xs font-extrabold text-surface">Toca un concepto para ver el detalle por mes · {ef.anio}</p>
+      <p className="border-b border-line bg-primary px-3 py-2 text-xs font-extrabold text-primary-foreground">Toca un concepto para ver el detalle por mes · {ef.anio}</p>
       {sec("INGRESOS")}
       {ef.ingresos.map((f) => (
         <FilaMovil key={f.concepto} f={f} />
@@ -124,7 +125,7 @@ function TablaEstadoAncha({ ef }: { ef: EstadoFinanciero }) {
   return (
     <div className="hidden overflow-x-auto border-2 border-navy bg-surface @3xl:block">
       <table className="w-full min-w-[1100px] border-collapse">
-        <thead className="bg-primary text-surface">
+        <thead className="bg-primary text-primary-foreground">
           <tr>
             <th className="sticky left-0 z-10 bg-primary px-2 py-2 text-left text-xs">CONCEPTO</th>
             {MESES.map((m) => (
@@ -375,6 +376,7 @@ export async function VistaPresupuesto({ supabase, condominioId, anio }: { supab
     };
     const filaCobranza = (etiqueta: string, mensual: number, anual: number, acumulado: number, clase = "border-b border-line") => (
       <tr className={clase}>
+        <FilaCorta titulo={etiqueta} valor={mxn(anual)} />
         <td className="px-3 py-2 font-semibold">{etiqueta}</td>
         <td className="px-3 py-2">{mxn(mensual)}</td>
         <td className="px-3 py-2">{mxn(anual)}</td>
@@ -393,13 +395,15 @@ export async function VistaPresupuesto({ supabase, condominioId, anio }: { supab
         <td className={`px-3 py-2 ${p.porcentaje !== null && p.porcentaje > 100 ? "font-extrabold text-red" : ""}`}>{pct(p.porcentaje)}</td>
       </tr>
     );
-    const tarjeta = (key: string, titulo: string, p: ReturnType<typeof sumar>, fondo = "bg-surface") => (
-      <div key={key} className={`border-2 border-navy ${fondo} p-3`}>
-        <div className="flex items-center justify-between gap-2">
-          <p className="font-extrabold">{titulo}</p>
-          <p className={`font-extrabold ${p.porcentaje !== null && p.porcentaje > 100 ? "text-red" : ""}`}>{pct(p.porcentaje)}</p>
-        </div>
-        <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
+    const tarjeta = (key: string, titulo: string, p: ReturnType<typeof sumar>, clase = "") => (
+      <Renglon
+        key={key}
+        className={clase}
+        titulo={titulo}
+        detalle={`Gastado ${mxn(p.real)} de ${mxn(p.presupuestoAcumulado)}`}
+        valor={<span className={p.porcentaje !== null && p.porcentaje > 100 ? "text-red" : ""}>{pct(p.porcentaje)}</span>}
+      >
+        <dl className="grid grid-cols-2 gap-x-3 gap-y-1">
           <dt className="text-mute">Presupuesto mensual</dt>
           <dd className="text-right font-semibold">{mxn(p.mensual)}</dd>
           <dt className="text-mute">Presupuesto anual</dt>
@@ -411,20 +415,37 @@ export async function VistaPresupuesto({ supabase, condominioId, anio }: { supab
           <dt className="text-mute">Diferencia</dt>
           <dd className={`text-right font-extrabold ${p.diferencia < 0 ? "text-red" : ""}`}>{mxn(p.diferencia)}</dd>
         </dl>
-      </div>
+      </Renglon>
     );
+    // Sin cuotas del año no hay cobranza que suponer: mostrar ceros haría parecer que falta todo el dinero.
+    const sinCuotas = ultimoFacturado <= 0;
     return (
       <div className="space-y-3">
+        {sinCuotas ? (
+          <section className="space-y-2 rounded-xl border border-line bg-surface p-4">
+            <h3 className="text-lg">Aún no generas las cuotas de {anio}</h3>
+            <p className="text-sm text-mute">Cuando las generes, aquí verás si lo que se espera cobrar alcanza para el presupuesto.</p>
+          </section>
+        ) : (
         <section className="space-y-2 border-2 border-navy bg-surface p-4">
-          <h3 className="text-lg">Presupuesto contra cobranza supuesta</h3>
+          <h3 className="text-lg">¿Alcanza lo que se espera cobrar?</h3>
           <p className="text-sm text-mute">
-            Cobranza supuesta: la cuota ordinaria facturada de {anio} menos {Math.round(MOROSIDAD_SUPUESTA * 100)} % de morosidad
-            {estimados > 0 && ultimoFacturado > 0 ? ` (${estimados} ${estimados === 1 ? "mes aún sin cuotas se estima" : "meses aún sin cuotas se estiman"} con ${mxn(ultimoFacturado)} al mes)` : ""}. Además, el fondo de reserva acumulado al 1 de enero
-            ({mxn(reservaInicial)}) está disponible para gastos variables; aquí se reparte entre los 12 meses. Lo que los morosos pagan en {anio} de adeudos de años anteriores se suma conforme entra: en «Anual» va lo cobrado hasta hoy y en «Acumulado», lo de los meses terminados. La cobranza real es lo cobrado hoy de la cuota ordinaria de los meses terminados.
+            Se espera cobrar la cuota ordinaria de {anio} menos {Math.round(MOROSIDAD_SUPUESTA * 100)} % de morosidad.
+            {estimados > 0 ? ` ${estimados === 1 ? "Un mes aún no tiene" : `${estimados} meses aún no tienen`} cuotas y se ${estimados === 1 ? "estima" : "estiman"} con ${mxn(ultimoFacturado)} al mes.` : ""}
           </p>
+          <details>
+            <summary className="con-flecha flex min-h-11 cursor-pointer items-center text-sm font-semibold">
+              <span>Cómo se calcula</span>
+            </summary>
+            <ul className="list-disc space-y-1 pb-2 pl-5 text-sm text-mute">
+              <li>El fondo de reserva que había al 1 de enero ({mxn(reservaInicial)}) puede pagar gastos variables; se reparte entre los 12 meses.</li>
+              <li>Lo que pagan los morosos de años anteriores se suma conforme entra: en «Anual», lo cobrado hasta hoy; en «Acumulado», lo de los meses terminados.</li>
+              <li>La cobranza real es lo ya cobrado de la cuota ordinaria de los meses terminados.</li>
+            </ul>
+          </details>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[560px] text-left text-sm tabular-nums">
-              <thead className="bg-primary text-surface">
+              <thead className="bg-primary text-primary-foreground">
                 <tr>
                   {["Concepto", "Mensual", "Anual", "Acumulado"].map((h) => (
                     <th key={h} className="px-3 py-2 text-xs">
@@ -437,6 +458,7 @@ export async function VistaPresupuesto({ supabase, condominioId, anio }: { supab
                 {filaCobranza("Cobranza supuesta de la cuota ordinaria", supuestaAnual / 12, supuestaAnual, supuestaAcum)}
                 {filaCobranza("Fondo de reserva acumulado (para gastos variables)", reservaInicial / 12, reservaInicial, (reservaInicial * mesCerrado) / 12)}
                 <tr className="border-b border-line">
+                  <FilaCorta titulo="Recuperado de adeudos de años anteriores (real)" valor={mxn(recuperadoAnual)} />
                   <td className="px-3 py-2 font-semibold">
                     Recuperado de adeudos de años anteriores (real)
                     <span className="block text-xs font-normal text-mute">
@@ -476,6 +498,7 @@ export async function VistaPresupuesto({ supabase, condominioId, anio }: { supab
             </p>
           )}
         </section>
+        )}
         <p className="text-sm text-mute">
           {mesCerrado > 0 ? `Acumulado de enero a ${MESES[mesCerrado - 1].toLowerCase()} de ${anio}; el mes en curso se incluye cuando termina.` : `Aún no termina ningún mes de ${anio}: el acumulado y el gasto real empiezan en cero.`} El presupuesto se captura en Presupuesto → Capturar.
         </p>
@@ -484,15 +507,17 @@ export async function VistaPresupuesto({ supabase, condominioId, anio }: { supab
           {gruposPres.map((g) => (
             <section key={g.tipo} className="space-y-2">
               <h3 className="text-lg">{g.titulo}</h3>
-              {g.filas.map((p) => tarjeta(p.categoria, p.categoria, sumar([p])))}
-              {tarjeta(`sub-${g.tipo}`, `Total ${g.titulo.toLowerCase()}`, sumar(g.filas), "bg-track")}
+              <Renglones>
+                {g.filas.map((p) => tarjeta(p.categoria, p.categoria, sumar([p])))}
+                {tarjeta(`sub-${g.tipo}`, `Total ${g.titulo.toLowerCase()}`, sumar(g.filas), "bg-track")}
+              </Renglones>
             </section>
           ))}
-          {pres.length > 0 && tarjeta("total", "Total de egresos", totalPres, "bg-track")}
+          {pres.length > 0 && <Renglones>{tarjeta("total", "Total de egresos", totalPres, "bg-track")}</Renglones>}
         </div>
         <div className="hidden overflow-x-auto border-2 border-navy bg-surface @3xl:block">
           <table className="w-full min-w-[860px] text-left text-sm tabular-nums">
-            <thead className="bg-primary text-surface">
+            <thead className="bg-primary text-primary-foreground">
               <tr>
                 {["Categoría", "Presupuesto mensual", "Presupuesto anual", "Presupuesto acumulado", "Gasto real", "Diferencia", "% ejercido"].map((h) => (
                   <th key={h} className="px-3 py-2 text-xs">
@@ -555,7 +580,7 @@ export async function PanelFinanzas({
     <Link
       href={enlace(v)}
       aria-current={vista === v ? "page" : undefined}
-      className={`flex min-h-11 touch-manipulation items-center border-2 border-navy px-4 font-extrabold active:brightness-95 ${vista === v ? "bg-green text-tinta-fija shadow-[inset_0_-4px_0_var(--tinta-fija)]" : "bg-surface"}`}
+      className={`flex min-h-11 shrink-0 touch-manipulation items-center border-b-4 px-3 font-extrabold active:bg-track ${vista === v ? "border-primary text-foreground" : "border-transparent text-mute hover:text-foreground"}`}
     >
       {texto}
     </Link>
@@ -635,7 +660,7 @@ export async function PanelFinanzas({
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[560px] text-left text-sm tabular-nums">
-                  <thead className="bg-primary text-surface">
+                  <thead className="bg-primary text-primary-foreground">
                     <tr>
                       {["Año", "Cuota ordinaria", "Fondo de reserva", "Cuota extraordinaria", "Total"].map((h) => (
                         <th key={h} className="px-3 py-2 text-xs">
@@ -647,6 +672,7 @@ export async function PanelFinanzas({
                   <tbody>
                     {aniosMora.map(([a, f]) => (
                       <tr key={a} className="border-b border-line">
+                        <FilaCorta titulo={a} valor={<span className="text-red">{mxn(f[0] + f[1] + f[2])}</span>} />
                         <td className="px-3 py-2 font-extrabold">{a}</td>
                         {f.map((v, i) => (
                           <td key={i} className="px-3 py-2">
@@ -657,6 +683,7 @@ export async function PanelFinanzas({
                       </tr>
                     ))}
                     <tr className="bg-track font-extrabold">
+                      <FilaCorta titulo="Total" valor={<span className="text-red">{mxn(totMora[0] + totMora[1] + totMora[2])}</span>} />
                       <td className="px-3 py-2">Total</td>
                       {totMora.map((v, i) => (
                         <td key={i} className="px-3 py-2">
@@ -680,37 +707,35 @@ export async function PanelFinanzas({
 
         <div className="space-y-2 @3xl:hidden">
           {mor.length === 0 && <p className="border-2 border-navy bg-surface p-4 text-mute">Aún no hay cuotas para mostrar.</p>}
-          {mor.map((m) => (
-            <div key={m.periodo} className="border-2 border-navy bg-surface p-3">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-extrabold">
-                  {m.etiqueta ?? MES_CORTO(m.periodo)}
-                  {m.periodo === inicioMes && <span className="ml-2 rounded-full bg-blue-soft px-2 py-0.5 text-xs font-semibold text-blue">en curso</span>}
-                  {m.periodo > inicioMes && <span className="ml-2 rounded-full bg-track px-2 py-0.5 text-xs font-semibold text-mute">por venir</span>}
-                </span>
-                <span className={`text-lg font-extrabold ${m.porcentaje >= 15 ? "text-red" : m.porcentaje >= 10 ? "text-orange-dark" : ""}`}>{m.porcentaje}%</span>
-              </div>
-              <dl className="mt-2 grid grid-cols-3 gap-2 text-xs tabular-nums [overflow-wrap:anywhere]">
-                <div>
-                  <dt className="text-mute">Cuotas</dt>
-                  <dd className="font-semibold">{mxn(m.facturado)}</dd>
-                </div>
-                <div>
-                  <dt className="text-mute">Cobradas</dt>
-                  <dd className="font-semibold">{mxn(m.cobrado)}</dd>
-                </div>
-                <div>
-                  <dt className="text-mute">Pendientes</dt>
-                  <dd className="font-semibold">{mxn(m.pendiente)}</dd>
-                </div>
-              </dl>
-              {cambioVivo && (
-                <p className="mt-1 text-xs">
-                  Cambio vs foto: <Delta valor={cambioVivo.get(m.periodo) ?? null} tipo="puntos" />
-                </p>
-              )}
-            </div>
-          ))}
+          {mor.length > 0 && (
+            <Renglones>
+              {mor.map((m) => (
+                <Renglon
+                  key={m.periodo}
+                  titulo={<span className="capitalize">{m.etiqueta ?? MES_CORTO(m.periodo)}</span>}
+                  detalle={`Falta cobrar ${mxn(m.pendiente)}`}
+                  valor={<span className={m.porcentaje >= 15 ? "text-red" : m.porcentaje >= 10 ? "text-orange-dark" : ""}>{m.porcentaje}%</span>}
+                >
+                  <dl className="grid grid-cols-2 gap-x-3 gap-y-1 tabular-nums">
+                    <dt className="text-mute">Cuotas</dt>
+                    <dd className="text-right font-semibold">{mxn(m.facturado)}</dd>
+                    <dt className="text-mute">Cobradas</dt>
+                    <dd className="text-right font-semibold">{mxn(m.cobrado)}</dd>
+                    <dt className="text-mute">Pendientes</dt>
+                    <dd className="text-right font-semibold">{mxn(m.pendiente)}</dd>
+                    {cambioVivo && (
+                      <>
+                        <dt className="text-mute">Cambio contra la foto</dt>
+                        <dd className="text-right">
+                          <Delta valor={cambioVivo.get(m.periodo) ?? null} tipo="puntos" />
+                        </dd>
+                      </>
+                    )}
+                  </dl>
+                </Renglon>
+              ))}
+            </Renglones>
+          )}
           {mor.length > 0 && (
             <div className="flex flex-wrap items-center justify-between gap-x-3 border-2 border-navy bg-track p-3 font-extrabold">
               <span>Total</span>
@@ -723,7 +748,7 @@ export async function PanelFinanzas({
 
         <div className="hidden overflow-x-auto border-2 border-navy bg-surface @3xl:block">
           <table className="w-full min-w-[760px] text-left text-sm">
-            <thead className="bg-primary text-surface">
+            <thead className="bg-primary text-primary-foreground">
               <tr>
                 {["Mes", "Cuotas (sin recargos)", "Cuotas cobradas", "Pendientes de cobrar", "% de morosidad", ultimaFoto ? `Cambio vs foto del ${fechaLarga(ultimaFoto.fecha)}` : ""].filter(Boolean).map((h) => (
                   <th key={h} className="px-3 py-2 text-xs">
@@ -901,41 +926,43 @@ export async function PanelFinanzas({
     cuerpo = (
       <div className="space-y-3">
         <p className="text-sm text-mute">
-          Cantidades en mora a hoy: lo que no se pagó al terminar su mes de pago. {filas.length} unidades en mora por {mxn(tm)}.  Lo del mes en curso todavía no está en mora y no se incluye.
+          Cantidades en mora a hoy: lo que no se pagó al terminar su mes de pago. {filas.length} unidades en mora por {mxn(tm)}. Lo del mes en curso todavía no está en mora y no se incluye.
         </p>
         <div className="space-y-2 @3xl:hidden">
           {filas.length === 0 && <p className="border-2 border-navy bg-surface p-4 text-mute">Ninguna unidad está en mora.</p>}
-          {filas.map((x) => (
-            <div key={x.unidad} className="border-2 border-navy bg-surface p-3">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <p className="font-extrabold">Unidad {x.unidad}</p>
-                  {!comite && <p className="text-xs text-mute">{x.propietario ?? "–"}</p>}
-                </div>
-                <p className="text-lg font-extrabold text-red">{mxn(x.enMora)}</p>
-              </div>
-              <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
-                <dt className="text-mute">Meses en mora</dt>
-                <dd className="text-right font-semibold">{x.meses}</dd>
-                <dt className="text-mute">En mora desde</dt>
-                <dd className="text-right font-semibold capitalize">{MES_CORTO(`${x.desde}-01`)}</dd>
-                <dt className="text-mute">Cuota ordinaria</dt>
-                <dd className="text-right font-semibold">{mxn(x.ordinaria)}</dd>
-                <dt className="text-mute">Fondo de reserva</dt>
-                <dd className="text-right font-semibold">{mxn(x.fondo)}</dd>
-                <dt className="text-mute">Cuota extraordinaria</dt>
-                <dd className="text-right font-semibold">{mxn(x.extraordinaria)}</dd>
-                <dt className="text-mute">Recargos (incluidos)</dt>
-                <dd className="text-right font-semibold">{mxn(x.recargos)}</dd>
-                <dt className="text-mute">Último pago</dt>
-                <dd className="text-right font-semibold">{fecha(x.ultimoPago)}</dd>
-              </dl>
-            </div>
-          ))}
+          {filas.length > 0 && (
+            <Renglones>
+              {filas.map((x) => (
+                <Renglon
+                  key={x.unidad}
+                  titulo={`Unidad ${x.unidad}`}
+                  detalle={[comite ? null : x.propietario, `${x.meses} ${x.meses === 1 ? "mes" : "meses"} en mora`].filter(Boolean).join(" · ")}
+                  valor={<span className="text-red">{mxn(x.enMora)}</span>}
+                >
+                  <dl className="grid grid-cols-2 gap-x-3 gap-y-1">
+                    <dt className="text-mute">Meses en mora</dt>
+                    <dd className="text-right font-semibold">{x.meses}</dd>
+                    <dt className="text-mute">En mora desde</dt>
+                    <dd className="text-right font-semibold capitalize">{MES_CORTO(`${x.desde}-01`)}</dd>
+                    <dt className="text-mute">Cuota ordinaria</dt>
+                    <dd className="text-right font-semibold">{mxn(x.ordinaria)}</dd>
+                    <dt className="text-mute">Fondo de reserva</dt>
+                    <dd className="text-right font-semibold">{mxn(x.fondo)}</dd>
+                    <dt className="text-mute">Cuota extraordinaria</dt>
+                    <dd className="text-right font-semibold">{mxn(x.extraordinaria)}</dd>
+                    <dt className="text-mute">Recargos (incluidos)</dt>
+                    <dd className="text-right font-semibold">{mxn(x.recargos)}</dd>
+                    <dt className="text-mute">Último pago</dt>
+                    <dd className="text-right font-semibold">{fecha(x.ultimoPago)}</dd>
+                  </dl>
+                </Renglon>
+              ))}
+            </Renglones>
+          )}
         </div>
         <div className="hidden overflow-x-auto border-2 border-navy bg-surface @3xl:block">
           <table className="w-full min-w-[1040px] text-left text-sm">
-            <thead className="bg-primary text-surface">
+            <thead className="bg-primary text-primary-foreground">
               <tr>
                 {columnas.map((h) => (
                   <th key={h} className="px-3 py-2 text-xs">
@@ -1131,7 +1158,7 @@ export async function PanelFinanzas({
   return (
     <div className="@container space-y-5">
       <div className="flex flex-wrap items-center gap-3">
-        <nav aria-label="Reportes" className="flex flex-wrap gap-2">
+        <nav aria-label="Reportes" className="-mx-4 flex w-[calc(100%+2rem)] overflow-x-auto border-b border-line px-4 md:mx-0 md:w-full md:flex-wrap md:px-0">
           {pestana("estado", "Estado financiero")}
           {pestana("fondos", "Fondos")}
           {pestana("morosidad", "Morosidad")}

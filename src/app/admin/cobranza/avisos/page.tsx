@@ -6,6 +6,7 @@ import { aprobarAviso, cancelarResolucion, confirmarAvisoSinAbonar, rechazarAvis
 import { BotonConfirmar, BotonEnvio } from "../../componentes";
 import { CamposAviso } from "./monto-aviso";
 import { Aviso, campo, Etiqueta, Titulo } from "../../ui";
+import { Renglon, Renglones } from "@/app/renglon";
 
 export const metadata = { title: "Avisos de pago de los residentes · Administración" };
 
@@ -60,23 +61,34 @@ export default async function Avisos({ searchParams }: { searchParams: Promise<{
         Cuando un residente transfiere, avisa desde su perfil con el comprobante. Verifica el depósito en tu banco y confírmalo aquí: se registra el pago con folio y el residente recibe una notificación.
       </p>
 
+      {!resueltos && (
+        <details className="mb-4 max-w-3xl border-2 border-navy bg-surface">
+          <summary className="con-flecha flex min-h-11 cursor-pointer items-center px-4 text-sm font-extrabold"><span>Cómo funciona «Confirmar sin abonar» y los centavos</span></summary>
+          <p className="border-t border-line p-4 text-sm text-mute">«Confirmar sin abonar» da la cuota por pagada y genera el recibo, pero no lo cuenta como ingreso (para pagos que ya registraste en otra parte). Los centavos con el número de casa (menos de $1 de más) se suman al pago y no son saldo a favor. Si el monto supera el saldo de la cuota por $1 o más, la cuota se liquida y el excedente queda como saldo a favor de la unidad, que luego aplicas a otra cuota desde su detalle en Cobranza.</p>
+        </details>
+      )}
+
       {lista.length === 0 && <p className="border-2 border-navy bg-surface p-6 text-center text-mute">{resueltos ? "Aún no hay avisos resueltos." : "No hay avisos pendientes. Todo al día."}</p>}
 
-      <ul className="space-y-4">
+      <Renglones className={lista.length ? "max-w-5xl" : "hidden"}>
         {lista.map((a) => {
           const suyas = (cuotas ?? []).filter((c) => c.unidad === a.unidad).map((c) => ({ id: c.id as string, concepto: c.concepto as string, saldo: Math.max(0, Number(c.monto) + Number(c.recargo) - Number(c.monto_pagado)) }));
           const marcadas = ((a.cuotas as string[] | null)?.length ? (a.cuotas as string[]) : a.cuota_id ? [a.cuota_id as string] : []);
           const varios = foliosDe.get(a.id) ?? [];
           const folios = varios.length > 1 ? `folios ${varios.join(", ")}` : `folio ${a.abono_folio}`;
           return (
-            <li key={a.id} className="border-2 border-navy bg-surface p-4">
+            <Renglon
+              key={a.id}
+              abierto={!resueltos && lista.length === 1}
+              titulo={`Unidad ${a.unidad}`}
+              detalle={`Transferencia del ${fechaCorta(`${a.fecha}T12:00:00`)}${enlaces.get(a.id) ? "" : " · sin comprobante"}`}
+              valor={mxn(Number(a.monto))}
+              estado={a.estado === "pendiente" ? undefined : <Etiqueta tono={a.estado === "aprobado" ? "verde" : "rojo"}>{a.estado === "aprobado" ? (a.abono_folio ? "Registrado" : "Confirmado") : "Rechazado"}</Etiqueta>}
+            >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <p className="text-lg font-extrabold">
-                    Unidad {a.unidad} · {mxn(Number(a.monto))}
-                  </p>
                   <p className="text-sm text-mute">
-                    {duenio.get(a.unidad) ?? "Sin propietario"} · transferencia del {fechaCorta(`${a.fecha}T12:00:00`)}
+                    {duenio.get(a.unidad) ?? "Sin propietario"}
                     {a.referencia ? ` · ref. ${a.referencia}` : ""}
                   </p>
                   {a.nota && <p className="mt-1 text-sm">«{a.nota}»</p>}
@@ -146,15 +158,10 @@ export default async function Avisos({ searchParams }: { searchParams: Promise<{
                   </form>
                 </div>
               )}
-              {a.estado === "pendiente" && (
-                <p className="mt-2 text-xs text-mute">
-                  «Confirmar sin abonar» da la cuota por pagada y genera el recibo, pero no lo cuenta como ingreso (para pagos que ya registraste en otra parte). Los centavos con el número de casa (menos de $1 de más) se suman al pago y no son saldo a favor. Si el monto supera el saldo de la cuota por $1 o más, la cuota se liquida y el excedente queda como saldo a favor de la unidad, que luego aplicas a otra cuota desde su detalle en Cobranza.
-                </p>
-              )}
-            </li>
+            </Renglon>
           );
         })}
-      </ul>
+      </Renglones>
     </>
   );
 }

@@ -3,6 +3,7 @@ import { fechaCorta } from "@/lib/fechas";
 import { crearTicket } from "../acciones";
 import { BotonEnvio } from "../componentes";
 import { botonPrimario, campo, Etiqueta, Titulo } from "../ui";
+import { Renglon, Renglones } from "@/app/renglon";
 
 export const metadata = { title: "Soporte · Administración" };
 
@@ -36,22 +37,17 @@ export default async function Soporte() {
           <BotonEnvio className={botonPrimario} pendiente="Enviando…">Enviar</BotonEnvio>
         </form>
         </details>
-        <ul className="space-y-3">
+        <Renglones>
           {data?.length ? (
             data.map((t) => (
-              <li key={t.id} className="border-2 border-navy bg-surface p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="font-extrabold">{t.asunto}</p>
-                  <Etiqueta tono={TONO[t.estado]}>{t.estado.replace("_", " ")}</Etiqueta>
-                </div>
-                <p className="text-sm text-mute">{fechaCorta(t.creado_en)}</p>
-                {t.descripcion && <p className="mt-1 text-sm">{t.descripcion}</p>}
-              </li>
+              <Renglon key={t.id} titulo={t.asunto} detalle={fechaCorta(t.creado_en)} estado={<Etiqueta tono={TONO[t.estado]}><span className="inline-block first-letter:uppercase">{t.estado.replace("_", " ")}</span></Etiqueta>}>
+                <p className="whitespace-pre-line [overflow-wrap:anywhere]">{t.descripcion || "Sin descripción."}</p>
+              </Renglon>
             ))
           ) : (
-            <li className="border-2 border-navy bg-surface p-4 text-mute">No has enviado tickets.</li>
+            <li className="p-4 text-mute">No has enviado tickets.</li>
           )}
-        </ul>
+        </Renglones>
       </div>
     </>
   );

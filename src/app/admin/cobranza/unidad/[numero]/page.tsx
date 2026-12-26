@@ -7,6 +7,8 @@ import { BotonImprimir } from "../../../estados-bancarios/firmas/imprimir";
 import { Aviso, celda, Datos, Etiqueta, Tabla, Titulo } from "../../../ui";
 import { FormularioPago } from "../../[id]/formulario-pago";
 import { AccionesUnidad } from "./acciones-unidad";
+import { FilaCorta } from "@/app/renglon";
+import { Renglon, Renglones } from "@/app/renglon";
 
 export const metadata = { title: "Estado de cuenta · Unidad · Administración" };
 
@@ -166,37 +168,41 @@ export default async function EstadoDeCuenta({
         </div>
 
         {visibles.length ? (
-          <ul className="divide-y divide-line overflow-hidden border-2 border-navy bg-surface">
+          <Renglones>
             {visibles.map((c) => {
               const s = saldoDe(c);
               const parcial = Number(c.monto_pagado) > 0;
               const abierta = c.estado !== "cancelada" && s > 0.009;
               return (
-                <li key={c.id} className="p-4">
-                  <div className="grid gap-x-4 gap-y-2 sm:grid-cols-[minmax(0,2fr)_repeat(5,minmax(0,1fr))_auto] sm:items-center">
-                    <div className="min-w-0">
-                      <Link href={`/admin/cobranza/${c.id}`} className="break-words font-semibold underline-offset-2 hover:underline">{c.concepto}</Link>
-                      <p className="text-xs text-mute">{TIPO[c.tipo] ?? c.tipo}</p>
-                    </div>
-                    <p className="text-sm"><span className="text-mute sm:hidden">Vence </span>{fechaCorta(`${c.vence}T12:00:00`)}</p>
-                    <p className="text-sm"><span className="text-mute sm:hidden">Monto </span>{mxn(Number(c.monto))}</p>
-                    <p className="text-sm"><span className="text-mute sm:hidden">Recargo </span>{Number(c.recargo) ? mxn(Number(c.recargo)) : "—"}</p>
-                    <p className="text-sm"><span className="text-mute sm:hidden">Pagado </span>{parcial ? mxn(Number(c.monto_pagado)) : "—"}</p>
-                    <p className="font-extrabold"><span className="text-sm font-normal text-mute sm:hidden">Saldo </span>{mxn(Math.max(0, s))}</p>
-                    <div>
-                      {c.estado === "cancelada" ? (
-                        <Etiqueta tono="gris">Cancelada</Etiqueta>
-                      ) : s <= 0.009 ? (
-                        <Etiqueta tono="verde">Pagada</Etiqueta>
-                      ) : vencida(c) ? (
-                        <Etiqueta tono="rojo">Vencida</Etiqueta>
-                      ) : parcial ? (
-                        <Etiqueta tono="azul">Pago parcial</Etiqueta>
-                      ) : (
-                        <Etiqueta tono="ambar">Pendiente</Etiqueta>
-                      )}
-                    </div>
-                  </div>
+                <Renglon
+                  key={c.id}
+                  abierto={visibles.length === 1}
+                  titulo={c.concepto}
+                  detalle={`${vencida(c) && s > 0.009 ? "Venció" : "Vence"} el ${fechaCorta(`${c.vence}T12:00:00`)}`}
+                  valor={mxn(s > 0.009 ? s : Number(c.monto) + Number(c.recargo))}
+                  estado={
+                    c.estado === "cancelada" ? <Etiqueta tono="gris">Cancelada</Etiqueta>
+                    : s <= 0.009 ? <Etiqueta tono="verde">Pagada</Etiqueta>
+                    : vencida(c) ? <Etiqueta tono="rojo">Vencida</Etiqueta>
+                    : parcial ? <Etiqueta tono="azul">Pago parcial</Etiqueta>
+                    : <Etiqueta tono="ambar">Pendiente</Etiqueta>
+                  }
+                >
+                  <dl className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-5">
+                    {([
+                      ["Tipo", TIPO[c.tipo] ?? c.tipo],
+                      ["Monto", mxn(Number(c.monto))],
+                      ["Recargo", Number(c.recargo) ? mxn(Number(c.recargo)) : "Sin recargo"],
+                      ["Pagado", parcial ? mxn(Number(c.monto_pagado)) : "Nada"],
+                      ["Saldo", mxn(Math.max(0, s))],
+                    ] as const).map(([k, v]) => (
+                      <div key={k}>
+                        <dt className="text-xs text-mute">{k}</dt>
+                        <dd className="font-semibold">{v}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <Link href={`/admin/cobranza/${c.id}`} className="mt-1 mr-4 inline-flex min-h-11 items-center font-semibold underline">Ver la cuota completa</Link>
                   {abierta && (
                     <details className="group mt-3">
                       <summary className="inline-flex min-h-11 cursor-pointer touch-manipulation list-none items-center rounded-lg border-2 border-navy px-4 text-sm font-extrabold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue group-open:bg-green group-open:text-tinta-fija">
@@ -215,10 +221,10 @@ export default async function EstadoDeCuenta({
                       />
                     </details>
                   )}
-                </li>
+                </Renglon>
               );
             })}
-          </ul>
+          </Renglones>
         ) : (
           <p className="border-2 border-navy bg-surface p-4 text-mute">{estado === "abiertas" && !mes ? `La unidad ${numero} no tiene saldo pendiente.` : "No hay cargos con este filtro."}</p>
         )}
@@ -236,33 +242,25 @@ export default async function EstadoDeCuenta({
           )}
         </div>
         {avisos?.length ? (
-          <ul className="divide-y divide-line border-2 border-navy bg-surface">
+          <Renglones>
             {avisos.map((a) => {
               const [texto, tono] = ESTADO_AVISO[a.estado] ?? [a.estado, "ambar"];
               return (
-                <li key={a.id} className="flex flex-wrap items-start justify-between gap-3 p-4">
-                  <div className="min-w-0">
-                    <p className="font-extrabold">
-                      {mxn(Number(a.monto))} · transferencia del {fechaCorta(`${a.fecha}T12:00:00`)}
-                    </p>
-                    <p className="text-sm text-mute">
-                      Avisado el {fechaCorta(a.creado_en)}
-                      {a.referencia ? ` · ref. ${a.referencia}` : ""}
-                      {a.abono_folio ? ` · folio ${a.abono_folio}` : ""}
-                      {a.estado === "rechazado" && a.motivo ? ` · ${a.motivo}` : ""}
-                    </p>
-                    {a.nota && <p className="mt-1 break-words text-sm">«{a.nota}»</p>}
-                    {comprobantes.get(a.id) && (
-                      <a href={comprobantes.get(a.id)} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center text-sm font-semibold underline">
-                        Ver comprobante
-                      </a>
-                    )}
-                  </div>
-                  <Etiqueta tono={tono}>{texto}</Etiqueta>
-                </li>
+                <Renglon key={a.id} titulo={`Transferencia del ${fechaCorta(`${a.fecha}T12:00:00`)}`} detalle={`Avisado el ${fechaCorta(a.creado_en)}`} valor={mxn(Number(a.monto))} estado={<Etiqueta tono={tono}>{texto}</Etiqueta>}>
+                  <p className="text-mute">
+                    {[a.referencia && `Referencia ${a.referencia}`, a.abono_folio && `folio ${a.abono_folio}`].filter(Boolean).join(" · ") || "Sin referencia"}
+                  </p>
+                  {a.estado === "rechazado" && a.motivo && <p className="font-semibold text-red">Motivo: {a.motivo}</p>}
+                  {a.nota && <p className="mt-1 break-words">«{a.nota}»</p>}
+                  {comprobantes.get(a.id) && (
+                    <a href={comprobantes.get(a.id)} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center font-semibold underline">
+                      Ver comprobante
+                    </a>
+                  )}
+                </Renglon>
               );
             })}
-          </ul>
+          </Renglones>
         ) : (
           <p className="border-2 border-navy bg-surface p-4 text-mute">La unidad {numero} no ha enviado avisos de pago.</p>
         )}
@@ -295,6 +293,7 @@ export default async function EstadoDeCuenta({
       <Tabla columnas={["Folio", "Fecha", "Concepto", "Monto", "Método"]} vacio="Aún no hay pagos.">
         {(abonos ?? []).map((a) => (
           <tr key={a.id}>
+            <FilaCorta titulo={conceptoDe.get(a.cuota_id) ?? "Pago"} detalle={`${fechaCorta(`${a.fecha}T12:00:00`)} · folio ${a.folio}`} valor={mxn(Number(a.monto))} />
             <td className={`${celda} font-mono`}>{a.folio}</td>
             <td className={celda}>{fechaCorta(`${a.fecha}T12:00:00`)}</td>
             <td className={celda}>{conceptoDe.get(a.cuota_id)}</td>

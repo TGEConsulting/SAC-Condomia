@@ -4,6 +4,7 @@ import { conVenceEfectivo, vencioSuMes } from "@/lib/cuotas";
 import { cargarEstadoFinanciero, cargarMorosidad, mxn } from "@/lib/finanzas";
 import { BuscadorTabla } from "../componentes";
 import { celda, Datos, Etiqueta, Tabla } from "../ui";
+import { FilaCorta } from "@/app/renglon";
 
 type C = { unidad: string; vence: string; monto: number; recargo: number; monto_pagado: number; estado: string };
 type Bloqueo = { unidad: string; por_morosidad: boolean; por_fondo: boolean };
@@ -117,11 +118,11 @@ export async function TableroCobranza({ supabase, condominioId, anio, hoy }: { s
           <h3 className="text-lg">Ingresos por cuotas depositados en {anio}</h3>
           <Link href={`/admin/finanzas?anio=${anio}`} className="inline-flex min-h-11 items-center text-sm font-semibold underline">Ver en Finanzas</Link>
         </div>
-        <dl className="mt-2 grid gap-3 sm:grid-cols-4">
+        <dl className="mt-2 grid grid-cols-2 gap-3 lg:grid-cols-4">
           {[...ingresos, ["Total", ingresos.reduce((s, [, v]) => s + v, 0)] as [string, number]].map(([nombre, valor]) => (
             <div key={nombre}>
               <dt className="text-sm font-semibold text-mute">{nombre}</dt>
-              <dd className={`text-xl font-extrabold tabular-nums ${nombre === "Total" ? "text-navy dark:text-green" : ""}`}>{mxn(valor)}</dd>
+              <dd className={`text-lg font-extrabold tabular-nums sm:text-xl ${nombre === "Total" ? "text-navy dark:text-green" : ""}`}>{mxn(valor)}</dd>
             </div>
           ))}
         </dl>
@@ -137,6 +138,7 @@ export async function TableroCobranza({ supabase, condominioId, anio, hoy }: { s
           <Tabla columnas={["Unidad", "Propietario", `Facturado ${anio}`, `Cobrado ${anio}`, "Saldo total", "En mora", "Saldo a favor", "Estado", ""]} vacio="No hay unidades.">
             {porUnidad.map((u) => (
               <tr key={u.unidad}>
+                <FilaCorta titulo={`Unidad ${u.unidad}`} detalle={propietario.get(u.unidad)} valor={mxn(u.saldo)} estado={u.bloqueo ? <Etiqueta tono="rojo">Bloqueada</Etiqueta> : u.mora > 0.009 ? <Etiqueta tono="ambar">Con adeudo</Etiqueta> : <Etiqueta tono="verde">Al corriente</Etiqueta>} />
                 <td className={`${celda} font-extrabold`}>{u.unidad}</td>
                 <td className={celda}>{propietario.get(u.unidad) ?? "—"}</td>
                 <td className={`${celda} tabular-nums`}>{u.facturado ? mxn(u.facturado) : "—"}</td>

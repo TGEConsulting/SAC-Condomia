@@ -17,7 +17,7 @@ export function SelectorFondo({
   etiqueta?: string;
 }) {
   return (
-    <select name={name} aria-label={etiqueta} defaultValue={valor} className={className}>
+    <select key={valor} name={name} aria-label={etiqueta} defaultValue={valor} className={className}>
       <option value="">{automatico}</option>
       {FONDOS.map((f) => (
         <option key={f} value={f}>

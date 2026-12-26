@@ -11,7 +11,7 @@
   --tge-color-primary-hover: #7ab55c;
   --tge-color-primary-soft: #d3eddf;
   --tge-color-on-primary: #132c4b;
-  --tge-color-success: #2f7d32;
+  --tge-color-success: #25692a; /* 5.4:1 sobre el verde suave de las insignias */
   --tge-color-success-soft: #d3eddf;
   --tge-color-warning: #7a4b00;
   --tge-color-warning-soft: #fde9c8;
@@ -76,7 +76,7 @@
   --green-soft: var(--tge-color-success-soft);
   --verde-texto: var(--tge-color-success);
   --orange: var(--tge-color-client-accent);
-  --orange-dark: #c2540a; /* texto naranja: 5.1:1 con blanco y 4.9:1 con el fondo */
+  --orange-dark: #ad4a08; /* texto naranja: 5.6:1 con blanco y 4.9:1 con el fondo */
   --blue: var(--tge-color-info);
   --blue-soft: var(--tge-color-info-soft);
   --red: var(--tge-color-danger);
@@ -313,7 +313,7 @@ h1, h2, h3 {
     /* Valores claros de TGE UI (tge-tokens.css). */
     --ink: #0f172a; --surface: #ffffff; --bg: #ffffff; --line: #e2e8f0; --track: #e2e8f0; --mute: #475569;
     --green: #003a71; --tge-color-on-primary: #ffffff; --green-soft: #e7f5ec; --verde-texto: #087a37;
-    --orange-dark: #b84e08; --blue: #1d4ed8; --blue-soft: #e8eefc;
+    --orange-dark: #ad4a08; --blue: #1d4ed8; --blue-soft: #e8eefc;
     --red: #b91c1c; --red-soft: #fdecec; --amber: #b45309; --amber-soft: #fef3e2;
   }
 }
@@ -385,19 +385,44 @@ nav[aria-label="Navegación principal"] { border-top-left-radius: var(--radio-gr
   .tablas-cajas thead { display: none; }
   .tablas-cajas tbody { display: block; }
   .tablas-cajas tbody tr { display: block; margin-bottom: 0.75rem; padding: 0.25rem 0.75rem; border: var(--borde-fino) solid var(--borde-tarjeta); border-radius: var(--radio-tarjeta); background: var(--surface); }
-  .tablas-cajas tbody td { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; padding: 0.5rem 0; border-bottom: 1px dashed var(--line); text-align: right; }
+  .tablas-cajas tbody td { display: block; position: relative; min-height: 2.25rem; padding: 0.5rem 0 0.5rem 40%; border-bottom: 1px dashed var(--line); text-align: right; overflow-wrap: anywhere; }
   .tablas-cajas tbody tr > td:last-child { border-bottom: 0; }
-  .tablas-cajas tbody td::before { content: attr(data-label); flex: 0 0 38%; text-align: left; font-size: 0.75rem; font-weight: 700; color: var(--mute); }
+  .tablas-cajas tbody td::before { content: attr(data-label); position: absolute; left: 0; top: 0.5rem; width: 37%; text-align: left; line-height: 1.25rem; font-size: 0.75rem; font-weight: 700; color: var(--mute); }
   .tablas-cajas tbody td[data-label=""]::before { content: none; }
-  .tablas-cajas tbody td[data-label=""] { justify-content: flex-end; }
-  .tablas-cajas tbody td[colspan] { display: block; text-align: center; }
+  .tablas-cajas tbody td[data-label=""] { padding-left: 0; }
+  /* Dentro de la caja, los grupos se alinean a la derecha y los formularios usan todo el ancho, debajo del nombre de la columna. */
+  .tablas-cajas tbody td > .flex { justify-content: flex-end; }
+  .tablas-cajas tbody td:has(form, details[open]) { padding-left: 0; text-align: left; }
+  .tablas-cajas tbody td:has(form, details[open])::before { position: static; display: block; width: auto; margin-bottom: 0.25rem; }
+  .tablas-cajas tbody td:has(form, details[open]) > .flex { justify-content: flex-start; }
+  .tablas-cajas tbody td[colspan] { padding-left: 0; text-align: center; }
   .tablas-cajas tbody td[colspan]::before { content: none; }
   .tablas-cajas tbody td > * { min-width: 0; }
   /* En las cajas no se muestran las celdas sin dato («—»). */
-  .tablas-cajas tbody td.vacia-en-caja { display: none; }
+  .tablas-cajas tbody :is(td.vacia-en-caja, td[data-vacia]) { display: none; }
   /* Filtros: el cuadro de búsqueda ocupa el renglón completo. */
   .tablas-cajas form[action^="/admin"] > input[type="search"] { grid-column: 1 / -1; }
 }
+
+/*
+ * Renglones cortos: una tabla cuyos renglones empiezan con <FilaCorta> se ve en celular como una sola lista de
+ * renglones breves; al tocar uno se despliegan debajo las demás celdas. En computadora la tabla no cambia.
+ */
+.fila-corta { display: none; }
+@media (max-width: 767px) {
+  .tablas-cajas table:has(td.fila-corta) { overflow: hidden; border: var(--borde-fino) solid var(--borde-tarjeta); border-radius: var(--radio-tarjeta); background: var(--surface); }
+  .tablas-cajas tbody tr:has(> td.fila-corta) { margin: 0; padding: 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; }
+  .tablas-cajas tbody tr:has(> td.fila-corta):last-child { border-bottom: 0; }
+  .tablas-cajas tbody td.fila-corta { min-height: 0; padding: 0; border-bottom: 0; text-align: left; }
+  .tablas-cajas tbody td.fila-corta::before { content: none; }
+  .tablas-cajas tbody tr:has(> td.fila-corta > button[aria-expanded="true"]) { background: var(--bg); }
+  .tablas-cajas tbody tr:has(> td.fila-corta) > td:not(.fila-corta) { margin: 0 0.75rem; }
+  .tablas-cajas tbody tr:has(> td.fila-corta > button[aria-expanded="false"]) > td:not(.fila-corta) { display: none; }
+}
+
+/* Título con botones al lado: el espacio de abajo lo da el renglón completo, para que los botones no toquen la tarjeta que sigue. */
+.flex:has(> h1.titulo-panel) { margin-bottom: 1.5rem; }
+.flex > h1.titulo-panel { margin-bottom: 0; }
 
 /*
  * Celular: si algo de la pantalla queda más ancho que el teléfono, se recorta en lugar de ensanchar la página.
@@ -413,18 +438,20 @@ nav[aria-label="Navegación principal"] { border-top-left-radius: var(--radio-gr
   .tablas-cajas table.sin-cajas thead { display: table-header-group; }
   .tablas-cajas table.sin-cajas tbody { display: table-row-group; }
   .tablas-cajas table.sin-cajas tbody tr { display: table-row; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; }
-  .tablas-cajas table.sin-cajas tbody td { display: table-cell; padding: 0.25rem 0.5rem; border-bottom: 1px solid var(--line); text-align: left; }
+  .tablas-cajas table.sin-cajas tbody td { display: table-cell; min-height: 0; padding: 0.25rem 0.5rem; border-bottom: 1px solid var(--line); text-align: left; }
   .tablas-cajas table.sin-cajas tbody td::before { content: none; }
-  .tablas-cajas table.sin-cajas tbody td.vacia-en-caja { display: table-cell; }
+  .tablas-cajas table.sin-cajas tbody :is(td.vacia-en-caja, td[data-vacia]) { display: table-cell; }
 }
 
 /* Renglones plegables: una flecha a la derecha indica que se abren. */
 summary.con-flecha { list-style: none; }
+button.con-flecha::after { content: "›"; flex: none; margin-left: 0.25rem; font-size: 1.25rem; font-weight: 800; line-height: 1; transition: transform 0.15s; }
+button.con-flecha[aria-expanded="true"]::after { transform: rotate(90deg); }
 summary.con-flecha::-webkit-details-marker { display: none; }
 summary.con-flecha > :first-child { flex: 1 1 0; min-width: 0; }
 summary.con-flecha::after { content: "›"; flex: none; margin-left: 0.25rem; font-size: 1.25rem; font-weight: 800; line-height: 1; transition: transform 0.15s; }
 details[open] > summary.con-flecha::after { transform: rotate(90deg); }
-@media (prefers-reduced-motion: reduce) { summary.con-flecha::after { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .con-flecha::after { transition: none; } }
 
 /*
  * Administrador en celular: los grupos de botones se acomodan en rejillas de 3 por renglón,
