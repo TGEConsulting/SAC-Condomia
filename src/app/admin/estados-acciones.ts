@@ -34,7 +34,7 @@ export async function enviarEstadosDeCuenta(formData: FormData) {
   for (const u of pendientes.slice(0, LOTE)) {
     unidades++;
     for (const d of u.destinatarios) {
-      const { asunto, html } = plantillaEstadoCuenta({ condominio: condominio.nombre, unidad: u.unidad, nombre: d.nombre, periodo: etiqueta, filas: u.filas, pago });
+      const { asunto, html } = plantillaEstadoCuenta({ condominio: condominio.nombre, logoUrl: condominio.logo_url, unidad: u.unidad, nombre: d.nombre, periodo: etiqueta, filas: u.filas, pago });
       const r = await enviarCorreo([d.correo], asunto, html, undefined, responder);
       await supabase
         .from("envios_estado_cuenta")

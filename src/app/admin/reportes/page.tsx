@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { contextoAdmin } from "@/lib/contexto";
 import { correoConfigurado } from "@/lib/envio";
 import { fechaCorta } from "@/lib/fechas";
@@ -6,7 +7,7 @@ import { enviarVistaPrevia, guardarReporte } from "../reportes-acciones";
 import { BotonEnvio } from "../componentes";
 import { Aviso, botonPrimario, campo, Titulo } from "../ui";
 
-export const metadata = { title: "Reporte mensual por correo · Administración" };
+export const metadata = { title: "Reportes mensuales · Administración" };
 
 export default async function Reportes({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { ok, error } = await searchParams;
@@ -21,8 +22,16 @@ export default async function Reportes({ searchParams }: { searchParams: Promise
 
   return (
     <>
-      <Titulo>Reporte mensual por correo</Titulo>
+      <Titulo>Reportes mensuales</Titulo>
       <Aviso ok={ok} error={error} />
+      <section className="mb-8 max-w-2xl border-2 border-navy bg-surface p-4">
+        <h2 className="mb-1 text-xl">Informe para residentes</h2>
+        <p className="mb-3 text-sm text-mute">
+          Ingresos, gastos, saldos, presupuesto, morosidad por casa sin nombres, casas bloqueadas, mantenimiento y avisos de un mes, con el logo del condominio. Lo imprimes, lo guardas en PDF o lo bajas en Excel; no se envía solo.
+        </p>
+        <Link href="/admin/reportes/residentes" className={`${botonPrimario} inline-flex items-center`}>Ver el informe de {etiquetaMes(mesAnteriorMx())}</Link>
+      </section>
+      <h2 className="mb-2 text-2xl">Resumen por correo a la mesa directiva</h2>
       <p className="mb-4 max-w-3xl text-sm text-mute">
         El día 1 de cada mes se envía a la mesa directiva un resumen del mes anterior: cobrado, otros ingresos, gastos aprobados, flujo, gastos por categoría, cuotas vencidas y los diez mayores adeudos. El Excel completo se descarga desde Finanzas.
       </p>

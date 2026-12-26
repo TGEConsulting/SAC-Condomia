@@ -304,17 +304,35 @@ h1, h2, h3 {
   .hoja-sube { animation: none; }
 }
 
+/* Franja de los documentos: azul marino con remate verde. Se imprime a color aunque el navegador quite los fondos. */
+.franja-marca { height: 5px; background: linear-gradient(90deg, #132c4b 70%, #8cc56f 70%); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+/* Documento que se lee en pantalla igual que en papel: siempre claro y con sus colores al imprimir. */
+.papel {
+  color-scheme: light;
+  --ink: #132c4b; --navy: #132c4b; --surface: #ffffff; --white: #ffffff; --bg: #ffffff; --line: #d9dee7; --track: #eef1f6; --mute: #3b4660;
+  --blue: #1d6fa5; --blue-soft: #e3eef6; --red: #a1260f; --red-soft: #fde3de; --amber: #7a4b00; --amber-soft: #fde9c8;
+  color: #132c4b; background: #ffffff;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+@media print {
+  /* La hoja completa es del documento: sin los espacios que en pantalla dejan lugar a las barras. */
+  body:has(.papel, .estado-cuenta) main { padding: 0 !important; }
+  body:has(.papel, .estado-cuenta) div:has(> main) { padding: 0 !important; display: block !important; }
+  .papel { border: 0 !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; max-width: none !important; }
+}
+
 @media print {
   aside, nav, button, .fixed, [aria-label*="modo"] { display: none !important; }
   body { background: #fff; color: #000; }
   /* En papel siempre los colores claros, aunque la pantalla esté en modo oscuro. */
   :root, [data-theme="dark"] {
     color-scheme: light;
-    /* Valores claros de TGE UI (tge-tokens.css). */
-    --ink: #0f172a; --surface: #ffffff; --bg: #ffffff; --line: #e2e8f0; --track: #e2e8f0; --mute: #475569;
-    --green: #003a71; --tge-color-on-primary: #ffffff; --green-soft: #e7f5ec; --verde-texto: #087a37;
-    --orange-dark: #ad4a08; --blue: #1d4ed8; --blue-soft: #e8eefc;
-    --red: #b91c1c; --red-soft: #fdecec; --amber: #b45309; --amber-soft: #fef3e2;
+    /* Los mismos colores que .papel, para que todo lo impreso sea igual. */
+    --ink: #132c4b; --surface: #ffffff; --bg: #ffffff; --line: #d9dee7; --track: #eef1f6; --mute: #3b4660;
+    --green: #132c4b; --tge-color-on-primary: #ffffff; --green-soft: #e7f5ec; --verde-texto: #087a37;
+    --orange-dark: #ad4a08; --blue: #1d6fa5; --blue-soft: #e3eef6;
+    --red: #a1260f; --red-soft: #fde3de; --amber: #7a4b00; --amber-soft: #fde9c8;
   }
 }
 
@@ -379,7 +397,7 @@ nav[aria-label="Navegación principal"] { border-top-left-radius: var(--radio-gr
  * Administrador en celular: cada renglón de una tabla se muestra como una caja, con el nombre de la
  * columna junto a cada dato (las etiquetas las pone TablasCajas a partir del encabezado).
  */
-@media (max-width: 767px) {
+@media screen and (max-width: 767px) {
   .tablas-cajas div:has(> table) { overflow: visible !important; border: 0 !important; background: transparent !important; box-shadow: none !important; }
   .tablas-cajas table { display: block; width: 100%; min-width: 0 !important; }
   .tablas-cajas thead { display: none; }
@@ -409,7 +427,7 @@ nav[aria-label="Navegación principal"] { border-top-left-radius: var(--radio-gr
  * renglones breves; al tocar uno se despliegan debajo las demás celdas. En computadora la tabla no cambia.
  */
 .fila-corta { display: none; }
-@media (max-width: 767px) {
+@media screen and (max-width: 767px) {
   .tablas-cajas table:has(td.fila-corta) { overflow: hidden; border: var(--borde-fino) solid var(--borde-tarjeta); border-radius: var(--radio-tarjeta); background: var(--surface); }
   .tablas-cajas tbody tr:has(> td.fila-corta) { margin: 0; padding: 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; }
   .tablas-cajas tbody tr:has(> td.fila-corta):last-child { border-bottom: 0; }
@@ -428,12 +446,12 @@ nav[aria-label="Navegación principal"] { border-top-left-radius: var(--radio-gr
  * Celular: si algo de la pantalla queda más ancho que el teléfono, se recorta en lugar de ensanchar la página.
  * Una página más ancha que la pantalla hace que la barra inferior fija se desplace al recorrerla.
  */
-@media (max-width: 767px) {
+@media screen and (max-width: 767px) {
   .tablas-cajas { overflow-x: clip; }
 }
 
 /* Tablas angostas que caben en el celular: se quedan como tabla. */
-@media (max-width: 767px) {
+@media screen and (max-width: 767px) {
   .tablas-cajas table.sin-cajas { display: table; }
   .tablas-cajas table.sin-cajas thead { display: table-header-group; }
   .tablas-cajas table.sin-cajas tbody { display: table-row-group; }
@@ -457,7 +475,7 @@ details[open] > summary.con-flecha::after { transform: rotate(90deg); }
  * Administrador en celular: los grupos de botones se acomodan en rejillas de 3 por renglón,
  * ocupando todo el ancho; el texto de cada botón baja de línea en lugar de cortarse.
  */
-@media (max-width: 767px) {
+@media screen and (max-width: 767px) {
   .tablas-cajas .flex-wrap:is(:has(> a.min-h-11), :has(> button.min-h-11)) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
   .tablas-cajas .flex-wrap:is(:has(> a.min-h-11), :has(> button.min-h-11)) > :not(a):not(button) { grid-column: 1 / -1; margin-left: 0; }
   .tablas-cajas .flex-wrap:is(:has(> a.min-h-11), :has(> button.min-h-11)) > :is(a, button) {
@@ -472,7 +490,7 @@ details[open] > summary.con-flecha::after { transform: rotate(90deg); }
  * Administrador en celular: los filtros (formularios que recargan la lista) ocupan todo el renglón,
  * en rejilla de 2 columnas para que ningún texto de las listas se corte; el último control ocupa lo que sobre.
  */
-@media (max-width: 767px) {
+@media screen and (max-width: 767px) {
   .tablas-cajas form[action^="/admin"] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; width: 100%; margin-left: 0; }
   .tablas-cajas form[action^="/admin"] > :is(input, select, button, label) { width: 100%; min-width: 0; margin: 0; }
   .tablas-cajas form[action^="/admin"] > :is(button, label) { font-size: 0.85rem; }
