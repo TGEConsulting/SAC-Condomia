@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ArrowDown } from "lucide-react";
 import { contextoRol } from "@/lib/contexto";
 import { fechaCorta, hoyISO } from "@/lib/fechas";
 import { moduloActivo } from "@/lib/modulos";
@@ -50,8 +51,9 @@ export default async function VisitasEsperadas({ searchParams }: { searchParams:
       {error && !abierto && <p role="alert" className="rounded-lg bg-red-soft p-3 font-semibold text-red">{error === "1" ? "No se pudo registrar: el pase ya no es válido." : error}</p>}
       {okPaquete && <p role="status" className="rounded-lg bg-green-soft p-3 font-semibold">{okPaquete}</p>}
       {/* La lista de quienes ya están dentro va al final: con muchas visitas esperadas, este enlace la deja a un toque. */}
-      <Link href="#dentro" className="flex min-h-11 touch-manipulation items-center text-sm font-semibold underline">
-        Ir a las visitas dentro del condominio ↓
+      <Link href="#dentro" className="flex min-h-12 w-full touch-manipulation items-center justify-center gap-2 rounded-xl border-2 border-navy bg-surface px-4 font-extrabold text-navy active:bg-track focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue">
+        <ArrowDown size={18} aria-hidden />
+        Ir a las visitas dentro del condominio
       </Link>
 
       {(esperadas?.length ?? 0) > 5 && <BuscadorTabla tabla="lista-esperadas" placeholder="Buscar nombre, unidad o código…" />}
