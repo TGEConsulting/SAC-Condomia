@@ -22,3 +22,9 @@ export function autorizacionEntrega(p: { origen?: string | null; modo?: string |
     modo: sinDato ? "Recibida en caseta" : (MODO_ENTREGA[p.modo ?? ""] ?? "Sin indicar"),
   };
 }
+
+/** Etiqueta de una entrega que se cerró sola; nulo si la cerró una persona. */
+export function cierreEntrega(p: { estado: string; cierre_automatico?: boolean | null }) {
+  if (!p.cierre_automatico) return null;
+  return p.estado === "entregado" ? { texto: "Cerrada sin confirmar", tono: "gris" } : { texto: "Venció sin llegar", tono: "gris" };
+}

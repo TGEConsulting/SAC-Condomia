@@ -4,7 +4,9 @@
 - **Notificaciones en la app:** el residente ve una campana con el número de avisos sin leer en el encabezado, y la lista en `/residente/notificaciones`. Se generan solas con:
   - los recordatorios de cobranza cuando el canal «Notificación en la app» está marcado (Cobranza → Recordatorios y recargos);
   - cada comunicado nuevo que publica el administrador.
+  - la pregunta diaria de las 8:45 (hora de México) por las visitas sin salida y las entregas sin confirmar del día anterior: a lo más un aviso de visitas y uno de entregas por casa, sin correo.
 - Solo las reciben los residentes que ya tienen cuenta con su unidad.
+- **Confirmar con el residente:** la casa tiene 3 días desde el registro (o desde la fecha programada de la entrega) para contestar en Visitas → Por confirmar. Sin respuesta se cierra a las 6:32 con el comentario «Se cierra sin confirmar por residente» y sin avisar. «Sigue dentro» y «Aún no llega» empiezan otros 3 días; «No la tengo» la deja abierta y avisa a la administración. Migración: `confirmar_con_residente.sql` (antes que el código). Pruebas: `pruebas/confirmar/preparar.sh`.
 
 ## Push al teléfono (avisos aunque la app esté cerrada)
 Necesita llaves VAPID. **Tú** las generas y las cargas en Vercel (yo no las manejo):

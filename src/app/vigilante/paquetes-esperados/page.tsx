@@ -9,6 +9,7 @@ import { DatosRepartidor } from "../datos-repartidor";
 import { Regreso } from "../regreso";
 import { moduloActivo } from "@/lib/modulos";
 import { Renglon, Renglones } from "@/app/renglon";
+import { cierreEntrega } from "@/lib/entregas";
 
 export const metadata = { title: "Entregas esperadas · Vigilancia" };
 
@@ -126,11 +127,12 @@ export default async function PaquetesEsperados({ searchParams }: { searchParams
                 key={p.id}
                 titulo={`Unidad ${p.unidad ?? "—"}`}
                 detalle={p.mensajeria ?? "Entrega"}
-                estado={<Etiqueta tono={TONO[p.estado]}>{p.cierre_automatico ? "Venció sin llegar" : (ESTADO[p.estado] ?? p.estado)}</Etiqueta>}
+                estado={<Etiqueta tono={cierreEntrega(p)?.tono ?? TONO[p.estado]}>{cierreEntrega(p)?.texto ?? ESTADO[p.estado] ?? p.estado}</Etiqueta>}
               >
                 <p>{p.llegada_en ? `Llegó el ${fechaHora(p.llegada_en)}.` : "Sin hora de llegada registrada."}</p>
                 <p className="break-all">Guía: {p.guia ?? "sin guía"}</p>
                 {MODO[p.modo] && <p className="text-mute">{MODO[p.modo]}</p>}
+                {p.cierre_comentario && <p className="text-mute">{p.cierre_comentario}</p>}
               </Renglon>
             ))}
           </Renglones>
