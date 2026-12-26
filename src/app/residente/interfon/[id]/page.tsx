@@ -7,7 +7,7 @@ import { ChatCaseta } from "@/app/interfon/chat";
 import { mensajesDeCasa } from "@/app/interfon/datos";
 import { Regreso } from "../../regreso";
 import { Tarjeta } from "../../tarjeta";
-import { enviarDesdeCasa, leerEnCasa } from "../acciones";
+import { enviarAudioDesdeCasa, enviarDesdeCasa, leerEnCasa } from "../acciones";
 import { EnPantalla } from "../en-pantalla";
 import { ResponderLlamada } from "../responder";
 
@@ -32,7 +32,7 @@ export default async function LlamadaResidente({ params }: { params: Promise<{ i
         <ResponderLlamada key={`${l.id}/${l.intentos}/${l.estado}/${l.regla_usada_en ?? ""}`} id={l.id} visitante={l.visitante} motivo={l.motivo} estado={l.estado} abierta={abierta} voz={vozActiva(condominio.modulos)} contestada={!!l.contestada_en} porRegla={!!l.regla_usada_en} />
         <p className="mt-3 text-sm text-mute">{abierta ? "" : `${l.visitante} · `}{fechaHora(l.creado_en)}</p>
       </Tarjeta>
-      <ChatCaseta condominioId={condominioId} unidad={unidad} lado="casa" iniciales={await mensajesDeCasa(supabase, condominioId, unidad)} enviar={enviarDesdeCasa} leer={leerEnCasa} />
+      <ChatCaseta condominioId={condominioId} unidad={unidad} lado="casa" iniciales={await mensajesDeCasa(supabase, condominioId, unidad)} enviar={enviarDesdeCasa} enviarAudio={enviarAudioDesdeCasa} leer={leerEnCasa} />
     </>
   );
 }

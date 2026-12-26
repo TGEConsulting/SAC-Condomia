@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, CheckCheck, Check, History, Phone, SendHorizontal, ShieldCheck } from "lucide-react";
+import { ArrowLeft, CheckCheck, Check, History, Phone, SendHorizontal, ShieldCheck, Smile } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { AVISO_LECTURA, RAPIDOS, type Lado, type Mensaje } from "@/lib/interfon";
+import { AVISO_LECTURA, COLUMNAS_MENSAJE, RAPIDOS, type Lado, type Mensaje } from "@/lib/interfon";
+import { AudioMensaje, Microfono, PanelEmojis, type ModoVoz } from "./voz-mensaje";
 import { cn } from "@/components/tge";
 
 const CADA_MS = 4000;
@@ -35,12 +36,13 @@ export type Pantalla = {
  * `enviar` y `leer` son acciones del servidor de cada lado; la lectura va directo a la base, con las reglas de acceso de la tabla.
  * Con `pantalla` ocupa toda la pantalla y tapa las barras de la aplicación; sin ella va dentro de la página (en una llamada).
  */
-export function ChatCaseta({ condominioId, unidad, lado, iniciales, enviar, leer, pantalla, arriba }: {
+export function ChatCaseta({ condominioId, unidad, lado, iniciales, enviar, enviarAudio, leer, pantalla, arriba }: {
   condominioId: string;
   unidad: string;
   lado: Lado;
   iniciales: Mensaje[];
   enviar: (unidad: string, texto: string) => Promise<string | null>;
+  enviarAudio: (unidad: string, ruta: string, segundos: number) => Promise<string | null>;
   leer: (unidad: string) => Promise<void>;
   pantalla?: Pantalla;
   /** Algo que va antes de los mensajes, como el botón para encender los avisos. */
@@ -50,13 +52,17 @@ export function ChatCaseta({ condominioId, unidad, lado, iniciales, enviar, leer
   const [texto, setTexto] = useState("");
   const [fallo, setFallo] = useState("");
   const [enviando, setEnviando] = useState(false);
+  const [emojis, setEmojis] = useState(false);
+  const [voz, setVoz] = useState<ModoVoz>(null);
+  const campo = useRef<HTMLInputElement>(null);
+  const antesDeDictar = useRef("");
   const lista = useRef<HTMLDivElement>(null);
 
   const cargar = useCallback(async () => {
     if (document.visibilityState !== "visible") return;
     const { data, error } = await createClient()
       .from("interfon_mensajes")
-      .select("id, de, texto, leido_en, creado_en")
+      .select(COLUMNAS_MENSAJE)
       .eq("condominio_id", condominioId)
       .eq("unidad", unidad)
       .order("creado_en", { ascending: false })
@@ -103,6 +109,15 @@ export function ChatCaseta({ condominioId, unidad, lado, iniciales, enviar, leer
     void cargar();
   }
 
+  function ponerEmoji(e: string) {
+    const c = campo.current;
+    const ini = c?.selectionStart ?? texto.length;
+    const fin = c?.selectionEnd ?? texto.length;
+    const nuevo = (texto.slice(0, ini) + e + texto.slice(fin)).slice(0, 300);
+    setTexto(nuevo);
+    requestAnimationFrame(() => c?.setSelectionRange(ini + e.length, ini + e.length));
+  }
+
   const titulo = lado === "casa" ? "Mensajes con la caseta" : `Mensajes con la casa ${unidad}`;
   const enfoque = "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue";
 
@@ -126,7 +141,7 @@ export function ChatCaseta({ condominioId, unidad, lado, iniciales, enviar, leer
                     )}
                   >
                     <span className="sr-only">{mio ? "Tú" : lado === "casa" ? "Caseta" : `Casa ${unidad}`}: </span>
-                    <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{m.texto}</p>
+                    {m.audio ? <AudioMensaje ruta={m.audio} segundos={m.segundos} mio={mio} /> : <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{m.texto}</p>}
                     <p className={cn("mt-0.5 flex items-center justify-end gap-1 text-[0.7rem]", mio ? "text-white/75" : "text-mute")}>
                       {hora(m.creado_en)}
                       {mio &&
@@ -163,6 +178,7 @@ export function ChatCaseta({ condominioId, unidad, lado, iniciales, enviar, leer
           </button>
         ))}
       </div>
+      {emojis && voz !== "grabando" && <PanelEmojis alElegir={ponerEmoji} alCerrar={() => setEmojis(false)} />}
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -170,26 +186,64 @@ export function ChatCaseta({ condominioId, unidad, lado, iniciales, enviar, leer
         }}
         className="flex items-center gap-2 px-3 py-2"
       >
-        <label className="min-w-0 flex-1">
-          <span className="sr-only">Escribe un mensaje</span>
-          <input
-            value={texto}
-            onChange={(e) => setTexto(e.target.value)}
-            maxLength={300}
-            autoComplete="off"
-            enterKeyHint="send"
-            placeholder={lado === "casa" ? "Escribe a la caseta" : `Escribe a la casa ${unidad}`}
-            className="min-h-11 w-full rounded-full border border-line bg-bg px-4 text-base text-navy placeholder:text-mute focus:border-navy focus:outline-none"
+        {voz !== "grabando" && (
+          <>
+            <button
+              type="button"
+              onClick={() => setEmojis((v) => !v)}
+              aria-label={emojis ? "Cerrar emojis" : "Emojis"}
+              aria-expanded={emojis}
+              className={cn("flex size-11 shrink-0 touch-manipulation items-center justify-center rounded-full text-mute active:bg-track", emojis && "bg-track text-navy", enfoque)}
+            >
+              <Smile size={22} aria-hidden />
+            </button>
+            <label className="min-w-0 flex-1">
+              <span className="sr-only">Escribe un mensaje</span>
+              <input
+                ref={campo}
+                value={texto}
+                onChange={(e) => setTexto(e.target.value)}
+                maxLength={300}
+                autoComplete="off"
+                enterKeyHint="send"
+                readOnly={voz === "dictando"}
+                placeholder={voz === "dictando" ? "Habla, te escucho…" : lado === "casa" ? "Escribe a la caseta" : `Escribe a la casa ${unidad}`}
+                className={cn("min-h-11 w-full rounded-full border border-line bg-bg px-4 text-base text-navy placeholder:text-mute focus:border-navy focus:outline-none", voz === "dictando" && "border-red")}
+              />
+            </label>
+          </>
+        )}
+        {texto.trim() && voz === null ? (
+          <button
+            disabled={enviando}
+            aria-busy={enviando}
+            aria-label={enviando ? "Enviando" : "Enviar"}
+            className={cn("flex size-11 shrink-0 touch-manipulation items-center justify-center rounded-full bg-orange text-tinta-fija disabled:opacity-50", enfoque)}
+          >
+            <SendHorizontal size={20} aria-hidden />
+          </button>
+        ) : (
+          <Microfono
+            condominioId={condominioId}
+            unidad={unidad}
+            ocupado={enviando}
+            enviarAudio={enviarAudio}
+            alCambiarModo={(m) => {
+              if (m === "dictando") antesDeDictar.current = texto.trim();
+              if (m) setEmojis(false);
+              setVoz(m);
+            }}
+            alDictar={(t, final) => {
+              setTexto([antesDeDictar.current, t].filter(Boolean).join(" ").slice(0, 300));
+              if (final) campo.current?.focus();
+            }}
+            alError={setFallo}
+            alEnviado={() => {
+              setFallo("");
+              void cargar();
+            }}
           />
-        </label>
-        <button
-          disabled={enviando || !texto.trim()}
-          aria-busy={enviando}
-          aria-label={enviando ? "Enviando" : "Enviar"}
-          className={cn("flex size-11 shrink-0 touch-manipulation items-center justify-center rounded-full bg-orange text-tinta-fija disabled:opacity-50", enfoque)}
-        >
-          <SendHorizontal size={20} aria-hidden />
-        </button>
+        )}
       </form>
       {fallo && <p role="alert" className="px-4 pb-2 text-sm font-semibold text-red">{fallo}</p>}
     </div>

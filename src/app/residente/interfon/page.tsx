@@ -5,7 +5,7 @@ import { ChatCaseta } from "@/app/interfon/chat";
 import { mensajesDeCasa } from "@/app/interfon/datos";
 import { Regreso } from "../regreso";
 import { Tarjeta } from "../tarjeta";
-import { enviarDesdeCasa, leerEnCasa } from "./acciones";
+import { enviarAudioDesdeCasa, enviarDesdeCasa, leerEnCasa } from "./acciones";
 
 export const metadata = { title: "Caseta · Residente" };
 
@@ -28,7 +28,7 @@ export default async function Caseta() {
       unidad={unidad}
       lado="casa"
       iniciales={await mensajesDeCasa(supabase, condominioId, unidad)}
-      enviar={enviarDesdeCasa}
+      enviar={enviarDesdeCasa} enviarAudio={enviarAudioDesdeCasa}
       leer={leerEnCasa}
       pantalla={{
         volver: "/residente",

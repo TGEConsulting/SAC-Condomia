@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { contextoRol } from "@/lib/contexto";
 import { ChatCaseta } from "@/app/interfon/chat";
 import { mensajesDeCasa } from "@/app/interfon/datos";
-import { enviarDesdeCaseta, leerEnCaseta } from "../../acciones";
+import { enviarAudioDesdeCaseta, enviarDesdeCaseta, leerEnCaseta } from "../../acciones";
 
 export const metadata = { title: "Mensajes con la casa · Vigilancia" };
 
@@ -18,7 +18,7 @@ export default async function MensajesCasa({ params }: { params: Promise<{ unida
       unidad={unidad}
       lado="caseta"
       iniciales={await mensajesDeCasa(supabase, condominioId, unidad)}
-      enviar={enviarDesdeCaseta}
+      enviar={enviarDesdeCaseta} enviarAudio={enviarAudioDesdeCaseta}
       leer={leerEnCaseta}
       pantalla={{
         volver: "/vigilante/interfon",

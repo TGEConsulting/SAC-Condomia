@@ -7,7 +7,7 @@ import { vozActiva } from "@/lib/voz";
 import { ChatCaseta } from "@/app/interfon/chat";
 import { mensajesDeCasa, reglaDeLlamada } from "@/app/interfon/datos";
 import { Regreso } from "../../../regreso";
-import { enviarDesdeCaseta, leerEnCaseta } from "../../acciones";
+import { enviarAudioDesdeCaseta, enviarDesdeCaseta, leerEnCaseta } from "../../acciones";
 import { EsperaRespuesta } from "./espera";
 
 export const metadata = { title: "Llamada a la casa · Vigilancia" };
@@ -53,7 +53,7 @@ export default async function LlamadaCaseta({ params }: { params: Promise<{ id: 
       <h1 className="text-2xl">Casa {l.unidad}</h1>
       <p className="font-semibold [overflow-wrap:anywhere]">{l.visitante} · {MOTIVOS[l.motivo]}</p>
       <EsperaRespuesta key={l.id} inicial={l} ahoraServidor={ahoraMs()} registro={registro} sinRespuesta={sinRespuesta} avisadas={ordenarAvisadas((avisadas?.data ?? []) as EntregaAvisada[], l.visitante)} falloAvisadas={!!avisadas?.error} voz={vozActiva(condominio.modulos)} />
-      <ChatCaseta condominioId={condominioId} unidad={l.unidad} lado="caseta" iniciales={await mensajesDeCasa(supabase, condominioId, l.unidad)} enviar={enviarDesdeCaseta} leer={leerEnCaseta} />
+      <ChatCaseta condominioId={condominioId} unidad={l.unidad} lado="caseta" iniciales={await mensajesDeCasa(supabase, condominioId, l.unidad)} enviar={enviarDesdeCaseta} enviarAudio={enviarAudioDesdeCaseta} leer={leerEnCaseta} />
     </>
   );
 }

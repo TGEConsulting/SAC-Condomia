@@ -1,13 +1,13 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { ahoraMs } from "@/lib/fechas";
-import { autorizacionVigente, esReglaCasa, estadoVisible, instruccionCaseta, REGLA_INICIAL, VIGENCIA_MS, type EstadoLlamada, type Mensaje, type ReglaCasa, type ReglaVigente } from "@/lib/interfon";
+import { autorizacionVigente, esReglaCasa, estadoVisible, instruccionCaseta, REGLA_INICIAL, VIGENCIA_MS, type EstadoLlamada, type Mensaje, COLUMNAS_MENSAJE, type ReglaCasa, type ReglaVigente } from "@/lib/interfon";
 
 /** Últimos mensajes del hilo de una casa, del más antiguo al más reciente. Lo que se puede leer lo decide la base. */
 export async function mensajesDeCasa(supabase: SupabaseClient, condominioId: string, unidad: string): Promise<Mensaje[]> {
   const { data } = await supabase
     .from("interfon_mensajes")
-    .select("id, de, texto, leido_en, creado_en")
+    .select(COLUMNAS_MENSAJE)
     .eq("condominio_id", condominioId)
     .eq("unidad", unidad)
     .order("creado_en", { ascending: false })
