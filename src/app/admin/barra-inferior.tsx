@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { CalendarDays, CreditCard, Ellipsis, Layers, LayoutDashboard, TriangleAlert, X } from "lucide-react";
+import { CalendarDays, CreditCard, Ellipsis, Layers, LayoutDashboard, TriangleAlert, Wallet, X } from "lucide-react";
 import { moduloDeRuta } from "@/lib/modulos";
 import { enMenu, GRUPOS, ITEMS, seccionActiva, type Grupo } from "./menu";
 import { tipoPestana, useDeslizarPestanas } from "../deslizar";
@@ -16,8 +16,11 @@ const PRINCIPALES = [
   { href: "/admin/servicios", etiqueta: "Programa", icono: CalendarDays },
 ];
 
+/** El Presidente aprueba y paga los gastos: los tiene en la barra en lugar de Programa, que queda en «Más». */
+const DEL_PRESIDENTE = PRINCIPALES.map((i) => (i.href === "/admin/servicios" ? { href: "/admin/gastos", etiqueta: "Gastos", icono: Wallet } : i));
+
 /** Barra inferior del administrador en celular: los módulos más usados y «Más» con todos los demás. */
-export function BarraInferior({ apagados = [], varios = false }: { apagados?: string[]; varios?: boolean }) {
+export function BarraInferior({ apagados = [], varios = false, presidente = false }: { apagados?: string[]; varios?: boolean; presidente?: boolean }) {
   const ruta = usePathname();
   const [mas, setMas] = useState(false);
   const hoja = useRef<HTMLDivElement>(null);
@@ -26,7 +29,7 @@ export function BarraInferior({ apagados = [], varios = false }: { apagados?: st
     const m = moduloDeRuta(href);
     return !m || !apagados.includes(m);
   };
-  const principales = PRINCIPALES.filter((i) => habilitado(i.href));
+  const principales = (presidente && habilitado("/admin/gastos") ? DEL_PRESIDENTE : PRINCIPALES).filter((i) => habilitado(i.href));
   const todos = [...(varios ? [{ href: "/admin/consolidado", etiqueta: "Mis condominios", icono: Layers, grupo: "General" as Grupo }] : []), ...ITEMS.filter((i) => habilitado(i.href) && enMenu(i.href, apagados))];
   const activo = (href: string) => seccionActiva(href, ruta, apagados);
   const enPrincipales = principales.some((i) => activo(i.href));

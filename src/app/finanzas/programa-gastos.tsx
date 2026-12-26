@@ -136,7 +136,7 @@ export async function ProgramaGastosVista({
               <div key={i} className={`min-h-16 border-b border-r border-line p-1 [&:nth-child(7n)]:border-r-0 md:min-h-28 md:p-2 ${d ? "" : "bg-track/50"}`}>
                 {d && (
                   <>
-                    <p className={`mb-1 text-sm font-extrabold tabular-nums ${esHoy ? "inline-flex size-7 items-center justify-center rounded-full bg-primary text-surface" : ""}`}>
+                    <p className={`mb-1 text-sm font-extrabold tabular-nums ${esHoy ? "inline-flex size-7 items-center justify-center rounded-full bg-primary text-primary-foreground" : ""}`}>
                       {d}
                       {esHoy && <span className="sr-only"> (hoy)</span>}
                     </p>

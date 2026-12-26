@@ -37,14 +37,14 @@ export function StatusTimeline({ pasos, actual, className }: StatusTimelineProps
               className={cn(
                 "z-10 flex size-7 shrink-0 items-center justify-center rounded-full border-2 text-xs font-semibold",
                 hecho && "border-success bg-success text-white",
-                enCurso && "border-primary bg-primary-soft text-primary",
+                enCurso && "border-primary bg-primary-soft text-foreground",
                 !hecho && !enCurso && "border-border bg-card text-muted-foreground",
               )}
             >
               {hecho ? <Check className="size-4" /> : i + 1}
             </span>
             <div className="flex flex-col">
-              <span className={cn("text-sm font-medium", enCurso ? "text-primary" : "text-foreground")}>
+              <span className={cn("text-sm font-medium", enCurso ? "font-extrabold text-foreground" : "text-foreground")}>
                 {p.titulo}
                 <span className="sr-only">{hecho ? " (completado)" : enCurso ? " (en curso)" : " (pendiente)"}</span>
               </span>

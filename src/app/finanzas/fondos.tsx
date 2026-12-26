@@ -66,7 +66,7 @@ function TablaFondo({ lista, hasta, anio }: { lista: Renglon[]; hasta: number; a
       {/* Pantalla ancha: tabla por mes */}
       <div className="hidden overflow-x-auto border-2 border-navy bg-surface @3xl:block">
         <table className="w-full min-w-[1100px] border-collapse">
-          <thead className="bg-primary text-surface">
+          <thead className="bg-primary text-primary-foreground">
             <tr>
               <th className="sticky left-0 z-10 bg-primary px-2 py-2 text-left text-xs">CONCEPTO</th>
               {MESES.map((m) => (
@@ -175,7 +175,7 @@ export async function VistaFondos({
         })}
       </div>
       <section id="saldo-total" className="scroll-mt-24 space-y-3">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-2 border-primary bg-primary p-4 text-surface">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-2 border-primary bg-primary p-4 text-primary-foreground">
           <h2 className="text-xl">Saldo total al cierre de {MESES[mesActual - 1].toLowerCase()} {anio}</h2>
           <p className="text-2xl font-extrabold tabular-nums">{num(saldoTotal)}</p>
         </div>

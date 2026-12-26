@@ -57,7 +57,7 @@ export function SubirEstados() {
       {resultados.length > 0 && (
         <ul className="mt-3 space-y-1 text-sm" role="status">
           {resultados.map((r, i) => (
-            <li key={i} className={r.ok ? "text-green-dark" : "font-semibold text-red"}>
+            <li key={i} className={r.ok ? "text-success" : "font-semibold text-red"}>
               {r.ok ? "✓" : "✗"} {r.mensaje}
             </li>
           ))}

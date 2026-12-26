@@ -14,8 +14,8 @@ const variantes: Record<Variante, string> = {
   primary: "bg-primary text-primary-foreground hover:opacity-90",
   /** Verde para aprobar o confirmar, con texto blanco. */
   accent: "bg-accent text-accent-foreground hover:opacity-90",
-  secondary: "border border-border bg-card text-primary hover:bg-primary-soft",
-  ghost: "text-primary hover:bg-primary-soft",
+  secondary: "border border-border bg-card text-foreground hover:bg-primary-soft",
+  ghost: "text-foreground hover:bg-primary-soft",
   danger: "bg-danger text-white hover:opacity-90",
 };
 

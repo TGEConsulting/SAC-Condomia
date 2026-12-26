@@ -2,6 +2,7 @@
 
 import { useRef } from "react";
 import { useFormStatus } from "react-dom";
+import { confirmar } from "../confirmar";
 import { cambiarEnlace, cambiarVisibilidad } from "./cuestionarios-acciones";
 
 function Texto({ etiqueta }: { etiqueta: string }) {
@@ -18,10 +19,11 @@ function Casilla({ accion, nombre, activa, etiqueta, confirmarAlActivar }: { acc
           name={nombre}
           type="checkbox"
           defaultChecked={activa}
-          onChange={(e) => {
+          onChange={async (e) => {
+            const casilla = e.target;
             // Activar puede avisar a los residentes: se confirma antes; desactivar se guarda de inmediato.
-            if (confirmarAlActivar && e.target.checked && !window.confirm(confirmarAlActivar)) {
-              e.target.checked = false;
+            if (confirmarAlActivar && casilla.checked && !(await confirmar(confirmarAlActivar, { accion: "Mostrar" }))) {
+              casilla.checked = false;
               return;
             }
             form.current?.requestSubmit();

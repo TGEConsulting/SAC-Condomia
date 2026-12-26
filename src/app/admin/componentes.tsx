@@ -1,7 +1,8 @@
 "use client";
 
 import { useFormStatus } from "react-dom";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { confirmar } from "../confirmar";
 
 /** Botón de envío que se bloquea y muestra «Guardando…» mientras el formulario se procesa. */
 export function BotonEnvio({
@@ -23,6 +24,25 @@ export function BotonEnvio({
   );
 }
 
+/**
+ * Detiene el primer clic, pregunta y, si la respuesta es sí, repite el clic para enviar el formulario con ese mismo botón.
+ * Antes de preguntar revisa los campos obligatorios, para no confirmar algo que no se va a enviar.
+ */
+export function preguntarAntes(e: React.MouseEvent<HTMLButtonElement>, confirmado: React.RefObject<boolean>, mensaje: string, accion?: string) {
+  if (confirmado.current) {
+    confirmado.current = false;
+    return;
+  }
+  e.preventDefault();
+  const boton = e.currentTarget;
+  if (boton.form && !boton.formNoValidate && !boton.form.noValidate && !boton.form.reportValidity()) return;
+  void confirmar(mensaje, { accion }).then((si) => {
+    if (!si || !boton.isConnected) return;
+    confirmado.current = true;
+    boton.click();
+  });
+}
+
 /** Botón que pide confirmación antes de enviar el formulario (acciones que no se pueden deshacer). */
 export function BotonConfirmar({
   children,
@@ -41,6 +61,7 @@ export function BotonConfirmar({
   formNoValidate?: boolean;
 }) {
   const { pending } = useFormStatus();
+  const confirmado = useRef(false);
   return (
     <button
       aria-label={etiqueta}
@@ -48,9 +69,7 @@ export function BotonConfirmar({
       formNoValidate={formNoValidate}
       disabled={pending}
       className={`${className} disabled:opacity-60`}
-      onClick={(e) => {
-        if (!window.confirm(mensaje)) e.preventDefault();
-      }}
+      onClick={(e) => preguntarAntes(e, confirmado, mensaje, typeof children === "string" ? children : undefined)}
     >
       {pending ? "Un momento…" : children}
     </button>

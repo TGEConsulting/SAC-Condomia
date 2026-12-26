@@ -75,7 +75,7 @@ function EstadoMovil({ ef }: { ef: EstadoFinanciero }) {
   const sec = (t: string) => <p className="border-b border-line bg-blue-soft px-3 py-1.5 text-xs font-extrabold text-blue">{t}</p>;
   return (
     <div className="border-2 border-navy bg-surface @3xl:hidden">
-      <p className="border-b border-line bg-primary px-3 py-2 text-xs font-extrabold text-surface">Toca un concepto para ver el detalle por mes · {ef.anio}</p>
+      <p className="border-b border-line bg-primary px-3 py-2 text-xs font-extrabold text-primary-foreground">Toca un concepto para ver el detalle por mes · {ef.anio}</p>
       {sec("INGRESOS")}
       {ef.ingresos.map((f) => (
         <FilaMovil key={f.concepto} f={f} />
@@ -124,7 +124,7 @@ function TablaEstadoAncha({ ef }: { ef: EstadoFinanciero }) {
   return (
     <div className="hidden overflow-x-auto border-2 border-navy bg-surface @3xl:block">
       <table className="w-full min-w-[1100px] border-collapse">
-        <thead className="bg-primary text-surface">
+        <thead className="bg-primary text-primary-foreground">
           <tr>
             <th className="sticky left-0 z-10 bg-primary px-2 py-2 text-left text-xs">CONCEPTO</th>
             {MESES.map((m) => (
@@ -424,7 +424,7 @@ export async function VistaPresupuesto({ supabase, condominioId, anio }: { supab
           </p>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[560px] text-left text-sm tabular-nums">
-              <thead className="bg-primary text-surface">
+              <thead className="bg-primary text-primary-foreground">
                 <tr>
                   {["Concepto", "Mensual", "Anual", "Acumulado"].map((h) => (
                     <th key={h} className="px-3 py-2 text-xs">
@@ -492,7 +492,7 @@ export async function VistaPresupuesto({ supabase, condominioId, anio }: { supab
         </div>
         <div className="hidden overflow-x-auto border-2 border-navy bg-surface @3xl:block">
           <table className="w-full min-w-[860px] text-left text-sm tabular-nums">
-            <thead className="bg-primary text-surface">
+            <thead className="bg-primary text-primary-foreground">
               <tr>
                 {["Categoría", "Presupuesto mensual", "Presupuesto anual", "Presupuesto acumulado", "Gasto real", "Diferencia", "% ejercido"].map((h) => (
                   <th key={h} className="px-3 py-2 text-xs">
@@ -635,7 +635,7 @@ export async function PanelFinanzas({
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[560px] text-left text-sm tabular-nums">
-                  <thead className="bg-primary text-surface">
+                  <thead className="bg-primary text-primary-foreground">
                     <tr>
                       {["Año", "Cuota ordinaria", "Fondo de reserva", "Cuota extraordinaria", "Total"].map((h) => (
                         <th key={h} className="px-3 py-2 text-xs">
@@ -723,7 +723,7 @@ export async function PanelFinanzas({
 
         <div className="hidden overflow-x-auto border-2 border-navy bg-surface @3xl:block">
           <table className="w-full min-w-[760px] text-left text-sm">
-            <thead className="bg-primary text-surface">
+            <thead className="bg-primary text-primary-foreground">
               <tr>
                 {["Mes", "Cuotas (sin recargos)", "Cuotas cobradas", "Pendientes de cobrar", "% de morosidad", ultimaFoto ? `Cambio vs foto del ${fechaLarga(ultimaFoto.fecha)}` : ""].filter(Boolean).map((h) => (
                   <th key={h} className="px-3 py-2 text-xs">
@@ -935,7 +935,7 @@ export async function PanelFinanzas({
         </div>
         <div className="hidden overflow-x-auto border-2 border-navy bg-surface @3xl:block">
           <table className="w-full min-w-[1040px] text-left text-sm">
-            <thead className="bg-primary text-surface">
+            <thead className="bg-primary text-primary-foreground">
               <tr>
                 {columnas.map((h) => (
                   <th key={h} className="px-3 py-2 text-xs">

@@ -402,7 +402,7 @@ export function Microfono({ condominioId, unidad, ocupado, enviarAudio, alDictar
             </span>
           </button>
           <button role="menuitem" type="button" onClick={dictar} className={cn("flex min-h-14 w-full items-center gap-3 border-t border-line px-4 text-left active:bg-track", enfoque)}>
-            <Type size={20} aria-hidden className="shrink-0 text-green" />
+            <Type size={20} aria-hidden className="shrink-0 text-success" />
             <span>
               <span className="block font-extrabold">Dictar mensaje</span>
               <span className="block text-xs text-mute">Hablas y se escribe solo</span>

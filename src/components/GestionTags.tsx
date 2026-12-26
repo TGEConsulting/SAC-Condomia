@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { confirmar } from "@/app/confirmar";
 
 export interface UnidadOpcion {
   numero: string;
@@ -98,7 +99,7 @@ export function GestionTags({ unidades, residentes, tags }: Props) {
   }
 
   async function handleEliminarTag(t: TagFila) {
-    if (!window.confirm(`¿Eliminar el tag ${t.tipo} ${t.card_no} de la unidad ${t.unidad}? Dejará de abrir la puerta.`)) return;
+    if (!(await confirmar(`¿Eliminar el tag ${t.tipo} ${t.card_no} de la unidad ${t.unidad}? Dejará de abrir la puerta.`, { accion: "Eliminar" }))) return;
     setOcupado(t.id);
     setAviso(null);
     await llamar("DELETE", "/api/tags", { id: t.id });

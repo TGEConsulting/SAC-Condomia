@@ -5,7 +5,7 @@ import { TablasCajas } from "../admin/tablas-cajas";
 import { BarraContador } from "./barra";
 
 export default async function ContadorLayout({ children }: { children: React.ReactNode }) {
-  const { supabase, user, condominio } = await contextoRol(["contador"]);
+  const { supabaseBase: supabase, user, condominio } = await contextoRol(["contador"]);
   const { data: perfil } = await supabase.from("perfiles").select("es_superadmin, nombre").eq("id", user.id).single();
   return (
     <div className="suave tablas-cajas min-h-dvh pt-[calc(4rem+env(safe-area-inset-top))]">

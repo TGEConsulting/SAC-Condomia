@@ -42,11 +42,11 @@ export default async function VigilanteLayout({ children }: { children: React.Re
           </Link>
         </div>
       </header>
-      <div className="space-y-4 p-4">
+      <main className="space-y-4 p-4">
         <AvisoPrivacidad supabase={supabase} userId={user.id} />
         <AvisoApp />
         {children}
-      </div>
+      </main>
       <NavRol items={items} />
     </div>
   );
