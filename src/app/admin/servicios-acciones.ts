@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { contextoAdmin } from "@/lib/contexto";
 import { hoyISO } from "@/lib/fechas";
 import { despacharPush } from "@/lib/push";
+import { adminClient } from "@/lib/supabase/admin";
+import { difundirAvisoServicio } from "@/lib/aviso-servicio";
 import { CLAVES_SERVICIO, ESTADOS_SERVICIO, infoServicio, type RespuestaServicio } from "@/lib/servicios";
 
 const texto = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
@@ -29,11 +31,22 @@ const fechaLarga = (f: string) => new Date(`${f}T12:00:00Z`).toLocaleDateString(
 const diasEntre = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
 const sumarDias = (f: string, n: number) => new Date(Date.parse(f) + n * 86400000).toISOString().slice(0, 10);
 
-/** Aviso inmediato a los residentes (en la app y push). */
-async function avisar(titulo: string, e: { fecha: string; hora: string | null; lugar: string | null }, ctx: Awaited<ReturnType<typeof contextoAdmin>>) {
-  const partes = [fechaLarga(e.fecha), e.hora, e.lugar].filter(Boolean);
-  await ctx.supabase.rpc("notificar", { p_condominio: ctx.condominioId, p_titulo: titulo, p_cuerpo: partes.join(" · "), p_url: "/residente/servicios", p_unidad: null });
-  await despacharPush().catch(() => 0);
+type Medios = { app: boolean; correo: boolean; mensaje: string | null };
+
+/** Aviso inmediato a los residentes por los medios elegidos (aplicación con push y/o correo). */
+async function avisar(titulo: string, e: { fecha: string; hora: string | null; lugar: string | null }, medios: Medios, ctx: Awaited<ReturnType<typeof contextoAdmin>>) {
+  const cuando = [fechaLarga(e.fecha), e.hora, e.lugar].filter(Boolean).join(" · ");
+  const r = await difundirAvisoServicio(adminClient(), { id: ctx.condominioId, nombre: ctx.condominio.nombre }, { titulo, cuando, mensaje: medios.mensaje }, medios);
+  if (r.notificaciones) await despacharPush().catch(() => 0);
+  return r;
+}
+
+/** «Avisado en la aplicación a 40 residentes y por correo a 35.» */
+function resumen(r: { notificaciones: number; correos: number; fallidos: number } | null): string {
+  if (!r) return "";
+  const partes = [r.notificaciones ? `en la aplicación a ${r.notificaciones} residentes` : "", r.correos ? `por correo a ${r.correos}` : ""].filter(Boolean);
+  const falla = r.fallidos ? ` ${r.fallidos} correos no se pudieron enviar.` : "";
+  return partes.length ? ` Avisado ${partes.join(" y ")}.${falla}` : falla;
 }
 
 /** Crea (con repetición opcional) o modifica un servicio programado, solo o junto con su serie. */
@@ -47,7 +60,11 @@ export async function guardarServicio(formData: FormData): Promise<RespuestaServ
   const fin = texto(formData, "hora_fin");
   const estado = texto(formData, "estado") || "programado";
   const titulo = texto(formData, "titulo") || infoServicio(servicio).etiqueta;
-  const avisarRes = formData.get("avisar") === "on";
+  const avisoApp = formData.get("aviso_app") === "on";
+  const avisoCorreo = formData.get("aviso_correo") === "on";
+  const avisoMensaje = texto(formData, "aviso_mensaje") || null;
+  const avisarRes = avisoApp || avisoCorreo;
+  const medios: Medios = { app: avisoApp, correo: avisoCorreo, mensaje: avisoMensaje };
 
   if (!CLAVES_SERVICIO.includes(servicio)) return falla("Elige el tipo de servicio.");
   if (!fechaOk(fecha)) return falla("Indica una fecha válida.");
@@ -56,6 +73,7 @@ export async function guardarServicio(formData: FormData): Promise<RespuestaServ
   if (inicio && fin && fin <= inicio) return falla("La hora de fin debe ser posterior a la de inicio.");
   if (!(ESTADOS_SERVICIO as readonly string[]).includes(estado)) return falla("Estado inválido.");
   if (titulo.length > 80) return falla("El título es demasiado largo (máximo 80 caracteres).");
+  if (avisoMensaje && avisoMensaje.length > 300) return falla("El mensaje del aviso es demasiado largo (máximo 300 caracteres).");
 
   const base = {
     servicio,
@@ -66,6 +84,9 @@ export async function guardarServicio(formData: FormData): Promise<RespuestaServ
     lugar: texto(formData, "lugar") || null,
     proveedor: texto(formData, "proveedor") || null,
     avisar_residentes: avisarRes,
+    aviso_app: avisoApp,
+    aviso_correo: avisoCorreo,
+    aviso_mensaje: avisoMensaje,
   };
   const hoy = hoyISO();
   const notificable = avisarRes && fecha >= hoy;
@@ -75,6 +96,7 @@ export async function guardarServicio(formData: FormData): Promise<RespuestaServ
     const { data: previo } = await supabase.from("servicios_programados").select("fecha, estado, hora_inicio, serie_id").eq("id", id).eq("condominio_id", condominioId).maybeSingle();
     if (!previo) return falla("El servicio ya no existe.");
     const alcance = texto(formData, "alcance");
+    const reenviar = formData.get("reenviar") === "on";
     const cambioHorario = previo.fecha !== fecha || (previo.hora_inicio ?? "").slice(0, 5) !== inicio;
     if (previo.serie_id && (alcance === "siguientes" || alcance === "serie")) {
       let consulta = supabase.from("servicios_programados").select("*").eq("serie_id", previo.serie_id).eq("condominio_id", condominioId);
@@ -97,14 +119,16 @@ export async function guardarServicio(formData: FormData): Promise<RespuestaServ
       const { error } = await supabase.from("servicios_programados").upsert(nuevas);
       if (error) return falla("No se pudo guardar la serie. Intenta de nuevo.");
       const proxima = nuevas.filter((f) => f.fecha >= hoy).sort((x, y) => x.fecha.localeCompare(y.fecha))[0];
+      let enviado = null;
       if (avisarRes && proxima) {
         const datos = { fecha: proxima.fecha, hora: inicio || null, lugar: base.lugar };
-        if (estado === "cancelado" && previo.estado !== "cancelado") await avisar(`Serie cancelada: ${titulo}`, datos, ctx);
-        else if (estado === "programado" && cambioHorario) await avisar(`Serie reprogramada: ${titulo}`, datos, ctx);
+        if (estado === "cancelado" && previo.estado !== "cancelado") enviado = await avisar(`Serie cancelada: ${titulo}`, datos, medios, ctx);
+        else if (estado === "programado" && cambioHorario) enviado = await avisar(`Serie reprogramada: ${titulo}`, datos, medios, ctx);
+        else if (estado === "programado" && reenviar) enviado = await avisar(`Aviso: ${titulo}`, datos, medios, ctx);
       }
       revalidatePath("/admin/servicios");
       revalidatePath("/residente/servicios");
-      return { ok: true, mensaje: `Se actualizaron ${nuevas.length} servicios de la serie.` };
+      return { ok: true, mensaje: `Se actualizaron ${nuevas.length} servicios de la serie.${resumen(enviado)}` };
     }
     const { error } = await supabase
       .from("servicios_programados")
@@ -113,11 +137,14 @@ export async function guardarServicio(formData: FormData): Promise<RespuestaServ
       .eq("id", id)
       .eq("condominio_id", condominioId);
     if (error) return falla("No se pudo guardar el cambio. Intenta de nuevo.");
-    if (notificable && estado === "cancelado" && previo.estado !== "cancelado") await avisar(`Servicio cancelado: ${titulo}`, { fecha, hora: inicio || null, lugar: base.lugar }, ctx);
-    else if (notificable && estado === "programado" && cambioHorario) await avisar(`Servicio reprogramado: ${titulo}`, { fecha, hora: inicio || null, lugar: base.lugar }, ctx);
+    const datos = { fecha, hora: inicio || null, lugar: base.lugar };
+    let enviado = null;
+    if (notificable && estado === "cancelado" && previo.estado !== "cancelado") enviado = await avisar(`Servicio cancelado: ${titulo}`, datos, medios, ctx);
+    else if (notificable && estado === "programado" && cambioHorario) enviado = await avisar(`Servicio reprogramado: ${titulo}`, datos, medios, ctx);
+    else if (notificable && estado === "programado" && reenviar) enviado = await avisar(`Aviso: ${titulo}`, datos, medios, ctx);
     revalidatePath("/admin/servicios");
     revalidatePath("/residente/servicios");
-    return { ok: true, mensaje: "Servicio actualizado." };
+    return { ok: true, mensaje: `Servicio actualizado.${resumen(enviado)}` };
   }
 
   const repetir = texto(formData, "repetir");
@@ -126,12 +153,12 @@ export async function guardarServicio(formData: FormData): Promise<RespuestaServ
   const serie = veces > 1 ? crypto.randomUUID() : null;
   const { error } = await supabase.from("servicios_programados").insert(fechas.map((f) => ({ ...base, fecha: f, estado: "programado", serie_id: serie, condominio_id: condominioId, creado_por: user.id })));
   if (error) return falla("No se pudo guardar el servicio. Intenta de nuevo.");
-  if (notificable) {
-    await avisar(veces > 1 ? `Nuevo servicio programado (${repetir}): ${titulo}` : `Servicio programado: ${titulo}`, { fecha, hora: inicio || null, lugar: base.lugar }, ctx);
-  }
+  const enviado = notificable
+    ? await avisar(veces > 1 ? `Nuevo servicio programado (${repetir}): ${titulo}` : `Servicio programado: ${titulo}`, { fecha, hora: inicio || null, lugar: base.lugar }, medios, ctx)
+    : null;
   revalidatePath("/admin/servicios");
   revalidatePath("/residente/servicios");
-  return { ok: true, mensaje: veces > 1 ? `Se programaron ${veces} servicios.` : "Servicio programado." };
+  return { ok: true, mensaje: `${veces > 1 ? `Se programaron ${veces} servicios.` : "Servicio programado."}${resumen(enviado)}` };
 }
 
 /** Elimina un servicio, o toda su serie repetitiva. */
