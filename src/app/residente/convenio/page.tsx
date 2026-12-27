@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Enlace as Link } from "@/app/enlace";
 import { contextoRol } from "@/lib/contexto";
 import { ABIERTOS, cargarMiConvenio, fechaPago, planDePagos } from "@/lib/convenios";
 import { mxn } from "@/lib/finanzas";

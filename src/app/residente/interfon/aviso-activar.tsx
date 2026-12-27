@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { Enlace as Link } from "@/app/enlace";
 import { useEffect, useState } from "react";
 import { BellRing, ChevronRight } from "lucide-react";
 import { appCelular } from "../app-celular";

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Enlace as Link } from "@/app/enlace";
 import { contextoAdmin } from "@/lib/contexto";
 import { PanelFinanzas } from "@/app/finanzas/vistas";
 import { botonPrimario, botonSecundario, Titulo } from "../ui";

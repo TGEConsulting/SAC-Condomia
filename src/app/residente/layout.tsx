@@ -1,6 +1,6 @@
 import { ahoraMs } from "@/lib/fechas";
 import { contextoRol } from "@/lib/contexto";
-import Link from "next/link";
+import { EnlaceMenu as Link } from "../enlace-menu";
 import { Bell } from "lucide-react";
 import { NavInferior } from "./nav";
 import { FondoTemporada } from "../fondo-temporada";

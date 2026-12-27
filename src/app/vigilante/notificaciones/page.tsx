@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Enlace as Link } from "@/app/enlace";
 import { contextoRol } from "@/lib/contexto";
 import { cerrarSesion } from "@/app/acciones";
 import { Tarjeta } from "../../residente/tarjeta";

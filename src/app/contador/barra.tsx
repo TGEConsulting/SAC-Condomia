@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import Link from "next/link";
+import { EnlaceMenu as Link } from "../enlace-menu";
 import { usePathname } from "next/navigation";
 import { CalendarDays, ChartColumn, ChevronDown, CreditCard, Wallet } from "lucide-react";
 import { cerrarSesion } from "../acciones";

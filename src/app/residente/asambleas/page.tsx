@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Enlace as Link } from "@/app/enlace";
 import { contextoRol } from "@/lib/contexto";
 import { fechaHora } from "@/lib/fechas";
 import { Etiqueta } from "@/app/admin/ui";

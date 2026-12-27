@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Enlace as Link } from "@/app/enlace";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fechaHora } from "@/lib/fechas";
 import { BuscadorTabla } from "@/app/admin/componentes";

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Enlace as Link } from "@/app/enlace";
 import { contextoAdmin } from "@/lib/contexto";
 import { fechaCorta, fechaHora } from "@/lib/fechas";
 import { urlsFirmadas } from "@/lib/fotos";

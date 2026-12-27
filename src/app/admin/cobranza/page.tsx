@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Enlace as Link } from "@/app/enlace";
 import { redirect } from "next/navigation";
 import { conVenceEfectivo, vencioSuMes } from "@/lib/cuotas";
 import { conOrden, leerOrden, ordenarLista, type CamposOrden } from "../orden-tabla";

@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import Link from "next/link";
+import { Enlace as Link } from "@/app/enlace";
 import { conVenceEfectivo } from "@/lib/cuotas";
 import { contextoRol } from "@/lib/contexto";
 import { fechaCorta } from "@/lib/fechas";

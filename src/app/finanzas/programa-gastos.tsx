@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Enlace as Link } from "@/app/enlace";
 import { cuentaDeshabilitada, cuentaPorDefecto } from "@/lib/cuentas";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { hoyISO } from "@/lib/fechas";
