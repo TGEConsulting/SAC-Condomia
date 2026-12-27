@@ -15,6 +15,7 @@ const ENTIDADES: Record<string, string> = {
   unidad: "Unidades",
   cuenta: "Cuentas",
   reglas: "Reglas de cobranza",
+  convenio: "Convenios de pago",
   contacto: "Directorio",
   periodo: "Cierres de periodo",
   sos: "Alertas SOS",
@@ -29,6 +30,8 @@ const CAMPOS: Record<string, string> = {
   recargo_valor: "Valor del recargo", dias_gracia: "Días de gracia", auto_generar_cuotas: "Generar cuotas solas",
   dia_generacion: "Día de generación", dia_vencimiento: "Día de vencimiento", auto_recargos: "Recargos automáticos",
   auto_recordatorios: "Recordatorios automáticos", motivo: "Motivo", atendida: "Atendida", rol: "Rol", unidad: "Unidad",
+  convenio_max_pagos: "Convenios: pagos como máximo", convenio_dias_espera: "Convenios: días de espera", convenio_cuotas_revision: "Convenios: cuotas para revisión legal",
+  convenio_meses_renovar: "Convenios: meses para pedir otro", convenio_marca_hasta: "Convenios: último día de la marca manual",
 };
 const TONO: Record<string, string> = { crear: "verde", editar: "azul", eliminar: "rojo", cerrar: "gris", reabrir: "ambar", ingreso: "azul" };
 const VERBO: Record<string, string> = { crear: "Creó", editar: "Modificó", eliminar: "Eliminó", cerrar: "Cerró", reabrir: "Reabrió", ingreso: "Ingresó" };

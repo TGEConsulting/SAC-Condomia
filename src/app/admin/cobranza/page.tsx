@@ -141,6 +141,9 @@ export default async function Cobranza({
           <Link href="/admin/cobranza/bloqueadas" className="flex min-h-11 items-center border-2 border-navy bg-surface px-4 font-extrabold">
             Unidades bloqueadas
           </Link>
+          <Link href="/admin/cobranza/convenios" className="flex min-h-11 items-center border-2 border-navy bg-surface px-4 font-extrabold">
+            Convenios de pago
+          </Link>
           <Link href="/admin/cobranza/reporte" className="flex min-h-11 items-center border-2 border-navy bg-surface px-4 font-extrabold">
             Reporte por mes
           </Link>

@@ -33,6 +33,7 @@ const EVIDENCIAS: Record<string, string[]> = {
   rondas: ["Incidencias y rondas", "Fotos de rondas"],
   incidencias: ["Incidencias y rondas", "Fotos de incidencias"],
   firmas: ["Comunicados", "Firmas"],
+  convenios: ["Pagos y cobranza", "Convenios firmados"],
 };
 
 export type ResultadoOneDrive = { cuenta?: string; excel: number; archivos: number; pendientes: boolean; errores: string[]; fecha: string };

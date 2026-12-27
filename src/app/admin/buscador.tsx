@@ -40,6 +40,7 @@ const DENTRO: { href: string; etiqueta: string; claves: string }[] = [
   { href: "/admin/cobranza/reporte", etiqueta: "Reporte de cobranza por mes", claves: "cobrado pendiente excel" },
   { href: "/admin/cobranza/unidades", etiqueta: "Unidades y cuotas", claves: "casas cuota mensual propietario" },
   { href: "/admin/cobranza/bloqueadas", etiqueta: "Unidades bloqueadas", claves: "convenio restricción adeudo morosos" },
+  { href: "/admin/cobranza/convenios", etiqueta: "Convenios de pago", claves: "autorizar plazos parcialidades adeudo capturar" },
   { href: "/admin/cobranza/automatizada", etiqueta: "Recordatorios y recargos", claves: "automático cobrar interés" },
   { href: "/admin/finanzas/conciliacion", etiqueta: "Conciliar movimientos del banco", claves: "conciliación depósitos retiros" },
   { href: "/admin/finanzas/cuentas", etiqueta: "Cuentas del banco y CLABE", claves: "saldo pagar transferencia" },

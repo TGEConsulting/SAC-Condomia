@@ -23,6 +23,7 @@ const MADRE: [string, string][] = [
   ["/residente/aviso", "/residente/perfil"],
   ["/residente/estados-bancarios", "/residente/perfil"],
   ["/residente/recibo", "/residente/perfil"],
+  ["/residente/convenio", "/residente/perfil"],
   ["/residente/comite", "/residente"],
   ["/residente/interfon", "/residente"],
 ];

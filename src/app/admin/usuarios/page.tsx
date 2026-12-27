@@ -3,7 +3,7 @@ import Link from "next/link";
 import { contextoAdmin } from "@/lib/contexto";
 import { fechaCorta, hoyISO } from "@/lib/fechas";
 import { invitarUsuario } from "../acciones";
-import { alternarComite, alternarPresidente, reactivarAcceso, revocarAcceso, revocarInvitacion } from "../usuarios-acciones";
+import { alternarComite, alternarPresidente, alternarSecretario, reactivarAcceso, revocarAcceso, revocarInvitacion } from "../usuarios-acciones";
 import { BotonConfirmar, BotonCopiar, BotonEnvio } from "../componentes";
 import { Aviso, botonPrimario, botonSecundario, campo, celda, Etiqueta, paginar, Paginas, Tabla, Titulo } from "../ui";
 import { FilaCorta } from "@/app/renglon";
@@ -24,7 +24,7 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
   const q = (qCruda ?? "").trim().toLowerCase().slice(0, 60);
   const { supabase, user, condominioId } = await contextoAdmin();
   const [{ data: ins }, { data: invs }] = await Promise.all([
-    supabase.from("inscripciones").select("id, user_id, rol, unidad, estado, presidente, comite").eq("condominio_id", condominioId).order("creado_en"),
+    supabase.from("inscripciones").select("id, user_id, rol, unidad, estado, presidente, comite, secretario").eq("condominio_id", condominioId).order("creado_en"),
     supabase
       .from("invitaciones")
       .select("id, codigo, rol, unidad, expira_en, usada_por")
@@ -66,7 +66,7 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
       >
         <h2 className="text-xl md:col-span-3">Invitar usuario</h2>
         <p className="text-sm text-mute md:col-span-3">
-          El comité entra como residente y además ve el reporte financiero (solo lectura). El Presidente es un administrador que también aprueba y paga los gastos; lo nombra el superadministrador.
+          El comité entra como residente y además ve el reporte financiero (solo lectura). El Presidente es un administrador que también aprueba y paga los gastos; lo nombra el superadministrador. El Secretario solo autoriza el convenio de pago de la casa del Presidente; también lo nombra el superadministrador.
         </p>
         <label className="block">
           <span className="text-sm font-semibold">Rol</span>
@@ -102,11 +102,12 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
       <Tabla columnas={["Usuario", "Rol", "Unidad", "Estado", ""]} vacio="Sin usuarios.">
         {p.filas.map((i) => (
           <tr key={i.id}>
-            <FilaCorta titulo={nombres.get(i.user_id) ?? "Sin nombre"} detalle={[i.presidente ? "Presidente" : i.rol === "comite" ? "Residente" : ROLES[i.rol], i.unidad ? `unidad ${i.unidad}` : null, i.comite || i.rol === "comite" ? "comité" : null].filter(Boolean).join(" · ")} estado={<Etiqueta tono={i.estado === "activo" ? "verde" : i.estado === "invitado" ? "ambar" : "rojo"}>{i.estado}</Etiqueta>} />
+            <FilaCorta titulo={nombres.get(i.user_id) ?? "Sin nombre"} detalle={[i.presidente ? "Presidente" : i.rol === "comite" ? "Residente" : ROLES[i.rol], i.unidad ? `unidad ${i.unidad}` : null, i.comite || i.rol === "comite" ? "comité" : null, i.secretario ? "Secretario" : null].filter(Boolean).join(" · ")} estado={<Etiqueta tono={i.estado === "activo" ? "verde" : i.estado === "invitado" ? "ambar" : "rojo"}>{i.estado}</Etiqueta>} />
             <td className={`${celda} font-semibold`}>{nombres.get(i.user_id) ?? "—"}</td>
             <td className={celda}>
               {i.presidente ? "Presidente" : i.rol === "comite" ? "Residente" : ROLES[i.rol]}
               {(i.comite || i.rol === "comite") && <span className="block text-xs font-semibold text-mute">Comité</span>}
+              {i.secretario && <span className="block text-xs font-semibold text-mute">Secretario</span>}
             </td>
             <td className={celda}>{i.unidad ?? "—"}</td>
             <td className={celda}>
@@ -119,6 +120,11 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
               {i.estado === "activo" && i.rol === "residente" && (
                 <form action={alternarComite.bind(null, i.id, !i.comite)}>
                   <BotonConfirmar className={botonSecundario} mensaje={i.comite ? `¿Quitar del comité a ${nombres.get(i.user_id) ?? "este residente"}?` : `¿Hacer comité a ${nombres.get(i.user_id) ?? "este residente"}? Podrá ver el reporte financiero.`}>{i.comite ? "Quitar del comité" : "Hacer comité"}</BotonConfirmar>
+                </form>
+              )}
+              {superadmin && i.estado === "activo" && i.rol === "residente" && (
+                <form action={alternarSecretario.bind(null, i.id, !i.secretario)}>
+                  <BotonConfirmar className={botonSecundario} mensaje={i.secretario ? `¿Quitar como Secretario a ${nombres.get(i.user_id) ?? "este residente"}?` : `¿Nombrar Secretario a ${nombres.get(i.user_id) ?? "este residente"}? Podrá autorizar el convenio de pago de la casa del Presidente.`}>{i.secretario ? "Quitar Secretario" : "Nombrar Secretario"}</BotonConfirmar>
                 </form>
               )}
               {superadmin && i.estado === "activo" && i.rol === "administrador" && (
