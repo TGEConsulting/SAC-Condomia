@@ -1,8 +1,12 @@
+import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { cargarMiConvenio, type MiConvenio } from "@/lib/convenios";
+import { botonPrimario, botonSecundario } from "../admin/ui";
+import { EstadoConvenio } from "../convenio-vista";
 
 const MXN = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
 
-export type Bloqueo = { morosidad: boolean; fondo: boolean; desde: string | null; saldoMorosidad: number; saldoFondo: number; umbral: number };
+export type Bloqueo = { convenio: MiConvenio | null; morosidad: boolean; fondo: boolean; desde: string | null; saldoMorosidad: number; saldoFondo: number; umbral: number };
 
 /** Situación de la unidad frente al bloqueo de reservaciones y pases (morosidad y fondo de reserva). */
 export async function cargarBloqueo(supabase: SupabaseClient, condominioId: string, unidad: string | null): Promise<Bloqueo | null> {
@@ -10,34 +14,61 @@ export async function cargarBloqueo(supabase: SupabaseClient, condominioId: stri
   const { data } = await supabase.rpc("mi_bloqueo", { p_condominio: condominioId, p_unidad: unidad });
   const b = ((data ?? []) as Record<string, unknown>[])[0];
   if (!b) return null;
-  return { morosidad: !!b.por_morosidad, fondo: !!b.por_fondo, desde: (b.fondo_desde as string | null) ?? null, saldoMorosidad: Number(b.saldo_morosidad), saldoFondo: Number(b.saldo_fondo), umbral: Number(b.fondo_umbral ?? 1000) };
+  // Solo una casa con saldo puede tener o pedir un convenio: a las demás no se les pregunta nada más
+  const convenio = b.por_morosidad || b.por_fondo || b.fondo_desde || Number(b.saldo_morosidad) + Number(b.saldo_fondo) > 0.009 ? await cargarMiConvenio(supabase, condominioId, unidad) : null;
+  return { convenio, morosidad: !!b.por_morosidad, fondo: !!b.por_fondo, desde: (b.fondo_desde as string | null) ?? null, saldoMorosidad: Number(b.saldo_morosidad), saldoFondo: Number(b.saldo_fondo), umbral: Number(b.fondo_umbral ?? 1000) };
 }
 
 export const estaBloqueada = (b: Bloqueo | null) => !!b && (b.morosidad || b.fondo);
 
 const fechaLarga = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("es-MX", { day: "2-digit", month: "2-digit", year: "numeric" });
 
+function Pedir({ b }: { b: Bloqueo }) {
+  if (!b.convenio) return null;
+  if (!b.convenio.propietario) return <p className="mt-2">Si no puedes pagar todo, el propietario de la casa puede pedir un convenio de pago desde su cuenta.</p>;
+  return <Link href="/residente/convenio" className={`${botonPrimario} mt-3 w-full`}>Pedir convenio de pago</Link>;
+}
+
 /** Aviso de servicios suspendidos, o advertencia previa cuando el bloqueo por fondo de reserva está por empezar. */
 export function AvisoBloqueo({ b }: { b: Bloqueo | null }) {
   if (!b) return null;
+  const abierto = b.convenio?.propietario ? b.convenio.convenio : null;
+  if (abierto && ["solicitado", "contrapropuesta", "autorizado"].includes(abierto.estado)) {
+    return (
+      <Link href="/residente/convenio" className="block space-y-2 text-sm">
+        {(b.morosidad || b.fondo) && abierto.situacion !== "vencido" && (
+          <p role="alert" className="rounded-xl border-2 border-red bg-red-soft p-4">
+            <strong className="text-red">Servicios suspendidos</strong> hasta que se registre el primer pago de tu convenio.
+          </p>
+        )}
+        <EstadoConvenio c={abierto} casa />
+        <span className="inline-flex min-h-11 items-center font-semibold underline">Ver mi convenio</span>
+      </Link>
+    );
+  }
   if (b.morosidad || b.fondo) {
     const motivos = [b.morosidad && `cuotas de mantenimiento vencidas (${MXN.format(b.saldoMorosidad)})`, b.fondo && `fondo de reserva pendiente (${MXN.format(b.saldoFondo)})`].filter(Boolean).join(" y ");
     return (
-      <p role="alert" className="rounded-xl border-2 border-red bg-red-soft p-4 text-sm">
+      <div role="alert" className="rounded-xl border-2 border-red bg-red-soft p-4 text-sm">
+        <p>
         <strong className="text-red">Servicios suspendidos.</strong> Tu unidad no puede hacer reservaciones, generar pases de visita ni recibir paquetería por {motivos}. Se reactivan en cuanto regularices tu pago.
-      </p>
+        </p>
+        <Pedir b={b} />
+        <Link href="/residente/perfil#como-pagar" className={`${botonSecundario} mt-2 w-full`}>Pagar todo</Link>
+      </div>
     );
   }
   if (b.desde) {
     const primera = b.saldoFondo > b.umbral + 0.009;
     const limite = new Date(new Date(`${b.desde}T12:00:00`).getTime() - 86400000).toISOString().slice(0, 10);
     return (
-      <p role="status" className="rounded-xl border-2 border-navy bg-amber-soft p-4 text-sm">
+      <div role="status" className="rounded-xl border-2 border-navy bg-amber-soft p-4 text-sm">
         <strong>Aviso del fondo de reserva.</strong>{" "}
         {primera
           ? `Tu saldo del fondo de reserva es ${MXN.format(b.saldoFondo)}. Si antes del ${fechaLarga(b.desde)} no pagas al menos ${MXN.format(b.saldoFondo - b.umbral)}, se suspenderán las reservaciones, los pases de visita y la paquetería de tu unidad.`
           : `Te faltan ${MXN.format(b.saldoFondo)} del fondo de reserva (la segunda mitad). Tienes hasta el ${fechaLarga(limite)}; después se suspenderán las reservaciones, los pases de visita y la paquetería de tu unidad.`}
-      </p>
+        <Pedir b={b} />
+      </div>
     );
   }
   return null;

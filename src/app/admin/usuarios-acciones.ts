@@ -50,6 +50,15 @@ export async function alternarComite(id: string, comite: boolean) {
   volver("ok", comite ? "Ahora es miembro del comité: verá el reporte financiero en su aplicación." : "Ya no es miembro del comité.");
 }
 
+/** Nombra o quita al Secretario: autoriza el convenio de pago de la casa del Presidente, nada más. La base solo se lo permite al superadministrador. */
+export async function alternarSecretario(id: string, secretario: boolean) {
+  const { supabase, condominioId } = await contextoAdmin();
+  const { error } = await supabase.from("inscripciones").update({ secretario }).eq("id", id).eq("condominio_id", condominioId).eq("rol", "residente");
+  if (error) volver("error", "Solo el superadministrador puede nombrar o quitar al Secretario.");
+  revalidatePath(RUTA);
+  volver("ok", secretario ? "Nombrado Secretario: autoriza el convenio de pago de la casa del Presidente." : "Ya no es Secretario.");
+}
+
 /** Nombra o quita al Presidente (administrador que además aprueba y paga gastos). La base solo se lo permite al superadministrador. */
 export async function alternarPresidente(id: string, presidente: boolean) {
   const { supabase, condominioId } = await contextoAdmin();

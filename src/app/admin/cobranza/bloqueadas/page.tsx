@@ -7,6 +7,7 @@ import { BotonEnvio } from "../../componentes";
 import { CheckConvenio } from "./check-convenio";
 import { Aviso, botonPrimario, campo, celda, Etiqueta, Tabla, Titulo } from "../../ui";
 import { FilaCorta } from "@/app/renglon";
+import { ABIERTOS, fechaPago, etiquetaDe, type Convenio } from "@/lib/convenios";
 
 export const metadata = { title: "Unidades bloqueadas: reservaciones y pases · Administración" };
 
@@ -17,10 +18,15 @@ type Fila = { unidad: string; propietario: string | null; meses_adeudo: number; 
 export default async function UnidadesBloqueadas({ searchParams }: { searchParams: Promise<{ motivo?: string; ok?: string; error?: string }> }) {
   const { motivo, ok, error } = await searchParams;
   const { supabase, condominioId } = await contextoAdmin();
-  const [{ data }, { data: reglas }] = await Promise.all([
+  const [{ data }, { data: reglas }, { data: convenios }, { data: marcas }] = await Promise.all([
     supabase.rpc("unidades_bloqueadas", { p_condominio: condominioId }),
-    supabase.from("cobranza_reglas").select("bloqueo_ordinarias_desde, bloqueo_extraordinarias_desde, bloqueo_fondo_desde, bloqueo_fondo_segunda_desde, bloqueo_fondo_umbral, bloqueo_ordinarias_meses").eq("condominio_id", condominioId).maybeSingle(),
+    supabase.from("cobranza_reglas").select("bloqueo_ordinarias_desde, bloqueo_extraordinarias_desde, bloqueo_fondo_desde, bloqueo_fondo_segunda_desde, bloqueo_fondo_umbral, bloqueo_ordinarias_meses, convenio_marca_hasta").eq("condominio_id", condominioId).maybeSingle(),
+    supabase.rpc("convenios_lista", { p_condominio: condominioId }),
+    supabase.from("unidades").select("numero, convenio_pago, convenio_fondo").eq("condominio_id", condominioId),
   ]);
+  // Convenio con montos y fechas de cada casa; las casillas son la marca manual de antes
+  const formal = new Map(((convenios ?? []) as Convenio[]).filter((c) => ABIERTOS.includes(c.estado)).map((c) => [c.unidad, c]));
+  const marca = new Map((marcas ?? []).map((u) => [u.numero as string, u]));
   const recordatorio = await contarRecordatorios();
   const todasConProximas =((data ?? []) as Fila[]).map((f) => ({ ...f, saldo_morosidad: Number(f.saldo_morosidad), saldo_fondo: Number(f.saldo_fondo) }));
   const todas = todasConProximas;
@@ -45,6 +51,7 @@ export default async function UnidadesBloqueadas({ searchParams }: { searchParam
       <div className="flex flex-wrap items-start justify-between gap-3">
         <Titulo>Unidades bloqueadas: reservaciones y pases</Titulo>
         <div className="flex flex-wrap gap-2">
+          <Link href="/admin/cobranza/convenios" className={botonPrimario}>Convenios de pago</Link>
           <a href="/admin/cobranza/bloqueadas/excel?motivo=morosidad" className="flex min-h-11 items-center border-2 border-navy bg-surface px-4 font-extrabold">
             Excel: morosidad
           </a>
@@ -84,7 +91,7 @@ export default async function UnidadesBloqueadas({ searchParams }: { searchParam
       <details className="mb-3 max-w-4xl border-2 border-navy bg-surface">
       <summary className="con-flecha flex min-h-11 cursor-pointer items-center px-4 py-2 text-lg font-extrabold"><span>Cómo funciona el bloqueo</span></summary>
       <p className="max-w-3xl border-t border-line p-4 text-sm text-mute">
-        Se calcula sola con las cuotas de hoy. Bloquear significa que la unidad no puede hacer reservaciones, generar pases de visita ni recibir paquetería (la caseta no la registra y el residente no puede avisar paquetes); al pagar, sale de la lista. Los pases ya generados siguen vigentes. Marca <strong>Convenio</strong> (morosidad o fondo de reserva) en las unidades con pago a plazos de ese saldo: se desbloquean por ese concepto hasta que quites la marca.
+        Se calcula sola con las cuotas de hoy. Bloquear significa que la unidad no puede hacer reservaciones, generar pases de visita ni recibir paquetería (la caseta no la registra y el residente no puede avisar paquetes); al pagar, sale de la lista. Los pases ya generados siguen vigentes. Para pagar a plazos está <strong>Convenios de pago</strong>: la casa lo pide, el Presidente lo autoriza, se desbloquea con el primer pago y el bloqueo regresa solo si no cumple. Las casillas de convenio son la marca manual de antes: desbloquean ese concepto {reglas?.convenio_marca_hasta ? `hasta el ${fechaPago(reglas.convenio_marca_hasta)}` : "hasta que las quites"}.
       </p>
       </details>
       <details className="mb-6 max-w-4xl border-2 border-navy bg-surface" open={!!error}>
@@ -132,7 +139,7 @@ export default async function UnidadesBloqueadas({ searchParams }: { searchParam
       </div>
       <BuscadorTabla tabla="tabla-bloqueadas" placeholder="Buscar unidad o propietario…" />
       <div id="tabla-bloqueadas">
-        <Tabla columnas={["Unidad", "Propietario", "Motivo", "Meses de adeudo", "Saldo morosidad", "Saldo fondo de reserva", "Convenio morosidad", "Convenio fondo de reserva", ""]} vacio="Ninguna unidad bloqueada.">
+        <Tabla columnas={["Unidad", "Propietario", "Motivo", "Meses de adeudo", "Saldo morosidad", "Saldo fondo de reserva", "Convenio de pago", "Marca manual: morosidad", "Marca manual: fondo", ""]} vacio="Ninguna unidad bloqueada.">
           {filas.map((f) => (
             <tr key={f.unidad}>
               <FilaCorta titulo={`Unidad ${f.unidad}`} detalle={f.propietario} valor={f.por_morosidad || f.moroso ? MXN.format(f.saldo_morosidad) : f.fondo_desde ? MXN.format(f.saldo_fondo) : undefined} estado={f.por_morosidad ? <Etiqueta tono="rojo">morosidad</Etiqueta> : f.por_fondo ? <Etiqueta tono="ambar">fondo de reserva</Etiqueta> : f.convenio || f.convenio_fondo ? <Etiqueta tono="azul">convenio</Etiqueta> : <Etiqueta tono="gris">próxima</Etiqueta>} />
@@ -151,10 +158,19 @@ export default async function UnidadesBloqueadas({ searchParams }: { searchParam
               <td className={celda}>{f.moroso ? MXN.format(f.saldo_morosidad) : "—"}</td>
               <td className={celda}>{f.fondo_desde ? MXN.format(f.saldo_fondo) : "—"}</td>
               <td className={celda}>
-                <CheckConvenio unidad={f.unidad} activo={f.convenio} tipo="morosidad" />
+                {formal.get(f.unidad) ? (
+                  <Link href={`/admin/cobranza/convenios/${formal.get(f.unidad)!.id}`} className="inline-flex min-h-11 items-center gap-2 font-semibold underline">
+                    {etiquetaDe(formal.get(f.unidad)!).texto}
+                  </Link>
+                ) : (
+                  <Link href={`/admin/cobranza/convenios/nuevo?unidad=${encodeURIComponent(f.unidad)}`} className="inline-flex min-h-11 items-center underline">Capturar</Link>
+                )}
               </td>
               <td className={celda}>
-                <CheckConvenio unidad={f.unidad} activo={f.convenio_fondo} tipo="fondo" />
+                <CheckConvenio unidad={f.unidad} activo={!!marca.get(f.unidad)?.convenio_pago} tipo="morosidad" />
+              </td>
+              <td className={celda}>
+                <CheckConvenio unidad={f.unidad} activo={!!marca.get(f.unidad)?.convenio_fondo} tipo="fondo" />
               </td>
               <td className={celda}>
                 <Link href={`/admin/cobranza/unidad/${encodeURIComponent(f.unidad)}`} className="inline-flex min-h-11 items-center border-2 border-navy px-3 text-sm font-extrabold">
