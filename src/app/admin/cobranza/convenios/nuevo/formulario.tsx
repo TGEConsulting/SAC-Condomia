@@ -68,7 +68,7 @@ export function FormularioCaptura({ unidad, o, propietario, correo }: { unidad: 
       {cuantos > o.max && (
         <label className="block text-sm font-semibold">
           Acuerdo de Asamblea que aprobó más de {o.max} pagos
-          <input name="acuerdo" required minLength={5} maxLength={300} placeholder="Asamblea del 22 de noviembre, acuerdo A-09" className={campo} />
+          <input name="acuerdo" required minLength={5} maxLength={300} placeholder="Asamblea del 15 de marzo, acuerdo 4" className={campo} />
         </label>
       )}
       <BotonEnvio className={botonPrimario}>Capturar convenio</BotonEnvio>

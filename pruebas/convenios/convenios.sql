@@ -168,7 +168,7 @@ select pg_temp.di('el calendario debe sumar el adeudo: no hay descuentos (regla 
 select public.capturar_convenio(pg_temp.c1(), '30', null, null, '[{"vence":"2027-02-28","monto":2450},{"vence":"2027-01-31","monto":1000}]', null, 'Dueño 30', null);
 select pg_temp.di('un acuerdo en papel se captura con sus fechas y montos', (select string_agg(vence || '=' || monto, ',' order by numero) = '2027-01-31=1000,2027-02-28=2450' from public.convenio_pagos where convenio_id = (pg_temp.conv('30')).id));
 select pg_temp.di('12 pagos sin acuerdo de Asamblea no', pg_temp.falla($q$select public.capturar_convenio(pg_temp.c1(), '70', 12, 10, null, null, 'Dueño 70', null)$q$) like 'El máximo es de 8%');
-select public.capturar_convenio(pg_temp.c1(), '70', 12, 10, null, 'Asamblea del 22 de noviembre, acuerdo A-09', 'Dueño 70', null);
+select public.capturar_convenio(pg_temp.c1(), '70', 12, 10, null, 'Asamblea del 15 de marzo, acuerdo 4', 'Dueño 70', null);
 select pg_temp.di('12 pagos con acuerdo sí, y el último absorbe los centavos', (select count(*) = 12 and sum(monto) = 3450 from public.convenio_pagos where convenio_id = (pg_temp.conv('70')).id));
 
 -- 9. Contrapropuesta, rechazo y calendario recorrido
