@@ -133,6 +133,19 @@ try {
   const [caseta, ana, luis] = await Promise.all(["01", "02", "03"].map((n) => persona(n)));
   await Promise.all([ana, luis].map((p) => p.goto(CON + "/residente")));
 
+  // En el celular, Inicio no lleva el botón de Incidencias: el vigilante reporta desde la pestaña de abajo.
+  await caseta.goto(CON + "/vigilante");
+  const incidencias = (donde) => caseta.locator(`${donde} a[href="/vigilante/incidencias"]`).filter({ visible: true });
+  await caseta.screenshot({ path: `${FOTOS}/0-caseta-celular.png`, fullPage: true });
+  ok(!(await incidencias("main").count()), "en el celular, Inicio no tiene el botón Incidencias");
+  ok((await caseta.locator('main a[href="/vigilante/ronda"]').filter({ visible: true }).count()) === 1, "los demás botones siguen");
+  await caseta.setViewportSize({ width: 1280, height: 900 });
+  await caseta.screenshot({ path: `${FOTOS}/0-caseta-computadora.png`, fullPage: true });
+  ok((await incidencias("main").count()) === 1, "en la computadora el botón sigue en Inicio");
+  await caseta.setViewportSize({ width: 390, height: 844 });
+  await incidencias("nav").click();
+  await hasta("la pestaña Incidencias abre el formulario para reportar", () => boton(caseta, "Enviar incidencia").isVisible());
+
   const id = await llamar(caseta, CON, "Persona de Prueba");
   ok((await pedir("01", { llamada: id })).c === 409, "la caseta no oye a nadie antes de que contesten");
   await hasta("la casa ve «Contestar y hablar»", () => boton(ana, "Contestar y hablar").isVisible(), 12);
