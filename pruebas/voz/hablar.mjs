@@ -133,6 +133,19 @@ try {
   const [caseta, ana, luis] = await Promise.all(["01", "02", "03"].map((n) => persona(n)));
   await Promise.all([ana, luis].map((p) => p.goto(CON + "/residente")));
 
+  // El vigilante no ve Incidencias en el celular; en una pantalla de computadora sí.
+  await caseta.goto(CON + "/vigilante");
+  const incidencias = caseta.locator('a[href="/vigilante/incidencias"]').filter({ visible: true });
+  const pestanas = () => caseta.getByRole("navigation", { name: "Navegación principal" }).evaluate((n) => [...n.children].filter((x) => x.offsetWidth).map((x) => Math.round(x.getBoundingClientRect().width)));
+  await caseta.screenshot({ path: `${FOTOS}/0-caseta-celular.png`, fullPage: true });
+  ok(!(await incidencias.count()), "en el celular el vigilante no ve Incidencias", await incidencias.allInnerTexts());
+  const enCelular = await pestanas();
+  ok(enCelular.reduce((a, b) => a + b, 0) >= 388 && Math.max(...enCelular) - Math.min(...enCelular) <= 1, "la barra de abajo se reparte pareja, sin hueco", enCelular);
+  await caseta.setViewportSize({ width: 1280, height: 900 });
+  await caseta.screenshot({ path: `${FOTOS}/0-caseta-computadora.png`, fullPage: true });
+  ok((await incidencias.count()) === 2 && (await pestanas()).length === enCelular.length + 1, "en la computadora sigue en Inicio y en la barra", await incidencias.allInnerTexts());
+  await caseta.setViewportSize({ width: 390, height: 844 });
+
   const id = await llamar(caseta, CON, "Persona de Prueba");
   ok((await pedir("01", { llamada: id })).c === 409, "la caseta no oye a nadie antes de que contesten");
   await hasta("la casa ve «Contestar y hablar»", () => boton(ana, "Contestar y hablar").isVisible(), 12);
