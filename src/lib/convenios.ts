@@ -73,6 +73,8 @@ export type OpcionesConvenio = {
   revision: number;
   mensual: number;
   hoy: string;
+  /** Último día en que vale la marca manual de convenio, si el condominio puso uno. */
+  marca_hasta: string | null;
   impedimento: string | null;
   restringe: boolean;
 };

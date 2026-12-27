@@ -71,5 +71,16 @@ export function AvisoBloqueo({ b }: { b: Bloqueo | null }) {
       </div>
     );
   }
+  // Debe lo que suspende servicios y no los tiene suspendidos: la libera la marca manual de un acuerdo anterior
+  const o = b.convenio?.propietario ? b.convenio.opciones : null;
+  if (o?.restringe && o.adeudo > 0.009) {
+    return (
+      <div role="status" className="rounded-xl border-2 border-navy bg-amber-soft p-4 text-sm">
+        <strong>Debes {MXN.format(o.adeudo)}.</strong>{" "}
+        {o.marca_hasta ? `Tus servicios siguen activos hasta el ${fechaLarga(o.marca_hasta)}. Para conservarlos, pide tu convenio y haz tu primer pago a más tardar ese día.` : "Puedes pedir un convenio para pagarlo en partes."}
+        <Pedir b={b} />
+      </div>
+    );
+  }
   return null;
 }

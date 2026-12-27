@@ -808,7 +808,7 @@ as $$
     'fondo', coalesce(sum(q.saldo) filter (where q.tipo = 'fondo_reserva'), 0), 'num_cuotas', count(*) filter (where q.tipo <> 'fondo_reserva'), 'vencidas', count(*) filter (where q.vence < private.hoy_mx()),
     'max', coalesce((select convenio_max_pagos from public.cobranza_reglas where condominio_id = cid), 8), 'espera', coalesce((select convenio_dias_espera from public.cobranza_reglas where condominio_id = cid), 5),
     'revision', coalesce((select convenio_cuotas_revision from public.cobranza_reglas where condominio_id = cid), 6), 'mensual', coalesce((select cuota_mensual from public.unidades where condominio_id = cid and numero = u), 0),
-    'hoy', private.hoy_mx(), 'impedimento', private.convenio_impedimento(cid, u), 'restringe', (select b.moroso or b.fondo_desde is not null from private.bloqueo_unidad(cid, u) b))
+    'hoy', private.hoy_mx(), 'marca_hasta', (select convenio_marca_hasta from public.cobranza_reglas where condominio_id = cid), 'impedimento', private.convenio_impedimento(cid, u), 'restringe', (select b.moroso or b.fondo_desde is not null from private.bloqueo_unidad(cid, u) b))
   from private.cuotas_para_convenio(cid, u) q
 $$;
 -- Lo que ve la casa: el propietario, su convenio y lo que puede pedir; un inquilino, solo que lo pide el propietario.

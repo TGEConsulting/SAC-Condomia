@@ -211,6 +211,7 @@ select pg_temp.di('un administrador no se nombra Secretario', pg_temp.falla('upd
 select pg_temp.como(null); update public.unidades set convenio_pago = true, convenio_fondo = true where numero = '20';
 select pg_temp.di('sin fecha, la marca vale como hoy', not pg_temp.bloq('20'));
 update public.cobranza_reglas set convenio_marca_hasta = '2027-01-31'; select pg_temp.hoy('2027-01-31');
+select pg_temp.di('la casa libre por la marca puede pedir su convenio y ve hasta cuándo vale', (select o->>'restringe' = 'true' and o->>'impedimento' is null and o->>'marca_hasta' = '2027-01-31' from private.convenio_opciones(pg_temp.c1(), '20') o));
 select pg_temp.di('el último día todavía vale', not pg_temp.bloq('20'));
 select pg_temp.hoy('2027-02-01');
 select pg_temp.di('después ya no', pg_temp.bloq('20'));

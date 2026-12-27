@@ -13,4 +13,4 @@ psql -qX -1 -v ON_ERROR_STOP=1 -f ../../supabase/migrations/convenios_pago.sql >
 # Se puede aplicar dos veces sin dañar nada
 psql -qX -1 -v ON_ERROR_STOP=1 -f ../../supabase/migrations/convenios_pago.sql >/dev/null 2>&1
 psql -qXAt -f convenios.sql 2>&1 | grep -E 'ok  |FALLA|ERROR' | tee /tmp/convenios.txt
-! grep -qE 'FALLA|ERROR' /tmp/convenios.txt && [ "$(grep -c '^ok' /tmp/convenios.txt)" -eq 91 ]
+! grep -qE 'FALLA|ERROR' /tmp/convenios.txt && [ "$(grep -c '^ok' /tmp/convenios.txt)" -eq 92 ]
