@@ -401,8 +401,8 @@ export function CalendarioServicios({ titulo, eventos, hoy, guardar, eliminar }:
               </label>
             )}
             <fieldset className="space-y-1 rounded-xl border-2 border-line p-3">
-              <legend className="px-1 text-sm font-extrabold">Aviso a los residentes</legend>
-              <p className="text-xs text-mute">Se avisa al guardar y otra vez el día anterior. Sin ningún medio marcado, no se avisa.</p>
+              <legend className="px-1 text-sm font-extrabold">Recordatorio a los residentes</legend>
+              <p className="text-xs text-mute">Se envía un recordatorio el día anterior. Si cancelas el servicio, también se avisa. Sin ningún medio marcado, no se avisa.</p>
               <label className="flex min-h-11 items-center gap-3 text-sm font-semibold">
                 <input type="checkbox" name="aviso_app" defaultChecked={forma.evento ? forma.evento.avisar_residentes && forma.evento.aviso_app !== false : true} className="size-5 accent-green" />
                 En la aplicación (notificación en el celular)
@@ -412,16 +412,10 @@ export function CalendarioServicios({ titulo, eventos, hoy, guardar, eliminar }:
                 Por correo
               </label>
               <label className="block text-sm font-semibold">
-                Mensaje del aviso (opcional)
+                Mensaje del recordatorio (opcional)
                 <textarea name="aviso_mensaje" rows={2} maxLength={300} defaultValue={forma.evento?.aviso_mensaje ?? ""} placeholder="Ej. Por favor no estaciones autos frente a las áreas verdes." className={`${campo} py-2`} />
                 <span className="mt-1 block text-xs font-normal text-mute">Va junto con la fecha, la hora y el lugar.</span>
               </label>
-              {forma.evento && (
-                <label className="flex min-h-11 items-center gap-3 text-sm font-semibold">
-                  <input type="checkbox" name="reenviar" className="size-5 accent-green" />
-                  Enviar el aviso otra vez al guardar
-                </label>
-              )}
             </fieldset>
             <div className="flex flex-wrap gap-2">
               <button disabled={pendiente} className="min-h-11 flex-1 rounded-lg border-2 border-navy bg-green px-4 font-extrabold text-tinta-fija disabled:opacity-60">
