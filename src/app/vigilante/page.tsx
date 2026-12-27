@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { QrCode, UserRound, Package, Flag, TriangleAlert, ShieldAlert, HardHat, BellRing } from "lucide-react";
+import { QrCode, UserRound, Package, Flag, TriangleAlert, ShieldAlert, HardHat, BellRing, type LucideIcon } from "lucide-react";
 import { contextoRol } from "@/lib/contexto";
 import { moduloActivo } from "@/lib/modulos";
 import { hoyISO } from "@/lib/fechas";
@@ -13,14 +13,15 @@ const HORAS_PARA_PREGUNTAR = 3;
 /** Momento desde el que una visita lleva «varias horas» dentro. Fuera del componente, como marcaDeTiempo en maestro, porque la regla de pureza de React no deja leer la hora al dibujar. */
 const desdeHace = (horas: number) => new Date(Date.now() - horas * 3600000).toISOString();
 
-const BOTONES = [
+/** `soloComputadora`: en el celular no sale el botón, porque ahí Incidencias se abre desde la pestaña de la barra de abajo. */
+const BOTONES: { href: string; etiqueta: string; icono: LucideIcon; modulo: string; soloComputadora?: boolean }[] = [
   { href: "/vigilante/interfon", etiqueta: "Llamar a una casa", icono: BellRing, modulo: "interfon" },
   { href: "/vigilante/validar", etiqueta: "Validar QR", icono: QrCode, modulo: "visitas" },
   { href: "/vigilante/sin-qr", etiqueta: "Visita sin QR", icono: UserRound, modulo: "visitas" },
   { href: "/vigilante/proveedores", etiqueta: "Proveedores", icono: HardHat, modulo: "proveedores" },
   { href: "/vigilante/paquetes", etiqueta: "Entregas / Servicios", icono: Package, modulo: "paqueteria" },
   { href: "/vigilante/ronda", etiqueta: "Ronda", icono: Flag, modulo: "rondas" },
-  { href: "/vigilante/incidencias", etiqueta: "Incidencias", icono: TriangleAlert, modulo: "incidencias" },
+  { href: "/vigilante/incidencias", etiqueta: "Incidencias", icono: TriangleAlert, modulo: "incidencias", soloComputadora: true },
 ];
 
 export default async function Inicio({ searchParams }: { searchParams: Promise<{ sos?: string; salida?: string; ronda?: string; enterado?: string }> }) {
@@ -190,14 +191,14 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
       )}
 
       <div className="grid grid-cols-2 gap-3">
-        {BOTONES.filter((b) => on(b.modulo)).map(({ href, etiqueta, icono: Icono }) => {
+        {BOTONES.filter((b) => on(b.modulo)).map(({ href, etiqueta, icono: Icono, soloComputadora }) => {
           const pendientes = burbujas[href] ?? 0;
           return (
           <Link
             key={href}
             href={href}
             aria-label={pendientes ? `${etiqueta}, ${textoBurbuja[href]}: ${pendientes}` : undefined}
-            className="relative flex min-h-32 flex-col items-center justify-center gap-2 border-2 border-navy bg-acceso p-3 text-center text-lg font-extrabold text-tinta-fija shadow-[6px_6px_0_var(--navy)] touch-manipulation transition-[translate,box-shadow] duration-100 active:translate-x-1 active:translate-y-1 active:shadow-[2px_2px_0_var(--navy)] motion-reduce:transition-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue"
+            className={`relative flex min-h-32 flex-col items-center justify-center gap-2 border-2 border-navy bg-acceso p-3 text-center text-lg font-extrabold text-tinta-fija shadow-[6px_6px_0_var(--navy)] touch-manipulation transition-[translate,box-shadow] duration-100 active:translate-x-1 active:translate-y-1 active:shadow-[2px_2px_0_var(--navy)] motion-reduce:transition-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue ${soloComputadora ? "max-md:hidden" : ""}`}
           >
             <Icono size={32} />
             {etiqueta}
