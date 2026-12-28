@@ -14,30 +14,28 @@ struct Llamada: Equatable {
     /// Prueba del timbre: suena igual, pero no pregunta ni contesta nada a la caseta.
     let prueba: Bool
 
-    /// Mismos datos que manda src/lib/push.ts. Nil si no es una llamada que deba sonar.
-    init?(aviso d: [String: String]) {
-        guard let segundos = Int(d["segundos"] ?? ""), segundos > 0 else { return nil }
-        let quedan = min(segundos, Self.maxSegundos)
-        if d["prueba"] == "1" {
-            self.init(prueba: quedan)
-            return
-        }
-        guard let id = d["llamada"], Self.esId(id) else { return nil }
+    private init(id: String, intento: String, titulo: String, cuerpo: String, segundos: Int, prueba: Bool) {
         self.id = id
-        intento = Self.o(d["intento"], "1")
-        titulo = Self.o(d["titulo"], "Llaman de la caseta")
-        cuerpo = d["cuerpo"] ?? ""
-        vence = .now + .seconds(quedan)
-        prueba = false
+        self.intento = intento
+        self.titulo = titulo
+        self.cuerpo = cuerpo
+        self.prueba = prueba
+        vence = .now + .seconds(min(segundos, Self.maxSegundos))
     }
 
     init(prueba segundos: Int) {
-        id = "prueba"
-        intento = UUID().uuidString
-        titulo = "Prueba de la caseta"
-        cuerpo = "Así sonará cuando llamen de la caseta."
-        vence = .now + .seconds(segundos)
-        prueba = true
+        self.init(id: "prueba", intento: UUID().uuidString, titulo: "Prueba de la caseta", cuerpo: "Así sonará cuando llamen de la caseta.", segundos: segundos, prueba: true)
+    }
+
+    /// Mismos datos que manda src/lib/push.ts. Nil si no es una llamada que deba sonar.
+    init?(aviso d: [String: String]) {
+        guard let segundos = Int(d["segundos"] ?? ""), segundos > 0 else { return nil }
+        if d["prueba"] == "1" {
+            self.init(prueba: segundos)
+            return
+        }
+        guard let id = d["llamada"], Self.esId(id) else { return nil }
+        self.init(id: id, intento: Self.o(d["intento"], "1"), titulo: Self.o(d["titulo"], "Llaman de la caseta"), cuerpo: d["cuerpo"] ?? "", segundos: segundos, prueba: false)
     }
 
     /// Cada intento de la caseta suena de nuevo, aunque sea la misma visita.
