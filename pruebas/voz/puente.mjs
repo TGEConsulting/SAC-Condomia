@@ -11,7 +11,7 @@ const correr = (sub, rol, sql) => new Promise((ok, mal) => execFile("psql", ["-X
 const cond = (c, v) => {
   let no = ""; if (v.startsWith("not.")) { no = "not "; v = v.slice(4); }
   const i = v.indexOf("."), op = v.slice(0, i), x = v.slice(i + 1);
-  const s = op === "is" ? `${id(c)} is ${x === "null" ? "null" : x}` : op === "in" ? `${id(c)}::text in (${x.slice(1, -1).split(",").filter(Boolean).map((y) => lit(y.replace(/"/g, ""))).join(",") || "null"})` : `${id(c)} ${{ eq: "=", neq: "<>", gt: ">", gte: ">=", lt: "<", lte: "<=" }[op]} ${lit(x)}`;
+  const s = op === "is" ? `${id(c)} is ${x === "null" ? "null" : x}` : op === "in" ? `${id(c)}::text in (${x.slice(1, -1).split(",").filter(Boolean).map((y) => lit(y.replace(/"/g, ""))).join(",") || "null"})` : `${id(c)} ${{ eq: "=", neq: "<>", gt: ">", gte: ">=", lt: "<", lte: "<=", like: "like" }[op]} ${lit(x)}`;
   return `${no}(${s})`;
 };
 const VACIO = new Set(["42P01", "42703", "42883"]);
