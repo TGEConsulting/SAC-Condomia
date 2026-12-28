@@ -73,7 +73,7 @@ Si nadie contestó una llamada de la caseta, o la casa dijo que no, cualquiera d
 
 `pruebas/voz/casa-llama.sql` revisa las reglas en la base, `casa-llama.mjs` la llamada completa entre dos navegadores y `aviso-casa.mjs` el aviso con la app cerrada. Falta oírlo en el celular de la caseta.
 
-**Para publicarlo:** aplicar `interfon_casa_llama.sql`, publicar el código y, ese mismo día, poner la fecha nueva en `/privacidad` (`ULTIMA_ACTUALIZACION`) y en `src/lib/privacidad.ts` (`VERSION`, `FECHA_VERSION`, `PUBLICADA_EN`), para que la tarjeta vuelva a salir. Los textos de los tres lugares ya vienen en el cambio y necesitan visto bueno antes de publicarse.
+**Orden de publicación:** primero `interfon_casa_llama.sql`, después el código, que ya trae el aviso de privacidad del 28 de diciembre de 2026 en `/privacidad`, en la tarjeta y en el correo.
 
 ## Si nadie contesta
 

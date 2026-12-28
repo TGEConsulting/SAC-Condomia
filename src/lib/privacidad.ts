@@ -6,10 +6,10 @@ import { escapar, URL_SITIO } from "@/lib/envio";
  * Al cambiar el aviso: actualiza VERSION, FECHA_VERSION, PUBLICADA_EN y los textos de abajo y de src/app/aviso-privacidad-tarjeta.tsx.
  * Los textos solo dicen lo que el aviso publicado dice.
  */
-export const VERSION = "2026-12-27";
-export const FECHA_VERSION = "27 de diciembre de 2026";
+export const VERSION = "2026-12-28";
+export const FECHA_VERSION = "28 de diciembre de 2026";
 /** Momento en que se publicó: quien creó su cuenta después ya aceptó esta versión al registrarse. */
-export const PUBLICADA_EN = "2026-12-28T01:30:00Z";
+export const PUBLICADA_EN = "2026-12-28T04:50:00Z";
 
 const seccion = (titulo: string, puntos: string[]) =>
   `<p style="margin:16px 0 4px"><strong>${titulo}</strong></p><ul style="margin:0;padding-left:20px">${puntos.map((p) => `<li style="margin:4px 0">${p}</li>`).join("")}</ul>`;
