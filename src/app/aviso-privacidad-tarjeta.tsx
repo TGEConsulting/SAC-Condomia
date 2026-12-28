@@ -25,8 +25,8 @@ export function TarjetaPrivacidad({ fecha, correo }: { fecha: string; correo: st
           las reglas que tu casa elige. Los mensajes se conservan 90 días. No usa ni muestra tu teléfono.
         </li>
         <li>
-          <strong>Voz del interfón, si tu condominio la usa:</strong> si en tu casa no contestaron una llamada de la caseta, o
-          dijeron que no, puedes llamarle en los siguientes 30 minutos. Usamos tu micrófono solo desde que contestas, o desde que la caseta te
+          <strong>Voz del interfón, si tu condominio la usa:</strong> si en tu casa no contestaron una llamada de la caseta o
+          dijeron que no, o si la caseta la canceló, puedes llamarle en los siguientes 30 minutos. Usamos tu micrófono solo desde que contestas, o desde que la caseta te
           contesta, hasta que cuelgas. No grabamos ni guardamos lo que se habla.
         </li>
         <li>

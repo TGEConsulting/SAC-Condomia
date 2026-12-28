@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Check, Phone, PhoneCall, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { buttonVariants } from "@/components/tge";
-import { COLUMNAS_DEVOLUCION, ESPERA_SEG, MAX_DEVOLUCIONES, MOTIVOS, textoSinHablar, VENTANA_CASA_MS, type Devolucion } from "@/lib/interfon";
+import { COLUMNAS_DEVOLUCION, ESPERA_SEG, MAX_DEVOLUCIONES, MOTIVOS, textoSinHablar, VENTANA_CASA_MS, type Devolucion, type EstadoLlamada } from "@/lib/interfon";
 import { Conversacion } from "@/app/interfon/voz";
 import { dejarDeLlamar, llamarCaseta, repetirACaseta, responderEnLlamada } from "./acciones";
 
@@ -27,7 +27,7 @@ function useHoraServidor(ahoraServidor: number) {
 }
 
 /**
- * En la pantalla de una llamada de la caseta que nadie contestó, o en la que la casa dijo que no: la casa llama a la caseta, habla y,
+ * En la pantalla de una llamada de la caseta que nadie contestó, que ella canceló, o en la que la casa dijo que no: la casa llama a la caseta, habla y,
  * si quiere, autoriza ahí mismo. Llamar no autoriza. `children` es lo que ya mostraba la pantalla; se quita mientras llama o habla.
  */
 export function LlamarCaseta({ llamada, inicial, hechas, ahoraServidor, children }: {
@@ -221,7 +221,7 @@ export function LlamarCaseta({ llamada, inicial, hechas, ahoraServidor, children
 }
 
 /** El mismo botón fuera de la pantalla de la llamada: en el chat (franja) y en «Llamadas y avisos». Al tocarlo se abre la llamada, ya sonando en la caseta. */
-export function DevolverLlamada({ llamada, ahoraServidor, franja = false }: { llamada: { id: string; visitante: string; creado_en: string; expira_en: string; dijoNo: boolean }; ahoraServidor: number; franja?: boolean }) {
+export function DevolverLlamada({ llamada, ahoraServidor, franja = false }: { llamada: { id: string; visitante: string; creado_en: string; expira_en: string; estado: EstadoLlamada }; ahoraServidor: number; franja?: boolean }) {
   const router = useRouter();
   const ahora = useHoraServidor(ahoraServidor);
   const [ocupado, setOcupado] = useState(false);
@@ -243,7 +243,7 @@ export function DevolverLlamada({ llamada, ahoraServidor, franja = false }: { ll
     <section aria-label="Llamar a la caseta" className={franja ? "space-y-2 bg-blue-soft px-4 py-3" : "space-y-2 rounded-2xl border border-line bg-blue-soft p-4"}>
       <p className="text-sm [overflow-wrap:anywhere]">
         <span className="block font-extrabold">La caseta te llamó a las {hora(Date.parse(llamada.creado_en))}: {llamada.visitante}</span>
-        {llamada.dijoNo ? "Tu casa dijo que no." : "Nadie autorizó."} ¿Quieres hablar con el vigilante?
+        {llamada.estado === "no_autorizada" ? "Tu casa dijo que no." : llamada.estado === "cancelada" ? "La caseta canceló la llamada." : "Nadie autorizó."} ¿Quieres hablar con el vigilante?
       </p>
       <button type="button" disabled={ocupado} aria-busy={ocupado} onClick={() => void llamar()} className={`${buttonVariants({ size: "lg" })} w-full`}>
         <PhoneCall aria-hidden size={20} />

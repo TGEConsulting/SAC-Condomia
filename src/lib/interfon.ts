@@ -195,10 +195,10 @@ export const COLUMNAS_DEVOLUCION = "id, llamada_id, unidad, estado, expira_en, c
 export const VENTANA_CASA_MS = 30 * 60_000;
 export const MAX_DEVOLUCIONES = 3;
 
-/** ¿La casa puede llamar a la caseta por esta llamada? Solo si nadie contestó o dijeron que no, y nadie ha entrado por la regla. */
+/** ¿La casa puede llamar a la caseta por esta llamada? Solo si nadie contestó, la caseta la canceló o dijeron que no, y nadie ha entrado por la regla. */
 export function puedeLlamarCaseta(l: { estado: EstadoLlamada; expira_en: string; regla_usada_en: string | null }, ahora: number) {
   const e = estadoVisible(l, ahora);
-  return !l.regla_usada_en && (e === "sin_respuesta" || e === "no_autorizada") && ahora < Date.parse(l.expira_en) + VENTANA_CASA_MS;
+  return !l.regla_usada_en && (e === "sin_respuesta" || e === "cancelada" || e === "no_autorizada") && ahora < Date.parse(l.expira_en) + VENTANA_CASA_MS;
 }
 
 const YA_SE_FUE: Record<string, string> = { visita: "tu visita ya se fue", entrega: "el repartidor ya se fue", servicio: "tu proveedor ya se fue" };

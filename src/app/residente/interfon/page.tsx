@@ -50,7 +50,7 @@ export default async function Caseta() {
           <AvisoSinLlamadas franja />
         ) : (
           <>
-            {pendiente && <DevolverLlamada key={pendiente.id} franja ahoraServidor={ahoraMs()} llamada={{ id: pendiente.id, visitante: pendiente.visitante, creado_en: pendiente.creado_en, expira_en: pendiente.expira_en, dijoNo: pendiente.estado === "no_autorizada" }} />}
+            {pendiente && <DevolverLlamada key={pendiente.id} franja ahoraServidor={ahoraMs()} llamada={{ id: pendiente.id, visitante: pendiente.visitante, creado_en: pendiente.creado_en, expira_en: pendiente.expira_en, estado: pendiente.estado }} />}
             <AvisoActivar />
           </>
         )

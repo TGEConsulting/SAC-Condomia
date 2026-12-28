@@ -183,6 +183,51 @@ try {
   await hasta("sin voz: se ve la llamada", texto(ana, "Quinta Ejemplo"));
   ok(!(await ana.getByRole("button", { name: /llamar a la caseta/i }).count()), "sin la voz encendida en el condominio, tampoco");
   base(`update public.condominios set modulos = modulos || '{"interfon_voz":true}' where id = '${C}'`);
+
+  // La caseta cancela su propia llamada.
+  base("delete from public.interfon_llamadas");
+  const llamaLaCaseta = async (quien) => {
+    await caseta.goto(CON + "/vigilante/interfon?llamar=1");
+    await caseta.getByLabel("Número de casa").fill("104");
+    await caseta.getByLabel("Quién llega").fill(quien);
+    await caseta.getByRole("button", { name: "Llamar a la casa" }).click();
+    await caseta.waitForURL(/\/llamada\//, { timeout: 20000 });
+  };
+  await ana.goto(CON + "/residente");
+  await llamaLaCaseta("Septima Ejemplo");
+  await hasta("cancelada: a la casa le suena", texto(ana, "Septima Ejemplo"));
+  await boton(caseta, "Cancelar la llamada").click();
+  await hasta("cancelada: la caseta sabe que le pueden llamar", texto(caseta, "Si la casa 104 quiere hablar contigo, te puede llamar"));
+  await hasta("cancelada: la casa lee que la caseta canceló", texto(ana, "La caseta canceló la llamada"));
+  await hasta("cancelada: y se le ofrece llamar", () => ana.getByRole("link", { name: LLAMAR }).isVisible());
+  await foto(ana, "casa-8-cancelada");
+  await ana.getByRole("link", { name: LLAMAR }).click();
+  await ana.waitForURL(/\/residente\/interfon\/[0-9a-f-]{36}$/, { timeout: 15000 });
+  await hasta("cancelada: en la llamada está el botón", () => boton(ana, LLAMAR).isVisible());
+  await foto(ana, "casa-9-cancelada-boton");
+  await luis.goto(CON + "/residente/interfon");
+  await hasta("cancelada: otra persona de la casa lo ve en Caseta", texto(luis, "La caseta canceló la llamada."));
+  await boton(ana, LLAMAR).click();
+  await hasta("cancelada: suena en la caseta, con lo que pasó", texto(caseta, "Cancelaste la llamada."));
+  await caseta.waitForTimeout(700);
+  await foto(caseta, "caseta-6-cancelada");
+  await boton(caseta, "Contestar").click();
+  await Promise.all([hasta("cancelada: la caseta habla", voz(caseta, "hablando"), 25), hasta("cancelada: la casa habla", voz(ana, "hablando"), 25)]);
+  await boton(ana, "Autorizar").click();
+  await hasta("cancelada: la caseta ve AUTORIZADO", () => caseta.getByText("AUTORIZADO", { exact: true }).first().isVisible());
+  ok(await caseta.getByRole("link", { name: "Registrar la entrada" }).first().isVisible(), "cancelada: y puede registrar la entrada");
+  await boton(caseta, "Terminar la llamada").click();
+
+  // Cancela para volver a llamar: la primera ya no se ofrece.
+  await ana.goto(CON + "/residente/interfon");
+  await llamaLaCaseta("Octava Ejemplo");
+  await boton(caseta, "Cancelar la llamada").click();
+  await hasta("vuelve a llamar: la primera quedó cancelada", texto(caseta, "Cancelaste esta llamada."));
+  await llamaLaCaseta("Octava Ejemplo");
+  como("02", `select public.interfon_responder((select id from public.interfon_llamadas order by creado_en desc limit 1), true)`);
+  await luis.goto(CON + "/residente/interfon");
+  await hasta("vuelve a llamar: se ve el chat", texto(luis, "La administración del condominio también puede leer"));
+  ok(!(await boton(luis, LLAMAR).count()), "vuelve a llamar: si la segunda se autorizó, ya no se ofrece la primera");
 } catch (e) {
   mal++;
   console.log("FALLA", e);
