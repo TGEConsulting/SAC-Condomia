@@ -48,7 +48,7 @@ export function plantillaCambioPrivacidad(o: { nombre: string }) {
     ])}
     ${seccion("Si tu condominio enciende las estadísticas de uso", [
       "Contamos qué pantallas se abren, a qué hora y si fue en celular o computadora, con un número al azar de tu aparato que cambia cada mes. <strong>No incluyen tu nombre, tu casa, tus saldos ni lo que escribes.</strong>",
-      "Dentro de la aplicación solo las ve el Presidente de tu condominio. Se guardan en PostHog, un proveedor con servidores en la Unión Europea.",
+      "Dentro de la aplicación solo las ve el Presidente de tu condominio. Se guardan 12 meses en PostHog, un proveedor con servidores en la Unión Europea. PostHog puede tardar hasta unos dos meses más en borrarlas.",
     ])}
     ${seccion("En todos los condominios", [
       "El aviso ahora detalla qué ve el vigilante: los pases de visita pendientes; las visitas que están dentro y las que ingresaron en los últimos 7 días, con la foto de la placa; los paquetes; los proveedores autorizados; y qué casas tienen restringidos los pases y la paquetería, sin ver saldos.",
