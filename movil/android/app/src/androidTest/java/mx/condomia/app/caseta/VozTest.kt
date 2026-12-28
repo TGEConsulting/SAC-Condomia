@@ -368,6 +368,23 @@ class VozTest {
         }
     }
 
+    /** Conectada, pero la voz de la casa no sale: entra otra vez y entonces la caseta sí la oye. */
+    @Test
+    fun siLaVozDeLaCasaNoSaleEntraOtraVez() {
+        daPase()
+        entraLaCaseta()
+        VozService.vozSale = { VozService.intentos > 1 && VozService.esperarVoz(it) }
+        try {
+            contesta()
+            espera("el segundo intento", 20000) { VozService.intentos == 2 }
+            conVoz()
+            val recibido = oirALaCasa()
+            espera("que la caseta oiga a la casa", 15000) { recibido.get() > 50 }
+        } finally {
+            VozService.vozSale = VozService::esperarVoz
+        }
+    }
+
     private fun llevarALiveKit(app: Socket) {
         val livekit = Socket("127.0.0.1", 7880)
         thread {
@@ -407,6 +424,7 @@ class VozTest {
     private fun entraLaCaseta() = runBlocking {
         val antes = VozService.hilosDeMicrofono()
         val s = LiveKit.create(c)
+        s.enableMetrics = false // la caseta de verdad es un navegador, que no tiene la falla que se explica en VozService
         sala = s
         s.connect(SERVIDOR, pase("caseta"))
         s.localParticipant.setMicrophoneEnabled(true)
