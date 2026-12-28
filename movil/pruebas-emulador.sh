@@ -80,6 +80,14 @@ if grep -qE '^OK \(' resultados/pruebas.txt; then
     grep -E '^OK \(|^Tests run|^[0-9]+\) |crashed' resultados/repeticion.txt | sed "s/^/Repetición $vuelta: /"
     grep -qE '^OK \(' resultados/repeticion.txt || { mv resultados/repeticion.txt resultados/pruebas.txt; break; }
   done
+  # Volver a entrar a la llamada falló 1 de unas 24 veces (Android 16): esa se repite más.
+  if grep -qE '^OK \(' resultados/pruebas.txt; then
+    for vuelta in $(seq 1 10); do
+      timeout 120 adb shell am instrument -w -e class "mx.condomia.app.caseta.VozTest#siLaVozDeLaCasaNoSaleEntraOtraVez" "$paquete.test/androidx.test.runner.AndroidJUnitRunner" >resultados/repeticion.txt || true
+      grep -E '^OK \(|^Tests run|^[0-9]+\) |crashed' resultados/repeticion.txt | sed "s/^/Entra otra vez $vuelta: /"
+      grep -qE '^OK \(' resultados/repeticion.txt || { mv resultados/repeticion.txt resultados/pruebas.txt; break; }
+    done
+  fi
 fi
 [ "$api" -ge 31 ] || estado_del_sonido "después de las pruebas"
 adb logcat -d >resultados/registro.txt || true

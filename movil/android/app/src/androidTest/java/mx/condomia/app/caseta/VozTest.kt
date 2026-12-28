@@ -362,7 +362,7 @@ class VozTest {
     fun siLaVozDeLaCasaNoSaleEntraOtraVez() {
         daPase()
         entraLaCaseta()
-        VozService.vozSale = { VozService.intentos > 1 && VozService.esperarVoz(it) }
+        VozService.vozSale = { VozService.esperarVoz(it) && VozService.intentos > 1 }
         try {
             contesta()
             espera("el segundo intento", 20000) { VozService.intentos == 2 }
@@ -409,13 +409,24 @@ class VozTest {
         caseta.cuerpoVoz = "{\"resultado\":\"ok\",\"url\":\"$SERVIDOR\",\"pase\":\"${pase("casa")}\",\"segundos\":$segundos}"
     }
 
+    private suspend fun casetaConectada(): Room {
+        val s = LiveKit.create(c)
+        s.enableMetrics = false
+        sala = s
+        s.connect(SERVIDOR, pase("caseta"))
+        return s
+    }
+
     /** El vigilante: entra a la misma conversación y su micrófono emite algo parecido a una voz. */
     private fun entraLaCaseta() = runBlocking {
         val antes = VozService.hilosDeMicrofono()
-        val s = LiveKit.create(c)
-        s.enableMetrics = false // la caseta de verdad es un navegador, que no tiene la falla que se explica en VozService
-        sala = s
-        s.connect(SERVIDOR, pase("caseta"))
+        // La caseta de verdad es un navegador. Esta usa la librería de la app, así que se cuida de sus dos fallas igual que VozService:
+        // sin estadísticas, y otro intento si la conexión se queda esperando (6 de unas 9,900 en las repeticiones del 28 dic 2026).
+        val s = runCatching { casetaConectada() }.getOrElse { e ->
+            Log.w("Caseta", "La caseta de la prueba no se conectó; entra otra vez", e)
+            VozService.cerrar(sala!!, antes)
+            casetaConectada()
+        }
         s.localParticipant.setMicrophoneEnabled(true)
         espera("el micrófono de la caseta", 10000) { (VozService.hilosDeMicrofono() - antes).isNotEmpty() }
         suyos = VozService.hilosDeMicrofono() - antes
