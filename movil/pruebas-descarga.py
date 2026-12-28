@@ -115,7 +115,7 @@ def abrir(pagina):
 
 def instalar(pagina, quiero):
     abrir(pagina)
-    descargando, permiso, quieto, fin = False, False, 0, time.time() + 300
+    descargando, permiso, repetido, quieto, fin = False, False, False, 0, time.time() + 300
     while time.time() < fin:
         if version() == quiero:
             return pantalla()
@@ -130,6 +130,12 @@ def instalar(pagina, quiero):
                 tocar(interruptor)
                 permiso, quieto = True, 0
             else:
+                # Con el permiso ya dado, Android a veces deja encima esta pantalla de la instalación anterior.
+                # La persona regresa y ve otra vez el botón de la página: se vale tocarlo una segunda vez, no más.
+                if not permiso and not repetido:
+                    print("     Android mostró Configuración con el permiso ya dado; regresa y descarga otra vez", flush=True)
+                    print(adb("dumpsys activity activities | grep -E '^ *(\\* )?(Task|Hist|topResumed)' | head -20"), flush=True)
+                    repetido, descargando = True, False
                 adb("input keyevent BACK")
         elif not descargando and con(r"^Descargar la app$"):
             tocar(con(r"^Descargar la app$"))
@@ -144,6 +150,12 @@ def instalar(pagina, quiero):
                 if con(patron) and not (patron.startswith("^Condomia") and nodos[0]["package"] != "com.android.systemui"):
                     tocar(con(patron))
                     quieto = 0
+                    # El instalador tarda en salir; un segundo toque caería en otra pantalla.
+                    if patron.startswith("^Abrir"):
+                        for _ in range(8):
+                            time.sleep(1)
+                            if (pantalla() or nodos)[0]["package"] != nodos[0]["package"]:
+                                break
                     break
         time.sleep(1.5)
     sys.exit(f"No se instaló la versión {quiero}")
