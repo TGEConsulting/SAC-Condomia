@@ -1,7 +1,8 @@
 import { Enlace as Link } from "@/app/enlace";
+import { devolucionesDe } from "@/app/interfon/datos";
 import { contextoAdmin } from "@/lib/contexto";
 import { ahoraMs, fechaHora } from "@/lib/fechas";
-import { COLUMNAS_LLAMADA, esReglaCasa, etiquetaLlamada, MOTIVOS, nombreReglaAjena, NOMBRE_LADO, TIPOS_REGLA, type Lado, type Llamada, type Motivo } from "@/lib/interfon";
+import { COLUMNAS_LLAMADA, esReglaCasa, etiquetaLlamada, MOTIVOS, nombreDevolucion, nombreReglaAjena, NOMBRE_LADO, TIPOS_REGLA, type Lado, type Llamada, type Motivo } from "@/lib/interfon";
 import { celda, enlaceTactil, Etiqueta, paginar, Paginas, Tabla, Titulo } from "../ui";
 import { conFiltros, finDia, FormFiltros, inicioDia, leerFiltros, mismaCasa, patronCasa, resolverNombres } from "./filtros";
 import { FilaCorta } from "@/app/renglon";
@@ -52,14 +53,18 @@ export default async function BitacoraInterfon({ searchParams }: { searchParams:
   const llamadas = (data ?? []) as unknown as Llamada[];
   const ids = llamadas.map((l) => l.id);
   // Los nombres los da una función que solo contesta a la administración; la tabla no los entrega a nadie.
-  const [{ data: nombres }, { data: entradas }, { data: porRegla }] = await Promise.all([
+  const [{ data: nombres }, { data: entradas }, { data: porRegla }, devoluciones, { data: nombresDev }] = await Promise.all([
     supabase.rpc("interfon_personas", { p_llamadas: ids }),
     supabase.from("visitas").select("interfon_llamada_id, visitante").in("interfon_llamada_id", ids),
     supabase.from("visitas").select("interfon_regla_id, visitante").in("interfon_regla_id", ids),
+    devolucionesDe(supabase, ids),
+    supabase.rpc("interfon_devoluciones_personas", { p_llamadas: ids }),
   ]);
   const listaPersonas = (nombres ?? []) as { id: string; llamo: string | null; respondio: string | null }[];
   const personas = new Map(listaPersonas.map((p) => [p.id, p]));
-  const nombre = await resolverNombres(supabase, condominioId, [...casas.map((c) => c.por), ...listaPersonas.flatMap((p) => [p.llamo, p.respondio])]);
+  const listaDev = (nombresDev ?? []) as { id: string; llamo: string | null; contesto: string | null; nego: string | null }[];
+  const personasDev = new Map(listaDev.map((p) => [p.id, p]));
+  const nombre = await resolverNombres(supabase, condominioId, [...casas.map((c) => c.por), ...listaPersonas.flatMap((p) => [p.llamo, p.respondio]), ...listaDev.flatMap((p) => [p.llamo, p.contesto, p.nego])]);
   const entrada = new Map([
     ...((entradas ?? []) as { interfon_llamada_id: string; visitante: string }[]).map((v) => [v.interfon_llamada_id, v.visitante] as const),
     ...((porRegla ?? []) as { interfon_regla_id: string; visitante: string }[]).map((v) => [v.interfon_regla_id, v.visitante] as const),
@@ -105,6 +110,7 @@ export default async function BitacoraInterfon({ searchParams }: { searchParams:
         {llamadas.map((l) => {
           const e = etiquetaLlamada(l, ahora);
           const p = personas.get(l.id);
+          const deCasa = devoluciones.filter((d) => d.llamada_id === l.id);
           const registrada = l.usada_en ?? l.regla_usada_en;
           return (
             <tr key={l.id}>
@@ -120,6 +126,17 @@ export default async function BitacoraInterfon({ searchParams }: { searchParams:
               <td className={celda}>
                 <Etiqueta tono={e.tono}>{e.texto}</Etiqueta>
                 {l.intentos > 1 && <span className="block text-xs text-mute">{l.intentos} intentos</span>}
+                {l.no_antes_en && (
+                  <span className="block text-xs text-mute">
+                    Antes dijo que no {fechaHora(l.no_antes_en)} · {nombre(personasDev.get(deCasa[0]?.id)?.nego)}
+                  </span>
+                )}
+                {deCasa.map((d) => (
+                  <span key={d.id} className="block text-xs text-mute">
+                    La casa llamó a la caseta {fechaHora(d.creado_en)} ({nombre(personasDev.get(d.id)?.llamo)}): {nombreDevolucion(d, ahora)}
+                    {d.contestada_en && ` por ${nombre(personasDev.get(d.id)?.contesto)}`}
+                  </span>
+                ))}
                 {registrada && (
                   <span className="block text-xs text-mute">
                     Entró {fechaHora(registrada)}

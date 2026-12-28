@@ -29,7 +29,7 @@ http.createServer(async (q, r) => {
       const f = u.pathname.split("/").pop(), a = JSON.parse(cuerpo || "{}");
       const set = await correr(null, "postgres", `select proretset::int from pg_proc where proname=${lit(f)} and pronamespace='public'::regnamespace limit 1`);
       if (!set) return fin(200, "[]");
-      const args = Object.entries(a).map(([k, v]) => `${id(k)} => ${Array.isArray(v) && f === "interfon_personas" ? lit(v) + "::uuid[]" : lit(v)}`).join(", ");
+      const args = Object.entries(a).map(([k, v]) => `${id(k)} => ${Array.isArray(v) && k === "p_llamadas" ? lit(v) + "::uuid[]" : lit(v)}`).join(", ");
       const out = await correr(sub, rol, set === "1" ? `select coalesce(json_agg(t),'[]') from public.${id(f)}(${args}) t` : `select to_json(public.${id(f)}(${args}))`);
       return fin(out ? 200 : 204, out || undefined);
     }

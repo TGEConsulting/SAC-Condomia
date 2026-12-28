@@ -19,7 +19,7 @@ const MODULOS: Record<string, string[]> = {
   Finanzas: ["gastos", "gastos_desglose", "gasto_partidas", "gastos_programados", "categorias_gasto", "ingresos_varios", "cuentas", "movimientos_banco", "traspasos", "fondos_config", "fondos_traspasos", "presupuestos", "periodos_cerrados", "estados_bancarios", "proveedores_fiscales", "activos"],
   Comunicados: ["comunicados", "avisos_condominio", "firmas_aviso", "asambleas", "encuestas", "cuestionarios", "cuestionario_respuestas"],
   Documentos: ["documentos"],
-  "Visitas y accesos": ["visitas", "paquetes", "bitacora_accesos", "proveedores_autorizados", "tags_acceso", "interfon_llamadas", "alertas_sos"],
+  "Visitas y accesos": ["visitas", "paquetes", "bitacora_accesos", "proveedores_autorizados", "tags_acceso", "interfon_llamadas", "interfon_devoluciones", "alertas_sos"],
   "Incidencias y rondas": ["incidencias", "incidencia_comentarios", "rondas", "ordenes_trabajo", "mantenimientos_programados", "servicios_programados", "proyectos", "tickets"],
   Reservaciones: ["areas_reservables", "reservaciones"],
   "Unidades y residentes": ["unidades", "contactos_unidad", "inscripciones"],

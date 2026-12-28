@@ -2,10 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Enlace as Link } from "@/app/enlace";
 import { Check, Phone, Timer, X } from "lucide-react";
 import { buttonVariants } from "@/components/tge";
 import { MOTIVOS, type EstadoLlamada } from "@/lib/interfon";
-import { Conversacion } from "@/app/interfon/voz";
+import { Conversacion, YA_PASO } from "@/app/interfon/voz";
 import { responderLlamada } from "./acciones";
 
 /** Lo que ve la casa cuando la llamada ya terminó, la haya respondido esta persona u otra de la misma casa. */
@@ -25,7 +26,7 @@ const POR_REGLA = { titulo: "Entró por la regla de tu casa", texto: "Nadie cont
 /** Quién llega y los dos botones de respuesta. `abierta`: todavía se puede responder. Con `voz`, además puede contestar y hablar
  *  antes de decidir; `contestada`: alguien de la casa ya contestó. Hablar no autoriza: eso solo lo hacen los botones.
  *  Autorizar tampoco cuelga: pueden seguir hablando hasta que alguien cuelgue. */
-export function ResponderLlamada({ id, visitante, motivo, estado, abierta, voz = false, contestada = false, porRegla = false, restanteMs, venceEnMs, alResponder, alEnviar, alHablar }: { id: string; visitante: string; motivo: string; estado: EstadoLlamada; abierta: boolean; voz?: boolean; contestada?: boolean; porRegla?: boolean; /** Cuánto falta para que venza, medido en el servidor al dibujar la página. */ restanteMs?: number; /** Cuándo vence, ya en la hora de este celular. */ venceEnMs?: number; alResponder?: () => void; alEnviar?: (enviando: boolean) => void; /** Si sigue hablando, también después de autorizar. */ alHablar?: (habla: boolean) => void }) {
+export function ResponderLlamada({ id, visitante, motivo, estado, abierta, voz = false, contestada = false, porRegla = false, vencida = false, llamable = false, restanteMs, venceEnMs, alResponder, alEnviar, alHablar }: { id: string; visitante: string; motivo: string; estado: EstadoLlamada; abierta: boolean; voz?: boolean; contestada?: boolean; porRegla?: boolean; /** Ya no suena: todavía se puede responder, pero para hablar hay que llamar a la caseta. */ vencida?: boolean; /** Debajo está el botón para llamar a la caseta. */ llamable?: boolean; /** Cuánto falta para que venza, medido en el servidor al dibujar la página. */ restanteMs?: number; /** Cuándo vence, ya en la hora de este celular. */ venceEnMs?: number; alResponder?: () => void; alEnviar?: (enviando: boolean) => void; /** Si sigue hablando, también después de autorizar. */ alHablar?: (habla: boolean) => void }) {
   const router = useRouter();
   const [final, setFinal] = useState<Exclude<EstadoLlamada, "llamando"> | null>(null);
   const [yaEstaba, setYaEstaba] = useState(false);
@@ -68,7 +69,7 @@ export function ResponderLlamada({ id, visitante, motivo, estado, abierta, voz =
       {f ? (
         <div role="status" className={`rounded-xl border-2 border-navy p-4 ${f.clase}`}>
           <p className="text-xl font-extrabold">{f.titulo}</p>
-          <p className="text-sm">{yaEstaba ? "Otra persona de tu casa respondió antes. " : ""}{f.texto}{mostrado === "autorizada" && habla ? " Pueden seguir hablando." : ""}</p>
+          <p className="text-sm">{yaEstaba ? "Otra persona de tu casa respondió antes. " : ""}{llamable && mostrado === "sin_respuesta" ? "Si quieres que pase, llama a la caseta." : f.texto}{mostrado === "autorizada" && habla ? " Pueden seguir hablando." : ""}</p>
         </div>
       ) : (
         <div>
@@ -92,7 +93,14 @@ export function ResponderLlamada({ id, visitante, motivo, estado, abierta, voz =
       )}
       {!mostrado && (
         <>
-          {voz && !habla && (
+          {/* Sonaba cuando se abrió, pero ya se acabó el tiempo: ahora es la casa la que llama. */}
+          {voz && !habla && avisoVoz === YA_PASO && (
+            <Link href={`/residente/interfon/${id}`} className={`${buttonVariants({ variant: "secondary", size: "lg" })} min-h-14 w-full border-2 border-navy text-lg text-navy`}>
+              <Phone aria-hidden size={22} />
+              Llamar a la caseta
+            </Link>
+          )}
+          {voz && !habla && !vencida && avisoVoz !== YA_PASO && (
             <>
               {(avisoVoz || contestada) && <p role="status" className="rounded-lg bg-track p-3 text-sm font-semibold">{avisoVoz || "Tu casa ya contestó esta llamada."} Falta autorizar o no.</p>}
               <button
@@ -110,7 +118,7 @@ export function ResponderLlamada({ id, visitante, motivo, estado, abierta, voz =
               </button>
             </>
           )}
-          {voz && <p className="text-center text-sm text-mute">Hablar no deja pasar a nadie. Al final, elige:</p>}
+          {voz && !vencida && <p className="text-center text-sm text-mute">Hablar no deja pasar a nadie. Al final, elige:</p>}
           <div className="grid grid-cols-2 gap-2">
             <button type="button" disabled={!listo || ocupado !== null} aria-busy={ocupado === true} onClick={() => void responder(true)} className={`${buttonVariants({ variant: "accent", size: "lg" })} min-h-16 w-full flex-col gap-0.5 text-lg`}>
               <Check aria-hidden size={24} />

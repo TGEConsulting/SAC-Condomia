@@ -5,6 +5,7 @@ import { Mic, MicOff, PhoneOff, Volume2 } from "lucide-react";
 import type { Room } from "livekit-client";
 import { buttonVariants } from "@/components/tge";
 import type { Lado } from "@/lib/interfon";
+import { useOcuparVoz } from "./en-voz";
 
 /** Se baja aparte y solo en las pantallas que hablan: el resto de Condomia no carga con ella. */
 const libreria = () => import("livekit-client");
@@ -13,17 +14,20 @@ const ENTRA_MS = 8000;
 const OTRO: Record<Lado, string> = { caseta: "la casa", casa: "la caseta" };
 
 type Fase = "conectando" | "esperando" | "hablando" | "solo" | "fin";
+/** Contestaron cuando la llamada ya no sonaba. */
+export const YA_PASO = "Ya pasó el tiempo para hablar.";
 const SIN_PASE: Record<string, string> = {
   ya_contestada: "Otra persona de tu casa ya está hablando con la caseta.",
   ya_respondida: "Otra persona de tu casa ya respondió.",
   cancelada: "La caseta canceló la llamada.",
-  tarde: "Ya pasó el tiempo para hablar.",
+  tarde: YA_PASO,
   terminada: "La conversación ya terminó.",
 };
 
 /** Mientras la casa contesta, la caseta deja listo el micrófono: así no se pierde el principio de la conversación. */
 export function usePrepararVoz(activo: boolean) {
   const [sinMicrofono, setSinMicrofono] = useState(false);
+  useOcuparVoz(activo);
   useEffect(() => {
     if (!activo) return;
     let vivo = true;
@@ -41,10 +45,12 @@ export function usePrepararVoz(activo: boolean) {
 /**
  * La conversación de una llamada: entra al aparecer y cuelga al quitarse. En la casa, aparecer es contestar.
  * No autoriza nada ni se graba. Si la voz falla, los botones y los mensajes siguen sirviendo.
+ * `casaLlama`: la conversación es de una llamada que hizo la casa, y `id` es el de esa llamada.
  * `autorizada`: la casa ya autorizó y siguen hablando hasta que alguien cuelgue o se acabe el tiempo. Si la casa se va, ya no se le espera.
  */
-export function Conversacion({ id, lado, autorizada = false, alColgar }: { id: string; lado: Lado; autorizada?: boolean; alColgar?: (motivo: string | null) => void }) {
+export function Conversacion({ id, lado, autorizada = false, casaLlama = false, alColgar }: { id: string; lado: Lado; autorizada?: boolean; casaLlama?: boolean; alColgar?: (motivo: string | null) => void }) {
   const [fase, setFase] = useState<Fase>("conectando");
+  useOcuparVoz(fase !== "fin");
   const [aviso, setAviso] = useState("");
   const [seOye, setSeOye] = useState(false);
   const [sinSonido, setSinSonido] = useState(false);
@@ -86,7 +92,7 @@ export function Conversacion({ id, lado, autorizada = false, alColgar }: { id: s
     async function entrar() {
       const [{ Room, RoomEvent }, r] = await Promise.all([
         libreria(),
-        fetch("/api/interfon/voz", { method: "POST", headers: { "Content-Type": "application/json" }, redirect: "manual", body: JSON.stringify({ llamada: id, contestar: lado === "casa" }) }),
+        fetch("/api/interfon/voz", { method: "POST", headers: { "Content-Type": "application/json" }, redirect: "manual", body: JSON.stringify(casaLlama ? { casaLlama: id } : { llamada: id, contestar: lado === "casa" }) }),
       ]);
       const pase = (await r.json().catch(() => ({}))) as { resultado?: string; url?: string; pase?: string; segundos?: number };
       if (!vivo) return;
@@ -123,7 +129,7 @@ export function Conversacion({ id, lado, autorizada = false, alColgar }: { id: s
       void propia?.disconnect();
       bocinas?.replaceChildren();
     };
-  }, [id, lado]);
+  }, [id, lado, casaLlama]);
 
   async function silenciar() {
     const quedaMudo = !mudo;
