@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
+import android.content.Intent
 import android.os.Build
 import android.os.SystemClock
 import android.util.Base64
@@ -35,6 +36,7 @@ import kotlin.math.PI
 import kotlin.math.sin
 import kotlinx.coroutines.runBlocking
 import livekit.org.webrtc.AudioTrackSink
+import mx.condomia.app.MainActivity
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -111,22 +113,52 @@ class VozTest {
      * (terminarVoz en src/lib/voz.ts). Si chocan, Android cierra la app entera y esta prueba se corta.
      */
     @Test
-    fun autorizaRapidoYCondomiaCuelgaAlMismoTiempo() = autorizaALosCincoSegundos(0)
+    fun autorizaRapidoConLaAppCerrada() {
+        autorizaALosCincoSegundos(0)
+        assertNotNull("sigue en Condomia", condomia(10000))
+    }
 
     @Test
-    fun autorizaRapidoYCondomiaCuelgaPocoDespues() = autorizaALosCincoSegundos(60)
+    fun autorizaRapidoConLaAppAbierta() {
+        abreCondomia()
+        autorizaALosCincoSegundos(60)
+        assertNotNull("sigue en Condomia", condomia(10000))
+    }
 
     @Test
-    fun autorizaRapidoYCondomiaCuelgaDespues() = autorizaALosCincoSegundos(250)
+    fun autorizaRapidoConLaAppAtras() {
+        abreCondomia()
+        cel.pressHome()
+        autorizaALosCincoSegundos(250)
+        assertNotNull("sigue en Condomia", condomia(10000))
+    }
+
+    @Test
+    fun autorizaRapidoConElCelularBloqueado() {
+        cel.sleep()
+        SystemClock.sleep(1500)
+        autorizaALosCincoSegundos(20)
+        assertNull("la pantalla de la llamada se quita", texto("Entrada autorizada", 0))
+    }
+
+    private fun abreCondomia() {
+        caseta.pagina = "<!doctype html><html><head><title>Condomia</title></head><p>Panel de prueba</p>"
+        c.startActivity(Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+        assertNotNull("abre Condomia", condomia(15000))
+        SystemClock.sleep(1000)
+    }
+
+    private fun condomia(ms: Long) = cel.wait(Until.findObject(By.pkg(c.packageName).clazz("android.webkit.WebView")), ms)
 
     private fun autorizaALosCincoSegundos(cuelgaA: Long) {
+        val bloqueado = !cel.isScreenOn
         daPase()
         entraLaCaseta()
         caseta.alResponder = Runnable {
             SystemClock.sleep(cuelgaA)
             cierraLaSala()
         }
-        contesta()
+        if (bloqueado) contestaEnLaPantalla() else contesta()
         assertNotNull(texto("Ya puedes hablar|Habla la caseta", 20000))
         SystemClock.sleep(4000)
         cel.findObject(By.text("Autorizar")).click()
@@ -243,9 +275,20 @@ class VozTest {
         app.close()
     }
 
+    private fun llega() =
+        AvisosService.atender(c, mapOf("llamada" to id, "intento" to "1", "segundos" to "40", "titulo" to "Llaman de la caseta", "cuerpo" to "Visita: Persona de Prueba", "voz" to "1"))
+
+    /** Con el celular bloqueado, la llamada sale en toda la pantalla y se contesta ahí. */
+    private fun contestaEnLaPantalla() {
+        llega()
+        val boton = cel.wait(Until.findObject(By.text("Contestar y hablar").enabled(true)), 15000)
+        assertNotNull("la llamada sobre el bloqueo", boton)
+        boton.click()
+    }
+
     /** Llega la llamada y se toca «Contestar» en el aviso, como con cualquier llamada. */
     private fun contesta() {
-        AvisosService.atender(c, mapOf("llamada" to id, "intento" to "1", "segundos" to "40", "titulo" to "Llaman de la caseta", "cuerpo" to "Visita: Persona de Prueba", "voz" to "1"))
+        llega()
         val contestar = By.text(Pattern.compile("(?s).*(Answer|Contestar|Responder).*", Pattern.CASE_INSENSITIVE))
         assertNotNull("el aviso con Contestar", cel.wait(Until.findObject(contestar), 10000))
         SystemClock.sleep(1500) // que termine de bajar: a media animación el toque cae donde ya no está

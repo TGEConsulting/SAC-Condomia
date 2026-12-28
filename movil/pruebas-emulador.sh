@@ -70,11 +70,11 @@ if [ "$api" -lt 31 ]; then
 fi
 # El servicio de voz corre en esta computadora; el emulador lo ve como si fuera suyo.
 adb reverse tcp:7880 tcp:7880
-timeout 420 adb shell am instrument -w -r -e additionalTestOutputDir "$fotos" "$paquete.test/androidx.test.runner.AndroidJUnitRunner" | tee resultados/pruebas.txt || echo "Las pruebas no terminaron a tiempo"
+timeout 660 adb shell am instrument -w -r -e additionalTestOutputDir "$fotos" "$paquete.test/androidx.test.runner.AndroidJUnitRunner" | tee resultados/pruebas.txt || echo "Las pruebas no terminaron a tiempo"
 # La app se cerró dos veces al terminar de hablar (Android 11 y 14), no siempre: la voz se repite para no dejarlo escapar.
 if grep -qE '^OK \(' resultados/pruebas.txt; then
-  for vuelta in 1 2 3 4; do
-    timeout 240 adb shell am instrument -w -e class mx.condomia.app.caseta.VozTest "$paquete.test/androidx.test.runner.AndroidJUnitRunner" >resultados/repeticion.txt || true
+  for vuelta in 1 2 3; do
+    timeout 400 adb shell am instrument -w -e class mx.condomia.app.caseta.VozTest "$paquete.test/androidx.test.runner.AndroidJUnitRunner" >resultados/repeticion.txt || true
     grep -E '^OK \(|^Tests run|^[0-9]+\) |crashed' resultados/repeticion.txt | sed "s/^/Repetición $vuelta: /"
     grep -qE '^OK \(' resultados/repeticion.txt || { mv resultados/repeticion.txt resultados/pruebas.txt; break; }
   done

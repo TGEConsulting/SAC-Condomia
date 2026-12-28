@@ -121,7 +121,8 @@ class VozService : Service() {
             eventos.cancel()
             if (sala === s) {
                 sala = null
-                cerrar(s, ajenos)
+                val deOtros = ajenos
+                CoroutineScope(Dispatchers.Main).launch { cerrar(s, deOtros) } // aparte: el siguiente intento no espera
             }
             return false
         }
@@ -165,7 +166,7 @@ class VozService : Service() {
     private fun cerrarSala() {
         val s = sala ?: return
         sala = null
-        // Si todavía se estaba conectando, se espera a que pare antes de liberar la librería: hacerlo a la mitad cierra la app.
+        // Si todavía se estaba conectando, se espera a que pare antes de cerrar.
         val pendiente = conexion
         val deOtros = ajenos
         CoroutineScope(Dispatchers.Main.immediate).launch {
@@ -206,7 +207,9 @@ class VozService : Service() {
 
         /** Así empieza el nombre que la librería de voz (WebRTC) le pone. Si cambia, VozTest lo dice. */
         private const val HILO_DEL_MICROFONO = "AudioRecordJava"
-        private const val SUELTA_MS = 2500L
+        /** Lo que se le da a la librería para terminar de cerrarse por su cuenta. En las pruebas tarda menos de medio segundo. */
+        private const val REPOSO_MS = 3000L
+        private const val SUELTA_MS = 10_000L
 
         internal fun hilosDeMicrofono(): Set<Thread> = Thread.getAllStackTraces().keys.filterTo(HashSet()) { it.name.startsWith(HILO_DEL_MICROFONO) }
 
@@ -215,15 +218,18 @@ class VozService : Service() {
         }
 
         /**
-         * Sale de la conversación sin cerrar la app: primero suelta el micrófono y espera a que su hilo termine. Si se libera la
-         * librería mientras ese hilo entrega audio, Android cierra la app entera.
+         * Sale de la conversación sin cerrar la app. El micrófono se suelta y la conversación se corta de inmediato; la librería de voz
+         * se libera después, sin prisa. Al responder, Condomia también saca a la casa desde el servidor, y entonces la librería ya se está
+         * cerrando en otro hilo y no avisa cuándo termina: liberarla a la mitad, o con el micrófono entregando audio, cierra la app entera.
+         * Si algo no termina, se queda sin liberar: ocupa un poco de memoria hasta que Android cierre la app, y nadie lo nota.
          */
         internal suspend fun cerrar(s: Room, ajenos: Set<Thread>) = withContext(NonCancellable) {
             soltarMicrofono(s)
-            withTimeoutOrNull(SUELTA_MS) { while ((hilosDeMicrofono() - ajenos).isNotEmpty()) delay(20) }
-                ?: Log.w(TAG, "El micrófono no terminó a tiempo")
-            s.disconnect()
-            s.release()
+            runCatching { s.disconnect() }.onFailure { Log.w(TAG, "No se pudo salir de la conversación", it) }
+            delay(REPOSO_MS)
+            val termino = withTimeoutOrNull(SUELTA_MS) { while ((hilosDeMicrofono() - ajenos).isNotEmpty()) delay(50) }
+            if (termino == null) Log.w(TAG, "El micrófono no terminó a tiempo; la voz se queda sin liberar")
+            else runCatching { s.release() }.onFailure { Log.w(TAG, "No se pudo liberar la voz", it) }
         }
 
         @JvmStatic

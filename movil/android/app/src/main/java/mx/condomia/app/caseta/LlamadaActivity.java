@@ -233,8 +233,8 @@ public class LlamadaActivity extends AppCompatActivity implements TimbreService.
         TimbreService.respondida(esta);
         VozService.colgar();
         switch (r) {
-            case AUTORIZADA -> cerrarCon(getString(R.string.autorizada));
-            case NO_AUTORIZADA -> cerrarCon(getString(R.string.no_autorizada));
+            case AUTORIZADA -> terminarCon(esta, R.string.autorizada);
+            case NO_AUTORIZADA -> terminarCon(esta, R.string.no_autorizada);
             case YA_TERMINO -> cerrarCon(getString(R.string.ya_termino));
             case SIN_SESION -> abrirCondomia(esta);
         }
@@ -258,13 +258,26 @@ public class LlamadaActivity extends AppCompatActivity implements TimbreService.
         }
     }
 
+    /** Ya se respondió: muestra en qué quedó y sigue en Condomia, en esa llamada. Con el celular bloqueado solo se quita la pantalla. */
+    private void terminarCon(Llamada esta, int texto) {
+        mostrarFinal(getString(texto));
+        reloj.postDelayed(() -> {
+            if (getSystemService(KeyguardManager.class).isKeyguardLocked()) finish();
+            else abrirCondomia(esta);
+        }, PARA_LEER_MS);
+    }
+
     private void cerrarCon(String texto) {
+        mostrarFinal(texto);
+        reloj.postDelayed(this::finish, PARA_LEER_MS);
+    }
+
+    private void mostrarFinal(String texto) {
         estado.setText(texto);
         si.setVisibility(View.GONE);
         no.setVisibility(View.GONE);
         hablar.setVisibility(View.GONE);
         controles.setVisibility(View.GONE);
-        reloj.postDelayed(this::finish, PARA_LEER_MS);
     }
 
     private void botones(boolean activos) {
