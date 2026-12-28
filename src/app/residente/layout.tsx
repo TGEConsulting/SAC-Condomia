@@ -14,6 +14,7 @@ import { AvisoPrivacidad } from "../aviso-privacidad";
 import { CLAVES_MODULOS, moduloActivo } from "@/lib/modulos";
 import { LogoCondominio } from "../navidad";
 import { logoNavideno } from "@/lib/temporada";
+import { Uso } from "../uso";
 
 export default async function ResidenteLayout({ children }: { children: React.ReactNode }) {
   const { supabase, user, condominio, condominioId, unidad } =await contextoRol(["residente"]);
@@ -21,6 +22,7 @@ export default async function ResidenteLayout({ children }: { children: React.Re
   return (
     <div className="mx-auto min-h-dvh w-full max-w-[420px] overflow-x-clip bg-bg pb-[calc(6rem+env(safe-area-inset-bottom))]">
       <FondoTemporada />
+      <Uso grupo="residentes" condominioId={condominioId} modulos={condominio.modulos} />
       <header style={{ viewTransitionName: "cabecera" }} className="sticky top-0 z-30 rounded-b-2xl border-b border-borde-barra bg-barra shadow-[0_2px_10px_rgb(19_44_75/0.08)] px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] pr-[4.5rem] text-sobre-barra">
         <div className="flex items-center gap-3">
           <Link href="/residente/notificaciones" aria-label={`Notificaciones${count ? `, ${count} sin leer` : ""}`} className="relative order-last ml-auto flex size-11 shrink-0 items-center justify-center">

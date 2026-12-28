@@ -1,6 +1,7 @@
 import { contextoRol } from "@/lib/contexto";
 import { ShellRol } from "../shell-rol";
 import type { ItemNav } from "../nav-rol";
+import { Uso } from "../uso";
 
 const ITEMS: ItemNav[] = [
   { href: "/proveedor", etiqueta: "Inicio", icono: "inicio" },
@@ -10,9 +11,10 @@ const ITEMS: ItemNav[] = [
 ];
 
 export default async function ProveedorLayout({ children }: { children: React.ReactNode }) {
-  const { supabase, user, condominio } = await contextoRol(["proveedor"]);
+  const { supabase, user, condominio, condominioId } = await contextoRol(["proveedor"]);
   return (
     <ShellRol supabase={supabase} userId={user.id} rol="Proveedor" condominio={condominio.nombre} logoUrl={condominio.logo_url} notificaciones="/proveedor/notificaciones" items={ITEMS}>
+      <Uso grupo="otros" condominioId={condominioId} modulos={condominio.modulos} />
       {children}
     </ShellRol>
   );
