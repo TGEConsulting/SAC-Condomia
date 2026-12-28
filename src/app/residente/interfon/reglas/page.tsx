@@ -4,6 +4,7 @@ import { fechaHora } from "@/lib/fechas";
 import { esReglaCasa, nombreRegla, REGLA_INICIAL, reglasPara, TIPOS_REGLA, type ReglasDeCasa } from "@/lib/interfon";
 import { BotonEnvio } from "@/app/admin/componentes";
 import { EncabezadoInterfon } from "@/app/interfon/encabezado";
+import { AvisoSinLlamadas, cargarBloqueo, estaBloqueada } from "../../bloqueo";
 import { Tarjeta } from "../../tarjeta";
 import { guardarReglasCasa } from "../acciones";
 
@@ -19,13 +20,17 @@ export default async function ReglasCasa({ searchParams }: { searchParams: Promi
   const { ok, error } = await searchParams;
   const { supabase, condominioId, unidad } = await contextoRol(["residente"]);
   if (!unidad) redirect("/residente/interfon");
-  const { data } = await supabase.rpc("interfon_reglas_de_casa", { p_condominio: condominioId, p_unidad: unidad });
+  const [{ data }, bloqueo] = await Promise.all([
+    supabase.rpc("interfon_reglas_de_casa", { p_condominio: condominioId, p_unidad: unidad }),
+    cargarBloqueo(supabase, condominioId, unidad),
+  ]);
   const leidas = data as ReglasDeCasa | null;
   // Una opción retirada ya no vale: esa casa está como si no hubiera elegido.
   const r = leidas && { ...leidas, reglas: leidas.reglas.map((x) => (esReglaCasa(x.regla) ? x : { ...x, regla: REGLA_INICIAL, por: null, cuando: null })) };
   return (
     <>
       <EncabezadoInterfon volver="/residente/interfon/llamadas" etiquetaVolver="Llamadas y avisos" titulo="Si nadie contesta" subtitulo={`Casa ${unidad}`} />
+      {estaBloqueada(bloqueo) && <AvisoSinLlamadas />}
       {ok && <p role="status" className="rounded-lg bg-green-soft p-3 text-sm font-semibold">{ok}</p>}
       {error && <p role="alert" className="rounded-lg bg-red-soft p-3 text-sm font-semibold text-red">{error}</p>}
       {!r ? (
@@ -59,7 +64,7 @@ export default async function ReglasCasa({ searchParams }: { searchParams: Promi
                 </fieldset>
               ))}
               <BotonEnvio className="min-h-12 w-full touch-manipulation border-2 border-navy bg-green font-extrabold text-tinta-fija" pendiente="Guardando…">Guardar reglas</BotonEnvio>
-              <p className="text-sm text-mute">Cualquier cuenta de tu casa puede cambiarlas y las demás reciben un aviso. Si tu casa tiene restringidos los pases por adeudo, estas reglas no aplican.</p>
+              <p className="text-sm text-mute">Cualquier cuenta de tu casa puede cambiarlas y las demás reciben un aviso. Si tu casa está bloqueada por adeudo, la caseta no te llama y estas reglas no aplican: tus visitas, proveedores y entregas se atienden solo si acudes a la caseta.</p>
             </form>
           </Tarjeta>
           {r.cambios.length > 0 && (
