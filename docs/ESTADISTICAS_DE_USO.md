@@ -36,7 +36,7 @@ Las cifras no se guardan en la base de Condomia. El servidor las pide a PostHog 
 
 ## Encender
 
-1. **Antes:** publicar el aviso de privacidad con los textos de abajo.
+1. El aviso de privacidad ya lo dice desde el 27 de diciembre de 2026 (secciones 2, 3, 5 y 8). Si cambia lo que se manda, se cambia primero el aviso.
 2. Crear la cuenta en <https://eu.posthog.com/signup> (Unión Europea; no se puede usar la de Estados Unidos). No hace falta instalar el código que PostHog ofrece.
 3. En Settings → Project copiar el **Project token** (`phc_…`) y el **Project ID** (número).
 4. En los ajustes de la cuenta (Settings → Personal API keys) crear una llave con permiso **Query: Read** y ningún otro; si pregunta a qué proyecto da acceso, solo a ese (`phx_…`; se muestra una sola vez).
@@ -46,12 +46,6 @@ Las cifras no se guardan en la base de Condomia. El servidor las pide a PostHog 
 Para apagarlo basta el paso 6 al revés: deja de registrar en cuanto cada persona vuelve a abrir la aplicación.
 
 **Costo:** el primer millón de avisos al mes es gratis y sin tarjeta (posthog.com/pricing, visto el 27 dic 2026). Con unas 100 cuentas se esperan menos de 50,000.
-
-## Textos para el aviso de privacidad
-
-- **Sección 2, un punto más:** «Estadísticas de uso, si tu condominio las tiene encendidas: qué pantalla de la aplicación se abre, la hora, si fue en celular o computadora, el tipo de cuenta (residente, administración, vigilancia u otro) y un número al azar que guardamos en tu aparato y que cambia cada mes. No incluyen tu nombre, tu casa, tu correo ni lo que escribes. Las ve el Presidente de tu condominio. Si activas en tu navegador la opción de no ser rastreado, no se registran.»
-- **Sección 5, en la lista de proveedores:** «y estadísticas de uso (PostHog, con servidores en la Unión Europea)».
-- **Sección 8, al final:** «También guardamos en tu aparato un número al azar para contar el uso de la aplicación; no se usa para publicidad ni para saber quién eres.»
 
 ## Al agregar una pantalla
 
