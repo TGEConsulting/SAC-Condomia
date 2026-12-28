@@ -18,6 +18,8 @@ final class CasetaSimulada implements AutoCloseable {
     volatile String cuerpoRespuesta = "{\"resultado\":\"ok\",\"estado\":\"autorizada\"}";
     /** Peticiones completas a /api/interfon/responder. */
     final List<String> respuestas = new CopyOnWriteArrayList<>();
+    /** Lo que Condomia hace después de contestarle a la app, como cerrar la conversación en el servicio de voz. */
+    volatile Runnable alResponder = () -> {};
     /** Lo que contesta /api/interfon/voz: código y cuerpo. */
     volatile String codigoVoz = "404 Not Found";
     volatile String cuerpoVoz = "{}";
@@ -75,6 +77,7 @@ final class CasetaSimulada implements AutoCloseable {
         String cuerpo = responder ? cuerpoRespuesta : contestar ? cuerpoVoz : panel ? pagina : callar ? porCallar : suena;
         String inicio = responder ? respuesta : contestar ? "HTTP/1.1 " + codigoVoz + "\r\n" : "HTTP/1.1 200 OK\r\n";
         s.getOutputStream().write((inicio + "Content-Type: " + (panel ? "text/html" : "application/json") + "\r\nConnection: close\r\nContent-Length: " + cuerpo.length() + "\r\n\r\n" + cuerpo).getBytes(StandardCharsets.UTF_8));
+        if (responder) new Thread(alResponder).start();
     }
 
     @Override

@@ -7,6 +7,7 @@ import android.content.Context
 import android.os.Build
 import android.os.SystemClock
 import android.util.Base64
+import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -18,8 +19,10 @@ import io.livekit.android.room.Room
 import io.livekit.android.room.track.LocalAudioTrack
 import io.livekit.android.room.track.RemoteAudioTrack
 import io.livekit.android.room.track.Track
+import java.net.HttpURLConnection
 import java.net.ServerSocket
 import java.net.Socket
+import java.net.URL
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.UUID
@@ -101,6 +104,47 @@ class VozTest {
         assertEquals(1, caseta.respuestas.size)
         espera("que la casa salga de la conversación", 8000) { sala!!.remoteParticipants.isEmpty() }
         espera("que se quite el aviso de llamada en curso", 3000) { aviso(Avisos.HABLANDO) == null }
+    }
+
+    /**
+     * En producción, al responder, Condomia cierra la conversación en el servicio de voz mientras la app también cuelga
+     * (terminarVoz en src/lib/voz.ts). Si chocan, Android cierra la app entera y esta prueba se corta.
+     */
+    @Test
+    fun autorizaRapidoYCondomiaCuelgaAlMismoTiempo() = autorizaALosCincoSegundos(0)
+
+    @Test
+    fun autorizaRapidoYCondomiaCuelgaPocoDespues() = autorizaALosCincoSegundos(60)
+
+    @Test
+    fun autorizaRapidoYCondomiaCuelgaDespues() = autorizaALosCincoSegundos(250)
+
+    private fun autorizaALosCincoSegundos(cuelgaA: Long) {
+        daPase()
+        entraLaCaseta()
+        caseta.alResponder = Runnable {
+            SystemClock.sleep(cuelgaA)
+            cierraLaSala()
+        }
+        contesta()
+        assertNotNull(texto("Ya puedes hablar|Habla la caseta", 20000))
+        SystemClock.sleep(4000)
+        cel.findObject(By.text("Autorizar")).click()
+        assertNotNull(texto("Entrada autorizada", 5000))
+        assertEquals(1, caseta.respuestas.size)
+        espera("que el servicio de voz cierre la conversación", 8000) { sala!!.state == Room.State.DISCONNECTED }
+        SystemClock.sleep(4000) // si algo quedó a medias, Android cierra la app en este rato
+    }
+
+    /** Lo mismo que terminarVoz: borra la sala, y el servicio saca a los dos lados. */
+    private fun cierraLaSala() {
+        val c = URL("${SERVIDOR.replace("ws", "http")}/twirp/livekit.RoomService/DeleteRoom").openConnection() as HttpURLConnection
+        c.requestMethod = "POST"
+        c.doOutput = true
+        c.setRequestProperty("Content-Type", "application/json")
+        c.setRequestProperty("Authorization", "Bearer ${firmado("\"video\":{\"roomCreate\":true}")}")
+        c.outputStream.use { it.write("{\"room\":\"interfon-$id\"}".toByteArray()) }
+        Log.i("Caseta", "Condomia cerró la conversación: ${c.responseCode}")
     }
 
     @Test
@@ -260,10 +304,13 @@ class VozTest {
     }
 
     /** Un pase como el de src/lib/voz.ts, firmado con las llaves públicas de `livekit-server --dev`. */
-    private fun pase(quien: String): String {
+    private fun pase(quien: String) =
+        firmado("\"sub\":\"$quien\",\"video\":{\"roomJoin\":true,\"room\":\"interfon-$id\",\"canSubscribe\":true,\"canPublish\":true,\"canPublishSources\":[\"microphone\"],\"canPublishData\":false}")
+
+    private fun firmado(permiso: String): String {
         fun b64(b: ByteArray) = Base64.encodeToString(b, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
         val ahora = System.currentTimeMillis() / 1000
-        val datos = "{\"iss\":\"devkey\",\"sub\":\"$quien\",\"nbf\":${ahora - 60},\"exp\":${ahora + 180},\"video\":{\"roomJoin\":true,\"room\":\"interfon-$id\",\"canSubscribe\":true,\"canPublish\":true,\"canPublishSources\":[\"microphone\"],\"canPublishData\":false}}"
+        val datos = "{\"iss\":\"devkey\",\"nbf\":${ahora - 60},\"exp\":${ahora + 180},$permiso}"
         val texto = b64("{\"alg\":\"HS256\",\"typ\":\"JWT\"}".toByteArray()) + "." + b64(datos.toByteArray())
         val firma = Mac.getInstance("HmacSHA256").apply { init(SecretKeySpec("secret".toByteArray(), "HmacSHA256")) }.doFinal(texto.toByteArray())
         return "$texto.${b64(firma)}"
