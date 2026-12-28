@@ -1,23 +1,24 @@
--- Interfón de caseta: a las casas con restricción por adeudo no se les llama.
--- Son las mismas de «Unidades bloqueadas» (private.bloqueo_unidad), en todos los condominios con el interfón encendido. Se calcula al
--- momento: al quedar pagado el adeudo, o con el convenio marcado, la casa vuelve a recibir llamadas sin hacer nada más.
+-- Interfón de caseta: a las casas bloqueadas por adeudo no se les llama.
+-- Son exactamente las de «Unidades bloqueadas» (private.bloqueo_unidad), en todos los condominios con el interfón encendido. Una casa que
+-- debe y no está en esa lista recibe llamadas como siempre. Se calcula al momento: al quedar pagado el adeudo, o con el primer pago de un
+-- convenio autorizado (convenios_pago.sql), vuelve a recibir llamadas sin hacer nada más; si no cumple el convenio, se vuelve a bloquear.
 -- Tampoco vale para ellas ninguna regla de «si nadie contesta», incluida «Que decida el vigilante».
 -- Los mensajes entre la caseta y la casa no cambian.
 --
--- Aplicar DESPUÉS de interfon_reglas_pasar.sql y ANTES de publicar el código. Solo agrega una función y reemplaza cuatro con la misma
+-- Aplicar DESPUÉS de interfon_reglas_pasar.sql y convenios_pago.sql, y ANTES de publicar el código. Solo agrega una función y reemplaza cuatro con la misma
 -- versión más esa condición: no toca tablas ni datos. El código anterior sigue funcionando: muestra el aviso que manda la base.
 -- Una llamada que ya está sonando no se corta, y una entrada que la casa ya autorizó se puede registrar.
 --
 -- Para deshacer, antes o después de regresar el código:
 --   volver a crear interfon_llamar (interfon_caseta.sql), e interfon_repetir, interfon_regla_de_llamada e interfon_usar_regla
 --     (interfon_reglas_pasar.sql) como estaban, con «create or replace»;
---   drop function private.interfon_restringida(uuid, text);
+--   drop function private.interfon_casa_bloqueada(uuid, text);
 
-create function private.interfon_restringida(p_condominio uuid, p_unidad text) returns boolean
+create function private.interfon_casa_bloqueada(p_condominio uuid, p_unidad text) returns boolean
 language sql stable security definer set search_path to '' as $$
   select coalesce((select b.por_morosidad or b.por_fondo from private.bloqueo_unidad(p_condominio, p_unidad) b), false)
 $$;
-revoke all on function private.interfon_restringida(uuid, text) from public, anon, authenticated;
+revoke all on function private.interfon_casa_bloqueada(uuid, text) from public, anon, authenticated;
 
 create or replace function public.interfon_llamar(p_condominio uuid, p_unidad text, p_visitante text, p_motivo text) returns uuid
 language plpgsql security definer set search_path to '' as $$
@@ -32,7 +33,7 @@ begin
   if not exists (select 1 from public.unidades u where u.condominio_id = p_condominio and u.numero = p_unidad and u.activa) then
     raise exception 'La casa % no existe en este condominio.', left(coalesce(p_unidad, ''), 10) using errcode = 'P0001';
   end if;
-  if private.interfon_restringida(p_condominio, p_unidad) then
+  if private.interfon_casa_bloqueada(p_condominio, p_unidad) then
     raise exception 'La casa % está en «Unidades bloqueadas»: no se le llama. Se atiende solo si el residente acude a la caseta.', p_unidad using errcode = 'P0001';
   end if;
   -- Freno para que una casa no reciba avisos sin fin.
@@ -67,7 +68,7 @@ begin
   if l.regla_usada_en is not null then return; end if;
   if p_reintento then
     if l.estado not in ('llamando', 'sin_respuesta') or (l.estado = 'llamando' and l.expira_en > now()) then return; end if;
-    if private.interfon_restringida(l.condominio_id, l.unidad) then
+    if private.interfon_casa_bloqueada(l.condominio_id, l.unidad) then
       raise exception 'La casa % está en «Unidades bloqueadas»: no se le vuelve a llamar.', l.unidad using errcode = 'P0001';
     end if;
     if l.intentos >= 3 then raise exception 'Ya se intentó 3 veces.' using errcode = 'P0001'; end if;
@@ -98,8 +99,8 @@ begin
   if not private.interfon_activo(l.condominio_id) then raise exception 'El interfón no está activo en este condominio.' using errcode = 'P0001'; end if;
   if l.estado not in ('llamando', 'sin_respuesta') then return null; end if;
   v_regla := (private.interfon_regla_casa(l.condominio_id, l.unidad, l.motivo)).regla;
-  -- Con la casa restringida no vale ninguna regla; al registrar se vuelve a comprobar.
-  return jsonb_build_object('regla', coalesce(v_regla, 'no_entra'), 'elegida', v_regla is not null, 'bloqueada', private.interfon_restringida(l.condominio_id, l.unidad));
+  -- Con la casa bloqueada no vale ninguna regla; al registrar se vuelve a comprobar.
+  return jsonb_build_object('regla', coalesce(v_regla, 'no_entra'), 'elegida', v_regla is not null, 'bloqueada', private.interfon_casa_bloqueada(l.condominio_id, l.unidad));
 end $$;
 
 create or replace function private.interfon_usar_regla(p_llamada uuid, p_condominio uuid, p_unidad text) returns text
@@ -114,7 +115,7 @@ begin
     raise exception 'La casa ya contestó o la llamada sigue en curso. Revisa la llamada.' using errcode = 'P0001';
   end if;
   if l.expira_en < now() - interval '2 hours' then raise exception 'Esta llamada ya es vieja. Vuelve a llamar.' using errcode = 'P0001'; end if;
-  if private.interfon_restringida(l.condominio_id, l.unidad) then
+  if private.interfon_casa_bloqueada(l.condominio_id, l.unidad) then
     raise exception 'La casa % está en «Unidades bloqueadas»: su regla no aplica. Se atiende solo si el residente acude a la caseta.', l.unidad using errcode = 'P0001';
   end if;
   v_regla := (private.interfon_regla_casa(l.condominio_id, l.unidad, l.motivo)).regla;

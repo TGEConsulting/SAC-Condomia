@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { EnlaceMenu as Link } from "../enlace-menu";
 import { Bell } from "lucide-react";
 import { contextoRol } from "@/lib/contexto";
 import { MarcaSAC } from "../marca";
@@ -15,14 +15,19 @@ export default async function VigilanteLayout({ children }: { children: React.Re
   const items: ItemNav[] = [
     { href: "/vigilante", etiqueta: "Inicio", icono: "inicio" },
     ...(conVisitas ? ([{ href: "/vigilante/visitas", etiqueta: "Visitas", icono: "visitas" }] satisfies ItemNav[]) : []),
-    ...(moduloActivo(condominio.modulos, "rondas") ? ([{ href: "/vigilante/ronda", etiqueta: "Ronda", icono: "ronda" }] satisfies ItemNav[]) : []),
+    // Interfón (llamadas y mensajes de las casas) en lugar de Ronda; la ronda sigue en los accesos del Inicio.
+    ...(moduloActivo(condominio.modulos, "interfon")
+      ? ([{ href: "/vigilante/interfon", etiqueta: "Interfón", icono: "interfon" }] satisfies ItemNav[])
+      : moduloActivo(condominio.modulos, "rondas")
+        ? ([{ href: "/vigilante/ronda", etiqueta: "Ronda", icono: "ronda" }] satisfies ItemNav[])
+        : []),
     ...(moduloActivo(condominio.modulos, "incidencias") ? ([{ href: "/vigilante/incidencias", etiqueta: "Incidencias", icono: "incidencias" }] satisfies ItemNav[]) : []),
     { href: "/vigilante/bitacora", etiqueta: "Bitácora", icono: "bitacora" },
   ];
   return (
-    <div className="mx-auto min-h-dvh w-full max-w-[420px] bg-bg pb-[calc(6rem+env(safe-area-inset-bottom))]">
+    <div className="mx-auto min-h-dvh w-full max-w-[420px] overflow-x-clip bg-bg pb-[calc(6rem+env(safe-area-inset-bottom))]">
       <FondoTemporada />
-      <header style={{ viewTransitionName: "cabecera" }} className="sticky top-0 z-30 flex items-center justify-between rounded-b-2xl border-b-2 border-primary bg-primary px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] pr-[4.75rem] text-surface">
+      <header style={{ viewTransitionName: "cabecera" }} className="sticky top-0 z-30 flex items-center justify-between rounded-b-2xl border-b border-borde-barra bg-barra shadow-[0_2px_10px_rgb(19_44_75/0.08)] px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] pr-[4.75rem] text-sobre-barra">
         <div className="flex min-w-0 items-center gap-3">
           <MarcaSAC ancho={30} fondo />
           <div className="min-w-0">
@@ -37,11 +42,11 @@ export default async function VigilanteLayout({ children }: { children: React.Re
           </Link>
         </div>
       </header>
-      <div className="space-y-4 p-4">
+      <main className="space-y-4 p-4">
         <AvisoPrivacidad supabase={supabase} userId={user.id} />
         <AvisoApp />
         {children}
-      </div>
+      </main>
       <NavRol items={items} />
     </div>
   );

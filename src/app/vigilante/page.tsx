@@ -1,9 +1,9 @@
-import Link from "next/link";
-import { QrCode, UserRound, Package, Flag, TriangleAlert, ShieldAlert, HardHat, BellRing } from "lucide-react";
+import { Enlace as Link } from "@/app/enlace";
+import { QrCode, UserRound, Package, Flag, TriangleAlert, ShieldAlert, HardHat, BellRing, type LucideIcon } from "lucide-react";
 import { contextoRol } from "@/lib/contexto";
 import { moduloActivo } from "@/lib/modulos";
 import { hoyISO } from "@/lib/fechas";
-import { emitirSOS } from "./acciones";
+import { emitirSOS, marcarEnterado } from "./acciones";
 import { PreguntaSalida } from "./pregunta-salida";
 import { BotonEnvio } from "@/app/admin/componentes";
 
@@ -13,18 +13,19 @@ const HORAS_PARA_PREGUNTAR = 3;
 /** Momento desde el que una visita lleva «varias horas» dentro. Fuera del componente, como marcaDeTiempo en maestro, porque la regla de pureza de React no deja leer la hora al dibujar. */
 const desdeHace = (horas: number) => new Date(Date.now() - horas * 3600000).toISOString();
 
-const BOTONES = [
+/** `soloComputadora`: en el celular no sale el botón, porque ahí Incidencias se abre desde la pestaña de la barra de abajo. */
+const BOTONES: { href: string; etiqueta: string; icono: LucideIcon; modulo: string; soloComputadora?: boolean }[] = [
   { href: "/vigilante/interfon", etiqueta: "Llamar a una casa", icono: BellRing, modulo: "interfon" },
   { href: "/vigilante/validar", etiqueta: "Validar QR", icono: QrCode, modulo: "visitas" },
   { href: "/vigilante/sin-qr", etiqueta: "Visita sin QR", icono: UserRound, modulo: "visitas" },
   { href: "/vigilante/proveedores", etiqueta: "Proveedores", icono: HardHat, modulo: "proveedores" },
   { href: "/vigilante/paquetes", etiqueta: "Entregas / Servicios", icono: Package, modulo: "paqueteria" },
   { href: "/vigilante/ronda", etiqueta: "Ronda", icono: Flag, modulo: "rondas" },
-  { href: "/vigilante/incidencias", etiqueta: "Incidencias", icono: TriangleAlert, modulo: "incidencias" },
+  { href: "/vigilante/incidencias", etiqueta: "Incidencias", icono: TriangleAlert, modulo: "incidencias", soloComputadora: true },
 ];
 
-export default async function Inicio({ searchParams }: { searchParams: Promise<{ sos?: string; salida?: string; ronda?: string }> }) {
-  const { sos, salida, ronda } = await searchParams;
+export default async function Inicio({ searchParams }: { searchParams: Promise<{ sos?: string; salida?: string; ronda?: string; enterado?: string }> }) {
+  const { sos, salida, ronda, enterado } = await searchParams;
   const { supabase, condominioId, condominio } = await contextoRol(["vigilante"]);
   const on = (k: string) => moduloActivo(condominio.modulos, k);
   const { count } = await supabase
@@ -78,6 +79,31 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
     ? await supabase.from("interfon_mensajes").select("id", { count: "exact", head: true }).eq("condominio_id", condominioId).eq("de", "casa").is("leido_en", null)
     : { count: 0 };
 
+  // Pendientes que la caseta debe ver al entrar: siguen arriba de los botones hasta que se toca «Enterado».
+  const [visitasNuevas, entregasNuevas, mensajesNuevos] = await Promise.all([
+    on("visitas")
+      ? supabase.from("visitas").select("id, visitante, unidad, tipo, horario, vehiculo").eq("condominio_id", condominioId).eq("estado", "pendiente").is("enterado_en", null).or(`fecha.eq.${hoy},and(fecha.lte.${hoy},fecha_hasta.gte.${hoy})`).order("creado_en").limit(30)
+      : Promise.resolve({ data: [] as never[] }),
+    on("paqueteria")
+      ? supabase.from("paquetes").select("id, unidad, mensajeria, modo, fecha_estimada").eq("condominio_id", condominioId).eq("estado", "esperado").is("enterado_en", null).order("creado_en").limit(30)
+      : Promise.resolve({ data: [] as never[] }),
+    on("interfon")
+      ? supabase.from("interfon_mensajes").select("id, unidad, texto, creado_en").eq("condominio_id", condominioId).eq("de", "casa").is("leido_en", null).order("creado_en", { ascending: false }).limit(100)
+      : Promise.resolve({ data: [] as never[] }),
+  ]);
+  // Un renglón por casa con su mensaje más reciente.
+  const porCasa = new Map<string, { id: string; unidad: string; texto: string; total: number }>();
+  for (const m of (mensajesNuevos.data ?? []) as { id: string; unidad: string; texto: string }[]) {
+    const previo = porCasa.get(m.unidad);
+    if (previo) previo.total++;
+    else porCasa.set(m.unidad, { id: m.id, unidad: m.unidad, texto: m.texto, total: 1 });
+  }
+  const casasConMensaje = [...porCasa.values()];
+  const MODO_ENTREGA: Record<string, string> = { puerta: "Entregar en su puerta", vigilancia: "La atiende en vigilancia: no recibir", llamar: "Llamar a la casa cuando llegue" };
+  const hayPendientes = !!(visitasNuevas.data?.length || entregasNuevas.data?.length || casasConMensaje.length);
+  const botonEnterado = "min-h-12 shrink-0 touch-manipulation rounded-lg border-2 border-navy bg-green px-4 font-extrabold text-tinta-fija focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue";
+  const tarjetaPendiente = "flex items-center justify-between gap-3 rounded-xl border-2 border-orange bg-surface p-3";
+
   // Burbujas de los botones: visitas esperadas hoy, entregas esperadas y mensajes de las casas sin leer.
   const burbujas: Record<string, number> = { "/vigilante/validar": visitasEsperadas ?? 0, "/vigilante/paquetes": count ?? 0, "/vigilante/interfon": mensajesSinLeer ?? 0 };
   const textoBurbuja: Record<string, string> = { "/vigilante/validar": "visitas esperadas", "/vigilante/paquetes": "entregas esperadas", "/vigilante/interfon": "mensajes sin leer" };
@@ -121,15 +147,58 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
       {salida && salida !== "error" && <p role="status" className="rounded-lg bg-green-soft p-3 font-semibold">Salida registrada.</p>}
       {ronda && <p role="status" className="rounded-lg bg-green-soft p-3 font-semibold">Ronda cerrada. Quedó en la bitácora.</p>}
 
+      {enterado === "error" && <p role="alert" className="rounded-lg bg-red-soft p-3 font-semibold text-red">No se pudo marcar como enterado. Intenta de nuevo.</p>}
+      {hayPendientes && (
+        <section aria-labelledby="pendientes" className="space-y-2">
+          <h2 id="pendientes" className="text-lg">Avisos nuevos para la caseta</h2>
+          {(visitasNuevas.data ?? []).map((v) => (
+            <div key={v.id} className={tarjetaPendiente}>
+              <div className="min-w-0">
+                <p className="text-xs font-extrabold uppercase text-orange-dark">Visita esperada</p>
+                <p className="break-words font-extrabold">{v.visitante} · Casa {v.unidad}</p>
+                <p className="text-sm text-mute">{[v.tipo, v.horario, v.vehiculo].filter(Boolean).join(" · ")}</p>
+              </div>
+              <form action={marcarEnterado.bind(null, "visita", v.id)}>
+                <BotonEnvio className={botonEnterado} pendiente="…">Enterado<span className="sr-only">: visita de {v.visitante}</span></BotonEnvio>
+              </form>
+            </div>
+          ))}
+          {(entregasNuevas.data ?? []).map((p) => (
+            <div key={p.id} className={tarjetaPendiente}>
+              <div className="min-w-0">
+                <p className="text-xs font-extrabold uppercase text-orange-dark">Paquete esperado</p>
+                <p className="break-words font-extrabold">{p.mensajeria ?? "Entrega"} · Casa {p.unidad ?? "—"}</p>
+                <p className="text-sm text-mute">{on("interfon") && Array.isArray(bloqueadas) && bloqueadas.map(String).includes(p.unidad ?? "") ? "Casa bloqueada: no se le llama" : (MODO_ENTREGA[p.modo] ?? "")}</p>
+              </div>
+              <form action={marcarEnterado.bind(null, "paquete", p.id)}>
+                <BotonEnvio className={botonEnterado} pendiente="…">Enterado<span className="sr-only">: paquete de la casa {p.unidad ?? ""}</span></BotonEnvio>
+              </form>
+            </div>
+          ))}
+          {casasConMensaje.map((m) => (
+            <div key={m.unidad} className={tarjetaPendiente}>
+              <Link href={`/vigilante/interfon/mensajes/${encodeURIComponent(m.unidad)}`} className="min-w-0 touch-manipulation">
+                <p className="text-xs font-extrabold uppercase text-orange-dark">Mensaje sin leer{m.total > 1 ? ` (${m.total})` : ""}</p>
+                <p className="font-extrabold">Casa {m.unidad}</p>
+                <p className="line-clamp-2 break-words text-sm">{m.texto}</p>
+              </Link>
+              <form action={marcarEnterado.bind(null, "mensaje", m.id)}>
+                <BotonEnvio className={botonEnterado} pendiente="…">Enterado<span className="sr-only">: mensaje de la casa {m.unidad}</span></BotonEnvio>
+              </form>
+            </div>
+          ))}
+        </section>
+      )}
+
       <div className="grid grid-cols-2 gap-3">
-        {BOTONES.filter((b) => on(b.modulo)).map(({ href, etiqueta, icono: Icono }) => {
+        {BOTONES.filter((b) => on(b.modulo)).map(({ href, etiqueta, icono: Icono, soloComputadora }) => {
           const pendientes = burbujas[href] ?? 0;
           return (
           <Link
             key={href}
             href={href}
             aria-label={pendientes ? `${etiqueta}, ${textoBurbuja[href]}: ${pendientes}` : undefined}
-            className="relative flex min-h-32 flex-col items-center justify-center gap-2 border-2 border-navy bg-acceso p-3 text-center text-lg font-extrabold text-tinta-fija shadow-[6px_6px_0_var(--navy)] touch-manipulation transition-[translate,box-shadow] duration-100 active:translate-x-1 active:translate-y-1 active:shadow-[2px_2px_0_var(--navy)] motion-reduce:transition-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue"
+            className={`relative flex min-h-32 flex-col items-center justify-center gap-2 border-2 border-navy bg-acceso p-3 text-center text-lg font-extrabold text-tinta-fija shadow-[6px_6px_0_var(--navy)] touch-manipulation transition-[translate,box-shadow] duration-100 active:translate-x-1 active:translate-y-1 active:shadow-[2px_2px_0_var(--navy)] motion-reduce:transition-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue ${soloComputadora ? "max-md:hidden" : ""}`}
           >
             <Icono size={32} />
             {etiqueta}

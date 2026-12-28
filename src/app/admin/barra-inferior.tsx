@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
+import { EnlaceMenu as Link } from "../enlace-menu";
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { CalendarDays, CreditCard, Ellipsis, Layers, LayoutDashboard, TriangleAlert, X } from "lucide-react";
+import { CalendarDays, CreditCard, Ellipsis, Layers, LayoutDashboard, TriangleAlert, Wallet, X } from "lucide-react";
 import { moduloDeRuta } from "@/lib/modulos";
 import { enMenu, GRUPOS, ITEMS, seccionActiva, type Grupo } from "./menu";
 import { tipoPestana, useDeslizarPestanas } from "../deslizar";
@@ -16,8 +16,11 @@ const PRINCIPALES = [
   { href: "/admin/servicios", etiqueta: "Programa", icono: CalendarDays },
 ];
 
+/** El Presidente aprueba y paga los gastos: los tiene en la barra en lugar de Programa, que queda en «Más». */
+const DEL_PRESIDENTE = PRINCIPALES.map((i) => (i.href === "/admin/servicios" ? { href: "/admin/gastos", etiqueta: "Gastos", icono: Wallet } : i));
+
 /** Barra inferior del administrador en celular: los módulos más usados y «Más» con todos los demás. */
-export function BarraInferior({ apagados = [], varios = false }: { apagados?: string[]; varios?: boolean }) {
+export function BarraInferior({ apagados = [], varios = false, presidente = false }: { apagados?: string[]; varios?: boolean; presidente?: boolean }) {
   const ruta = usePathname();
   const [mas, setMas] = useState(false);
   const hoja = useRef<HTMLDivElement>(null);
@@ -26,7 +29,7 @@ export function BarraInferior({ apagados = [], varios = false }: { apagados?: st
     const m = moduloDeRuta(href);
     return !m || !apagados.includes(m);
   };
-  const principales = PRINCIPALES.filter((i) => habilitado(i.href));
+  const principales = (presidente && habilitado("/admin/gastos") ? DEL_PRESIDENTE : PRINCIPALES).filter((i) => habilitado(i.href));
   const todos = [...(varios ? [{ href: "/admin/consolidado", etiqueta: "Mis condominios", icono: Layers, grupo: "General" as Grupo }] : []), ...ITEMS.filter((i) => habilitado(i.href) && enMenu(i.href, apagados))];
   const activo = (href: string) => seccionActiva(href, ruta, apagados);
   const enPrincipales = principales.some((i) => activo(i.href));
@@ -58,7 +61,7 @@ export function BarraInferior({ apagados = [], varios = false }: { apagados?: st
       <nav
         aria-label="Módulos principales"
         style={{ gridTemplateColumns: `repeat(${principales.length + 1}, minmax(0, 1fr))`, viewTransitionName: "barra-inferior" }}
-        className="fixed inset-x-0 bottom-0 z-40 grid overflow-hidden rounded-t-2xl border-t-2 border-navy bg-surface shadow-[0_-4px_16px_rgb(19_44_75/0.12)] md:hidden pb-[env(safe-area-inset-bottom)]"
+        className="fixed inset-x-0 bottom-0 z-40 grid overflow-hidden rounded-t-2xl border-t border-borde-barra bg-barra text-sobre-barra shadow-[0_-4px_16px_rgb(19_44_75/0.12)] md:hidden pb-[env(safe-area-inset-bottom)]"
       >
         {principales.map(({ href, etiqueta, icono: Icono }, i) => (
           <Link key={href} href={href} transitionTypes={tipoPestana(i, indiceActivo)} aria-current={activo(href) ? "page" : undefined} className={`flex min-h-14 flex-col items-center justify-center gap-0.5 touch-manipulation text-xs font-bold ${activo(href) ? "bg-green text-tinta-fija" : "active:bg-track"}`}>

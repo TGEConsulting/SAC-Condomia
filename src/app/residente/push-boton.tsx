@@ -1,13 +1,72 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { probarAviso, quitarSuscripcion } from "./push-acciones";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { appCelular, registrarCelular } from "./app-celular";
+import { probarAviso, probarTimbreDeApp, quitarSuscripcion } from "./push-acciones";
 import { admiteAvisos, avisosActivos, quitarRegistroLocal, registrarAvisos } from "./push-cliente";
 
 /** Activa o desactiva los avisos push en este teléfono. Se oculta si el navegador no los admite o no hay llaves. */
 export type EstadoPush = "cargando" | "no_disponible" | "inactivo" | "activo" | "bloqueado";
 
-export function PushBoton({ soloActivar = false, conPrueba = false, alCambiar }: { soloActivar?: boolean; conPrueba?: boolean; alCambiar?: (estado: EstadoPush) => void }) {
+type Opciones = { soloActivar?: boolean; conPrueba?: boolean; alCambiar?: (estado: EstadoPush) => void };
+
+/** En la app de Condomia para celular los avisos no son del navegador: los da la app, con sus propios permisos. */
+export function PushBoton(o: Opciones) {
+  // La página se dibuja primero en el servidor, que no sabe si está dentro de la app.
+  const enApp = useSyncExternalStore(sinCambios, () => !!appCelular(), () => null);
+  if (enApp === null) return null;
+  return enApp ? <AvisosDeApp conPrueba={o.conPrueba} /> : <AvisosDeNavegador {...o} />;
+}
+const sinCambios = () => () => {};
+
+function AvisosDeApp({ conPrueba }: { conPrueba?: boolean }) {
+  const [activos, setActivos] = useState<boolean | null>(null);
+  const [msg, setMsg] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+
+  useEffect(() => {
+    const revisar = async () => {
+      const [estado, registro] = await Promise.all([appCelular()?.estado().catch(() => null), registrarCelular()]);
+      setActivos(!!estado?.avisos && !!registro);
+    };
+    void revisar();
+    document.addEventListener("visibilitychange", revisar); // al volver de los ajustes del celular
+    return () => document.removeEventListener("visibilitychange", revisar);
+  }, []);
+
+  async function probar() {
+    setMsg("");
+    setOcupado(true);
+    try {
+      const registro = await registrarCelular();
+      const r = registro ? await probarTimbreDeApp(registro) : "error";
+      setMsg(r === "enviado" ? "Cierra Condomia y bloquea tu celular: va a sonar en unos 15 segundos." : "No se pudo enviar la prueba. Cierra Condomia, ábrela y vuelve a intentar.");
+    } catch {
+      setMsg("No se pudo enviar la prueba. Inténtalo de nuevo.");
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  if (activos === null) return null;
+  const boton = "min-h-11 w-full touch-manipulation border-2 border-navy bg-surface font-extrabold disabled:opacity-60";
+  return (
+    <div className="space-y-2 text-sm">
+      <p className="font-semibold">{activos ? "Los avisos están activos en este celular." : "Este celular todavía no recibe avisos de Condomia."}</p>
+      <button type="button" onClick={() => void appCelular()?.ajustes().catch(() => null)} className={boton}>
+        Permisos y timbre de este celular
+      </button>
+      {conPrueba && activos && (
+        <button type="button" onClick={probar} disabled={ocupado} aria-busy={ocupado} className={boton}>
+          Probar el aviso de la caseta
+        </button>
+      )}
+      {msg && <p role="status" className="rounded-lg bg-green-soft p-3">{msg}</p>}
+    </div>
+  );
+}
+
+function AvisosDeNavegador({ soloActivar = false, conPrueba = false, alCambiar }: Opciones) {
   const [estado, setEstado] = useState<EstadoPush>("cargando");
   const [msg, setMsg] = useState("");
   const [ocupado, setOcupado] = useState(false);

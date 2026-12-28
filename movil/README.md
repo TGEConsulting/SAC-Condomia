@@ -17,7 +17,11 @@ Capacitor 9 abre `https://condomia.mx/panel`; la llamada es código propio de An
 
 | Archivo | Para qué |
 |---|---|
-| `AvisosService` | Recibe el aviso de Firebase |
+| `AvisosService` | Recibe los avisos de Firebase |
+| `Claves` y `Cifrado` | Las claves de este celular y cómo abre sus avisos |
+| `Registro` | Pide a Firebase el registro de este celular |
+| `CasetaPlugin` | Lo que la página de Condomia puede pedirle a la app |
+| `Permisos` | Qué permisos hay y cuáles faltan |
 | `TimbreService` | Hace sonar la llamada y la calla. Vive lo que dura la llamada |
 | `Avisos` | La notificación de llamada y su sonido |
 | `LlamadaActivity` | La pantalla para responder |
@@ -42,19 +46,40 @@ cd android && ./gradlew assembleDebug
 
 La versión de prueba instala dos íconos: «Condomia (prueba)» y «Probar timbre». El segundo sirve sin Firebase ni caseta. La firma cambia en cada compilación: para instalar una nueva hay que quitar la anterior.
 
-## Lo que falta para que llame la caseta
+## Cómo llega la llamada
 
-1. **Firebase:** crear el proyecto, registrar `mx.condomia.app` y poner `google-services.json` en `android/app/` (no se sube al repositorio).
-2. **Registrar cada celular:** una tabla como `suscripciones_push` para los registros de Firebase, y que la app mande el suyo al iniciar sesión y lo borre al cerrarla.
-3. **Mandar la llamada:** en `src/lib/push.ts`, junto a los avisos web. Mensaje de datos con prioridad alta y caducidad igual a los segundos que quedan. Todos los valores son texto:
+1. **La app se registra al iniciar sesión.** La página le pide su registro (`src/app/residente/app-celular.ts` → `CasetaPlugin`) y lo guarda con la cuenta abierta en `celulares_app`. Es un identificador al azar de Firebase: no lleva teléfono. Si entra otra persona en ese celular, pasa a la nueva; al cerrar la sesión se quita.
+2. **Condomia manda el aviso** (`src/lib/push.ts` y `src/lib/firebase.ts`) por Firebase, urgente y con caducidad igual a los segundos que quedan. Viaja un solo dato, `cifrado`; al abrirlo en el celular, la app lee esto, todo como texto:
 
    ```json
-   { "llamada": "<id>", "intento": "1", "segundos": "38", "titulo": "Llaman de la caseta", "cuerpo": "…", "voz": "1" }
+   { "llamada": "<id>", "intento": "1", "segundos": "38", "titulo": "Llaman de la caseta", "cuerpo": "…", "url": "…", "voz": "1" }
    ```
 
-   `voz` va en `"1"` solo si el servicio de voz está configurado (`vozConfigurada()` en `src/lib/voz.ts`). Al contestar, responder o cancelar, para callar a los demás celulares de la casa: `{ "tipo": "fin", "llamada": "<id>" }`.
-4. **Un solo timbre por celular:** no mandar el aviso web a quien ya tiene la app, o sonarían los dos.
-5. **Pedir los permisos** de avisos, pantalla completa y micrófono la primera vez que se inicia sesión.
+   Los demás avisos (visitas, paquetes, comunicados) llegan igual, sin `llamada`, y salen como un aviso común.
+3. **Suena uno solo.** Si la persona también activó los avisos en Chrome del mismo celular, ese ya no sale: se reconoce por una huella del modelo, guardada sin el modelo. Si el navegador no dice su modelo, o entró con otra cuenta, suenan los dos. Si la app falla al recibir, el aviso sale al navegador como antes. Dos celulares del mismo modelo con la misma cuenta, uno con la app y otro con Chrome, se confunden: solo sonaría el de la app.
+4. **Con la app abierta** suena el tono del celular y la página muestra la hoja para responder, sin otro timbre encima.
+5. **Los permisos** se piden con una tarjeta al entrar, que explica para qué son y abre «Timbre de la caseta».
+
+La prueba completa sin vigilante está en **Residente › Caseta › Probar el aviso de la caseta**: suena 15 segundos después, con la app cerrada.
+
+## Conectar Firebase
+
+Lo hace el dueño de la cuenta. El plan gratuito alcanza: Firebase no cobra por mandar avisos.
+
+1. En la consola de Firebase, crear un proyecto (Analytics no hace falta) y agregar dos apps de Android: `mx.condomia.app` y `mx.condomia.app.prueba`. Con una sola, la compilación falla.
+2. Descargar `google-services.json` después de agregar las dos y guardar su contenido como secreto del repositorio: GitHub › Settings › Secrets and variables › Actions › `GOOGLE_SERVICES_JSON`. Si hay un segundo archivo, va en `GOOGLE_SERVICES_JSONPRUEBA`; `firebase.sh` usa el que traiga las dos apps. Para compilar en una computadora, va en `android/app/`. No se sube al repositorio.
+3. En Firebase › Configuración del proyecto › Cuentas de servicio, generar una llave privada. Es secreta. Su contenido completo va solo en Vercel, ambiente Production: `FIREBASE_CUENTA_DE_SERVICIO`.
+4. Aplicar `supabase/migrations/celulares_app.sql` y después `celulares_app_cifrado.sql`, las dos **antes** de publicar el código, y publicar.
+
+### Qué ve Google y qué no
+
+Todos los avisos (llamadas, cobranza, multas, paquetes, comunicados) salen cifrados para cada celular, igual que los del navegador (RFC 8291). La clave que los abre se crea en el celular y nunca sale de ahí. Un celular sin claves no se puede registrar, y si un aviso no se puede cifrar no sale por Firebase: le llega al navegador, si lo tiene.
+
+- **Google ve:** que Condomia mandó un aviso, a qué registro de Firebase, cuándo, y cuánto tiempo guardarlo. Ese tiempo es de segundos en una llamada de la caseta y de un día en los demás, así que puede distinguirlas. Todos los avisos pesan lo mismo. Además, lo que Firebase recoge por su cuenta de cada instalación.
+- **Google no ve:** el título, el texto, la casa, quién llega, montos ni a qué pantalla lleva.
+- **Condomia guarda de cada celular** (`celulares_app`): la cuenta, el registro de Firebase, dos claves para cifrar, una huella del modelo revuelta con la cuenta, y cuándo se registró y se usó por última vez. No el número de teléfono ni el modelo.
+
+Para apagarlo basta con quitar la variable de Vercel y volver a publicar: los avisos web siguen como siempre.
 
 El identificador `mx.condomia.app` ya no se puede cambiar después de publicar en Google Play.
 

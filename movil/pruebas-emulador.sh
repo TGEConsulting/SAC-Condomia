@@ -37,11 +37,18 @@ if [ -z "${encendio:-}" ]; then
   exit 1
 fi
 # Recién encendido, Android todavía no tiene su tono de llamada y no sonaría nada.
-for _ in $(seq 60); do
-  tono=$(adb shell settings get system ringtone | tr -d '\r')
-  [ -n "$tono" ] && [ "$tono" != null ] && break
+sin_tono() { tono=$(adb shell settings get system ringtone | tr -d '\r'); [ -z "$tono" ] || [ "$tono" = null ]; }
+for i in $(seq 60); do
+  sin_tono || break
+  if [ "$i" -ge 30 ]; then
+    # Android 11 a veces nunca lo elige. Se le pide que revise sus sonidos y se pone el primero de los suyos.
+    adb shell content call --uri content://media --method scan_volume --arg internal >/dev/null 2>&1 || true
+    n=$(adb shell "content query --uri content://media/internal/audio/media --projection _id --where 'is_ringtone=1'" 2>/dev/null | grep -oE '_id=[0-9]+' | head -1 | cut -d= -f2 || true)
+    [ -z "$n" ] || adb shell settings put system ringtone "content://media/internal/audio/media/$n"
+  fi
   sleep 2
 done
+if sin_tono; then echo "El emulador no tiene tono de llamada: así no se puede probar que suene."; exit 1; fi
 echo "Tono del celular: $tono"
 adb shell settings put global window_animation_scale 0
 adb shell settings put global transition_animation_scale 0
@@ -76,9 +83,14 @@ fi
 adb logcat -d >resultados/registro.txt || true
 adb pull "$fotos" resultados/ || true
 adb logcat -d -s Pantalla:I | cut -c 32- || true
-adb logcat -d -s Caseta TestRunner:I NotificationService RingtonePlayer Ringtone:W MediaPlayer:W MediaPlayerNative:W | cut -c 1-220 | tail -120 || true
+# Por qué Android hizo sonar o calló cada aviso (Android 15 en adelante dice el motivo en el último número).
+adb logcat -d -b events | grep -E 'notification_alert.*condomia' | cut -c 1-200 | tail -80 || true
+# Toda la corrida, sin las líneas de cada error: el fallo puede estar al principio.
+adb logcat -d -s Caseta TestRunner:I NotificationService RingtonePlayer Ringtone:W MediaPlayer:W MediaPlayerNative:W | grep -vE 'TestRunner: +at |granting content' | cut -c 1-200 | tail -600 || true
 if ! grep -qE '^OK \(' resultados/pruebas.txt; then
   echo '== Cierres inesperados'
+  adb shell dumpsys activity exit-info "$paquete" | grep -E 'reason=|description=|timestamp=' | head -30 || true
+  grep -E 'ActivityManager: (Killing|Process|Force)|lowmemorykiller|lmkd|[Rr]ender(er)? process|F DEBUG|FATAL' resultados/registro.txt | cut -c 1-260 | tail -40 || true
   adb logcat -d -b crash | cut -c 1-260 | head -120
   exit 1
 fi

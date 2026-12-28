@@ -8,6 +8,8 @@ export interface Comando {
   id: string;
   etiqueta: string;
   grupo?: string;
+  /** Otras palabras con las que también se encuentra («pagar», «morosos»); no se muestran. */
+  claves?: string;
   accion: () => void;
 }
 
@@ -16,7 +18,7 @@ export interface Comando {
  * Igual que en TGE UI, pero con el <dialog> del navegador en lugar de @radix-ui/react-dialog.
  * `boton` muestra además un botón «Buscar» para abrirla sin teclado (en el celular no hay Ctrl + K).
  */
-export function CommandPalette({ comandos, boton, className }: { comandos: Comando[]; boton?: boolean; className?: string }) {
+export function CommandPalette({ comandos, boton, className, ejemplo = "Buscar una sección" }: { comandos: Comando[]; boton?: boolean; className?: string; ejemplo?: string }) {
   const [abierta, setAbierta] = React.useState(false);
   const [texto, setTexto] = React.useState("");
   const [activo, setActivo] = React.useState(0);
@@ -48,7 +50,7 @@ export function CommandPalette({ comandos, boton, className }: { comandos: Coman
   };
 
   const normal = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
-  const visibles = comandos.filter((c) => normal(`${c.etiqueta} ${c.grupo ?? ""}`).includes(normal(texto)));
+  const visibles = comandos.filter((c) => normal(texto).split(/\s+/).every((t) => normal(`${c.etiqueta} ${c.grupo ?? ""} ${c.claves ?? ""}`).includes(t)));
 
   const ejecutar = (c: Comando) => {
     cerrar();
@@ -61,12 +63,13 @@ export function CommandPalette({ comandos, boton, className }: { comandos: Coman
         <button
           type="button"
           onClick={() => setAbierta(true)}
+          aria-label="Buscar"
           aria-keyshortcuts="Control+K"
-          className={cn("inline-flex min-h-11 items-center gap-2 rounded-md border border-border bg-card px-3 text-sm text-muted-foreground hover:bg-primary-soft", className)}
+          className={cn("inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-md border border-border bg-card px-3 text-sm text-muted-foreground hover:bg-primary-soft", className)}
         >
           <Search className="size-4" aria-hidden="true" />
-          Buscar
-          <kbd className="hidden rounded border border-border px-1.5 text-xs md:inline">Ctrl K</kbd>
+          <span className="hidden sm:inline">Buscar</span>
+          <kbd className="hidden rounded border border-border px-1.5 text-xs lg:inline">Ctrl K</kbd>
         </button>
       )}
       <dialog
@@ -87,7 +90,7 @@ export function CommandPalette({ comandos, boton, className }: { comandos: Coman
                 aria-controls={listaId}
                 aria-activedescendant={visibles[activo] ? `${listaId}-${visibles[activo].id}` : undefined}
                 aria-label="Buscar acciones"
-                placeholder="¿Qué quieres hacer?"
+                placeholder={ejemplo}
                 value={texto}
                 onChange={(e) => {
                   setTexto(e.target.value);
@@ -120,7 +123,7 @@ export function CommandPalette({ comandos, boton, className }: { comandos: Coman
                   onClick={() => ejecutar(c)}
                   className={cn(
                     "flex min-h-11 cursor-pointer items-center justify-between rounded-md px-3 text-sm",
-                    i === activo ? "bg-primary-soft text-primary" : "text-foreground",
+                    i === activo ? "bg-primary-soft text-foreground" : "text-foreground",
                   )}
                 >
                   {c.etiqueta}

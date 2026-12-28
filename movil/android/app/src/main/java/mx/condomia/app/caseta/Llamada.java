@@ -35,8 +35,9 @@ public final class Llamada {
     /** Mismos datos que manda src/lib/push.ts a los avisos web. Null si no es una llamada que deba sonar. */
     @Nullable
     static Llamada deAviso(Map<String, String> d) {
+        boolean prueba = "1".equals(d.get("prueba"));
         String id = d.get("llamada");
-        if (id == null || !id.matches(ID)) return null;
+        if (!prueba && (id == null || !id.matches(ID))) return null;
         int segundos;
         try {
             segundos = Integer.parseInt(String.valueOf(d.get("segundos")));
@@ -44,6 +45,7 @@ public final class Llamada {
             return null;
         }
         if (segundos <= 0) return null;
+        if (prueba) return dePrueba(Math.min(segundos, MAX_SEGUNDOS));
         return new Llamada(id, o(d.get("intento"), "1"), o(d.get("titulo"), "Llaman de la caseta"), o(d.get("cuerpo"), ""), SystemClock.elapsedRealtime() + Math.min(segundos, MAX_SEGUNDOS) * 1000L, false, "1".equals(d.get("voz")));
     }
 

@@ -1,6 +1,8 @@
 import { timingSafeEqual } from "node:crypto";
 import { adminClient } from "@/lib/supabase/admin";
 import { enviarCorreo } from "@/lib/envio";
+import { urlLogo } from "@/lib/correo-marca";
+import { cargarMarca } from "@/lib/logo";
 import { plantillaReporteMensual, type ResumenMensual } from "@/lib/reporte-correo";
 import { etiquetaMes, nombreArchivoIncidencias, reporteIncidenciasDocx, REPORTES_INCIDENCIAS } from "@/lib/reporte-incidencias";
 
@@ -27,22 +29,24 @@ export async function GET(request: Request) {
   d.setUTCMonth(d.getUTCMonth() - 1);
   const mesAnterior = `${d.toISOString().slice(0, 7)}-01`;
 
-  const { data: configs, error } = await db.from("reportes_config").select("condominio_id, destinatarios, ultimo_envio, condominios!inner(nombre, estatus)").eq("activo", true);
+  const { data: configs, error } = await db.from("reportes_config").select("condominio_id, destinatarios, ultimo_envio, condominios!inner(nombre, estatus, logo_ruta)").eq("activo", true);
   if (error) return Response.json({ error: error.message }, { status: 500 });
 
   let enviados = 0;
   for (const c of configs ?? []) {
-    const condo = c.condominios as unknown as { nombre: string; estatus: string };
+    const condo = c.condominios as unknown as { nombre: string; estatus: string; logo_ruta: string | null };
     if (condo.estatus !== "activo" || !c.destinatarios?.length) continue;
     if (c.ultimo_envio && c.ultimo_envio >= inicioMes) continue;
     const { data: resumen } = await db.rpc("resumen_mensual", { p_condominio: c.condominio_id, p_mes: mesAnterior });
     if (!resumen) continue;
-    const { asunto, html } = plantillaReporteMensual(condo.nombre, resumen as ResumenMensual);
+    const logoUrl = urlLogo(db, condo.logo_ruta);
+    const { asunto, html } = plantillaReporteMensual(condo.nombre, resumen as ResumenMensual, logoUrl);
     // Los tres reportes de incidencias del mes (residentes, administración y comité) en Word
+    const marca = await cargarMarca({ nombre: condo.nombre, logo_url: logoUrl });
     const adjuntos: { filename: string; content: string }[] = [];
     for (const rep of REPORTES_INCIDENCIAS) {
       try {
-        const buf = await reporteIncidenciasDocx(db, c.condominio_id, condo.nombre, mesAnterior, rep.origen);
+        const buf = await reporteIncidenciasDocx(db, c.condominio_id, marca, mesAnterior, rep.origen);
         adjuntos.push({ filename: nombreArchivoIncidencias(rep.origen, mesAnterior), content: buf.toString("base64") });
       } catch {}
     }

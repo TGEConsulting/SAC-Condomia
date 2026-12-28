@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { BotonConfirmar } from "@/app/admin/componentes";
 import { Aviso } from "@/app/admin/ui";
 import { revocarInscripcion } from "../acciones";
+import { FilaCorta } from "@/app/renglon";
 
 export const metadata = { title: "Inscripciones · Panel maestro" };
 
@@ -41,6 +42,11 @@ export default async function Inscripciones({ searchParams }: { searchParams: Pr
         <tbody>
           {data?.map((i) => (
             <tr key={i.id} className="border-b border-line">
+              <FilaCorta
+                titulo={nombres.get(i.user_id) ?? "Sin nombre"}
+                detalle={`${(i.condominios as unknown as { nombre: string } | null)?.nombre ?? "Sin condominio"} · ${i.rol}${i.unidad ? ` ${i.unidad}` : ""}`}
+                estado={<span className={`px-2 py-1 text-xs font-semibold capitalize ${ESTADO[i.estado]}`}>{i.estado}</span>}
+              />
               <td className="p-3 font-semibold">{nombres.get(i.user_id) ?? "—"}</td>
               <td className="p-3">{(i.condominios as unknown as { nombre: string } | null)?.nombre}</td>
               <td className="p-3 capitalize">{i.rol}</td>

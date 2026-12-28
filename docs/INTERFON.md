@@ -71,7 +71,7 @@ Cada casa elige su regla en **Residente › Caseta › Si nadie contesta**, una 
 - **Opción retirada:** «Preguntar a la administración» ya no se ofrece. La base todavía admite ese valor; si una casa lo tuviera, vale como si no hubiera elegido: no se deja pasar.
 - **Quién las cambia:** cualquier cuenta de residente activa de la casa. Las demás cuentas reciben un aviso y ven quién las cambió y cuándo. La administración las ve en Administración › Interfón, sin poder cambiarlas.
 - **Si se va quien puso la regla** (su cuenta deja de estar activa en esa casa), esa regla deja de valer y vuelve a «No dejar pasar».
-- **Casa restringida por adeudo:** no se le llama y ninguna de sus reglas aplica (ver «Casas con restricción por adeudo»).
+- **Casa bloqueada:** no se le llama y ninguna de sus reglas aplica (ver «Casas bloqueadas»).
 - **Rastro de lo que entró por regla:** la llamada se queda «Sin respuesta», con la regla que se aplicó y la hora (`regla_aplicada`, `regla_usada_en`), y la visita o el paquete queda ligado a ella (`interfon_regla_id`). Las bitácoras dicen «Nadie contestó: por regla de la casa»; el paquete queda como no autorizado. Una llamada sirve para un solo registro, durante 2 horas, y después ya no se puede responder.
 - **Identificación y placa:** la base no acepta un registro por regla sin foto de la INE y sin placa (o «A pie»).
 - **Entregas avisadas con «Llamar cuando llegue»:** manda ese aviso y no la regla de la casa: si nadie contesta, no se recibe. La llamada no dice de qué entrega se trata, así que la caseta ve las que avisó esa casa (primero las de la misma empresa) y elige una, o «Ninguna de estas», y entonces sí aplica la regla.
@@ -79,15 +79,15 @@ Cada casa elige su regla en **Residente › Caseta › Si nadie contesta**, una 
 - **Qué ve la caseta:** solo la regla de la casa a la que llamó y para ese tipo de llegada.
 - **Registro de cambios:** se borra a los mismos días que las bitácoras, menos la última regla de cada tipo, que se queda mientras valga.
 
-### Casas con restricción por adeudo
+### Casas bloqueadas
 
-A las casas de **Unidades bloqueadas** la caseta no les llama. Es la misma lista de los pases y la paquetería, con las fechas y montos de cada condominio, y vale en todos los que tengan el interfón encendido.
+A las casas de **Unidades bloqueadas** la caseta no les llama. Deber no basta: una casa que debe y no está en esa lista recibe llamadas como siempre. Es la misma lista de los pases y la paquetería, con las fechas y montos de cada condominio, y vale en todos los que tengan el interfón encendido.
 
 - **Caseta:** al escribir el número de esa casa lee que no se le llama y que se atiende solo si el residente acude a la caseta. La base rechaza la llamada aunque la pantalla no haya podido leer la lista.
 - **Casa:** lo lee en Inicio, Visitas, Caseta y «Si nadie contesta».
-- **Al ponerse al corriente** (el pago aplicado a sus cuotas) o con el convenio marcado en Administración, se le vuelve a llamar en ese momento. Si debe mantenimiento y fondo de reserva, cuenta cada uno por separado.
+- **Al dejar de estar bloqueada** se le vuelve a llamar en ese momento: con el pago aplicado a sus cuotas, o con un convenio autorizado desde que se registra su primer pago. Si no cumple el convenio, se vuelve a bloquear y se le deja de llamar. Con un convenio solo solicitado o autorizado sin el primer pago, sigue bloqueada.
 - **Lo que no cambia:** los mensajes entre la caseta y la casa, y «Visita sin QR», que sirve para registrar a la visita cuando el residente acude a la caseta.
-- **Si queda restringida con una llamada en curso,** esa llamada no se corta. Ya no se le puede volver a llamar ni registrar por su regla.
+- **Si queda bloqueada con una llamada en curso,** esa llamada no se corta. Ya no se le puede volver a llamar ni registrar por su regla.
 
 ### La regla general del condominio se retiró
 

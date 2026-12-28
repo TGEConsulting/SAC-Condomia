@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { confirmar } from "@/app/confirmar";
 import type { Estructura, Pregunta, Seccion } from "@/lib/cuestionarios";
 import { guardarBorrador } from "../../../cuestionarios-acciones";
 
@@ -112,6 +113,7 @@ export function Editor({ id, titulo: tituloInicial, estructura }: { id: string; 
   const actual = JSON.stringify({ titulo, g, secs });
   const [guardado, setGuardado] = useState(actual);
   const sucio = actual !== guardado;
+  const salir = useRef(false);
   useEffect(() => {
     if (!sucio) return;
     const alSalir = (e: BeforeUnloadEvent) => e.preventDefault();
@@ -119,10 +121,15 @@ export function Editor({ id, titulo: tituloInicial, estructura }: { id: string; 
     const alTocarEnlace = (e: MouseEvent) => {
       const enlace = (e.target as Element | null)?.closest?.("a[href]");
       if (!enlace || enlace.getAttribute("target") === "_blank") return;
-      if (!window.confirm("Hay cambios sin guardar en la encuesta. ¿Salir sin guardarlos?")) {
-        e.preventDefault();
-        e.stopPropagation();
-      }
+      if (salir.current) return;
+      e.preventDefault();
+      e.stopPropagation();
+      void confirmar("¿Salir sin guardar? Los cambios de la encuesta se pierden.", { accion: "Salir sin guardar", peligro: true }).then((si) => {
+        if (!si) return;
+        salir.current = true;
+        (enlace as HTMLElement).click();
+        salir.current = false;
+      });
     };
     window.addEventListener("beforeunload", alSalir);
     document.addEventListener("click", alTocarEnlace, true);
@@ -218,7 +225,7 @@ export function Editor({ id, titulo: tituloInicial, estructura }: { id: string; 
               type="button"
               className={`${boton} px-3`}
               disabled={si === 0}
-              onClick={() => window.confirm("¿Eliminar esta sección y sus preguntas?") && setSecs((l) => l.filter((_, k) => k !== si))}
+              onClick={async () => (await confirmar("¿Eliminar esta sección y sus preguntas?", { accion: "Eliminar sección" })) && setSecs((l) => l.filter((_, k) => k !== si))}
             >
               Eliminar sección
             </button>
@@ -247,7 +254,7 @@ export function Editor({ id, titulo: tituloInicial, estructura }: { id: string; 
                       <button type="button" className={boton} aria-label="Bajar la pregunta" disabled={pi === s.preguntas.length - 1} onClick={() => setSec(si, { preguntas: mover(s.preguntas, pi, 1) })}>
                         ↓
                       </button>
-                      <button type="button" className={`${boton} px-3`} onClick={() => window.confirm("¿Quitar esta pregunta?") && setSec(si, { preguntas: s.preguntas.filter((_, k) => k !== pi) })}>
+                      <button type="button" className={`${boton} px-3`} onClick={async () => (await confirmar("¿Quitar esta pregunta?", { accion: "Quitar" })) && setSec(si, { preguntas: s.preguntas.filter((_, k) => k !== pi) })}>
                         Quitar
                       </button>
                     </>

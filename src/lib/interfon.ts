@@ -24,7 +24,9 @@ export type Llamada = {
 /** Columnas de `Llamada`, para pedirlas por nombre. */
 export const COLUMNAS_LLAMADA = "id, unidad, visitante, motivo, estado, intentos, expira_en, contestada_en, respondida_en, usada_en, regla_aplicada, regla_usada_en, creado_en";
 
-export type Mensaje = { id: string; de: Lado; texto: string; leido_en: string | null; creado_en: string };
+/** `audio` es la ruta en el bucket interfon_audios cuando es un mensaje de voz. */
+export type Mensaje = { id: string; de: Lado; texto: string; leido_en: string | null; creado_en: string; audio?: string | null; segundos?: number | null };
+export const COLUMNAS_MENSAJE = "id, de, texto, leido_en, creado_en, audio, segundos";
 
 export const NOMBRE_LADO: Record<Lado, string> = { caseta: "Caseta", casa: "Casa" };
 /** Se ve siempre en el chat, de los dos lados: nadie escribe sin saber quién más lee. Va con la política interfon_mensajes_sel. */
@@ -77,10 +79,10 @@ export const nombreReglaAjena = (r: string, motivo: Motivo) => nombreRegla(r, mo
 /** La base todavía puede traer una opción retirada («preguntar a la administración»): no vale, y en el historial se dice así. */
 export const nombreRegla = (r: string, motivo: Motivo) => (!esReglaCasa(r) ? "Opción retirada" : r === "no_entra" && motivo === "entrega" ? "No recibirlo" : NOMBRE_REGLA[r]);
 
-/** Lo que lee la caseta de una casa con restricción por adeudo. La base tampoco deja llamarle (interfon_sin_llamar_adeudo.sql). */
-export const CASA_RESTRINGIDA = "Está en «Unidades bloqueadas»: no se le llama. Sus visitas, proveedores y entregas se atienden solo si el residente acude a la caseta.";
+/** Lo que lee la caseta de una casa bloqueada por adeudo. La base tampoco deja llamarle (interfon_sin_llamar_adeudo.sql). */
+export const CASA_BLOQUEADA = "Está en «Unidades bloqueadas»: no se le llama. Sus visitas, proveedores y entregas se atienden solo si el residente acude a la caseta.";
 
-/** La regla que manda en una llamada sin respuesta, y si la casa la eligió o es la inicial. `bloqueada`: la casa tiene restricción por adeudo. */
+/** La regla que manda en una llamada sin respuesta, y si la casa la eligió o es la inicial. `bloqueada`: la casa está en «Unidades bloqueadas». */
 export type ReglaVigente = { regla: ReglaCasa; elegida: boolean; bloqueada: boolean };
 
 /** El aviso que la caseta manda a la casa, con un toque, para que reciba ahí su paquete. */
@@ -89,7 +91,7 @@ export const AVISO_RECIBIR = "Tu repartidor te espera en la caseta. Recibe ahí 
 /** Lo que lee el vigilante cuando nadie contestó, el texto del botón para registrar si la regla lo permite, y si toca avisar a la casa. */
 export function instruccionCaseta({ regla, elegida, bloqueada }: ReglaVigente, motivo: string): { texto: string; registro: string | null; avisar?: boolean } {
   const no = motivo === "entrega" ? "No recibas la entrega." : "No dejes pasar.";
-  // A una casa restringida no se le llama. Esto solo se ve si quedó restringida después de la llamada: ninguna regla suya aplica.
+  // A una casa bloqueada no se le llama. Esto solo se ve si quedó bloqueada después de la llamada: ninguna regla suya aplica.
   if (bloqueada) {
     return {
       texto: `Nadie contestó. La regla de esta casa no aplica por ahora, porque está en «Unidades bloqueadas». ${motivo === "entrega" ? "No recibas la entrega ni dejes pasar" : "No dejes pasar"}, y no vuelvas a llamar. Se atiende solo si el residente acude a la caseta.`,

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Phone } from "lucide-react";
+import { Check, Phone, Timer, X } from "lucide-react";
 import { buttonVariants } from "@/components/tge";
 import { MOTIVOS, type EstadoLlamada } from "@/lib/interfon";
 import { Conversacion } from "@/app/interfon/voz";
@@ -17,14 +17,14 @@ const FINAL: Record<Exclude<EstadoLlamada, "llamando">, { titulo: string; texto:
 };
 
 /** La casa habló y nadie tocó un botón: no se le perdió la llamada, faltó decidir. */
-const SIN_DECIDIR = { titulo: "Faltó autorizar o no", texto: "Tu casa contestó, pero nadie tocó un botón, así que la caseta no deja pasar. Si esperabas a alguien, escribe a la caseta.", clase: "bg-amber-soft" };
+const SIN_DECIDIR = { titulo: "Nadie tocó Autorizar ni No autorizar", texto: "Tu casa contestó, pero nadie tocó un botón, así que la caseta no deja pasar. Si esperabas a alguien, escribe a la caseta.", clase: "bg-amber-soft" };
 
 /** Nadie contestó a tiempo y la caseta siguió la regla que dejó la casa. */
 const POR_REGLA = { titulo: "Entró por la regla de tu casa", texto: "Nadie contestó, y la caseta hizo lo que tu casa eligió en «Si nadie contesta». Si no estás de acuerdo, escribe a la caseta.", clase: "bg-amber-soft" };
 
 /** Quién llega y los dos botones de respuesta. `abierta`: todavía se puede responder. Con `voz`, además puede contestar y hablar
  *  antes de decidir; `contestada`: alguien de la casa ya contestó. Hablar no autoriza: eso solo lo hacen los botones. */
-export function ResponderLlamada({ id, visitante, motivo, estado, abierta, voz = false, contestada = false, porRegla = false, alResponder, alEnviar }: { id: string; visitante: string; motivo: string; estado: EstadoLlamada; abierta: boolean; voz?: boolean; contestada?: boolean; porRegla?: boolean; alResponder?: () => void; alEnviar?: (enviando: boolean) => void }) {
+export function ResponderLlamada({ id, visitante, motivo, estado, abierta, voz = false, contestada = false, porRegla = false, restanteMs, venceEnMs, alResponder, alEnviar }: { id: string; visitante: string; motivo: string; estado: EstadoLlamada; abierta: boolean; voz?: boolean; contestada?: boolean; porRegla?: boolean; /** Cuánto falta para que venza, medido en el servidor al dibujar la página. */ restanteMs?: number; /** Cuándo vence, ya en la hora de este celular. */ venceEnMs?: number; alResponder?: () => void; alEnviar?: (enviando: boolean) => void }) {
   const router = useRouter();
   const [final, setFinal] = useState<Exclude<EstadoLlamada, "llamando"> | null>(null);
   const [yaEstaba, setYaEstaba] = useState(false);
@@ -70,6 +70,7 @@ export function ResponderLlamada({ id, visitante, motivo, estado, abierta, voz =
       <div>
         <p className="text-2xl font-extrabold [overflow-wrap:anywhere]">{visitante}</p>
         <p className="font-semibold text-mute">{MOTIVOS[motivo] ?? motivo} · espera en la caseta</p>
+        {(restanteMs !== undefined || venceEnMs !== undefined) && <CuentaRegresiva key={`${restanteMs}/${venceEnMs}`} restanteMs={restanteMs} venceEnMs={venceEnMs} />}
       </div>
       {voz && habla && (
         <Conversacion
@@ -93,20 +94,43 @@ export function ResponderLlamada({ id, visitante, motivo, estado, abierta, voz =
               setAvisoVoz("");
               setHabla(true);
             }}
-            className={`${buttonVariants({ size: "lg" })} min-h-16 w-full text-lg`}
+            className={`${buttonVariants({ variant: "secondary", size: "lg" })} min-h-14 w-full border-2 border-navy text-lg text-navy`}
           >
             <Phone aria-hidden size={22} />
             {avisoVoz ? "Volver a hablar" : contestada ? "Hablar con la caseta" : "Contestar y hablar"}
           </button>
         </>
       )}
-      <button type="button" disabled={!listo || ocupado !== null} aria-busy={ocupado === true} onClick={() => void responder(true)} className={`${buttonVariants({ variant: "accent", size: "lg" })} min-h-16 w-full text-lg`}>
-        {ocupado === true ? "Enviando…" : "Autorizar"}
-      </button>
-      <button type="button" disabled={!listo || ocupado !== null} aria-busy={ocupado === false} onClick={() => void responder(false)} className={`${buttonVariants({ variant: "danger", size: "lg" })} min-h-16 w-full text-lg`}>
-        {ocupado === false ? "Enviando…" : "No autorizar"}
-      </button>
+      {voz && <p className="text-center text-sm text-mute">Hablar no deja pasar a nadie. Al final, elige:</p>}
+      <div className="grid grid-cols-2 gap-2">
+        <button type="button" disabled={!listo || ocupado !== null} aria-busy={ocupado === true} onClick={() => void responder(true)} className={`${buttonVariants({ variant: "accent", size: "lg" })} min-h-16 w-full flex-col gap-0.5 text-lg`}>
+          <Check aria-hidden size={24} />
+          {ocupado === true ? "Enviando…" : "Autorizar"}
+        </button>
+        <button type="button" disabled={!listo || ocupado !== null} aria-busy={ocupado === false} onClick={() => void responder(false)} className={`${buttonVariants({ variant: "danger", size: "lg" })} min-h-16 w-full flex-col gap-0.5 text-lg`}>
+          <X aria-hidden size={24} />
+          {ocupado === false ? "Enviando…" : "No autorizar"}
+        </button>
+      </div>
       {fallo && <p role="alert" className="rounded-lg bg-red-soft p-3 text-sm font-semibold text-red">{fallo}</p>}
     </div>
+  );
+}
+
+/** Segundos que le quedan a la casa para responder. Al llegar a cero todavía hay un margen corto, así que no se bloquea nada aquí. */
+function CuentaRegresiva({ restanteMs, venceEnMs }: { restanteMs?: number; venceEnMs?: number }) {
+  const [inicio] = useState(() => Date.now());
+  const [ahora, setAhora] = useState(inicio);
+  useEffect(() => {
+    const reloj = setInterval(() => setAhora(Date.now()), 1000);
+    return () => clearInterval(reloj);
+  }, []);
+  const fin = venceEnMs ?? inicio + (restanteMs ?? 0);
+  const s = Math.max(0, Math.ceil((fin - ahora) / 1000));
+  return (
+    <p className={`mt-1 flex items-center gap-1.5 text-sm font-extrabold ${s <= 10 ? "text-red" : "text-navy"}`}>
+      <Timer size={16} aria-hidden />
+      {s > 0 ? `Quedan ${s} s para responder` : "Se acabó el tiempo: responde ya"}
+    </p>
   );
 }

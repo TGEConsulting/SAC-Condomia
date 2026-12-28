@@ -4,6 +4,7 @@ import { urlsFirmadas } from "@/lib/fotos";
 import { Miniatura } from "@/app/miniatura";
 import { Etiqueta } from "@/app/admin/ui";
 import { Tarjeta } from "@/app/residente/tarjeta";
+import { Renglon, Renglones } from "@/app/renglon";
 
 export const metadata = { title: "Historial · Proveedor" };
 
@@ -22,26 +23,19 @@ export default async function Historial() {
           <p className="text-mute">Aún no has completado órdenes.</p>
         </Tarjeta>
       )}
-      {(data ?? []).map((o) => (
-        <Tarjeta key={o.id}>
-          <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0">
-              <p className="break-words font-extrabold">
-                {o.numero ? `#${o.numero} · ` : ""}
-                {o.categoria}
-              </p>
-              <p className="text-sm text-mute">
-                {o.ubicacion ?? "Sin ubicación"} · {fechaCorta(o.creado_en)}
-              </p>
-            </div>
-            <Etiqueta tono="verde">{ESTADO[o.estado] ?? o.estado}</Etiqueta>
-          </div>
-          {o.evidencia && <p className="mt-2 break-words text-sm">{o.evidencia}</p>}
-          <div className="flex flex-wrap gap-2">
-            {fotosDe(o).map((r: string, n: number) => <Miniatura key={r} url={fotos.get(r)} alt={`Foto de evidencia ${n + 1}`} />)}
-          </div>
-        </Tarjeta>
-      ))}
+      {!!data?.length && (
+        <Renglones>
+          {data.map((o) => (
+            <Renglon key={o.id} titulo={`${o.numero ? `#${o.numero} · ` : ""}${o.categoria}`} detalle={`${o.ubicacion ?? "Sin ubicación"} · ${fechaCorta(o.creado_en)}`} estado={<Etiqueta tono="verde">{ESTADO[o.estado] ?? o.estado}</Etiqueta>}>
+              {o.descripcion && <p className="text-mute [overflow-wrap:anywhere]">Pedido: {o.descripcion}</p>}
+              <p className="[overflow-wrap:anywhere]">{o.evidencia ? `Trabajo realizado: ${o.evidencia}` : "Sin descripción del trabajo."}</p>
+              <div className="flex flex-wrap gap-2">
+                {fotosDe(o).map((r: string, n: number) => <Miniatura key={r} url={fotos.get(r)} alt={`Foto de evidencia ${n + 1}`} />)}
+              </div>
+            </Renglon>
+          ))}
+        </Renglones>
+      )}
     </>
   );
 }

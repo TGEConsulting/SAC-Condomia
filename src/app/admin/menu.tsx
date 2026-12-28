@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { EnlaceMenu as Link } from "../enlace-menu";
 import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
@@ -29,6 +29,7 @@ import {
   ListChecks,
   Store,
   BellRing,
+  PiggyBank,
 } from "lucide-react";
 
 /** Grupos del menú, según quién usa cada módulo en el día a día. */
@@ -60,6 +61,7 @@ export const ITEMS: { href: string; etiqueta: string; icono: typeof LayoutDashbo
   { href: "/admin/cobranza", etiqueta: "Cobranza", icono: CreditCard, grupo: "Finanzas y contabilidad" },
   { href: "/admin/gastos", etiqueta: "Gastos", icono: Wallet, grupo: "Finanzas y contabilidad" },
   { href: "/admin/finanzas", etiqueta: "Finanzas", icono: ChartColumn, grupo: "Finanzas y contabilidad" },
+  { href: "/admin/presupuesto", etiqueta: "Presupuesto", icono: PiggyBank, grupo: "Finanzas y contabilidad" },
   { href: "/admin/estados-bancarios", etiqueta: "Estados del banco", icono: Landmark, grupo: "Finanzas y contabilidad" },
   { href: "/admin/reportes", etiqueta: "Reporte mensual", icono: Mail, grupo: "Finanzas y contabilidad" },
   { href: "/admin/directorio", etiqueta: "Directorio", icono: Building2, grupo: "Administración" },
@@ -89,7 +91,7 @@ export function Menu({ condominio, varios, apagados = [] }: { condominio: string
   const ruta = usePathname();
 
   return (
-    <aside className="hidden border-b-2 border-navy bg-surface md:block md:w-60 md:shrink-0 md:border-b-0 md:border-r-2">
+    <aside className="hidden border-b-2 border-navy bg-surface md:sticky md:top-[calc(4rem+env(safe-area-inset-top))] md:block md:h-[calc(100dvh-4rem-env(safe-area-inset-top))] md:w-60 md:shrink-0 md:self-start md:overflow-y-auto md:overscroll-contain md:border-b-0 md:border-r-2">
       {/* En celular este menú no se muestra: la navegación va en la barra inferior. */}
       <div className="p-4">
         <p className="mb-0.5 flex items-center gap-1.5 text-xs font-semibold text-orange-dark"><MarcaSAC ancho={20} />SAC Condomia</p>

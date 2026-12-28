@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { contextoAdmin } from "@/lib/contexto";
 import { correoConfigurado } from "@/lib/envio";
 import { prepararEstados } from "@/lib/estados";
@@ -7,6 +6,7 @@ import { MESES, mxn } from "@/lib/finanzas";
 import { enviarEstadosDeCuenta } from "../../estados-acciones";
 import { BotonEnvio } from "../../componentes";
 import { Aviso, botonPrimario, celda, Datos, paginar, Paginas, Tabla, Titulo } from "../../ui";
+import { FilaCorta } from "@/app/renglon";
 
 export const metadata = { title: "Estados de cuenta por correo · Administración" };
 
@@ -27,9 +27,6 @@ export default async function Estados({ searchParams }: { searchParams: Promise<
 
   return (
     <>
-      <Link href="/admin/cobranza" className="inline-flex min-h-11 items-center text-sm underline">
-        ← Cobranza
-      </Link>
       <Titulo>Estados de cuenta por correo</Titulo>
       <Aviso ok={ok} error={error} />
       <p className="mb-4 max-w-3xl text-sm text-mute">
@@ -64,6 +61,7 @@ export default async function Estados({ searchParams }: { searchParams: Promise<
       <Tabla columnas={["Unidad", "Saldo", "Cuotas", "Correos por enviar"]} vacio="Ninguna unidad tiene saldo pendiente.">
         {p.filas.map((u) => (
           <tr key={u.unidad}>
+            <FilaCorta titulo={`Unidad ${u.unidad}`} detalle={u.destinatarios.length ? `${u.destinatarios.length} ${u.destinatarios.length === 1 ? "correo" : "correos"} por enviar` : "Sin correos por enviar"} valor={mxn(u.total)} />
             <td className={`${celda} font-extrabold`}>{u.unidad}</td>
             <td className={celda}>{mxn(u.total)}</td>
             <td className={celda}>{u.filas.length}</td>

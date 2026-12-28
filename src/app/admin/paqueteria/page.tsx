@@ -4,7 +4,8 @@ import { urlsFirmadas } from "@/lib/fotos";
 import { Miniatura } from "@/app/miniatura";
 import { celda, Etiqueta, Tabla, Titulo } from "../ui";
 import { Paginacion } from "../visitas/paginacion";
-import { autorizacionEntrega } from "@/lib/entregas";
+import { autorizacionEntrega, cierreEntrega } from "@/lib/entregas";
+import { Renglon, Renglones } from "@/app/renglon";
 
 export const metadata = { title: "Entregas / Servicios · Administración" };
 
@@ -30,7 +31,17 @@ export default async function Paqueteria({ searchParams }: { searchParams: Promi
   const enlace = (n: number) => (n > 1 ? `/admin/paqueteria?pagina=${n}` : "/admin/paqueteria");
   const paquetes = data ?? [];
   const fotos = await urlsFirmadas(supabase, paquetes.flatMap((p) => [p.foto_url, p.foto_placa, p.foto_ine]));
-  const estado = (p: { estado: string; cierre_automatico?: boolean | null }) => <Etiqueta tono={TONO[p.estado]}>{p.cierre_automatico ? "venció sin llegar" : p.estado.replace("_", " ")}</Etiqueta>;
+  const estado = (p: { estado: string; cierre_automatico?: boolean | null }) => {
+    const cierre = cierreEntrega(p);
+    return <Etiqueta tono={cierre?.tono ?? TONO[p.estado]}>{cierre?.texto ?? p.estado.replace("_", " ")}</Etiqueta>;
+  };
+  /** Lo que contestó la casa, o por qué se cerró sin respuesta. */
+  const comentario = (p: { estado: string; cierre_comentario?: string | null; sin_recibir_en?: string | null }) =>
+    p.cierre_comentario ? (
+      <span className="block text-xs text-mute">{p.cierre_comentario}</span>
+    ) : p.estado === "recibido" && p.sin_recibir_en ? (
+      <span className="block text-xs font-semibold text-red">El residente dice que no la tiene ({fechaHora(p.sin_recibir_en)})</span>
+    ) : null;
   const autorizacion = (p: { origen?: string | null; modo?: string | null; interfon_regla_id?: string | null }) => {
     const a = autorizacionEntrega(p);
     return <Etiqueta tono={a.autorizada ? "verde" : a.porRegla ? "ambar" : "gris"}>{a.porRegla ? "Por regla de la casa" : a.autorizada ? "Autorizada por residente" : "Sin autorización"}</Etiqueta>;
@@ -46,48 +57,50 @@ export default async function Paqueteria({ searchParams }: { searchParams: Promi
       </p>
       <Paginacion pagina={pagina} paginas={paginas} enlace={enlace} etiqueta="Páginas de paquetería (arriba)" className="mb-3" />
 
-      {/* Celular: lo esencial a la vista y el resto plegado. */}
-      <ul className="space-y-3 md:hidden">
-        {paquetes.map((p) => {
-          const hayMas = p.repartidor || p.placa || fotos.get(p.foto_placa ?? "") || fotos.get(p.foto_ine ?? "") || fotos.get(p.foto_url ?? "");
-          return (
-            <li key={p.id} className="rounded-xl border border-line bg-surface p-3">
-              <div className="flex items-start justify-between gap-2">
-                <p className="font-extrabold">Unidad {p.unidad ?? "—"}</p>
-                {estado(p)}
-              </div>
-              <p className="mt-1 text-sm">
-                {p.mensajeria ?? "Empresa sin indicar"}
-                {p.guia ? <span className="font-mono"> · {p.guia}</span> : ""}
-              </p>
-              <div className="mt-1">{autorizacion(p)}</div>
-              <p className="text-sm text-mute">
-                {autorizacionEntrega(p).modo}
-                {p.llegada_en ? ` · llegó ${fechaHora(p.llegada_en)}` : ""}
-              </p>
-              {hayMas && (
-                <details className="mt-1">
-                  <summary className="con-flecha flex min-h-11 cursor-pointer items-center text-sm font-semibold">
-                    <span>Registro de la persona</span>
-                  </summary>
-                  <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-                    <dt className="font-semibold text-mute">Nombre</dt>
-                    <dd>{p.repartidor ?? "—"}</dd>
-                    <dt className="font-semibold text-mute">Placa</dt>
-                    <dd>{p.placa ?? "—"}</dd>
+      {/* Celular: un renglón por entrega; al tocarlo aparece el resto. */}
+      <div className="md:hidden">
+        {paquetes.length ? (
+          <Renglones>
+            {paquetes.map((p) => (
+              <Renglon key={p.id} titulo={`Unidad ${p.unidad ?? "—"}`} detalle={[p.mensajeria ?? "Empresa sin indicar", p.llegada_en ? fechaHora(p.llegada_en) : null].filter(Boolean).join(" · ")} estado={estado(p)}>
+                <div className="space-y-2">
+                  {autorizacion(p)}
+                  {comentario(p)}
+                  <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+                    <dt className="font-semibold text-mute">Entrega</dt>
+                    <dd>{autorizacionEntrega(p).modo}</dd>
+                    {p.guia && (
+                      <>
+                        <dt className="font-semibold text-mute">Guía</dt>
+                        <dd className="font-mono [overflow-wrap:anywhere]">{p.guia}</dd>
+                      </>
+                    )}
+                    {p.repartidor && (
+                      <>
+                        <dt className="font-semibold text-mute">Persona</dt>
+                        <dd>{p.repartidor}</dd>
+                      </>
+                    )}
+                    {p.placa && (
+                      <>
+                        <dt className="font-semibold text-mute">Placa</dt>
+                        <dd>{p.placa}</dd>
+                      </>
+                    )}
                   </dl>
                   <div className="flex flex-wrap gap-3">
                     {foto(p.foto_placa, `Placa de la persona, unidad ${p.unidad ?? ""}`)}
                     {foto(p.foto_ine, `INE de la persona, unidad ${p.unidad ?? ""}`)}
                     {foto(p.foto_url, `Foto del paquete, unidad ${p.unidad ?? ""}`)}
                   </div>
-                </details>
-              )}
-            </li>
-          );
-        })}
-        {!paquetes.length && <li className="border-2 border-navy bg-surface p-6 text-center text-mute">Aún no hay entregas.</li>}
-      </ul>
+                </div>
+              </Renglon>
+            ))}
+          </Renglones>
+        ) : (
+          <p className="border-2 border-navy bg-surface p-6 text-center text-mute">Aún no hay entregas.</p>
+        )}
+      </div>
 
       <div className="hidden md:block">
         <Tabla columnas={["Unidad", "Empresa", "Guía", "Autorizada por residente", "Modo de entrega", "Estado", "Llegada", "Persona", "Placa", "Foto placa", "INE", "Foto"]} vacio="Aún no hay entregas.">
@@ -98,7 +111,12 @@ export default async function Paqueteria({ searchParams }: { searchParams: Promi
               <td className={`${celda} font-mono`}>{p.guia ?? "—"}</td>
               <td className={celda}>{autorizacion(p)}</td>
               <td className={celda}>{autorizacionEntrega(p).modo}</td>
-              <td className={celda}>{estado(p)}</td>
+              <td className={celda}>
+                <div>
+                  {estado(p)}
+                  {comentario(p)}
+                </div>
+              </td>
               <td className={celda}>{p.llegada_en ? fechaHora(p.llegada_en) : "—"}</td>
               <td className={celda}>{p.repartidor ?? "—"}</td>
               <td className={celda}>{p.placa ?? "—"}</td>

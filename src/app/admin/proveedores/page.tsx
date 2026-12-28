@@ -1,6 +1,4 @@
-import Link from "next/link";
 import { contextoAdmin } from "@/lib/contexto";
-import { moduloActivo } from "@/lib/modulos";
 import { urlsFirmadas } from "@/lib/fotos";
 import { faltantesFiscales, permitidoAhora, resumenHorario } from "@/lib/proveedores";
 import { CamposProveedor } from "../../proveedores-campos";
@@ -9,6 +7,7 @@ import { QR } from "../qr";
 import { CamposFiscales, type Fiscales } from "./campos-fiscales";
 import { BotonConfirmar, BotonEnvio, BuscadorTabla } from "../componentes";
 import { Aviso, botonPrimario, Etiqueta, Titulo } from "../ui";
+import { Renglon, Renglones } from "@/app/renglon";
 
 export const metadata = { title: "Proveedores · Administración" };
 
@@ -16,7 +15,7 @@ const ESTADO: Record<string, [string, string]> = { pendiente: ["Por aprobar", "a
 
 export default async function Proveedores({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { ok, error } = await searchParams;
-  const { supabase, condominioId, condominio } = await contextoAdmin();
+  const { supabase, condominioId } = await contextoAdmin();
   const { data } = await supabase.from("proveedores_autorizados").select("*").eq("condominio_id", condominioId).order("nombre");
   const lista = [...(data ?? [])].sort((a, b) => (a.estado === "pendiente" ? -1 : 0) - (b.estado === "pendiente" ? -1 : 0));
   const pendientes = lista.filter((p) => p.estado === "pendiente").length;
@@ -31,11 +30,6 @@ export default async function Proveedores({ searchParams }: { searchParams: Prom
 
   return (
     <>
-      {moduloActivo(condominio.modulos, "gastos") && (
-        <Link href="/admin/gastos" className="inline-flex min-h-11 items-center text-sm underline">
-          ← Gastos
-        </Link>
-      )}
       <Titulo>Proveedores</Titulo>
       <Aviso ok={ok} error={error} />
       <p className="mb-4 max-w-3xl text-sm text-mute">
@@ -74,22 +68,29 @@ export default async function Proveedores({ searchParams }: { searchParams: Prom
       </details>
 
       <BuscadorTabla tabla="lista-proveedores" placeholder="Buscar por nombre, empresa o servicio…" />
-      <ul id="lista-proveedores" className="space-y-3">
-        {lista.length === 0 && <li className="border-2 border-navy bg-surface p-6 text-center text-mute">Aún no hay proveedores. Da de alta al primero.</li>}
+      <Renglones id="lista-proveedores">
+        {lista.length === 0 && <li className="p-6 text-center text-mute">Aún no hay proveedores. Da de alta al primero.</li>}
         {lista.map((p) => {
           const [etiqueta, tono] = ESTADO[p.estado];
           const f = fiscales.get(p.id);
           const faltan = faltantesFiscales(f);
           return (
-            <li key={p.id} data-fila className="border-2 border-navy bg-surface p-4">
-              <div className="flex flex-wrap items-start justify-between gap-3">
+            <Renglon
+              key={p.id}
+              titulo={p.nombre}
+              detalle={[p.empresa, p.servicio ?? "Sin servicio indicado"].filter(Boolean).join(" · ")}
+              estado={
+                <>
+                  <Etiqueta tono={tono}>{etiqueta}</Etiqueta>
+                  {p.estado === "autorizado" && <span className={`text-xs font-semibold ${faltan.length ? "text-amber" : "text-mute"}`}>{faltan.length ? "Faltan datos" : permitidoAhora(p) ? "Puede entrar ahora" : "Fuera de horario"}</span>}
+                </>
+              }
+            >
                 <div>
-                  <p className="text-lg font-extrabold">
-                    {p.nombre} <span className="font-semibold text-mute">{p.empresa ? `· ${p.empresa}` : ""}</span>
-                  </p>
                   <p className="text-sm text-mute">
-                    {p.servicio ?? "Sin servicio indicado"} · {resumenHorario(p)}
+                    {resumenHorario(p)}
                     {p.unidades.length ? ` · unidades ${p.unidades.join(", ")}` : " · áreas comunes o todas"}
+                    {p.estado === "autorizado" && (permitidoAhora(p) ? " · puede entrar ahora" : " · fuera de horario")}
                   </p>
                   {(p.telefono || p.identificacion) && (
                     <p className="text-sm text-mute">
@@ -106,11 +107,6 @@ export default async function Proveedores({ searchParams }: { searchParams: Prom
                   )}
                   {faltan.length > 0 && <p className="mt-1 text-sm font-semibold text-amber">Falta: {faltan.join(", ")}.</p>}
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <Etiqueta tono={tono}>{etiqueta}</Etiqueta>
-                  {p.estado === "autorizado" && <Etiqueta tono={permitidoAhora(p) ? "verde" : "gris"}>{permitidoAhora(p) ? "Puede entrar ahora" : "Fuera de horario"}</Etiqueta>}
-                </div>
-              </div>
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 {p.estado !== "autorizado" && (
                   <form action={cambiarEstadoProveedor.bind(null, p.id, "autorizado")}>
@@ -153,7 +149,7 @@ export default async function Proveedores({ searchParams }: { searchParams: Prom
                       <form action={asignarQrProveedor.bind(null, p.id)} className="flex flex-wrap items-end gap-2">
                         <label className="block text-sm font-semibold">
                           Usuario de la app
-                          <select name="user_id" defaultValue={p.user_id ?? ""} className="mt-1 block min-h-11 w-full min-w-48 rounded-lg border border-line bg-bg px-3 font-normal">
+                          <select key={p.user_id ?? ""} name="user_id" defaultValue={p.user_id ?? ""} className="mt-1 block min-h-11 w-full min-w-48 rounded-lg border border-line bg-bg px-3 font-normal">
                             <option value="">Sin usuario (QR impreso)</option>
                             {usuarios.map((u) => (
                               <option key={u.id} value={u.id}>
@@ -193,10 +189,10 @@ export default async function Proveedores({ searchParams }: { searchParams: Prom
                   </BotonEnvio>
                 </form>
               </details>
-            </li>
+            </Renglon>
           );
         })}
-      </ul>
+      </Renglones>
     </>
   );
 }

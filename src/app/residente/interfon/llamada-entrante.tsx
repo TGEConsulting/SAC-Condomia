@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
+import { Enlace as Link } from "@/app/enlace";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { buttonVariants } from "@/components/tge";
 import { COLUMNAS_LLAMADA, MARGEN_TARDE_MS, type EstadoLlamada, type Llamada } from "@/lib/interfon";
+import { appCelular, suenaEnLaApp } from "../app-celular";
 import { claveDe, useEnPantalla } from "./en-pantalla";
 import { ResponderLlamada } from "./responder";
 import { usePrepararTimbre, useTimbre } from "./timbre";
@@ -69,8 +69,17 @@ export function LlamadaEntrante({ condominioId, unidad, ahoraServidor, voz = fal
   const clave = llamada && claveDe(llamada);
   const oculta = !llamada || !clave || cerradas.includes(clave) || enPantalla === clave;
   const suena = !!llamada && !oculta && llamada.estado === "llamando" && !llamada.contestada_en && respondida !== clave && !enviando;
+  // En la app para celular suena el tono de llamada del teléfono: aquí solo se muestra la hoja, y al atenderla se calla el tono.
+  const [enLaApp, setEnLaApp] = useState(false);
+  useEffect(() => {
+    void suenaEnLaApp().then(setEnLaApp);
+  }, []);
+  const idSonando = suena ? llamada.id : null;
+  useEffect(() => {
+    if (idSonando) return () => void appCelular()?.callar({ llamada: idSonando }).catch(() => null);
+  }, [idSonando]);
   usePrepararTimbre();
-  const sinSonido = useTimbre(suena ? Date.parse(llamada.expira_en) : null);
+  const sinSonido = useTimbre(suena && !enLaApp ? Date.parse(llamada.expira_en) : null);
   useEffect(() => {
     if (!suena) return;
     const reloj = setInterval(() => void cargar(true), SONANDO_MS);
@@ -87,17 +96,18 @@ export function LlamadaEntrante({ condominioId, unidad, ahoraServidor, voz = fal
 
   if (!llamada || oculta) return null;
   return (
-    <div data-no-swipe className="fixed inset-0 z-[60] flex items-end justify-center bg-black/60">
-      <section role="alertdialog" aria-modal="true" aria-labelledby="titulo-llamada" className="hoja-sube max-h-[90dvh] w-full max-w-[420px] space-y-3 overflow-y-auto rounded-t-2xl border-2 border-navy bg-bg p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+    <div data-no-swipe className="fixed inset-0 z-[90] flex items-end justify-center bg-black/60">
+      <section role="alertdialog" aria-modal="true" aria-labelledby="titulo-llamada" className="hoja-sube max-h-[90dvh] w-full max-w-[420px] space-y-3 overflow-y-auto rounded-t-3xl bg-bg p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-[0_-8px_32px_rgb(0_0_0/0.3)]">
+        <div aria-hidden className="mx-auto h-1.5 w-10 rounded-full bg-track" />
         <h2 id="titulo-llamada" className="text-lg">Llaman de la caseta</h2>
         {sinSonido && <p role="status" className="rounded-lg bg-amber-soft p-3 text-sm font-semibold">Tu celular no deja sonar el timbre hasta que toques la pantalla.</p>}
-        <ResponderLlamada key={claveDe(llamada)} id={llamada.id} visitante={llamada.visitante} motivo={llamada.motivo} estado={llamada.estado} abierta={!yaTermino(llamada)} voz={voz} contestada={!!llamada.contestada_en} porRegla={!!llamada.regla_usada_en} alEnviar={setEnviando} alResponder={() => setRespondida(claveDe(llamada))} />
-        <div className="grid grid-cols-2 gap-2">
-          <Link href={`/residente/interfon/${llamada.id}`} className={buttonVariants({ variant: "secondary" })}>
-            Escribir
+        <ResponderLlamada key={claveDe(llamada)} id={llamada.id} visitante={llamada.visitante} motivo={llamada.motivo} estado={llamada.estado} abierta={!yaTermino(llamada)} voz={voz} contestada={!!llamada.contestada_en} porRegla={!!llamada.regla_usada_en} venceEnMs={Date.parse(llamada.expira_en)} alEnviar={setEnviando} alResponder={() => setRespondida(claveDe(llamada))} />
+        <div className="flex items-center justify-between gap-2 pt-1 text-sm font-semibold">
+          <Link href={`/residente/interfon/${llamada.id}`} className="flex min-h-11 items-center px-2 text-navy underline">
+            Escribir a la caseta
           </Link>
-          <button type="button" onClick={() => setCerradas((c) => [...c, claveDe(llamada)])} className={buttonVariants({ variant: "ghost" })}>
-            Cerrar
+          <button type="button" onClick={() => setCerradas((c) => [...c, claveDe(llamada)])} className="min-h-11 px-2 text-mute underline">
+            Ocultar sin responder
           </button>
         </div>
       </section>

@@ -3,7 +3,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { opcionesInscripcion } from "@/lib/sesion";
+import { COOKIE_CELULAR, opcionesInscripcion } from "@/lib/sesion";
 
 /** Fija la inscripción activa de la sesión (validada contra la BD) y entra al panel. */
 export async function elegirCondominio(inscripcionId: string) {
@@ -28,7 +28,13 @@ export async function elegirCondominio(inscripcionId: string) {
 }
 
 export async function cerrarSesion() {
-  await (await createClient()).auth.signOut();
-  (await cookies()).delete("inscripcion_activa");
+  const supabase = await createClient();
+  const galletas = await cookies();
+  // En la app para celular: sin sesión ya no deben llegarle los avisos de esta cuenta.
+  const celular = galletas.get(COOKIE_CELULAR)?.value;
+  if (celular) await supabase.rpc("quitar_celular", { p_registro: celular });
+  galletas.delete(COOKIE_CELULAR);
+  await supabase.auth.signOut();
+  galletas.delete("inscripcion_activa");
   redirect("/");
 }

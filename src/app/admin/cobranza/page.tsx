@@ -1,13 +1,15 @@
-import Link from "next/link";
-import { conVenceEfectivo } from "@/lib/cuotas";
+import { Enlace as Link } from "@/app/enlace";
+import { redirect } from "next/navigation";
+import { conVenceEfectivo, vencioSuMes } from "@/lib/cuotas";
 import { conOrden, leerOrden, ordenarLista, type CamposOrden } from "../orden-tabla";
 import { contextoAdmin } from "@/lib/contexto";
 import { fechaCorta, hoyISO } from "@/lib/fechas";
 import { mxn } from "@/lib/finanzas";
-import { crearCuota } from "../acciones";
-import { BotonConfirmar, BotonEnvio } from "../componentes";
-import { cobrarTags, generarCuotasMes, generarExtraordinaria, registrarPagoAnticipado } from "../finanzas-acciones";
+import { BotonConfirmar } from "../componentes";
+import { generarCuotasMes, generarExtraordinaria } from "../finanzas-acciones";
+import { TableroCobranza } from "./tablero-cobranza";
 import { Aviso, botonPrimario, campo, celda, Datos, Etiqueta, paginar, Paginas, Tabla, Titulo } from "../ui";
+import { FilaCorta } from "@/app/renglon";
 
 export const metadata = { title: "Cobranza · Administración" };
 
@@ -34,9 +36,22 @@ const NOMBRES_ORDEN: Record<CampoOrden, string> = { vence: "Por vencimiento", un
 export default async function Cobranza({
   searchParams,
 }: {
-  searchParams: Promise<{ ok?: string; error?: string; estado?: string; mes?: string; unidad?: string; orden?: string; dir?: string; pagina?: string }>;
+  searchParams: Promise<{ ok?: string; error?: string; estado?: string; mes?: string; unidad?: string; orden?: string; dir?: string; pagina?: string; anio?: string }>;
 }) {
-  const { ok, error, estado = "abiertas", mes, unidad, orden: ordenParam, dir: dirParam, pagina } = await searchParams;
+  const parametros = await searchParams;
+  const { ok, error, estado = "abiertas", mes, unidad: unidadCruda, orden: ordenParam, dir: dirParam, pagina } = parametros;
+  // El filtro de unidad abre el estado de cuenta de esa unidad, con los mismos filtros.
+  const unidad = unidadCruda?.trim();
+  if (unidad) {
+    const q = new URLSearchParams();
+    if (parametros.estado) q.set("estado", parametros.estado);
+    if (mes) q.set("mes", mes);
+    if (ordenParam) q.set("orden", ordenParam);
+    redirect(`/admin/cobranza/unidad/${encodeURIComponent(unidad)}${q.size ? `?${q}` : ""}`);
+  }
+  const anio = /^\d{4}$/.test(parametros.anio ?? "") ? parametros.anio! : hoyISO().slice(0, 4);
+  // La lista de cuotas queda plegada debajo del tablero; se abre si se está filtrando, ordenando o paginando.
+  const listaAbierta = !!(parametros.estado || mes || ordenParam || pagina);
   const orden = leerOrden(CAMPOS_ORDEN, ordenParam, dirParam, "vence");
   // Orden en la dirección («&orden=…&dir=…»), vacío si es el de por defecto; los filtros y páginas lo conservan.
   const enUrl = conOrden(new URLSearchParams(), CAMPOS_ORDEN, orden, "vence").toString();
@@ -44,18 +59,26 @@ export default async function Cobranza({
   const { supabase, condominioId } = await contextoAdmin();
   const hoy = hoyISO();
 
-  let consulta = supabase
-    .from("cuotas")
-    .select("id, unidad, concepto, tipo, periodo, vence, monto, recargo, monto_pagado, estado, vence_efectiva")
-    .eq("condominio_id", condominioId)
-    .order("vence", { ascending: false })
-    .limit(2000);
-  if (mes && /^\d{4}-\d{2}$/.test(mes)) consulta = consulta.eq("periodo", `${mes}-01`);
-  if (unidad) consulta = consulta.eq("unidad", unidad);
-  const { data } = await consulta;
-  const todas = conVenceEfectivo((data ?? []) as (Cuota & { vence_efectiva?: string | null })[]) as Cuota[];
+  // Supabase entrega como máximo 1,000 filas por consulta: se leen por páginas para que las cifras cuenten todas las cuotas.
+  const data: (Cuota & { vence_efectiva?: string | null })[] = [];
+  for (let desde = 0; desde < 50000; desde += 1000) {
+    let consulta = supabase
+      .from("cuotas")
+      .select("id, unidad, concepto, tipo, periodo, vence, monto, recargo, monto_pagado, estado, vence_efectiva")
+      .eq("condominio_id", condominioId)
+      .order("vence", { ascending: false })
+      .order("id")
+      .range(desde, desde + 999);
+    if (mes && /^\d{4}-\d{2}$/.test(mes)) consulta = consulta.eq("periodo", `${mes}-01`);
+    const { data: lote, error: falla } = await consulta;
+    if (falla) throw new Error(`No se pudieron leer las cuotas: ${falla.message}`);
+    data.push(...((lote ?? []) as typeof data));
+    if ((lote ?? []).length < 1000) break;
+  }
+  const todas = conVenceEfectivo(data) as Cuota[];
 
-  const saldo = (c: Cuota) => (c.estado === "cancelada" ? 0 : Number(c.monto) + Number(c.recargo) - Number(c.monto_pagado));
+  // Un pago con centavos de más (p. ej. 950.66 para identificar la unidad 66) deja saldo 0, no negativo.
+  const saldo = (c: Cuota) => (c.estado === "cancelada" ? 0 : Math.max(0, Math.round((Number(c.monto) + Number(c.recargo) - Number(c.monto_pagado)) * 100) / 100));
   const vencida = (c: Cuota) => c.estado !== "cancelada" && saldo(c) > 0.009 && c.vence < hoy;
   const pagada = (c: Cuota) => c.estado === "pagada" || (c.estado !== "cancelada" && saldo(c) <= 0.009);
   // Orden por columna. Unidad es numérico (1, 2, 10…) y dentro de cada unidad va por vencimiento.
@@ -89,14 +112,13 @@ export default async function Cobranza({
   const vigentes = todas.filter((c) => c.estado !== "cancelada");
   const porCobrar = vigentes.reduce((s, c) => s + saldo(c), 0);
   const cobrado = vigentes.reduce((s, c) => s + Number(c.monto_pagado), 0);
-  const enMora = vigentes.filter(vencida).reduce((s, c) => s + saldo(c), 0);
+  const enMora = vigentes.filter((c) => vencioSuMes(c.vence, hoy)).reduce((s, c) => s + saldo(c), 0); // no pagado al terminar su mes
   const mesActual = hoy.slice(0, 7);
   let favorQ = supabase.from("saldos_favor").select("monto, aplicado").eq("condominio_id", condominioId);
   if (unidad) favorQ = favorQ.eq("unidad", unidad);
   const { data: favorData } = await favorQ;
   const aFavor = (favorData ?? []).reduce((s, x) => s + Number(x.monto) - Number(x.aplicado), 0);
   const { data: proyectos } = await supabase.from("proyectos").select("id, nombre").eq("condominio_id", condominioId).eq("cerrado", false).order("nombre");
-  const { data: cuentasPago } = await supabase.from("cuentas").select("id, nombre").eq("condominio_id", condominioId).eq("activa", true).eq("recibe_pagos", true).order("nombre");
 
   const filtro = (e: string, texto: string) => (
     <Link
@@ -119,6 +141,9 @@ export default async function Cobranza({
           <Link href="/admin/cobranza/bloqueadas" className="flex min-h-11 items-center border-2 border-navy bg-surface px-4 font-extrabold">
             Unidades bloqueadas
           </Link>
+          <Link href="/admin/cobranza/convenios" className="flex min-h-11 items-center border-2 border-navy bg-surface px-4 font-extrabold">
+            Convenios de pago
+          </Link>
           <Link href="/admin/cobranza/reporte" className="flex min-h-11 items-center border-2 border-navy bg-surface px-4 font-extrabold">
             Reporte por mes
           </Link>
@@ -135,8 +160,8 @@ export default async function Cobranza({
       </div>
       <Aviso ok={ok} error={error} />
 
-      {/* Los formularios de alta van plegados para que las cuotas queden a la vista; se abren si hubo un error. */}
-      <div className="mb-3 grid gap-3 lg:grid-cols-3 lg:items-start">
+      {/* Cargos para todo el condominio, arriba y plegados; se abren si hubo un error. Los de una sola unidad están en su estado de cuenta. */}
+      <div className="mb-3 grid gap-3 lg:grid-cols-2 lg:items-start">
         <details className="border-2 border-navy bg-surface" open={!!error}>
         <summary className="con-flecha flex min-h-11 cursor-pointer items-center px-5 py-2 text-lg font-extrabold"><span>Generar las cuotas de un mes</span></summary>
         <form action={generarCuotasMes} className="grid gap-3 border-t border-line p-5 sm:grid-cols-2 sm:items-end">
@@ -208,106 +233,17 @@ export default async function Cobranza({
         </form>
         </details>
 
-        <details className="border-2 border-navy bg-surface" open={!!error}>
-        <summary className="con-flecha flex min-h-11 cursor-pointer items-center px-5 py-2 text-lg font-extrabold"><span>Registrar pago anticipado</span></summary>
-        <form action={registrarPagoAnticipado} className="grid gap-3 border-t border-line p-5 sm:grid-cols-2 sm:items-end">
-          <p className="text-sm text-mute sm:col-span-2">
-            Para un depósito que aún no corresponde a una cuota. Entra al banco como ingreso y queda como saldo a favor de la unidad; al aplicarlo a sus cuotas el recibo se genera sin ingreso.
-          </p>
-          <label className="block text-sm font-semibold">
-            Unidad
-            <input name="unidad" required placeholder="27" className={campo} />
-          </label>
-          <label className="block text-sm font-semibold">
-            Monto
-            <input name="monto" type="number" min={0.01} step="0.01" inputMode="decimal" required className={campo} />
-          </label>
-          <label className="block text-sm font-semibold">
-            Fecha del depósito
-            <input name="fecha" type="date" defaultValue={hoy} max={hoy} required className={campo} />
-          </label>
-          <label className="block text-sm font-semibold">
-            Cuenta de depósito
-            <select name="cuenta" required className={campo}>
-              {(cuentasPago ?? []).map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.nombre}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="block text-sm font-semibold sm:col-span-2">
-            Nota (opcional)
-            <input name="nota" className={campo} />
-          </label>
-          <BotonEnvio className={`${botonPrimario} sm:col-span-2`} pendiente="Registrando…">
-            Registrar pago anticipado
-          </BotonEnvio>
-        </form>
-        </details>
       </div>
 
-      <details className="mb-3 border-2 border-navy bg-surface px-5 py-1">
-        <summary className="con-flecha flex min-h-11 cursor-pointer items-center text-lg font-extrabold"><span>Cobro de tags (vehiculares o peatonales)</span></summary>
-        <form action={cobrarTags} className="mb-4 mt-2 grid gap-4 md:grid-cols-4 md:items-end">
-          <label className="block text-sm font-semibold">
-            Tipo de tag
-            <select name="clase" className={campo}>
-              <option value="vehicular">Vehicular</option>
-              <option value="peatonal">Peatonal</option>
-            </select>
-          </label>
-          <label className="block text-sm font-semibold">
-            Precio por tag (MXN)
-            <input name="precio" type="number" min={1} step="0.01" inputMode="decimal" required className={campo} />
-          </label>
-          <label className="block text-sm font-semibold">
-            Cantidad por unidad
-            <input name="cantidad" type="number" min={1} max={20} defaultValue={1} className={campo} />
-          </label>
-          <label className="block text-sm font-semibold">
-            Vence
-            <input name="vence" type="date" required className={campo} />
-          </label>
-          <label className="block text-sm font-semibold md:col-span-4">
-            Unidades (una por línea; para otra cantidad escribe «unidad, cantidad», por ejemplo 12, 2)
-            <textarea name="unidades" required rows={4} placeholder={"5\n12, 2\n40"} className={`${campo} py-2`} />
-          </label>
-          <BotonConfirmar className={`${botonPrimario} md:col-span-4 md:justify-self-start`} mensaje="¿Crear los cobros de tags para las unidades indicadas?">Crear los cobros</BotonConfirmar>
-        </form>
-      </details>
+      <p className="-mt-1 mb-4 text-sm text-mute">Pago anticipado, cobro de tags y cuota individual: en el estado de cuenta de cada unidad (filtro «Unidad» o la tabla «Resumen por unidad»).</p>
 
-      <details className="mb-6 border-2 border-navy bg-surface px-5 py-1">
-        <summary className="con-flecha flex min-h-11 cursor-pointer items-center text-lg font-extrabold"><span>Nueva cuota individual</span></summary>
-        <form action={crearCuota} className="mb-4 mt-2 grid gap-4 md:grid-cols-[1fr_2fr_1.2fr_1fr_1fr_auto] md:items-end">
-          <label className="block text-sm font-semibold">
-            Unidad
-            <input name="unidad" required className={campo} />
-          </label>
-          <label className="block text-sm font-semibold">
-            Concepto
-            <input name="concepto" required defaultValue="Cuota ordinaria" className={campo} />
-          </label>
-          <label className="block text-sm font-semibold">
-            Tipo
-            <select name="tipo" defaultValue="extraordinaria" className={campo}>
-              <option value="extraordinaria">Extraordinaria / otro cargo</option>
-              <option value="ordinaria">Cuota ordinaria</option>
-              <option value="fondo_reserva">Fondo de reserva</option>
-            </select>
-          </label>
-          <label className="block text-sm font-semibold">
-            Monto (MXN)
-            <input name="monto" type="number" min={1} step="0.01" inputMode="decimal" required className={campo} />
-          </label>
-          <label className="block text-sm font-semibold">
-            Vence
-            <input name="vence" type="date" required className={campo} />
-          </label>
-          <BotonEnvio className={botonPrimario} pendiente="Creando…">Crear</BotonEnvio>
-        </form>
-      </details>
+      <TableroCobranza supabase={supabase} condominioId={condominioId} anio={anio} hoy={hoy} />
 
+      <details id="cuotas" open={listaAbierta} className="group mt-6">
+        <summary className="con-flecha flex min-h-12 cursor-pointer touch-manipulation items-center border-2 border-navy bg-surface px-4 text-lg font-extrabold">
+          Lista de cuotas de todas las unidades
+        </summary>
+        <div className="pt-4">
       <Datos
         datos={[
           ["Por cobrar", mxn(porCobrar)],
@@ -346,6 +282,7 @@ export default async function Cobranza({
       >
         {p.filas.map((c) => (
           <tr key={c.id}>
+            <FilaCorta titulo={`Unidad ${c.unidad}`} detalle={`${c.concepto} · vence ${fechaCorta(`${c.vence}T12:00:00`)}`} valor={mxn(saldo(c))} estado={c.estado === "cancelada" ? <Etiqueta tono="gris">Cancelada</Etiqueta> : pagada(c) ? <Etiqueta tono="verde">Pagada</Etiqueta> : vencida(c) ? <Etiqueta tono="rojo">Vencida</Etiqueta> : Number(c.monto_pagado) > 0 ? <Etiqueta tono="azul">Parcial</Etiqueta> : <Etiqueta tono="ambar">Pendiente</Etiqueta>} />
             <td className={`${celda} font-extrabold`}>
               <Link href={`/admin/cobranza/unidad/${encodeURIComponent(c.unidad)}`} className="inline-flex min-h-11 min-w-11 items-center underline">
                 {c.unidad}
@@ -382,7 +319,8 @@ export default async function Cobranza({
         ))}
       </Tabla>
       <Paginas p={p} enlace={enlacePagina} etiqueta="Páginas de cuotas" className="mt-4" />
-      {todas.length >= 2000 && <p className="mt-2 text-xs text-mute">Se muestran las 2,000 cuotas más recientes. Usa los filtros para acotar.</p>}
+        </div>
+      </details>
     </>
   );
 }

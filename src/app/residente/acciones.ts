@@ -100,17 +100,30 @@ export async function avisarPaquete(formData: FormData) {
   revalidatePath("/residente");
 }
 
-export async function confirmarPaquete(id: string) {
-  const { supabase, user, unidad } = await contextoRol(["residente"]);
-  const { error } = await supabase
-    .from("paquetes")
-    .update({ estado: "entregado" })
-    .eq("id", id)
-    .or(`residente_id.eq.${user.id},unidad.eq.${unidad ?? "-"}`)
-    .eq("estado", "recibido");
+type Pantalla = "/residente" | "/residente/visitas";
+
+function trasResponder(volver: Pantalla, fallo: boolean) {
   revalidatePath("/residente");
   revalidatePath("/residente/visitas");
-  if (error) redirect(`/residente?error=${encodeURIComponent("No se pudo confirmar la recepción. Intenta de nuevo.")}`);
+  if (!fallo) return;
+  const mensaje = encodeURIComponent("No se pudo guardar tu respuesta. Intenta de nuevo.");
+  redirect(volver === "/residente" ? `/residente?error=${mensaje}` : `/residente/visitas?respuesta_error=${mensaje}#por-confirmar`);
+}
+
+/** La casa contesta si ya tiene la entrega. Si dice que no, se queda abierta y, si la caseta ya la había registrado, se avisa a la administración. */
+export async function responderEntrega(id: string, recibida: boolean, volver: Pantalla) {
+  const { supabase } = await contextoRol(["residente"]);
+  const { error } = await supabase.rpc("residente_responde_entrega", { p_paquete: id, p_recibida: recibida === true });
+  if (!error) await despacharPush().catch(() => 0);
+  trasResponder(volver, !!error);
+}
+
+/** La casa contesta si su visita ya salió o sigue dentro. */
+export async function responderVisita(id: string, yaSalio: boolean) {
+  const { supabase } = await contextoRol(["residente"]);
+  const { error } = await supabase.rpc(yaSalio === true ? "residente_confirma_salida" : "residente_visita_sigue", { p_visita: id });
+  if (!error) await despacharPush().catch(() => 0);
+  trasResponder("/residente/visitas", !!error);
 }
 
 export async function reportarIncidencia(formData: FormData) {

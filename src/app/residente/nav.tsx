@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { EnlaceMenu as Link } from "../enlace-menu";
 import { usePathname } from "next/navigation";
 import { House, QrCode, Megaphone, User, CalendarDays } from "lucide-react";
 import { moduloDeRuta } from "@/lib/modulos";
@@ -23,6 +23,7 @@ const MADRE: [string, string][] = [
   ["/residente/aviso", "/residente/perfil"],
   ["/residente/estados-bancarios", "/residente/perfil"],
   ["/residente/recibo", "/residente/perfil"],
+  ["/residente/convenio", "/residente/perfil"],
   ["/residente/comite", "/residente"],
   ["/residente/interfon", "/residente"],
 ];
@@ -41,7 +42,7 @@ export function NavInferior({ apagados = [] }: { apagados?: string[] }) {
     <nav
       aria-label="Navegación principal"
       style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))`, viewTransitionName: "barra-inferior" }}
-      className="fixed bottom-0 left-1/2 z-40 grid w-full max-w-[420px] -translate-x-1/2 border-t-2 border-navy bg-surface pb-[env(safe-area-inset-bottom)]"
+      className="fixed bottom-0 left-1/2 z-40 grid w-full max-w-[420px] -translate-x-1/2 border-t border-borde-barra bg-barra text-sobre-barra shadow-[0_-4px_16px_rgb(19_44_75/0.10)] pb-[env(safe-area-inset-bottom)]"
     >
       {items.map(({ href, etiqueta, icono: Icono }, i) => {
         const activo = madre ? href === madre : href === "/residente" ? ruta === href : ruta.startsWith(href);

@@ -4,6 +4,7 @@ import { Etiqueta } from "@/app/admin/ui";
 import { BotonEnvio } from "@/app/admin/componentes";
 import { aceptarOrden, completarOrden } from "../acciones";
 import { FormularioCompletar } from "./formulario-completar";
+import { Renglon, Renglones } from "@/app/renglon";
 
 export const metadata = { title: "Órdenes asignadas · Proveedor" };
 
@@ -33,18 +34,18 @@ export default async function Proveedor({ searchParams }: { searchParams: Promis
         {ok && HECHO[ok] && <p role="status" className="rounded-lg bg-green-soft p-3 text-sm font-semibold">{HECHO[ok]}</p>}
         {error && <p role="alert" className="rounded-lg bg-red-soft p-3 text-sm font-semibold text-red">{FALLO[error] ?? "No se pudo guardar. Intenta de nuevo."}</p>}
         {activas.length ? (
-          activas.map((o) => (
-            <section key={o.id} className="space-y-3 border-2 border-navy bg-surface p-4 shadow-[6px_6px_0_var(--navy)]">
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="break-words font-extrabold">{o.categoria}</p>
-                  <p className="text-sm text-mute">
-                    {o.ubicacion ?? "Sin ubicación"} · {fechaCorta(o.creado_en)}
-                  </p>
-                </div>
-                <Etiqueta tono={PRIORIDAD[o.prioridad]}>Prioridad {o.prioridad}</Etiqueta>
-              </div>
-              {o.descripcion && <p className="break-words text-sm">{o.descripcion}</p>}
+          <Renglones>
+          {activas.map((o, i) => (
+            <Renglon
+              key={o.id}
+              abierto={i === 0}
+              titulo={`${o.numero ? `#${o.numero} · ` : ""}${o.categoria}`}
+              detalle={`${o.ubicacion ?? "Sin ubicación"} · ${o.estado === "asignada" ? "por aceptar" : "en proceso"}`}
+              estado={<Etiqueta tono={PRIORIDAD[o.prioridad]}>Prioridad {o.prioridad}</Etiqueta>}
+            >
+              <div className="space-y-3">
+              <p className="text-mute">Reportada el {fechaCorta(o.creado_en)}</p>
+              {o.descripcion && <p className="whitespace-pre-line [overflow-wrap:anywhere]">{o.descripcion}</p>}
 
               {o.estado === "asignada" ? (
                 <form action={aceptarOrden.bind(null, o.id)}>
@@ -55,8 +56,10 @@ export default async function Proveedor({ searchParams }: { searchParams: Promis
               ) : (
                 <FormularioCompletar accion={completarOrden.bind(null, o.id)} condominioId={condominioId} />
               )}
-            </section>
-          ))
+              </div>
+            </Renglon>
+          ))}
+          </Renglones>
         ) : (
           <p className="border-2 border-navy bg-surface p-4 text-mute">No tienes órdenes pendientes.</p>
         )}

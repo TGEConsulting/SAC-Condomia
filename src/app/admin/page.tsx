@@ -1,25 +1,27 @@
-import Link from "next/link";
+import { Enlace as Link } from "@/app/enlace";
+import { ChevronRight } from "lucide-react";
 import { conVenceEfectivo } from "@/lib/cuotas";
 import { contextoAdmin } from "@/lib/contexto";
-import { fechaCorta, fechaHora, haceDias, hoyISO, nombreMes, ultimosMeses } from "@/lib/fechas";
-import { cargarEstadoFinanciero, mxn } from "@/lib/finanzas";
+import { fechaCorta, fechaHora, haceDias, hoyISO, ultimosMeses } from "@/lib/fechas";
 import { BotonEnvio } from "./componentes";
 import { Etiqueta, Titulo } from "./ui";
 import { atenderSOS } from "./sos-acciones";
 import { moduloActivo, moduloDeRuta } from "@/lib/modulos";
+import { TableroResumen } from "./tablero-resumen";
 
 export const metadata = { title: "Resumen · Administración" };
 
-export default async function Resumen() {
-  const { supabase, condominioId, condominio } = await contextoAdmin();
+export default async function Resumen({ searchParams }: { searchParams: Promise<{ anio?: string; mes?: string }> }) {
+  const { anio: anioParam, mes: mesParam } = await searchParams;
+  const { supabase, condominioId, condominio, presidente } = await contextoAdmin();
   const hoy = hoyISO();
+  // Periodo del tablero: año (hasta el actual) y, si se eligió, un mes que ya haya empezado
+  const anioTablero = /^\d{4}$/.test(anioParam ?? "") && anioParam! <= hoy.slice(0, 4) ? anioParam! : hoy.slice(0, 4);
+  const mesTablero = /^(0[1-9]|1[0-2])$/.test(mesParam ?? "") && `${anioTablero}-${mesParam}` <= hoy.slice(0, 7) ? mesParam! : "";
   const meses = ultimosMeses(6);
   const desde = `${meses[0]}-01`;
-  const mesActual = hoy.slice(0, 7);
-  const inicioMes = `${mesActual}-01`;
-  const anio = Number(hoy.slice(0, 4));
 
-  const [visitas, paquetes, incidencias, cuotas, reservas, comunicados, proximas, sos, abonosMes, gastosPend, avisosPend, unidades, cuentaPagos, invitados, reglas, estado] = await Promise.all([
+  const [visitas, paquetes, incidencias, cuotas, reservas, comunicados, proximas, sos, gastosPend, gastosPorPagar, avisosPend, unidades, cuentaPagos, invitados, reglas] = await Promise.all([
     supabase.from("visitas").select("id", { count: "exact", head: true }).eq("condominio_id", condominioId).eq("fecha", hoy),
     supabase.from("paquetes").select("id", { count: "exact", head: true }).eq("condominio_id", condominioId).in("estado", ["esperado", "recibido"]),
     supabase.from("incidencias").select("id, categoria, prioridad, ubicacion").eq("condominio_id", condominioId).neq("estado", "cerrada").neq("estado", "resuelta"),
@@ -27,37 +29,35 @@ export default async function Resumen() {
     supabase.from("reservaciones").select("id", { count: "exact", head: true }).eq("condominio_id", condominioId).eq("estado", "solicitada"),
     supabase.from("comunicados").select("id, titulo, creado_en").eq("condominio_id", condominioId).order("creado_en", { ascending: false }).limit(4),
     supabase.from("reservaciones").select("id, area, fecha, estado").eq("condominio_id", condominioId).gte("fecha", hoy).order("fecha").limit(4),
-    supabase.from("alertas_sos").select("id, creado_en, motivo").eq("condominio_id", condominioId).eq("atendida", false).gte("creado_en", haceDias(7)).order("creado_en", { ascending: false }).limit(5),
-    supabase.from("abonos").select("monto").eq("condominio_id", condominioId).eq("sin_ingreso", false).gte("fecha", inicioMes),
+    supabase.from("alertas_sos").select("id, creado_en, motivo, emitida_por").eq("condominio_id", condominioId).eq("atendida", false).gte("creado_en", haceDias(7)).order("creado_en", { ascending: false }).limit(5),
     supabase.from("gastos").select("id", { count: "exact", head: true }).eq("condominio_id", condominioId).eq("estado", "pendiente"),
+    supabase.from("gastos").select("id", { count: "exact", head: true }).eq("condominio_id", condominioId).eq("estado", "aprobado").is("pagado_en", null),
     supabase.from("avisos_pago").select("id", { count: "exact", head: true }).eq("condominio_id", condominioId).eq("estado", "pendiente"),
     supabase.from("unidades").select("cuota_mensual, activa").eq("condominio_id", condominioId),
     supabase.from("cuentas").select("id", { count: "exact", head: true }).eq("condominio_id", condominioId).eq("recibe_pagos", true).not("clabe", "is", null),
     supabase.from("contactos_unidad").select("id", { count: "exact", head: true }).eq("condominio_id", condominioId).not("invitado_en", "is", null),
     supabase.from("cobranza_reglas").select("auto_generar_cuotas, auto_recargos, envio_estado_cuenta").eq("condominio_id", condominioId).maybeSingle(),
-    cargarEstadoFinanciero(supabase, condominioId, anio),
   ]);
+
+  // Quién mandó cada alerta SOS: nombre, y su casa o su puesto en el condominio.
+  const emisores = [...new Set((sos.data ?? []).map((s) => s.emitida_por as string))];
+  const [perfilesSos, puestosSos] = emisores.length
+    ? await Promise.all([
+        supabase.from("perfiles").select("id, nombre").in("id", emisores),
+        supabase.from("inscripciones").select("user_id, rol, unidad").eq("condominio_id", condominioId).in("user_id", emisores),
+      ])
+    : [{ data: [] }, { data: [] }];
+  const quienSos = (id: string) => {
+    const nombre = (perfilesSos.data ?? []).find((p) => p.id === id)?.nombre as string | undefined;
+    const puesto = (puestosSos.data ?? []).find((p) => p.user_id === id);
+    const donde = puesto?.unidad ? `unidad ${puesto.unidad}` : puesto?.rol === "vigilante" ? "caseta" : puesto?.rol === "administrador" ? "administración" : null;
+    return [nombre ?? "Sin nombre registrado", donde].filter(Boolean).join(", ");
+  };
 
   const lista = conVenceEfectivo(cuotas.data);
   const saldoDe = (c: { monto: number; recargo: number; monto_pagado: number }) =>
     Math.max(0, Number(c.monto) + Number(c.recargo) - Number(c.monto_pagado));
-  // Morosidad en dinero: saldo vencido entre lo facturado en el periodo
   const morosas = lista.filter((c) => c.vence < hoy && saldoDe(c) > 0.009);
-  const facturado = lista.filter((c) => c.vence < hoy).reduce((s, c) => s + Number(c.monto) + Number(c.recargo), 0);
-  const vencido = morosas.reduce((s, c) => s + saldoDe(c), 0);
-  const morosidad = facturado ? Math.round((vencido / facturado) * 100) : 0;
-  const porMes = meses.map((m) => ({ m, n: morosas.filter((c) => c.vence.startsWith(m)).length }));
-  const max = Math.max(1, ...porMes.map((x) => x.n));
-  const { data: devueltoMes } = await supabase.from("devoluciones").select("monto").eq("condominio_id", condominioId).gte("fecha", inicioMes);
-  const cobradoMes = (abonosMes.data ?? []).reduce((s, a) => s + Number(a.monto), 0) - (devueltoMes ?? []).reduce((s, d) => s + Number(d.monto), 0);
-  const saldoCuentas = estado.saldoFinal[Number(hoy.slice(5, 7)) - 1] ?? 0;
-
-  const finanzas = [
-    { etiqueta: "Cobrado este mes", valor: mxn(cobradoMes), tono: "text-navy", href: "/admin/cobranza" },
-    { etiqueta: "Vencido por cobrar", valor: mxn(vencido), tono: vencido > 0 ? "text-red" : "text-navy", href: "/admin/cobranza" },
-    { etiqueta: "Morosidad", valor: `${morosidad}%`, tono: morosidad >= 15 ? "text-red" : "text-navy", href: "/admin/cobranza" },
-    { etiqueta: "Saldo en cuentas", valor: mxn(saldoCuentas), tono: "text-navy", href: "/admin/finanzas" },
-  ];
   const indicadores = [
     { etiqueta: "Visitas del día", valor: visitas.count ?? 0, href: "/admin/visitas" },
     { etiqueta: "Entregas pendientes", valor: paquetes.count ?? 0, href: "/admin/paqueteria" },
@@ -65,13 +65,19 @@ export default async function Resumen() {
   ];
   const alertas = (incidencias.data ?? []).filter((i) => i.prioridad === "alta");
 
-  // Lo que requiere atención hoy, con acceso directo
+  // Lo que requiere atención hoy, con acceso directo. Al Presidente se le habla de lo que le toca decidir a él.
+  const frase = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
+  const nGastos = gastosPend.count ?? 0;
+  const nPagar = gastosPorPagar.count ?? 0;
+  const nAvisos = avisosPend.count ?? 0;
+  const nReservas = reservas.count ?? 0;
   const atender = [
-    { n: avisosPend.count ?? 0, texto: "avisos de pago por confirmar", href: "/admin/cobranza/avisos", tono: "azul" },
-    { n: morosas.length, texto: "cuotas vencidas sin pagar", href: "/admin/cobranza", tono: "ambar" },
-    { n: reservas.count ?? 0, texto: "reservaciones por aprobar", href: "/admin/reservaciones", tono: "ambar" },
-    { n: gastosPend.count ?? 0, texto: "gastos pendientes de aprobación del Presidente", href: "/admin/gastos", tono: "azul" },
-    { n: alertas.length, texto: "incidencias de prioridad alta", href: "/admin/incidencias", tono: "rojo" },
+    { n: alertas.length, texto: frase(alertas.length, "incidencia de prioridad alta", "incidencias de prioridad alta"), href: "/admin/incidencias", tono: "bg-red" },
+    { n: nGastos, texto: presidente ? `Tienes ${frase(nGastos, "gasto por aprobar", "gastos por aprobar")}` : frase(nGastos, "gasto espera la aprobación del Presidente", "gastos esperan la aprobación del Presidente"), href: presidente ? "/admin/gastos#por-aprobar" : "/admin/gastos?estado=pendiente", tono: "bg-orange" },
+    { n: nPagar, texto: presidente ? `Tienes ${frase(nPagar, "gasto aprobado por pagar", "gastos aprobados por pagar")}` : frase(nPagar, "gasto aprobado que falta pagar", "gastos aprobados que falta pagar"), href: presidente ? "/admin/gastos#por-pagar" : "/admin/gastos?estado=aprobado", tono: "bg-orange" },
+    { n: nAvisos, texto: frase(nAvisos, "aviso de pago por confirmar", "avisos de pago por confirmar"), href: "/admin/cobranza/avisos", tono: "bg-orange" },
+    { n: nReservas, texto: frase(nReservas, "reservación por aprobar", "reservaciones por aprobar"), href: "/admin/reservaciones", tono: "bg-orange" },
+    { n: morosas.length, texto: frase(morosas.length, "cuota vencida sin pagar", "cuotas vencidas sin pagar"), href: "/admin/cobranza?estado=vencidas#cuotas", tono: "bg-blue" },
   ].filter((x) => x.n > 0);
 
   // Lista de arranque: se muestra mientras falte algo por configurar
@@ -102,10 +108,12 @@ export default async function Resumen() {
             {sos.data.map((s) => (
               <li key={s.id}>
                 <form action={atenderSOS.bind(null, s.id)} className="flex flex-wrap items-center justify-between gap-3">
-                  <span className="font-extrabold">
-                    {s.motivo ?? "Emergencia"} · {fechaHora(s.creado_en)}
+                  <span className="min-w-0">
+                    <span className="block text-lg font-extrabold first-letter:uppercase">{s.motivo ?? "Emergencia"}</span>
+                    <span className="block font-semibold">La mandó {quienSos(s.emitida_por as string)}</span>
+                    <span className="block text-sm">{fechaHora(s.creado_en)}</span>
                   </span>
-                  <BotonEnvio className="min-h-11 rounded-lg border border-navy bg-surface px-3 font-extrabold text-navy">Marcar atendida</BotonEnvio>
+                  <BotonEnvio className="min-h-11 rounded-lg border border-white bg-white px-4 font-extrabold text-peligro-fijo">Marcar atendida</BotonEnvio>
                 </form>
               </li>
             ))}
@@ -113,8 +121,50 @@ export default async function Resumen() {
         </section>
       )}
 
+      <section aria-labelledby="atender" className="mb-6 overflow-hidden rounded-xl border border-line bg-surface">
+        <h2 id="atender" className="px-4 pb-2 pt-4 text-xl">Para atender hoy</h2>
+        {atender.length ? (
+          <ul>
+            {atender.map((a) => (
+              <li key={a.href} className="border-t border-line">
+                <Link href={a.href} className="flex min-h-12 touch-manipulation items-center gap-3 px-4 py-2 hover:bg-track active:bg-track">
+                  <span aria-hidden="true" className={`size-2.5 shrink-0 rounded-full ${a.tono}`} />
+                  <span className="flex-1 font-semibold">{a.texto}</span>
+                  <ChevronRight aria-hidden="true" size={18} className="shrink-0 text-mute" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="border-t border-line px-4 py-3 text-mute">Todo al día: no hay nada pendiente por ahora.</p>
+        )}
+      </section>
+
+      <TableroResumen supabase={supabase} condominioId={condominioId} anio={anioTablero} mes={mesTablero} hoy={hoy} />
+
+      <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-4">
+        {indicadores.map((i) => {
+          const clase = "block border-2 border-navy bg-surface p-3 sm:p-4";
+          const contenido = (
+            <>
+              <span className="block text-xs font-semibold text-mute sm:text-sm">{i.etiqueta}</span>
+              <span className="block text-2xl font-extrabold tabular-nums sm:text-3xl">{i.valor}</span>
+            </>
+          );
+          return conModulo(i.href) ? (
+            <Link key={i.etiqueta} href={i.href} className={`${clase} touch-manipulation hover:bg-track active:bg-track`}>
+              {contenido}
+            </Link>
+          ) : (
+            <div key={i.etiqueta} className={clase}>
+              {contenido}
+            </div>
+          );
+        })}
+      </div>
+
       {hechos < pasos.length && (
-        <section className="mb-6 border-2 border-navy bg-surface p-5">
+        <section className="mt-8 border-2 border-navy bg-surface p-5">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-xl">Para empezar</h2>
             <span className="text-sm font-semibold text-mute">
@@ -140,64 +190,6 @@ export default async function Resumen() {
         </section>
       )}
 
-      {atender.length > 0 && (
-        <section className="mb-6 border-2 border-navy bg-surface p-5">
-          <h2 className="mb-3 text-xl">Para atender hoy</h2>
-          <ul className="grid gap-2 sm:grid-cols-2">
-            {atender.map((a) => (
-              <li key={a.texto}>
-                <Link href={a.href} className="flex min-h-11 items-center gap-3 rounded-lg px-2 hover:bg-track">
-                  <Etiqueta tono={a.tono}>{a.n}</Etiqueta>
-                  <span className="font-semibold">{a.texto}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {/* En teléfono cada indicador financiero es un renglón (nombre a la izquierda, monto a la derecha); desde tableta, tarjetas. */}
-      <div className="grid gap-2 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
-        {finanzas.map((i) => {
-          const clase = "flex min-h-14 items-center justify-between gap-3 border-2 border-navy bg-surface px-4 py-2 shadow-[6px_6px_0_var(--navy)] sm:block sm:p-4";
-          const contenido = (
-            <>
-              <span className="block text-sm font-semibold text-mute">{i.etiqueta}</span>
-              <span className={`block text-xl font-extrabold tabular-nums sm:text-3xl ${i.tono}`}>{i.valor}</span>
-            </>
-          );
-          return conModulo(i.href) ? (
-            <Link key={i.etiqueta} href={i.href} className={`${clase} touch-manipulation hover:bg-track active:bg-track`}>
-              {contenido}
-            </Link>
-          ) : (
-            <div key={i.etiqueta} className={clase}>
-              {contenido}
-            </div>
-          );
-        })}
-      </div>
-      <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-4">
-        {indicadores.map((i) => {
-          const clase = "block border-2 border-navy bg-surface p-3 sm:p-4";
-          const contenido = (
-            <>
-              <span className="block text-xs font-semibold text-mute sm:text-sm">{i.etiqueta}</span>
-              <span className="block text-2xl font-extrabold tabular-nums sm:text-3xl">{i.valor}</span>
-            </>
-          );
-          return conModulo(i.href) ? (
-            <Link key={i.etiqueta} href={i.href} className={`${clase} touch-manipulation hover:bg-track active:bg-track`}>
-              {contenido}
-            </Link>
-          ) : (
-            <div key={i.etiqueta} className={clase}>
-              {contenido}
-            </div>
-          );
-        })}
-      </div>
-
       <div className="mt-8 grid gap-6 lg:grid-cols-2">
         <section className="border-2 border-navy bg-surface p-5">
           <h2 className="mb-3 text-xl">Incidencias de prioridad alta</h2>
@@ -215,19 +207,6 @@ export default async function Resumen() {
               ))}
             </ul>
           )}
-        </section>
-
-        <section className="border-2 border-navy bg-surface p-5">
-          <h2 className="mb-3 text-xl">Cuotas vencidas, últimos 6 meses</h2>
-          <div className="flex h-40 items-end gap-3" role="img" aria-label={`Cuotas vencidas por mes: ${porMes.map(({ m, n }) => `${nombreMes(m)} ${n}`).join(", ")}`}>
-            {porMes.map(({ m, n }) => (
-              <div key={m} className="flex flex-1 flex-col items-center justify-end gap-1">
-                <span className="text-sm font-extrabold">{n}</span>
-                <div className="w-full rounded-t-md bg-orange" style={{ height: `${(n / max) * 100}px`, minHeight: 4 }} />
-                <span className="text-xs capitalize text-mute">{nombreMes(m)}</span>
-              </div>
-            ))}
-          </div>
         </section>
 
         <section className="border-2 border-navy bg-surface p-5">

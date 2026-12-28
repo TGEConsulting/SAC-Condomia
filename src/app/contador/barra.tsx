@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import Link from "next/link";
+import { EnlaceMenu as Link } from "../enlace-menu";
 import { usePathname } from "next/navigation";
 import { CalendarDays, ChartColumn, ChevronDown, CreditCard, Wallet } from "lucide-react";
 import { cerrarSesion } from "../acciones";
@@ -59,7 +59,7 @@ export function BarraContador({ condominio, logo, navidad, nombre, esSuperadmin 
 
   return (
     <>
-      <header style={{ viewTransitionName: "cabecera" }} className="fixed inset-x-0 top-0 z-40 flex h-[calc(4rem+env(safe-area-inset-top))] items-center gap-2 border-b-2 border-orange bg-surface pt-[env(safe-area-inset-top)] pl-[calc(0.75rem+env(safe-area-inset-left))] pr-16 md:gap-3 md:pl-5 md:pr-20">
+      <header style={{ viewTransitionName: "cabecera" }} className="fixed inset-x-0 top-0 z-40 flex h-[calc(4rem+env(safe-area-inset-top))] items-center gap-2 border-b-2 border-orange bg-barra text-sobre-barra pt-[env(safe-area-inset-top)] pl-[calc(0.75rem+env(safe-area-inset-left))] pr-16 md:gap-3 md:pl-5 md:pr-20">
         <div className="flex min-w-0 items-center gap-3">
           <LogoCondominio url={logo} navidad={!!navidad} className="max-h-9 max-w-[90px] shrink-0 object-contain" claseArbol="h-10 w-10 shrink-0" />
           <p className="truncate font-extrabold md:max-lg:hidden">{condominio}</p>
@@ -87,7 +87,7 @@ export function BarraContador({ condominio, logo, navidad, nombre, esSuperadmin 
               aria-label={`Cuenta de ${nombre || "Contador"}`}
               className="flex min-h-11 cursor-pointer touch-manipulation list-none items-center gap-2 rounded-full py-1 pl-1 pr-2 hover:bg-track focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue active:bg-track [&::-webkit-details-marker]:hidden"
             >
-              <span className="grid size-9 place-items-center rounded-full bg-primary text-sm font-extrabold text-bg">{iniciales}</span>
+              <span className="grid size-9 place-items-center rounded-full bg-primary text-sm font-extrabold text-primary-foreground">{iniciales}</span>
               <span className="hidden text-left leading-tight lg:block">
                 <span className="block max-w-40 truncate text-sm font-extrabold">{nombre || "Contador"}</span>
                 <span className="block text-xs text-mute">Contador · solo lectura</span>
@@ -114,7 +114,7 @@ export function BarraContador({ condominio, logo, navidad, nombre, esSuperadmin 
       </header>
 
       {/* En teléfono las secciones van en una barra inferior, como en los demás roles. */}
-      <nav aria-label="Secciones del contador" style={{ viewTransitionName: "barra-inferior" }} className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 overflow-hidden rounded-t-2xl border-t-2 border-navy bg-surface pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgb(19_44_75/0.12)] md:hidden">
+      <nav aria-label="Secciones del contador" style={{ viewTransitionName: "barra-inferior" }} className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 overflow-hidden rounded-t-2xl border-t border-borde-barra bg-barra text-sobre-barra pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgb(19_44_75/0.12)] md:hidden">
         {ITEMS.map(({ href, etiqueta, icono: Icono }, i) => {
           const activo = ruta.startsWith(href);
           return (

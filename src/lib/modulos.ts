@@ -16,7 +16,7 @@ export const MODULOS: { clave: string; etiqueta: string; rutas: string[]; apagad
   { clave: "reservaciones", etiqueta: "Reservaciones", rutas: ["/admin/reservaciones"] },
   { clave: "cobranza", etiqueta: "Cobranza (cuotas, unidades y bloqueos)", rutas: ["/admin/cobranza"] },
   { clave: "gastos", etiqueta: "Gastos", rutas: ["/admin/gastos"] },
-  { clave: "finanzas", etiqueta: "Finanzas", rutas: ["/admin/finanzas"] },
+  { clave: "finanzas", etiqueta: "Finanzas", rutas: ["/admin/finanzas", "/admin/presupuesto"] },
   { clave: "estados_bancarios", etiqueta: "Estados del banco", rutas: ["/admin/estados-bancarios", "/residente/estados-bancarios"] },
   { clave: "reportes", etiqueta: "Reporte mensual", rutas: ["/admin/reportes"] },
   { clave: "directorio", etiqueta: "Directorio y usuarios", rutas: ["/admin/directorio", "/admin/usuarios"] },

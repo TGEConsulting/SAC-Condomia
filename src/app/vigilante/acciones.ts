@@ -152,26 +152,30 @@ function datosRepartidor(formData: FormData, condominioId: string) {
   return { falta, p_placa: aPie ? "A pie" : placa, p_foto_placa: aPie ? "" : fotoPlaca, p_foto_ine: ine, p_repartidor: repartidor };
 }
 
-function resumenAviso(r: { avisados?: number; extra?: { avisados?: number; sin_residente?: string[] } } | null) {
+function resumenAviso(r: { avisados?: number; extra?: { avisados?: number; sin_residente?: string[]; esperados?: string[] } } | null) {
   const total = (r?.avisados ?? 0) + (r?.extra?.avisados ?? 0);
   const sin = r?.extra?.sin_residente ?? [];
-  return `Paquete registrado. Se avisó a ${total} residente${total === 1 ? "" : "s"}.${sin.length ? ` Sin cuenta registrada en la unidad ${sin.join(", ")}: avísales en persona.` : ""}`;
+  const esperados = r?.extra?.esperados ?? [];
+  return `Paquete registrado. Se avisó a ${total} residente${total === 1 ? "" : "s"}.${esperados.length ? ` Se cerró el paquete esperado de la unidad ${esperados.join(", ")}.` : ""}${sin.length ? ` Sin cuenta registrada en la unidad ${sin.join(", ")}: avísales en persona.` : ""}`;
 }
 
 export async function registrarLlegada(id: string, formData: FormData) {
   const { supabase, condominioId } = await contextoRol([...POR_VIGILANTE]);
   const extra = formData.getAll("unidades").map(String).filter(Boolean);
   const { falta, ...repartidor } = datosRepartidor(formData, condominioId);
+  // Se registra desde «Entregas esperadas» o desde la pestaña Visitas; se vuelve a la misma pantalla.
+  const base = String(formData.get("volver") ?? "") === "/vigilante/visitas" ? "/vigilante/visitas" : "/vigilante/paquetes-esperados";
   // `p` indica la tarjeta del paquete: el aviso sale dentro de ella, con su formulario abierto.
-  const enTarjeta = (m: string) => `/vigilante/paquetes-esperados?error=${encodeURIComponent(m)}&p=${encodeURIComponent(id)}`;
+  const enTarjeta = (m: string) => `${base}?error=${encodeURIComponent(m)}&p=${encodeURIComponent(id)}#paquete-${id}`;
   if (falta) redirect(enTarjeta(falta));
   const { data, error } = await supabase.rpc("paquete_llegada", { p_paquete: id, p_extra: extra, ...repartidor });
   await despacharPush().catch(() => 0);
   revalidatePath("/vigilante/paquetes-esperados");
+  revalidatePath("/vigilante/visitas");
   revalidatePath("/vigilante");
   // Una unidad adicional bloqueada por adeudo cancela todo el registro: se dice cuál, en la misma tarjeta.
   if (error?.code === "P0001" && /bloquead/i.test(error.message)) redirect(enTarjeta(error.message));
-  redirect(`/vigilante/paquetes-esperados?${error ? "error=1" : `ok=${encodeURIComponent(resumenAviso(data))}`}`);
+  redirect(`${base}?${error ? (base === "/vigilante/visitas" ? `error=${encodeURIComponent("No se pudo registrar: el paquete ya no está esperado.")}` : "error=1") : `${base === "/vigilante/visitas" ? "paquete" : "ok"}=${encodeURIComponent(resumenAviso(data))}`}`);
 }
 
 /** Paquete que llega a la caseta para una o más unidades: se registra y se avisa a los residentes de cada una. */
@@ -349,4 +353,14 @@ async function avisarSOSPorCorreo(condominioId: string, texto: string) {
   const { data: perfiles } = await db.from("perfiles").select("correo").in("id", ids);
   const correos = (perfiles ?? []).map((p) => p.correo).filter(Boolean) as string[];
   if (correos.length) await enviarCorreo(correos, "ALERTA SOS en vigilancia", `<p style="font-family:Arial,sans-serif;color:#b3261e;font-size:18px"><strong>${escapar(texto)}</strong></p><p>Revisa de inmediato en <a href="${URL_SITIO}/admin">${URL_SITIO}</a>.</p>`);
+}
+
+/** «Enterado» de la caseta: deja de mostrarse arriba del inicio y se avisa al residente que lo registró o escribió. */
+export async function marcarEnterado(tipo: string, id: string) {
+  const { supabase } = await contextoRol([...POR_VIGILANTE]);
+  if (!["visita", "paquete", "mensaje"].includes(tipo) || !ES_ID.test(id)) redirect("/vigilante");
+  const { error } = await supabase.rpc("vigilancia_enterado", { p_tipo: tipo, p_id: id });
+  if (!error) await despacharPush().catch(() => 0);
+  revalidatePath("/vigilante");
+  redirect(error ? "/vigilante?enterado=error" : "/vigilante");
 }

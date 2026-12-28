@@ -3,6 +3,7 @@ import { fechaCorta } from "@/lib/fechas";
 import { alternarVisible, eliminarDocumento, subirDocumento } from "../documentos-acciones";
 import { BotonConfirmar, BotonEnvio } from "../componentes";
 import { Aviso, botonPrimario, campo, celda, Etiqueta, Tabla, Titulo } from "../ui";
+import { FilaCorta } from "@/app/renglon";
 
 export const metadata = { title: "Documentos · Administración" };
 
@@ -62,6 +63,7 @@ export default async function Documentos({ searchParams }: { searchParams: Promi
       <Tabla columnas={["Documento", "Tipo", "Subido", "Visibilidad", ""]} vacio="Aún no hay documentos. Sube el reglamento para empezar.">
         {docs.map((d) => (
           <tr key={d.id}>
+            <FilaCorta titulo={d.titulo} detalle={`${CATEGORIAS[d.categoria] ?? d.categoria} · ${fechaCorta(d.creado_en)}`} estado={<Etiqueta tono={d.visible_residentes ? "verde" : "gris"}>{d.visible_residentes ? "Visible" : "Oculto"}</Etiqueta>} />
             <td className={celda}>
               {enlaces.get(d.id) ? (
                 <a href={enlaces.get(d.id)} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center break-words font-semibold underline">

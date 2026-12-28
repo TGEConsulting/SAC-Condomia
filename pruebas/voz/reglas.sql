@@ -87,7 +87,7 @@ select t.regla('entrega', 'caseta'); select t.falla($$select t.paquete((select v
 select t.regla('entrega', 'vigilante'); select t.paquete((select v from t.x where k = 'e2'), 'vigilancia');
 select t.ok((select modo = 'vigilancia' and autorizada is false from public.paquetes where interfon_regla_id = (select v from t.x where k = 'e2')), 'si decide el vigilante, vale el modo que eligió');
 
--- Casa restringida por adeudo: no se le llama y ninguna regla suya aplica
+-- Casa bloqueada por adeudo (en «Unidades bloqueadas»): no se le llama y ninguna regla suya aplica
 insert into t.x values ('v5', t.llamada('visita')), ('w1', t.llamada('servicio')); select t.regla('entrega', 'puerta'), t.regla('servicio', 'vigilante');
 select t.como_dueno($$insert into private.bloqueadas values ('104')$$);
 select t.falla($$select t.llama('104')$$, 'Unidades bloqueadas', 'a una casa con adeudo no se le llama');
@@ -103,10 +103,10 @@ insert into public.visitas (condominio_id, registrada_por, unidad, visitante, ve
 select t.ok(exists (select 1 from public.visitas where visitante = 'Acudió Ejemplo'), 'si el residente acude a la caseta, su visita se registra como siempre');
 select t.soy('03'); select public.interfon_enviar(:C, '104', 'casa', 'Mensaje de ejemplo'); select t.soy('01'); select public.interfon_enviar(:C, '104', 'caseta', 'Respuesta de ejemplo');
 select t.ok((select count(*) = 2 from public.interfon_mensajes where unidad = '104'), 'los mensajes no cambian, en los dos sentidos');
-select t.falla($$select private.interfon_restringida('a0000000-0000-0000-0000-000000000001', '104')$$, 'permission denied', 'nadie consulta la restricción directo');
+select t.falla($$select private.interfon_casa_bloqueada('a0000000-0000-0000-0000-000000000001', '104')$$, 'permission denied', 'nadie consulta el bloqueo directo');
 select t.como_dueno($$delete from private.bloqueadas$$);
 insert into t.x values ('vuelve', t.llama('104'));
-select t.ok(t.dato((select v from t.x where k = 'vuelve')) like 'llamando%', 'al quitarse la restricción se le vuelve a llamar, sin hacer nada más');
+select t.ok(t.dato((select v from t.x where k = 'vuelve')) like 'llamando%', 'al quitarse el bloqueo se le vuelve a llamar, sin hacer nada más');
 select t.soy('02'); select public.interfon_responder((select v from t.x where k = 'vuelve'), true);
 select t.ok(t.dato((select v from t.x where k = 'vuelve')) like 'autorizada%', 'y puede autorizar'); select t.soy('01');
 

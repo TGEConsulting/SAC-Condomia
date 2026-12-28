@@ -26,7 +26,7 @@ const llave = () => {
 };
 export const cifradoConfigurado = () => !!llave() && !!process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-function cifrar(texto: string): string {
+export function cifrar(texto: string): string {
   const k = llave();
   if (!k) throw new Error("Falta CREDENCIALES_KEY");
   const iv = randomBytes(12);
@@ -35,7 +35,7 @@ function cifrar(texto: string): string {
   return Buffer.concat([iv, c.getAuthTag(), datos]).toString("base64");
 }
 
-function descifrar(b64: string): string | null {
+export function descifrar(b64: string): string | null {
   const k = llave();
   if (!k) return null;
   try {

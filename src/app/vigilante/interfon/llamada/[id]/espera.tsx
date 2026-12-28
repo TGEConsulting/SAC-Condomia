@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { Enlace as Link } from "@/app/enlace";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CircleCheck, CircleX, PhoneMissed, PhoneOff } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -19,14 +19,14 @@ const REPETIR_MS = 11_000;
 const hora = (iso: string) => new Date(iso).toLocaleTimeString("es-MX", { timeZone: "America/Mexico_City", hour: "2-digit", minute: "2-digit", hour12: false });
 
 /** La espera del vigilante: cuenta regresiva, repetición del aviso y la respuesta de la casa, que se consulta cada 2 segundos. */
-export function EsperaRespuesta({ inicial, ahoraServidor, registro, sinRespuesta, restringida = false, avisadas, falloAvisadas, voz = false }: {
+export function EsperaRespuesta({ inicial, ahoraServidor, registro, sinRespuesta, bloqueada = false, avisadas, falloAvisadas, voz = false }: {
   inicial: Llamada;
   ahoraServidor: number;
   registro: { href: string; texto: string } | null;
   /** Lo que manda la regla de la casa cuando nadie contesta. No aplica si contestaron y no decidieron. */
   sinRespuesta: { texto: string; avisar: boolean; registro: { href: string; texto: string } | null };
-  /** La casa quedó con restricción por adeudo después de la llamada: no se le vuelve a llamar. */
-  restringida?: boolean;
+  /** La casa quedó bloqueada después de la llamada: no se le vuelve a llamar. */
+  bloqueada?: boolean;
   /** Entregas que esta casa avisó con «Llamar cuando llegue»: si es una de ellas, manda ese aviso y no la regla. */
   avisadas: EntregaAvisada[];
   falloAvisadas: boolean;
@@ -76,7 +76,7 @@ export function EsperaRespuesta({ inicial, ahoraServidor, registro, sinRespuesta
   const visible = estadoVisible(l, ahora);
   // Contestó y habló, pero nadie tocó un botón: no es «nadie contestó», y la regla de la casa no aplica.
   const sinDecidir = visible === "sin_respuesta" && !!l.contestada_en;
-  const quedanIntentos = !restringida && l.intentos < MAX_INTENTOS;
+  const quedanIntentos = !bloqueada && l.intentos < MAX_INTENTOS;
   const cerrada = useRef(0);
   useEffect(() => {
     // Al llegar a cero, una sola vez por intento: el residente ve la llamada perdida.
@@ -107,19 +107,24 @@ export function EsperaRespuesta({ inicial, ahoraServidor, registro, sinRespuesta
   const esperada = sinDecidir ? undefined : avisadas.find((e) => e.id === cual);
   // Ya se registró por la regla: esta llamada no sirve para nadie más.
   const yaPorRegla = !!l.regla_usada_en;
-  const porElegir = !yaPorRegla && !restringida && !sinDecidir && avisadas.length > 0 && cual === null;
+  const porElegir = !yaPorRegla && !bloqueada && !sinDecidir && avisadas.length > 0 && cual === null;
   const vaLaRegla = !yaPorRegla && !sinDecidir && !esperada && !porElegir;
   const otraVez = (
-    <Link href="/vigilante/interfon" className={`${buttonVariants({ variant: "secondary", size: "lg" })} w-full`}>
+    <Link href="/vigilante/interfon?llamar=1#llamar" className={`${buttonVariants({ variant: "secondary", size: "lg" })} w-full border-2 border-navy text-navy`}>
       Llamar a otra casa
     </Link>
   );
 
   return (
-    <section aria-live="assertive" className="space-y-3">
+    <section className="space-y-3">
+      {/* Solo el estado se anuncia; el contador que cambia cada segundo queda fuera para no repetirse sin parar. */}
+      <p role="status" className="sr-only">
+        {visible === "llamando" ? (contestada ? `Contestó la casa ${l.unidad}. Espera su respuesta.` : `Llamando a la casa ${l.unidad}.`) : visible === "autorizada" ? "Autorizado." : visible === "no_autorizada" ? "No autorizado." : visible === "sin_respuesta" ? "Sin respuesta." : "Llamada cancelada."}
+      </p>
       {visible === "llamando" && contestada && (
-        <div className="space-y-3 border-2 border-navy bg-green-soft p-4 text-center">
+        <div className="space-y-3 rounded-2xl bg-green-soft p-4 text-center">
           <p className="text-xl font-extrabold">Contestó la casa {l.unidad}</p>
+          {sinMicrofono && <p role="alert" className="rounded-lg bg-amber-soft p-3 text-sm font-semibold">Permite el micrófono en este equipo para que la casa te oiga.</p>}
           {voz && <Conversacion key={l.intentos} id={id} lado="caseta" />}
           <p className="text-sm">Todavía no autoriza. Espera su respuesta en esta pantalla.<span aria-hidden> Quedan {Math.floor(quedan / 60)}:{String(quedan % 60).padStart(2, "0")}.</span></p>
           <button type="button" disabled={ocupado} onClick={() => void hacer(() => cerrarLlamada(id, true))} className={`${buttonVariants({ variant: "secondary", size: "lg" })} w-full`}>
@@ -128,7 +133,7 @@ export function EsperaRespuesta({ inicial, ahoraServidor, registro, sinRespuesta
         </div>
       )}
       {visible === "llamando" && !contestada && (
-        <div className="space-y-3 border-2 border-navy bg-blue-soft p-4 text-center">
+        <div className="space-y-3 rounded-2xl bg-blue-soft p-4 text-center">
           <p className="text-xl font-extrabold">Llamando a la casa {l.unidad}…</p>
           <p aria-hidden className="text-5xl font-extrabold tabular-nums">{restan}</p>
           <progress aria-label="Tiempo de espera" max={ESPERA_SEG} value={restan} className="h-2 w-full accent-green" />
@@ -141,7 +146,7 @@ export function EsperaRespuesta({ inicial, ahoraServidor, registro, sinRespuesta
       )}
       {visible === "autorizada" && (
         <>
-          <div className="flex items-center gap-4 border-2 border-navy bg-green-soft p-4">
+          <div className="flex items-center gap-4 rounded-2xl bg-green-soft p-4">
             <CircleCheck aria-hidden size={48} className="shrink-0 text-accent" />
             <div>
               <p className="text-2xl font-extrabold">AUTORIZADO</p>
@@ -158,7 +163,7 @@ export function EsperaRespuesta({ inicial, ahoraServidor, registro, sinRespuesta
       )}
       {visible === "no_autorizada" && (
         <>
-          <div className="flex items-center gap-4 border-2 border-navy bg-red-soft p-4">
+          <div className="flex items-center gap-4 rounded-2xl bg-red-soft p-4">
             <CircleX aria-hidden size={48} className="shrink-0 text-red" />
             <div>
               <p className="text-2xl font-extrabold">NO AUTORIZADO</p>
@@ -170,7 +175,7 @@ export function EsperaRespuesta({ inicial, ahoraServidor, registro, sinRespuesta
       )}
       {visible === "sin_respuesta" && (
         <>
-          <div className="flex items-center gap-4 border-2 border-navy bg-amber-soft p-4">
+          <div className="flex items-center gap-4 rounded-2xl bg-amber-soft p-4">
             {sinDecidir ? <PhoneOff aria-hidden size={40} className="shrink-0 text-amber" /> : <PhoneMissed aria-hidden size={40} className="shrink-0 text-amber" />}
             <div>
               <p className="text-xl font-extrabold">{sinDecidir ? "Contestó sin decidir" : "Sin respuesta"}</p>
@@ -180,7 +185,7 @@ export function EsperaRespuesta({ inicial, ahoraServidor, registro, sinRespuesta
           {porElegir && (
             <div role="group" aria-label="Entregas que avisó la casa" className="space-y-2">
               {avisadas.map((e) => (
-                <button key={e.id} type="button" onClick={() => setCual(e.id)} className="block min-h-14 w-full touch-manipulation rounded-lg border-2 border-navy bg-surface px-4 py-2 text-left active:bg-track">
+                <button key={e.id} type="button" onClick={() => setCual(e.id)} className="block min-h-14 w-full touch-manipulation rounded-xl border border-line bg-surface px-4 py-2 text-left active:bg-track">
                   <span className="block font-extrabold [overflow-wrap:anywhere]">{e.mensajeria ?? "Empresa sin indicar"}</span>
                   <span className="block text-sm text-mute [overflow-wrap:anywhere]">{e.guia ? `Guía ${e.guia}` : "Sin guía"}{e.fecha_estimada ? ` · Estimada ${fechaCorta(`${e.fecha_estimada}T12:00:00`)}` : ""}</span>
                 </button>
@@ -198,8 +203,10 @@ export function EsperaRespuesta({ inicial, ahoraServidor, registro, sinRespuesta
               </BotonConfirmar>
             </form>
           )}
-          {yaPorRegla || restringida ? null : quedanIntentos ? (
-            <button type="button" disabled={ocupado} onClick={() => void hacer(() => repetirLlamada(id, true))} className={`${buttonVariants({ size: "lg" })} w-full`}>
+          {/* Lo que pide la regla de la casa va primero y destacado; volver a llamar queda como segunda opción. */}
+          {vaLaRegla && sinRespuesta.registro && <Link href={sinRespuesta.registro.href} className={`${buttonVariants({ size: "lg" })} w-full`}>{sinRespuesta.registro.texto}</Link>}
+          {yaPorRegla || bloqueada ? null : quedanIntentos ? (
+            <button type="button" disabled={ocupado} onClick={() => void hacer(() => repetirLlamada(id, true))} className={`${buttonVariants({ variant: vaLaRegla && sinRespuesta.registro ? "secondary" : "primary", size: "lg" })} w-full ${vaLaRegla && sinRespuesta.registro ? "border-2 border-navy text-navy" : ""}`}>
               {sinDecidir ? "Volver a llamar" : "Intentar otra vez"}
             </button>
           ) : (
@@ -213,9 +220,8 @@ export function EsperaRespuesta({ inicial, ahoraServidor, registro, sinRespuesta
                 Avisar que lo reciba en caseta
               </button>
             ))}
-          {vaLaRegla && sinRespuesta.registro && <Link href={sinRespuesta.registro.href} className={`${buttonVariants({ variant: "secondary", size: "lg" })} w-full`}>{sinRespuesta.registro.texto}</Link>}
           {!yaPorRegla && !sinDecidir && cual !== null && (
-            <button type="button" onClick={() => setCual(null)} className={`${buttonVariants({ variant: "ghost" })} w-full`}>
+            <button type="button" onClick={() => setCual(null)} className="min-h-11 w-full text-sm font-semibold text-navy underline">
               Volver a elegir la entrega
             </button>
           )}
@@ -224,7 +230,7 @@ export function EsperaRespuesta({ inicial, ahoraServidor, registro, sinRespuesta
       )}
       {visible === "cancelada" && (
         <>
-          <p className="border-2 border-navy bg-track p-4 font-semibold">Cancelaste esta llamada.</p>
+          <p className="rounded-2xl bg-track p-4 font-semibold">Cancelaste esta llamada.</p>
           {otraVez}
         </>
       )}

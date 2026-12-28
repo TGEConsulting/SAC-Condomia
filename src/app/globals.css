@@ -2,6 +2,54 @@
 @import "./tge-tokens.css";
 
 /*
+ * Paleta clásica de Condomia (la de antes del 17 de diciembre de 2026): azul marino, verde de acción con
+ * texto marino y naranja de acento. Sustituye los colores de origen de TGE UI, así que todas las pantallas
+ * la toman sin cambiar clases. Para volver a la paleta TGE basta con borrar estos dos bloques.
+ */
+:root {
+  --tge-color-primary: #8cc56f;
+  --tge-color-primary-hover: #7ab55c;
+  --tge-color-primary-soft: #d3eddf;
+  --tge-color-on-primary: #132c4b;
+  --tge-color-success: #25692a; /* 5.4:1 sobre el verde suave de las insignias */
+  --tge-color-success-soft: #d3eddf;
+  --tge-color-warning: #7a4b00;
+  --tge-color-warning-soft: #fde9c8;
+  --tge-color-danger: #a1260f;
+  --tge-color-danger-soft: #fde3de;
+  --tge-color-info: #1f6485;
+  --tge-color-info-soft: #d6ebf2;
+  --tge-color-bg: #f3f2f2;
+  --tge-color-surface: #ffffff;
+  --tge-color-border: #c9ccd3;
+  --tge-color-text: #132c4b;
+  --tge-color-text-muted: #3b4660;
+  --tge-color-text-subtle: #3b4660;
+  --tge-color-focus: #1f6485;
+}
+[data-theme="dark"] {
+  --tge-color-primary: #8cc56f;
+  --tge-color-primary-hover: #a3d38b;
+  --tge-color-primary-soft: #1d3b34;
+  --tge-color-on-primary: #132c4b;
+  --tge-color-success: #8cc56f;
+  --tge-color-success-soft: #1d3b34;
+  --tge-color-warning: #ffd27a;
+  --tge-color-warning-soft: #4a3a1c;
+  --tge-color-danger: #ff9a86;
+  --tge-color-danger-soft: #4a2620;
+  --tge-color-info: #6ab6d8;
+  --tge-color-info-soft: #1d3a4a;
+  --tge-color-bg: #0a1424;
+  --tge-color-surface: #14233a;
+  --tge-color-border: #33465f;
+  --tge-color-text: #e8eef5;
+  --tge-color-text-muted: #a9b6c9;
+  --tge-color-text-subtle: #a9b6c9;
+  --tge-color-focus: #6ab6d8;
+}
+
+/*
  * Colores: marca TGE (TGE UI, ver tge-tokens.css). Aquí solo se traducen a los nombres que usa SAC Condomia,
  * para que las pantallas no cambien de clases. Cada nombre se usa por su función, no por su tono:
  *   --ink        tinta: texto y bordes fuertes (texto TGE)
@@ -21,14 +69,14 @@
   --white: var(--surface);
   --bg: var(--tge-color-bg);
   --line: var(--tge-color-border);
-  --track: var(--tge-color-border);
+  --track: #e1e3e8;
   --mute: var(--tge-color-text-muted);
-  --tinta-fija: #0f172a; /* = --tge-color-text en claro (16.0:1 con blanco, 7.0:1 con el naranja) */
+  --tinta-fija: #132c4b; /* = --tge-color-text en claro (16.0:1 con blanco, 7.0:1 con el naranja) */
   --green: var(--tge-color-primary);
   --green-soft: var(--tge-color-success-soft);
   --verde-texto: var(--tge-color-success);
   --orange: var(--tge-color-client-accent);
-  --orange-dark: #b84e08; /* texto naranja: 5.1:1 con blanco y 4.9:1 con el fondo */
+  --orange-dark: #ad4a08; /* texto naranja: 5.6:1 con blanco y 4.9:1 con el fondo */
   --blue: var(--tge-color-info);
   --blue-soft: var(--tge-color-info-soft);
   --red: var(--tge-color-danger);
@@ -62,16 +110,24 @@
   --sombra-elevada: var(--tge-shadow-md);
 
   /* Fijos en claro y oscuro (no siguen el tema): */
-  --marca-fija: #003a71;        /* = --tge-color-primary en claro: panel de marca del inicio de sesión */
+  --marca-fija: #132c4b;        /* = --tge-color-primary en claro: panel de marca del inicio de sesión */
   --sobre-marca: #ffffff;       /* 11.4:1 sobre --marca-fija */
   --sobre-marca-suave: #c6d4e6; /* texto secundario sobre --marca-fija (7.6:1) */
-  --peligro-fijo: #b91c1c;      /* = --tge-color-danger en claro: botón y avisos SOS, con texto blanco (6.5:1) */
-  --peligro-fijo-activo: #991b1b;
+  --peligro-fijo: #a1260f;      /* = --tge-color-danger en claro: botón y avisos SOS, con texto blanco (6.5:1) */
+  --peligro-fijo-activo: #7f1d0b;
+  /* Barras superior e inferior de la app: blancas en modo claro, azul marino en modo oscuro */
+  --barra: #ffffff;
+  --sobre-barra: #132c4b;
+  --borde-barra: #c9ccd3;
   --verde-acceso: #8cc56f;      /* accesos grandes del inicio de Residente y Vigilante, con --tinta-fija (8.8:1) */
 }
 
 [data-theme="dark"] {
   --orange-dark: #f0a05c;
+  --track: #2a3b52;
+  --barra: #132c4b;
+  --sobre-barra: #ffffff;
+  --borde-barra: #33465f;
   --serie-azul: #338ced;
   --serie-aqua: #00a888;
   --serie-amarillo: #d28e05;
@@ -98,6 +154,9 @@
   --color-green: var(--green);
   --color-green-soft: var(--green-soft);
   --color-acceso: var(--verde-acceso);
+  --color-barra: var(--barra);
+  --color-sobre-barra: var(--sobre-barra);
+  --color-borde-barra: var(--borde-barra);
   --color-blue: var(--blue);
   --color-blue-soft: var(--blue-soft);
   --color-red: var(--red);
@@ -161,6 +220,10 @@ body {
   font-family: var(--font-inter), var(--tge-font-sans);
   font-size: 16px;
 }
+
+/* Android estira toda la página al llegar arriba o abajo, y con ella mueve la barra inferior y la cabecera fijas:
+ * sin ese rebote, las barras se quedan quietas. (También quita «jalar para recargar»; la app ya se actualiza sola.) */
+html, body { overscroll-behavior-y: none; }
 
 /* Teléfono acostado: el contenido no queda bajo el notch (requiere viewport-fit=cover, ver layout.tsx). */
 body {
@@ -241,17 +304,35 @@ h1, h2, h3 {
   .hoja-sube { animation: none; }
 }
 
+/* Franja de los documentos: azul marino con remate verde. Se imprime a color aunque el navegador quite los fondos. */
+.franja-marca { height: 5px; background: linear-gradient(90deg, #132c4b 70%, #8cc56f 70%); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+/* Documento que se lee en pantalla igual que en papel: siempre claro y con sus colores al imprimir. */
+.papel {
+  color-scheme: light;
+  --ink: #132c4b; --navy: #132c4b; --surface: #ffffff; --white: #ffffff; --bg: #ffffff; --line: #d9dee7; --track: #eef1f6; --mute: #3b4660;
+  --blue: #1d6fa5; --blue-soft: #e3eef6; --red: #a1260f; --red-soft: #fde3de; --amber: #7a4b00; --amber-soft: #fde9c8;
+  color: #132c4b; background: #ffffff;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+@media print {
+  /* La hoja completa es del documento: sin los espacios que en pantalla dejan lugar a las barras. */
+  body:has(.papel, .estado-cuenta) main { padding: 0 !important; }
+  body:has(.papel, .estado-cuenta) div:has(> main) { padding: 0 !important; display: block !important; }
+  .papel { border: 0 !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; max-width: none !important; }
+}
+
 @media print {
   aside, nav, button, .fixed, [aria-label*="modo"] { display: none !important; }
   body { background: #fff; color: #000; }
   /* En papel siempre los colores claros, aunque la pantalla esté en modo oscuro. */
   :root, [data-theme="dark"] {
     color-scheme: light;
-    /* Valores claros de TGE UI (tge-tokens.css). */
-    --ink: #0f172a; --surface: #ffffff; --bg: #ffffff; --line: #e2e8f0; --track: #e2e8f0; --mute: #475569;
-    --green: #003a71; --tge-color-on-primary: #ffffff; --green-soft: #e7f5ec; --verde-texto: #087a37;
-    --orange-dark: #b84e08; --blue: #1d4ed8; --blue-soft: #e8eefc;
-    --red: #b91c1c; --red-soft: #fdecec; --amber: #b45309; --amber-soft: #fef3e2;
+    /* Los mismos colores que .papel, para que todo lo impreso sea igual. */
+    --ink: #132c4b; --surface: #ffffff; --bg: #ffffff; --line: #d9dee7; --track: #eef1f6; --mute: #3b4660;
+    --green: #132c4b; --tge-color-on-primary: #ffffff; --green-soft: #e7f5ec; --verde-texto: #087a37;
+    --orange-dark: #ad4a08; --blue: #1d6fa5; --blue-soft: #e3eef6;
+    --red: #a1260f; --red-soft: #fde3de; --amber: #7a4b00; --amber-soft: #fde9c8;
   }
 }
 
@@ -316,58 +397,85 @@ nav[aria-label="Navegación principal"] { border-top-left-radius: var(--radio-gr
  * Administrador en celular: cada renglón de una tabla se muestra como una caja, con el nombre de la
  * columna junto a cada dato (las etiquetas las pone TablasCajas a partir del encabezado).
  */
-@media (max-width: 767px) {
+@media screen and (max-width: 767px) {
   .tablas-cajas div:has(> table) { overflow: visible !important; border: 0 !important; background: transparent !important; box-shadow: none !important; }
   .tablas-cajas table { display: block; width: 100%; min-width: 0 !important; }
   .tablas-cajas thead { display: none; }
   .tablas-cajas tbody { display: block; }
   .tablas-cajas tbody tr { display: block; margin-bottom: 0.75rem; padding: 0.25rem 0.75rem; border: var(--borde-fino) solid var(--borde-tarjeta); border-radius: var(--radio-tarjeta); background: var(--surface); }
-  .tablas-cajas tbody td { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; padding: 0.5rem 0; border-bottom: 1px dashed var(--line); text-align: right; }
+  .tablas-cajas tbody td { display: block; position: relative; min-height: 2.25rem; padding: 0.5rem 0 0.5rem 40%; border-bottom: 1px dashed var(--line); text-align: right; overflow-wrap: anywhere; }
   .tablas-cajas tbody tr > td:last-child { border-bottom: 0; }
-  .tablas-cajas tbody td::before { content: attr(data-label); flex: 0 0 38%; text-align: left; font-size: 0.75rem; font-weight: 700; color: var(--mute); }
+  .tablas-cajas tbody td::before { content: attr(data-label); position: absolute; left: 0; top: 0.5rem; width: 37%; text-align: left; line-height: 1.25rem; font-size: 0.75rem; font-weight: 700; color: var(--mute); }
   .tablas-cajas tbody td[data-label=""]::before { content: none; }
-  .tablas-cajas tbody td[data-label=""] { justify-content: flex-end; }
-  .tablas-cajas tbody td[colspan] { display: block; text-align: center; }
+  .tablas-cajas tbody td[data-label=""] { padding-left: 0; }
+  /* Dentro de la caja, los grupos se alinean a la derecha y los formularios usan todo el ancho, debajo del nombre de la columna. */
+  .tablas-cajas tbody td > .flex { justify-content: flex-end; }
+  .tablas-cajas tbody td:has(form, details[open]) { padding-left: 0; text-align: left; }
+  .tablas-cajas tbody td:has(form, details[open])::before { position: static; display: block; width: auto; margin-bottom: 0.25rem; }
+  .tablas-cajas tbody td:has(form, details[open]) > .flex { justify-content: flex-start; }
+  .tablas-cajas tbody td[colspan] { padding-left: 0; text-align: center; }
   .tablas-cajas tbody td[colspan]::before { content: none; }
   .tablas-cajas tbody td > * { min-width: 0; }
   /* En las cajas no se muestran las celdas sin dato («—»). */
-  .tablas-cajas tbody td.vacia-en-caja { display: none; }
+  .tablas-cajas tbody :is(td.vacia-en-caja, td[data-vacia]) { display: none; }
   /* Filtros: el cuadro de búsqueda ocupa el renglón completo. */
   .tablas-cajas form[action^="/admin"] > input[type="search"] { grid-column: 1 / -1; }
 }
 
 /*
+ * Renglones cortos: una tabla cuyos renglones empiezan con <FilaCorta> se ve en celular como una sola lista de
+ * renglones breves; al tocar uno se despliegan debajo las demás celdas. En computadora la tabla no cambia.
+ */
+.fila-corta { display: none; }
+@media screen and (max-width: 767px) {
+  .tablas-cajas table:has(td.fila-corta) { overflow: hidden; border: var(--borde-fino) solid var(--borde-tarjeta); border-radius: var(--radio-tarjeta); background: var(--surface); }
+  .tablas-cajas tbody tr:has(> td.fila-corta) { margin: 0; padding: 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; }
+  .tablas-cajas tbody tr:has(> td.fila-corta):last-child { border-bottom: 0; }
+  .tablas-cajas tbody td.fila-corta { min-height: 0; padding: 0; border-bottom: 0; text-align: left; }
+  .tablas-cajas tbody td.fila-corta::before { content: none; }
+  .tablas-cajas tbody tr:has(> td.fila-corta > button[aria-expanded="true"]) { background: var(--bg); }
+  .tablas-cajas tbody tr:has(> td.fila-corta) > td:not(.fila-corta) { margin: 0 0.75rem; }
+  .tablas-cajas tbody tr:has(> td.fila-corta > button[aria-expanded="false"]) > td:not(.fila-corta) { display: none; }
+}
+
+/* Título con botones al lado: el espacio de abajo lo da el renglón completo, para que los botones no toquen la tarjeta que sigue. */
+.flex:has(> h1.titulo-panel) { margin-bottom: 1.5rem; }
+.flex > h1.titulo-panel { margin-bottom: 0; }
+
+/*
  * Celular: si algo de la pantalla queda más ancho que el teléfono, se recorta en lugar de ensanchar la página.
  * Una página más ancha que la pantalla hace que la barra inferior fija se desplace al recorrerla.
  */
-@media (max-width: 767px) {
+@media screen and (max-width: 767px) {
   .tablas-cajas { overflow-x: clip; }
 }
 
 /* Tablas angostas que caben en el celular: se quedan como tabla. */
-@media (max-width: 767px) {
+@media screen and (max-width: 767px) {
   .tablas-cajas table.sin-cajas { display: table; }
   .tablas-cajas table.sin-cajas thead { display: table-header-group; }
   .tablas-cajas table.sin-cajas tbody { display: table-row-group; }
   .tablas-cajas table.sin-cajas tbody tr { display: table-row; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; }
-  .tablas-cajas table.sin-cajas tbody td { display: table-cell; padding: 0.25rem 0.5rem; border-bottom: 1px solid var(--line); text-align: left; }
+  .tablas-cajas table.sin-cajas tbody td { display: table-cell; min-height: 0; padding: 0.25rem 0.5rem; border-bottom: 1px solid var(--line); text-align: left; }
   .tablas-cajas table.sin-cajas tbody td::before { content: none; }
-  .tablas-cajas table.sin-cajas tbody td.vacia-en-caja { display: table-cell; }
+  .tablas-cajas table.sin-cajas tbody :is(td.vacia-en-caja, td[data-vacia]) { display: table-cell; }
 }
 
 /* Renglones plegables: una flecha a la derecha indica que se abren. */
 summary.con-flecha { list-style: none; }
+button.con-flecha::after { content: "›"; flex: none; margin-left: 0.25rem; font-size: 1.25rem; font-weight: 800; line-height: 1; transition: transform 0.15s; }
+button.con-flecha[aria-expanded="true"]::after { transform: rotate(90deg); }
 summary.con-flecha::-webkit-details-marker { display: none; }
 summary.con-flecha > :first-child { flex: 1 1 0; min-width: 0; }
 summary.con-flecha::after { content: "›"; flex: none; margin-left: 0.25rem; font-size: 1.25rem; font-weight: 800; line-height: 1; transition: transform 0.15s; }
 details[open] > summary.con-flecha::after { transform: rotate(90deg); }
-@media (prefers-reduced-motion: reduce) { summary.con-flecha::after { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .con-flecha::after { transition: none; } }
 
 /*
  * Administrador en celular: los grupos de botones se acomodan en rejillas de 3 por renglón,
  * ocupando todo el ancho; el texto de cada botón baja de línea en lugar de cortarse.
  */
-@media (max-width: 767px) {
+@media screen and (max-width: 767px) {
   .tablas-cajas .flex-wrap:is(:has(> a.min-h-11), :has(> button.min-h-11)) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
   .tablas-cajas .flex-wrap:is(:has(> a.min-h-11), :has(> button.min-h-11)) > :not(a):not(button) { grid-column: 1 / -1; margin-left: 0; }
   .tablas-cajas .flex-wrap:is(:has(> a.min-h-11), :has(> button.min-h-11)) > :is(a, button) {
@@ -382,7 +490,7 @@ details[open] > summary.con-flecha::after { transform: rotate(90deg); }
  * Administrador en celular: los filtros (formularios que recargan la lista) ocupan todo el renglón,
  * en rejilla de 2 columnas para que ningún texto de las listas se corte; el último control ocupa lo que sobre.
  */
-@media (max-width: 767px) {
+@media screen and (max-width: 767px) {
   .tablas-cajas form[action^="/admin"] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; width: 100%; margin-left: 0; }
   .tablas-cajas form[action^="/admin"] > :is(input, select, button, label) { width: 100%; min-width: 0; margin: 0; }
   .tablas-cajas form[action^="/admin"] > :is(button, label) { font-size: 0.85rem; }

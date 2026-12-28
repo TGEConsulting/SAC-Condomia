@@ -1,7 +1,6 @@
 package mx.condomia.app.caseta;
 
 import android.Manifest;
-import android.app.NotificationManager;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
@@ -58,15 +57,12 @@ public class AjustesTimbreActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        NotificationManager nm = getSystemService(NotificationManager.class);
-        boolean avisos = nm.areNotificationsEnabled();
-        boolean pantalla = Build.VERSION.SDK_INT < 34 || nm.canUseFullScreenIntent();
-        boolean micro = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
-        findViewById(R.id.activar_micro).setVisibility(micro ? View.GONE : View.VISIBLE);
+        boolean avisos = Permisos.avisos(this);
+        findViewById(R.id.activar_micro).setVisibility(Permisos.microfono(this) ? View.GONE : View.VISIBLE);
         findViewById(R.id.activar_avisos).setVisibility(avisos ? View.GONE : View.VISIBLE);
-        findViewById(R.id.activar_pantalla).setVisibility(pantalla ? View.GONE : View.VISIBLE);
+        findViewById(R.id.activar_pantalla).setVisibility(Permisos.pantallaCompleta(this) ? View.GONE : View.VISIBLE);
         findViewById(R.id.probar).setEnabled(avisos);
-        ((TextView) findViewById(R.id.permisos)).setText(avisos && pantalla && micro ? R.string.permisos_listos : R.string.permisos_faltan);
+        ((TextView) findViewById(R.id.permisos)).setText(Permisos.todos(this) ? R.string.permisos_listos : R.string.permisos_faltan);
     }
 
     private void pedirAvisos() {
@@ -75,7 +71,7 @@ public class AjustesTimbreActivity extends AppCompatActivity {
     }
 
     private void abrirAjustesDeAvisos() {
-        startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()));
+        startActivity(Permisos.ajustesDeAvisos(this));
     }
 
     private void abrirAjustesDePantalla() {

@@ -1,13 +1,13 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { ahoraMs } from "@/lib/fechas";
-import { autorizacionVigente, esReglaCasa, estadoVisible, instruccionCaseta, REGLA_INICIAL, VIGENCIA_MS, type EstadoLlamada, type Mensaje, type ReglaCasa, type ReglaVigente } from "@/lib/interfon";
+import { autorizacionVigente, esReglaCasa, estadoVisible, instruccionCaseta, REGLA_INICIAL, VIGENCIA_MS, type EstadoLlamada, type Mensaje, COLUMNAS_MENSAJE, type ReglaCasa, type ReglaVigente } from "@/lib/interfon";
 
 /** Últimos mensajes del hilo de una casa, del más antiguo al más reciente. Lo que se puede leer lo decide la base. */
 export async function mensajesDeCasa(supabase: SupabaseClient, condominioId: string, unidad: string): Promise<Mensaje[]> {
   const { data } = await supabase
     .from("interfon_mensajes")
-    .select("id, de, texto, leido_en, creado_en")
+    .select(COLUMNAS_MENSAJE)
     .eq("condominio_id", condominioId)
     .eq("unidad", unidad)
     .order("creado_en", { ascending: false })
@@ -32,8 +32,8 @@ export async function reglaDeLlamada(supabase: SupabaseClient, id: string): Prom
   return r && esReglaCasa(r.regla) ? { regla: r.regla, elegida: r.elegida === true, bloqueada } : { regla: REGLA_INICIAL, elegida: false, bloqueada };
 }
 
-/** Las casas con restricción por adeudo: la caseta solo recibe los números. Si no se pudo consultar va vacía, y la base de todos modos no deja llamarles. */
-export async function casasRestringidas(supabase: SupabaseClient, condominioId: string): Promise<string[]> {
+/** Las casas de «Unidades bloqueadas» (no cualquiera que deba): la caseta solo recibe los números. Si no se pudo consultar va vacía, y la base de todos modos no deja llamarles. */
+export async function casasBloqueadas(supabase: SupabaseClient, condominioId: string): Promise<string[]> {
   const { data } = await supabase.rpc("unidades_bloqueadas_caseta", { p_condominio: condominioId });
   return (Array.isArray(data) ? data : []).map(String);
 }
