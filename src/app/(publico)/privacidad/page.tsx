@@ -3,7 +3,7 @@ import { CONTACTO, DATOS_LEGALES } from "../contenido";
 
 export const metadata = { title: "Aviso de privacidad | Condomia", alternates: { canonical: "/privacidad" } };
 
-const ULTIMA_ACTUALIZACION = "22 de diciembre de 2026";
+const ULTIMA_ACTUALIZACION = "28 de diciembre de 2026";
 
 function Seccion({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
@@ -59,13 +59,16 @@ export default function Privacidad() {
           </li>
           <li>
             Interfón de caseta, si tu condominio lo usa: guardamos las llamadas de la caseta a tu casa (quién llega, motivo, hora,
-            respuesta y qué cuenta respondió) y los mensajes entre la caseta y tu casa, para autorizar entradas y comunicarte con la
-            caseta. Los mensajes los leen la caseta, las cuentas de tu casa y la administración de tu condominio; el comité no. Se
-            conservan 90 días. El interfón no usa ni muestra tu teléfono. También guardamos las reglas que tu casa elige para cuando
+            respuesta y qué cuenta respondió) y los mensajes, escritos o de voz, entre la caseta y tu casa, para autorizar entradas y
+            comunicarte con la caseta. De un mensaje de voz guardamos el audio y, si tu teléfono lo pudo convertir, el texto de lo que
+            dijiste. Los mensajes los leen y escuchan la caseta, las cuentas de tu casa y la administración de tu condominio; el comité
+            no. Se conservan 90 días. El interfón no usa ni muestra tu teléfono. También guardamos las reglas que tu casa elige para cuando
             nadie contesta, quién las cambió y cuándo. Las ven las cuentas de tu casa y la administración; la caseta ve solo la
             regla que aplica a cada llamada. La regla vigente se conserva mientras tu casa la use. Si tu condominio usa la voz del
-            interfón, puedes contestar y hablar con la caseta. Usamos tu micrófono solo desde que contestas hasta que cuelgas. No
-            grabamos ni guardamos la conversación; guardamos a qué hora se contestó y qué cuenta lo hizo.
+            interfón, puedes contestar y hablar con la caseta. En esas llamadas usamos tu micrófono solo desde que contestas hasta que
+            cuelgas. No grabamos ni guardamos la conversación; guardamos a qué hora se contestó y qué cuenta lo hizo. Fuera de las
+            llamadas, usamos el micrófono solo mientras grabas o dictas un mensaje. Para convertir a texto lo que dices, algunos
+            navegadores mandan ese audio a su propio servicio de voz.
           </li>
           <li>
             Proveedores autorizados: nombre, empresa, servicio, teléfono, número de identificación o gafete, unidades
@@ -85,12 +88,21 @@ export default function Privacidad() {
             publicar los estados de cuenta bancarios del condominio.
           </li>
           <li>
+            Convenios de pago, si pides uno: el adeudo, el plan de pagos, tu nombre y correo, tu firma, la fecha, la dirección IP y el
+            navegador desde donde firmaste, y quién lo autorizó. Los ven los propietarios de la casa, la administración y quien lo
+            autoriza.
+          </li>
+          <li>
             Registro de las acciones de las personas con cuenta (bitácora de cambios) y registro de ingresos a la plataforma
             (quién inició sesión y cuándo).
           </li>
           <li>
             Datos para notificaciones: la suscripción de tu teléfono o navegador a los avisos de la aplicación, el historial
-            de los avisos que recibes y tu correo electrónico para los avisos por correo.
+            de los avisos que recibes y tu correo electrónico para los avisos por correo. Si usas la app de Condomia para Android,
+            guardamos además, de cada celular donde inicias sesión: el identificador que Firebase le da a la app, dos claves para cifrar
+            tus avisos, un código derivado del modelo para no avisarte dos veces, y cuándo se registró y se usó por última vez. Para esto
+            no usamos tu número de teléfono ni guardamos el modelo. Lo borramos cuando cierras sesión en la app, cuando se elimina tu
+            cuenta o cuando Firebase nos informa que la app ya no está instalada.
           </li>
           <li>Datos de quienes solicitan una demostración: nombre, correo, nombre del condominio y número de unidades.</li>
           <li>Datos técnicos mínimos de sesión necesarios para mantener tu cuenta iniciada.</li>
@@ -140,6 +152,13 @@ export default function Privacidad() {
           cuenta de TGE y bajo sus instrucciones. Los servidores pueden estar fuera de México. No vendemos ni cedemos tus datos a terceros para
           fines comerciales. Solo los comunicaremos sin tu consentimiento cuando lo exija una autoridad competente.
         </p>
+        <p>
+          Si usas la app para Android, tus avisos llegan por Firebase, un servicio de Google. Salen cifrados: Google no puede leer el
+          título, el texto, tu casa, quién llega ni los montos. Google sí sabe que Condomia mandó un aviso a tu celular, a qué hora y
+          cuánto tiempo guardarlo, y con eso puede distinguir una llamada de la caseta. Firebase también recoge un identificador de la
+          app instalada y datos generales del celular, como marca, modelo y versión de Android. Google conserva ese identificador hasta
+          que pedimos borrarlo y, después, hasta 180 días.
+        </p>
       </Seccion>
 
       <Seccion titulo="6. Conservación">
@@ -170,7 +189,8 @@ export default function Privacidad() {
       <Seccion titulo="8. Cookies">
         <p>
           Usamos únicamente cookies técnicas necesarias para mantener tu sesión y recordar tu condominio activo y tu
-          preferencia de modo claro u oscuro. No usamos cookies de publicidad.
+          preferencia de modo claro u oscuro. En la app para Android usamos además una cookie técnica para dejar de mandar avisos a ese
+          celular cuando cierras sesión. No usamos cookies de publicidad.
         </p>
       </Seccion>
 
