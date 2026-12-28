@@ -170,7 +170,10 @@ try:
     # Como lo haría la persona: con el «Abrir» que muestra Android al terminar. Si la app se abriera por fuera antes de
     # que saliera ese mensaje, quedaría tapada por él.
     for _ in range(15):
-        boton = next((n for n in pantalla() if n["package"].endswith("packageinstaller") and n["dice"] == "Abrir"), None)
+        nodos = pantalla()
+        if any(n["package"] == paquete for n in nodos):
+            break  # El toque a «Abrir» ya ocurrió mientras se instalaba.
+        boton = next((n for n in nodos if n["package"].endswith("packageinstaller") and n["dice"] == "Abrir"), None)
         if boton:
             tocar(boton)
             break
