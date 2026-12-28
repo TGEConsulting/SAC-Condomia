@@ -1,7 +1,7 @@
 {
-  "para": "nadie",
-  "version": "",
-  "codigo": 0,
-  "sha256": "",
-  "bytes": 0
+  "para": "prueba",
+  "version": "0.5.0",
+  "codigo": 6,
+  "sha256": "f59be0a1336b0806077393afa6bb181272a0d608d1750dd83b69e604c384a3ed",
+  "bytes": 26076938
 }
