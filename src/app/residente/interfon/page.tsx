@@ -1,6 +1,7 @@
 import { contextoRol } from "@/lib/contexto";
 import { ChatCaseta } from "@/app/interfon/chat";
 import { mensajesDeCasa } from "@/app/interfon/datos";
+import { AvisoSinLlamadas, cargarBloqueo, estaBloqueada } from "../bloqueo";
 import { Regreso } from "../regreso";
 import { Tarjeta } from "../tarjeta";
 import { enviarAudioDesdeCasa, enviarDesdeCasa, leerEnCasa } from "./acciones";
@@ -22,12 +23,13 @@ export default async function Caseta() {
       </>
     );
   }
+  const [mensajes, bloqueo] = await Promise.all([mensajesDeCasa(supabase, condominioId, unidad), cargarBloqueo(supabase, condominioId, unidad)]);
   return (
     <ChatCaseta
       condominioId={condominioId}
       unidad={unidad}
       lado="casa"
-      iniciales={await mensajesDeCasa(supabase, condominioId, unidad)}
+      iniciales={mensajes}
       enviar={enviarDesdeCasa} enviarAudio={enviarAudioDesdeCasa}
       leer={leerEnCasa}
       pantalla={{
@@ -36,7 +38,7 @@ export default async function Caseta() {
         subtitulo: `Vigilancia · Casa ${unidad}`,
         accion: { href: "/residente/interfon/llamadas", etiqueta: "Llamadas, avisos y reglas de la caseta", texto: "Llamadas", tipo: "historial" },
       }}
-      franja={<AvisoActivar />}
+      franja={estaBloqueada(bloqueo) ? <AvisoSinLlamadas franja /> : <AvisoActivar />}
     />
   );
 }

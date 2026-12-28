@@ -3,6 +3,7 @@ import { PhoneCall, Search } from "lucide-react";
 import { contextoRol } from "@/lib/contexto";
 import { ahoraMs, fechaHora } from "@/lib/fechas";
 import { COLUMNAS_LLAMADA, etiquetaLlamada, MOTIVOS, type AvisoCasa, type Lado, type Llamada } from "@/lib/interfon";
+import { casasBloqueadas } from "@/app/interfon/datos";
 import { Etiqueta } from "@/app/admin/ui";
 import { cn } from "@/components/tge";
 import { FormularioLlamada } from "./formulario";
@@ -27,10 +28,11 @@ const avatar = "flex size-12 shrink-0 items-center justify-center rounded-full b
 export default async function Interfon({ searchParams }: { searchParams: Promise<{ error?: string; casa?: string; llega?: string; motivo?: string; ver?: string; buscar?: string; llamar?: string }> }) {
   const { error, casa, llega, motivo, ver, buscar, llamar } = await searchParams;
   const { supabase, condominioId } = await contextoRol(["vigilante"]);
-  const [casasR, llamadasR, hilosR] = await Promise.all([
+  const [casasR, llamadasR, hilosR, bloqueadas] = await Promise.all([
     supabase.rpc("interfon_casas", { p_condominio: condominioId }),
     supabase.from("interfon_llamadas").select(COLUMNAS_LLAMADA).eq("condominio_id", condominioId).order("creado_en", { ascending: false }).limit(30),
     supabase.rpc("interfon_hilos", { p_condominio: condominioId }),
+    casasBloqueadas(supabase, condominioId),
   ]);
   const casas = Object.fromEntries(((casasR.data ?? []) as { unidad: string; aviso: AvisoCasa }[]).map((c) => [c.unidad, c.aviso]));
   const ahora = ahoraMs();
@@ -99,7 +101,7 @@ export default async function Interfon({ searchParams }: { searchParams: Promise
               Cancelar
             </Link>
           </div>
-          <FormularioLlamada key={`${casa}/${llega}/${motivo}`} casas={casas} inicial={{ unidad: String(casa ?? "").slice(0, 10), visitante: String(llega ?? "").slice(0, 80), motivo: motivo && Object.hasOwn(MOTIVOS, motivo) ? motivo : "" }} />
+          <FormularioLlamada key={`${casa}/${llega}/${motivo}`} casas={casas} bloqueadas={bloqueadas} inicial={{ unidad: String(casa ?? "").slice(0, 10), visitante: String(llega ?? "").slice(0, 80), motivo: motivo && Object.hasOwn(MOTIVOS, motivo) ? motivo : "" }} />
         </section>
       )}
 

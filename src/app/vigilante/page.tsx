@@ -168,7 +168,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
               <div className="min-w-0">
                 <p className="text-xs font-extrabold uppercase text-orange-dark">Paquete esperado</p>
                 <p className="break-words font-extrabold">{p.mensajeria ?? "Entrega"} · Casa {p.unidad ?? "—"}</p>
-                <p className="text-sm text-mute">{MODO_ENTREGA[p.modo] ?? ""}</p>
+                <p className="text-sm text-mute">{on("interfon") && Array.isArray(bloqueadas) && bloqueadas.map(String).includes(p.unidad ?? "") ? "Casa bloqueada: no se le llama" : (MODO_ENTREGA[p.modo] ?? "")}</p>
               </div>
               <form action={marcarEnterado.bind(null, "paquete", p.id)}>
                 <BotonEnvio className={botonEnterado} pendiente="…">Enterado<span className="sr-only">: paquete de la casa {p.unidad ?? ""}</span></BotonEnvio>
