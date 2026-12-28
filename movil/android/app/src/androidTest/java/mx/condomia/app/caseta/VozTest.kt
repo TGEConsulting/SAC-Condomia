@@ -98,7 +98,7 @@ class VozTest {
         daPase()
         entraLaCaseta()
         contesta()
-        assertNotNull("conecta", texto("Ya puedes hablar|Habla la caseta", 20000))
+        conVoz()
         assertNull("deja de sonar", aviso(Avisos.SONANDO))
         assertNotNull("sigue como llamada en curso", aviso(Avisos.HABLANDO))
         assertTrue("no autoriza al contestar", caseta.respuestas.isEmpty())
@@ -190,7 +190,7 @@ class VozTest {
         daPase(segundos)
         entraLaCaseta()
         contesta()
-        assertNotNull(texto("Ya puedes hablar|Habla la caseta", 20000))
+        conVoz()
         cel.findObject(By.text("Autorizar")).click()
         assertNotNull(texto("Entrada autorizada.*Pueden seguir hablando", 5000))
         SystemClock.sleep(4000)
@@ -232,6 +232,18 @@ class VozTest {
         assertNull("la pantalla de la llamada se quita", texto("Entrada autorizada", 0))
     }
 
+    private fun conVoz() {
+        val desde = SystemClock.elapsedRealtime()
+        val oye = texto("Ya puedes hablar|Habla la caseta", 20000)
+        Log.w("Caseta", "DIAG voz en ${(SystemClock.elapsedRealtime() - desde) / 1000} s")
+        if (oye == null) {
+            Log.w("Caseta", "DIAG caseta: ${sala!!.state}, otros: ${sala!!.remoteParticipants.size}, publica: ${sala!!.localParticipant.trackPublications.size}")
+            viendo("sin voz") { assertNotNull(texto("Ya puedes hablar|Habla la caseta", 25000)) }
+            Log.w("Caseta", "DIAG llegó tarde")
+        }
+        assertNotNull("voz a tiempo", oye)
+    }
+
     private fun abreCondomia() {
         caseta.pagina = "<!doctype html><html><head><title>Condomia</title></head><p>Panel de prueba</p>"
         c.startActivity(Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
@@ -250,15 +262,7 @@ class VozTest {
             cierraLaSala()
         }
         if (bloqueado) contestaEnLaPantalla() else contesta()
-        val desde = SystemClock.elapsedRealtime()
-        val oye = texto("Ya puedes hablar|Habla la caseta", 20000)
-        Log.w("Caseta", "DIAG voz en ${(SystemClock.elapsedRealtime() - desde) / 1000} s")
-        if (oye == null) {
-            Log.w("Caseta", "DIAG caseta: ${sala!!.state}, otros: ${sala!!.remoteParticipants.size}, publica: ${sala!!.localParticipant.trackPublications.size}")
-            viendo("sin voz") { assertNotNull(texto("Ya puedes hablar|Habla la caseta", 25000)) }
-            Log.w("Caseta", "DIAG llegó tarde")
-        }
-        assertNotNull("voz a tiempo", oye)
+        conVoz()
         SystemClock.sleep(4000)
         cel.findObject(By.text("Autorizar")).click()
         assertNotNull(texto("Entrada autorizada", 5000))
@@ -283,7 +287,7 @@ class VozTest {
         daPase()
         entraLaCaseta()
         contesta()
-        assertNotNull(texto("Ya puedes hablar|Habla la caseta", 20000))
+        conVoz()
         cel.sleep()
         SystemClock.sleep(6000)
         assertFalse("la casa sigue en la conversación", sala!!.remoteParticipants.isEmpty())
@@ -303,7 +307,7 @@ class VozTest {
         daPase()
         entraLaCaseta()
         contesta()
-        assertNotNull(texto("Ya puedes hablar|Habla la caseta", 20000))
+        conVoz()
         sala!!.disconnect()
         assertNotNull(texto("La conversación terminó", 10000))
         espera("que suelte el micrófono", 3000) { aviso(Avisos.HABLANDO) == null }

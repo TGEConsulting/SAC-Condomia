@@ -56,17 +56,22 @@ jobs:
   repetir:
     needs: compilar
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 50
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { android: 36, cual: pagina }
-          - { android: 36, cual: pagina, otra: 2 }
-          - { android: 36, cual: atras-una }
-          - { android: 36, cual: atras-varias }
           - { android: 34, cual: cifrado }
           - { android: 34, cual: cifrado, otra: 2 }
+          - { android: 36, cual: pagina }
+          - { android: 36, cual: pagina, otra: 2 }
+          - { android: 36, cual: pagina, otra: 3 }
+          - { android: 36, cual: pagina, otra: 4 }
+          - { android: 36, cual: voz }
+          - { android: 36, cual: voz, otra: 2 }
+          - { android: 36, cual: voz, otra: 3 }
+          - { android: 36, cual: voz, otra: 4 }
+          - { android: 34, cual: voz }
     steps:
       - uses: actions/checkout@v5
         with:

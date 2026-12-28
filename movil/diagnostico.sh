@@ -15,29 +15,36 @@ for a in window_animation_scale transition_animation_scale animator_duration_sca
 adb shell svc power stayon false
 adb install -r -g "$(find "$apks" -name app-debug.apk)"; adb install -r "$(find "$apks" -name app-debug-androidTest.apk)"
 adb reverse tcp:7880 tcp:7880
-L=mx.condomia.app.caseta.LlamadaTest; V=mx.condomia.app.caseta.VozTest; C=mx.condomia.app.caseta.CifradoTest
-case $cual in
-  pagina) clases="$L#siFallaLaRedDejaIntentarDeNuevo,$L#siSeCierraElMotorDeLaPaginaLaLlamadaSigue"; extra=();;
-  atras-una) clases="$V#autorizaRapidoConLaAppAtras"; extra=(-e unaPorUna 1);;
-  atras-varias) clases="$V#autorizaRapidoConLaAppAtras"; extra=();;
-  cifrado) clases="$C#noAbreLoAlteradoNiLoDeOtroCelular,$C#unAvisoCifradoSeLee,$C#loQueNoSePuedeAbrirNoSeMuestraNiSuena,$C#unaLlamadaCifradaSuena"; extra=();;
-esac
-fin=$((SECONDS + 1300)); n=0; mal=0
+adb logcat -G 64M
+P=mx.condomia.app.caseta
+fin=$((SECONDS + 1500)); n=0; mal=0
 while [ $SECONDS -lt $fin ]; do
-  n=$((n + 1)); inicio=$(date -u +%Y-%m-%dT%H:%M:%SZ); adb logcat -c; adb logcat -b events -c
-  timeout 200 adb shell am instrument -w -e class "$clases" "${extra[@]}" "$paquete.test/androidx.test.runner.AndroidJUnitRunner" >/tmp/r.txt
-  d=$(adb logcat -d -s Caseta:W | grep -o "DIAG.*" | cut -c 1-120 | tr '\n' ';')
-  if grep -q '^OK (' /tmp/r.txt; then echo "vuelta $n: bien; $d"; else
+  n=$((n + 1)); inicio=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+  case $cual in
+    pagina) clases="$P.LlamadaTest";;
+    voz) clases="$P.VozTest";;
+    cifrado) clases="$P.CifradoTest";; # recién instalada, como en la corrida que falló
+    cifrado-sin) clases="$P.CifradoTest";;
+  esac
+  if [ "$cual" = cifrado ]; then
+    adb shell pm uninstall "$paquete" >/dev/null; adb shell pm uninstall "$paquete.test" >/dev/null
+    adb install -r -g "$(find "$apks" -name app-debug.apk)" >/dev/null; adb install -r "$(find "$apks" -name app-debug-androidTest.apk)" >/dev/null
+  fi
+  adb logcat -b all -c
+  timeout 560 adb shell am instrument -w -e class "$clases" "$paquete.test/androidx.test.runner.AndroidJUnitRunner" >/tmp/r.txt
+  adb logcat -d >/tmp/log.txt; adb logcat -d -b events >/tmp/ev.txt
+  d=$(grep -oE 'DIAG (voz en|conexión|llegó).*' /tmp/log.txt | cut -c 6-90 | tr '\n' ';')
+  if grep -q '^OK (' /tmp/r.txt; then echo "vuelta $n: bien; $d"
+  else
     mal=$((mal + 1)); echo "vuelta $n: MAL; $d"
-    grep -E '^[0-9]+\)|Error|Exception|at mx' /tmp/r.txt | head -8
-    if [ $mal -le 4 ]; then
-      adb logcat -d -s DIAG:I MINI:I Caseta:W TestRunner:I NotificationService:I | grep -vE 'TestRunner: +at|	at ' | cut -c 1-3400
-      if [[ $cual = atras* ]]; then
-        pid=$(adb logcat -d -s TestRunner:I | grep -m1 started | awk '{print $3}')
-        echo "--- app"; adb logcat -d --pid="$pid" | grep -vE 'TestRunner: +at|	at |chromium|Choreographer|ViewRoot|InsetsC' | cut -c 1-300 | tail -500
-        echo "--- servicio de voz"; docker logs --since "$inicio" voz 2>&1 | cut -c 1-300 | tail -200
-      fi
-      adb logcat -d -b events | grep -E 'notification_(enqueue|cancel|cancel_all|alert).*condomia' | cut -c 1-300 | tail -40
+    grep -E '^[0-9]+\)|Error|Exception|at mx|crashed' /tmp/r.txt | head -12
+    if [ $mal -le 5 ]; then
+      t=$(grep -m1 'TestRunner: failed:' /tmp/log.txt | grep -oE 'failed: [A-Za-z]+' | cut -c 9-)
+      sed -n "/started: $t(/,/finished: $t(/p" /tmp/log.txt >/tmp/v.txt
+      pid=$(grep -m1 'TestRunner: started' /tmp/v.txt | awk '{print $3}')
+      echo "--- $t"; grep -E " $pid |NotificationService|DIAG|MINI|PACKAGE" /tmp/v.txt | grep -vE 'TestRunner: +at|	at |Choreographer|ViewRoot|InsetsC' | cut -c 1-3300 | awk '/MINI/ || length($0) < 3300 {print (/MINI/ ? $0 : substr($0, 1, 300))}' | tail -900
+      echo "--- avisos"; grep -E 'notification_(enqueue|cancel|cancel_all|alert)|am_(kill|proc)|package' /tmp/ev.txt | grep condomia | cut -c 1-300 | tail -60
+      if [ "$cual" = voz ]; then echo "--- servicio de voz"; docker logs --since "$inicio" voz 2>&1 | grep -A100000 "$(awk 'NR==1{print substr($2,1,5)}' /tmp/v.txt)" | cut -c 1-330 | tail -400; fi
     fi
   fi
 done
