@@ -68,17 +68,19 @@ imagen = f"system-images;android-{api};google_apis;x86_64"
 sh("yes | sdkmanager --licenses", 120)
 sh(f"sdkmanager --install emulator platform-tools '{imagen}'", 600)
 sh(f"echo no | avdmanager create avd --force --name tienda --package '{imagen}' --device pixel_6")
-emulador = subprocess.Popen("emulator -avd tienda -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -change-locale es-MX".split(), stdout=open("resultados/emulador.txt", "w"), stderr=subprocess.STDOUT)
+emulador = subprocess.Popen("emulator -avd tienda -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect".split(), stdout=open("resultados/emulador.txt", "w"), stderr=subprocess.STDOUT)
 try:
     sh("adb wait-for-device", 300)
-    espera("el emulador enciende", lambda: adb("getprop sys.boot_completed").strip() == "1", 300)
-    time.sleep(8)
+    # Sin -change-locale: reinicia Android ya encendido y corta la instalación a la mitad.
+    espera("el emulador enciende", lambda: adb("getprop sys.boot_completed").strip() == "1" and "package:android" in adb("pm list packages"), 300)
+    time.sleep(15)
     sh("adb root")
     sh("adb wait-for-device", 60)
     for a in ("window_animation_scale", "transition_animation_scale", "animator_duration_scale"):
         adb(f"settings put global {a} 0")
 
-    revisar("se instala la que se descarga de Condomia", "Success" in sh(f"adb install '{directa}'", 180))
+    r = sh(f"adb install '{directa}'", 180)
+    revisar("se instala la que se descarga de Condomia", "Success" in r, r)
     antes, alta = int(re.match(r"\d+", dato("versionCode"))[0]), dato("firstInstallTime")
     dueno = adb(f"stat -c %U /data/data/{paquete}").strip()
     adb(f"\"mkdir -p /data/data/{paquete}/files && echo sesion > /data/data/{paquete}/files/marca && chown -R {dueno}:{dueno} /data/data/{paquete}/files\"")
@@ -114,6 +116,15 @@ try:
     revisar("suena como llamada", bool(sonando()))
     tocar(con_texto("No autorizar"))
     espera("se calla al responder", lambda: not con_texto("Autorizar"), 15)
+    if os.environ.get("FOTOS"):
+        # Para la ficha de la tienda: la misma llamada de prueba con nombres inventados. Root puede iniciar el timbre sin pasar por la app.
+        time.sleep(4)
+        adb("input keyevent KEYCODE_SLEEP")
+        vence = int(float(adb("cat /proc/uptime").split()[0]) * 1000) + 45000
+        adb(f"\"am start-foreground-service -n {paquete}/.caseta.TimbreService -a sonar --es id prueba --es intento ficha --es titulo 'Llaman de la caseta' --es cuerpo 'Visita: Mariana Ruiz' --el venceEn {vence} --ez prueba true --ez voz true\"")
+        espera("la pantalla para la ficha", lambda: con_texto("Contestar y hablar"), 30)
+        foto("4-ficha")
+        tocar(con_texto("No autorizar"))
     revisar("sigue viva, sin cierres", "FATAL" not in sh("adb logcat -d -b crash"))
 finally:
     emulador.kill()
