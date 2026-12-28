@@ -98,6 +98,10 @@ export default async function EliminarCuenta({ searchParams }: { searchParams: P
           escríbenos.
         </p>
         <p>
+          Las estadísticas de uso, si tu condominio las tiene encendidas, no llevan tu nombre, tu casa ni tu cuenta. Como no sabemos cuáles
+          son tuyas, no podemos borrarlas por separado.
+        </p>
+        <p>
           Más detalles en el <Link href="/privacidad" className="font-semibold underline">aviso de privacidad</Link>.
         </p>
       </section>
