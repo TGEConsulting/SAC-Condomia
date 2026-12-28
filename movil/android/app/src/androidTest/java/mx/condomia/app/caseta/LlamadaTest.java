@@ -26,6 +26,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.uiautomator.By;
 import androidx.test.uiautomator.BySelector;
+import androidx.test.uiautomator.StaleObjectException;
 import androidx.test.uiautomator.UiDevice;
 import androidx.test.uiautomator.UiObject2;
 import androidx.test.uiautomator.Until;
@@ -404,9 +405,16 @@ public class LlamadaTest {
     private void tocarEnElAviso(String texto) {
         assertNotNull("el aviso sale arriba con el celular en uso", cel.wait(Until.findObject(boton(texto)), 8000));
         SystemClock.sleep(1500);
-        UiObject2 b = cel.findObject(boton(texto));
-        assertNotNull("el aviso sigue arriba", b);
-        b.click();
+        for (int i = 0; ; i++) {
+            UiObject2 b = cel.wait(Until.findObject(boton(texto)), 2000);
+            assertNotNull("el aviso sigue arriba", b);
+            try {
+                b.click();
+                return;
+            } catch (StaleObjectException e) {
+                if (i == 3) throw e; // Android volvió a dibujar el aviso entre buscarlo y tocarlo
+            }
+        }
     }
 
     private static BySelector boton(String texto) {
@@ -482,7 +490,7 @@ public class LlamadaTest {
         for (UiObject2 o : cel.findObjects(By.text(Pattern.compile("(?s).+")))) {
             try {
                 texto.append("\n  ").append(o.getText()).append(" ").append(o.getVisibleBounds().toShortString()).append(o.isEnabled() ? "" : " (apagado)");
-            } catch (androidx.test.uiautomator.StaleObjectException e) {
+            } catch (StaleObjectException e) {
                 // Cambió mientras se leía.
             }
         }
