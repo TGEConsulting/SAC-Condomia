@@ -5,6 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 import android.app.Instrumentation;
 import android.app.KeyguardManager;
@@ -356,7 +357,15 @@ public class LlamadaTest {
         c.startActivity(new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         MainActivity app = (MainActivity) abiertas.waitForActivityWithTimeout(10000);
         assertNotNull(app);
-        assertNotNull("la página", cel.wait(Until.findObject(By.text("Panel de prueba")), 20000));
+        if (cel.wait(Until.findObject(By.text("Panel de prueba")), 20000) == null) {
+            // Falló una vez en Android 16 sin decir por qué: si no llegó la página, o llegó y Android no la mostró.
+            StringBuilder que = new StringBuilder("la página no se vio; pedidas a la caseta: " + caseta.paginasPedidas);
+            in.runOnMainSync(() -> {
+                android.webkit.WebView w = app.getBridge().getWebView();
+                que.append(", va en ").append(w.getUrl()).append(" al ").append(w.getProgress()).append(" %, título ").append(w.getTitle());
+            });
+            fail(que.toString());
+        }
         llega(id, 1, 30);
         espera("el tono", 8000, this::sonandoTono);
         in.runOnMainSync(() -> app.getBridge().getWebView().loadUrl("chrome://crash"));

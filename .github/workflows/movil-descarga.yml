@@ -1,0 +1,109 @@
+# Descarga e instala la app desde Chrome en un emulador, como lo haría un vecino, y luego la actualiza. Usa firmas de un solo uso.
+name: Descarga de la app de Android
+
+on:
+  push:
+    paths:
+      - "movil/**"
+      - ".github/workflows/movil-descarga.yml"
+    branches-ignore:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: movil-descarga-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # La firma se crea en Windows con el mismo programa que usará el dueño.
+  firma:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: powershell -ExecutionPolicy Bypass -File movil\crear-firma.ps1 -Carpeta "$env:RUNNER_TEMP\firma"
+      - uses: actions/upload-artifact@v5
+        with:
+          name: firma-de-un-solo-uso
+          path: ${{ runner.temp }}/firma/*.txt
+          retention-days: 1
+
+  compilar:
+    needs: firma
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: movil
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+          cache-dependency-path: movil/android/**/*.gradle
+      - uses: actions/download-artifact@v5
+        with:
+          name: firma-de-un-solo-uso
+          path: ${{ runner.temp }}/firma
+      - run: npm ci --ignore-scripts
+      - run: npx cap sync android
+      - env:
+          UNO: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          DOS: ${{ secrets.GOOGLE_SERVICES_JSONPRUEBA }}
+        run: bash firebase.sh
+      - name: Compilar y firmar la de los vecinos, la misma para el emulador, y una siguiente
+        run: |
+          export FIRMA_ANDROID=$(cat "$RUNNER_TEMP/firma/FIRMA_ANDROID.txt") FIRMA_ANDROID_CLAVE=$(cat "$RUNNER_TEMP/firma/FIRMA_ANDROID_CLAVE.txt")
+          echo "::add-mask::$FIRMA_ANDROID_CLAVE"
+          apk=android/app/build/outputs/apk/release/app-release-unsigned.apk
+          (cd android && ./gradlew --no-daemon -q :app:assembleRelease)
+          echo "== La de los vecinos"; bash firmar.sh $apk "$RUNNER_TEMP/vecinos"
+          (cd android && ./gradlew --no-daemon -q :app:assembleRelease -Pabis=x86_64)
+          echo "== Para el emulador"; bash firmar.sh $apk "$RUNNER_TEMP/apks"
+          sed -i -E 's/versionCode [0-9]+/versionCode 9999/; s/versionName "[0-9.]+"/versionName "99.0.0"/' android/app/build.gradle
+          (cd android && ./gradlew --no-daemon -q :app:assembleRelease -Pabis=x86_64)
+          echo "== La siguiente"; bash firmar.sh $apk "$RUNNER_TEMP/apks"
+      - uses: actions/upload-artifact@v5
+        with:
+          name: apks
+          path: ${{ runner.temp }}/apks
+          retention-days: 3
+
+  instalar:
+    needs: compilar
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        android: [34, 36]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: apks
+          path: apks
+      - name: Permitir la aceleración del emulador
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Descargar, instalar y actualizar en Android ${{ matrix.android }}
+        run: python3 movil/pruebas-descarga.py ${{ matrix.android }} apks
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: descarga-${{ matrix.android }}
+          path: resultados

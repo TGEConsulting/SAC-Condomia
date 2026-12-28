@@ -10,6 +10,8 @@ import { AvisosVisita } from "./avisos-visita";
 import { LlamadaEntrante } from "./interfon/llamada-entrante";
 import { vozActiva } from "@/lib/voz";
 import { AvisoApp } from "../aviso-app";
+import { AvisoDescarga } from "./app/aviso-descarga";
+import { descargaAndroid } from "@/lib/app-android";
 import { AvisoPrivacidad } from "../aviso-privacidad";
 import { CLAVES_MODULOS, moduloActivo } from "@/lib/modulos";
 import { LogoCondominio } from "../navidad";
@@ -18,7 +20,10 @@ import { Uso } from "../uso";
 
 export default async function ResidenteLayout({ children }: { children: React.ReactNode }) {
   const { supabase, user, condominio, condominioId, unidad } =await contextoRol(["residente"]);
-  const { count } = await supabase.from("notificaciones").select("id", { count: "exact", head: true }).eq("user_id", user.id).is("leida_en", null);
+  const [{ count }, descarga] = await Promise.all([
+    supabase.from("notificaciones").select("id", { count: "exact", head: true }).eq("user_id", user.id).is("leida_en", null),
+    descargaAndroid(supabase, user.id, condominio.modulos),
+  ]);
   return (
     <div className="mx-auto min-h-dvh w-full max-w-[420px] overflow-x-clip bg-bg pb-[calc(6rem+env(safe-area-inset-bottom))]">
       <FondoTemporada />
@@ -45,7 +50,9 @@ export default async function ResidenteLayout({ children }: { children: React.Re
       {moduloActivo(condominio.modulos, "interfon") && unidad && <LlamadaEntrante condominioId={condominioId} unidad={unidad} ahoraServidor={ahoraMs()} voz={vozActiva(condominio.modulos)} />}
       <main className="space-y-4 p-4">
         <AvisoPrivacidad supabase={supabase} userId={user.id} />
-        <AvisoApp timbre={moduloActivo(condominio.modulos, "interfon") && !!unidad} />
+        <AvisoDescarga descarga={unidad ? descarga : null}>
+          <AvisoApp timbre={moduloActivo(condominio.modulos, "interfon") && !!unidad} />
+        </AvisoDescarga>
         {children}
       </main>
       <NavInferior apagados={CLAVES_MODULOS.filter((k) => !moduloActivo(condominio.modulos, k))} />

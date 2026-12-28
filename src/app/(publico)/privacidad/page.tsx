@@ -71,7 +71,8 @@ export default function Privacidad() {
             no. Se conservan 90 días. El interfón no usa ni muestra tu teléfono. También guardamos las reglas que tu casa elige para cuando
             nadie contesta, quién las cambió y cuándo. Las ven las cuentas de tu casa y la administración; la caseta ve solo la
             regla que aplica a cada llamada. La regla vigente se conserva mientras tu casa la use. Si tu condominio usa la voz del
-            interfón, puedes contestar y hablar con la caseta, o llamarle tú hasta 30 minutos después de que te llamó. En esas llamadas
+            interfón, puedes contestar y hablar con la caseta, o llamarle tú hasta 30 minutos después de una llamada que
+            nadie contestó en tu casa o en la que dijeron que no. En esas llamadas
             usamos tu micrófono solo desde que contestas, o desde que la caseta te contesta, hasta que cuelgas. No grabamos ni
             guardamos la conversación; guardamos a qué hora se llamó y se contestó, qué cuenta lo hizo y si tu casa cambió su respuesta.
             Qué cuenta fue solo lo ve la administración. Fuera de las llamadas, usamos el micrófono solo mientras grabas o dictas un mensaje. Para convertir a texto lo que dices, algunos
