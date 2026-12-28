@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Enlace as Link } from "@/app/enlace";
 import { notFound, redirect } from "next/navigation";
 import { contextoAdmin } from "@/lib/contexto";
 import type { Estructura } from "@/lib/cuestionarios";

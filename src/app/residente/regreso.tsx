@@ -1,10 +1,8 @@
-import Link from "next/link";
-
-/** Enlace «←» para volver a la pestaña madre desde una pantalla secundaria (la app instalada no tiene botón atrás). */
-export function Regreso({ href, children }: { href: string; children: React.ReactNode }) {
-  return (
-    <Link href={href} className="inline-flex min-h-11 touch-manipulation items-center text-sm font-semibold underline">
-      ← {children}
-    </Link>
-  );
+/**
+ * Antes era el enlace «← Inicio» arriba de las pantallas secundarias. Se quitó a petición: para volver están la barra
+ * inferior y el botón atrás del teléfono. Se deja el componente para no tocar cada pantalla; ya no dibuja nada.
+ */
+export function Regreso(props: { href: string; children: React.ReactNode }) {
+  void props;
+  return null;
 }

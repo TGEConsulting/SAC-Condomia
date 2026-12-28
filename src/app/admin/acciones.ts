@@ -254,7 +254,10 @@ export async function asignarProveedor(incidenciaId: string, formData: FormData)
 
 export async function crearCuota(formData: FormData) {
   const { supabase, condominioId } = await contextoAdmin();
-  const volver = (tipo: "ok" | "error", mensaje: string): never => redirect(`/admin/cobranza?${tipo}=${encodeURIComponent(mensaje)}`);
+  // Desde el estado de cuenta de una unidad vuelve ahí; si no, a Cobranza.
+  const pedida = String(formData.get("volver") ?? "");
+  const ruta = /^\/admin\/cobranza\/unidad\/[^/?#]+$/.test(pedida) ? pedida : "/admin/cobranza";
+  const volver = (tipo: "ok" | "error", mensaje: string): never => redirect(`${ruta}?${tipo}=${encodeURIComponent(mensaje)}`);
   const unidad = String(formData.get("unidad") ?? "").trim();
   const concepto = String(formData.get("concepto") ?? "").trim();
   const monto = Number(formData.get("monto"));
@@ -269,8 +272,9 @@ export async function crearCuota(formData: FormData) {
     volver("error", error.code === "23505" ? `La unidad ${unidad} ya tiene una cuota de ese tipo para el mes ${vence.slice(0, 7)}. Si es un cargo adicional, elige el tipo «Extraordinaria / otro cargo».` : "No se pudo crear la cuota. Intenta de nuevo.");
   }
   revalidatePath("/admin/cobranza");
+  revalidatePath(ruta);
   revalidatePath("/admin");
-  volver("ok", `Cuota creada para la unidad ${unidad} (${concepto}, $${monto.toFixed(2)}). Búscala en Cobranza con el filtro «Todas» o «Con saldo».`);
+  volver("ok", `Cuota creada para la unidad ${unidad} (${concepto}, $${monto.toFixed(2)}).${ruta === "/admin/cobranza" ? " Búscala en Cobranza con el filtro «Todas» o «Con saldo»." : ""}`);
 }
 
 export async function invitarUsuario(formData: FormData) {

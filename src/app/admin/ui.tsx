@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Enlace as Link } from "@/app/enlace";
 import { Suspense } from "react";
 import { ArrowUpDown, ChevronDown } from "lucide-react";
 import { AvisoEmergente } from "@/app/aviso-emergente";
@@ -16,7 +16,9 @@ const ESTADO_DE_TONO: Record<string, Estado> = {
 
 /** Insignia de estado. Usa StatusBadge de TGE UI; `tono` conserva los nombres de siempre (verde, rojo, ámbar, azul, gris). */
 export function Etiqueta({ tono = "gris", children }: { tono?: string; children: React.ReactNode }) {
-  return <StatusBadge estado={ESTADO_DE_TONO[tono] ?? "informativo"}>{children}</StatusBadge>;
+  // En la base los estados van en minúsculas («aprobado»); en pantalla todos empiezan con mayúscula.
+  const texto = typeof children === "string" ? children.charAt(0).toUpperCase() + children.slice(1) : children;
+  return <StatusBadge estado={ESTADO_DE_TONO[tono] ?? "informativo"}>{texto}</StatusBadge>;
 }
 
 /**
@@ -102,7 +104,7 @@ export const botonPrimario = buttonVariants({ variant: "primary" });
 export const botonSecundario = buttonVariants({ variant: "secondary" });
 
 export function Titulo({ children }: { children: React.ReactNode }) {
-  return <h1 className="mb-6 text-3xl">{children}</h1>;
+  return <h1 className="titulo-panel mb-6 text-3xl">{children}</h1>;
 }
 
 /**

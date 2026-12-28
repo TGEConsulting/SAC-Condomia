@@ -44,7 +44,7 @@ npx cap sync android
 cd android && ./gradlew assembleDebug
 ```
 
-La versión de prueba instala dos íconos: «Condomia (prueba)» y «Probar timbre». El segundo sirve sin Firebase ni caseta. La firma cambia en cada compilación: para instalar una nueva hay que quitar la anterior.
+La versión de prueba instala dos íconos: «Condomia (prueba)» y «Probar timbre». El segundo sirve sin Firebase ni caseta. Se baja sin zip, como `Condomia-prueba.apk`, desde la corrida de «App de Android». Las compilaciones usan la misma firma mientras GitHub la conserve (la borra tras 7 días sin compilar); si se pierde, hay que quitar la versión anterior para instalar la nueva.
 
 ## Cómo llega la llamada
 

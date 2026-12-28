@@ -86,7 +86,7 @@ function Tarjeta({ aviso }: { aviso: Aviso }) {
             aviso.action?.onClick();
             quitar(aviso.id);
           }}
-          className="min-h-11 shrink-0 rounded-md px-2 text-sm font-semibold text-primary hover:bg-primary-soft"
+          className="min-h-11 shrink-0 rounded-md px-2 text-sm font-semibold text-foreground underline hover:bg-primary-soft"
         >
           {aviso.action.label}
         </button>

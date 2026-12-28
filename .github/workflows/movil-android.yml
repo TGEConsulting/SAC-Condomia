@@ -44,6 +44,12 @@ jobs:
           UNO: ${{ secrets.GOOGLE_SERVICES_JSON }}
           DOS: ${{ secrets.GOOGLE_SERVICES_JSONPRUEBA }}
         run: bash firebase.sh
+      # La misma firma en cada compilación: así una versión de prueba se instala encima de la anterior. Si se pierde, se hace otra
+      # y hay que desinstalar primero. No es la firma de la tienda.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: firma-de-prueba-1
       - name: Compilar la versión de prueba
         working-directory: movil/android
         run: ./gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest
@@ -53,6 +59,21 @@ jobs:
           path: |
             movil/android/app/build/outputs/apk/debug/app-debug.apk
             movil/android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+      - name: Revisar el instalador
+        run: |
+          set -euo pipefail
+          herramientas=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)
+          cp android/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/Condomia-prueba.apk"
+          cd "$RUNNER_TEMP"
+          "$herramientas/apksigner" verify --print-certs Condomia-prueba.apk
+          datos=$("$herramientas/aapt2" dump badging Condomia-prueba.apk)
+          grep -E "^package|[sS]dkVersion" <<<"$datos"
+          if grep -qi testonly <<<"$datos"; then echo "Solo se instala con herramientas de desarrollo"; exit 1; fi
+      # Sin zip, para abrirlo directo en un celular.
+      - uses: actions/upload-artifact@v7
+        with:
+          path: ${{ runner.temp }}/Condomia-prueba.apk
+          archive: false
 
   revisar:
     runs-on: ubuntu-latest

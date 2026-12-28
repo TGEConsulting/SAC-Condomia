@@ -1,7 +1,7 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont } from "pdf-lib";
 
 /** La fuente estándar del PDF solo admite Latin-1: se cambian comillas y guiones tipográficos y se descarta lo demás (emojis). */
-const limpio = (s: string) =>
+export const limpio = (s: string) =>
   s
     .replace(/[“”«»]/g, '"')
     .replace(/[‘’]/g, "'")
@@ -11,7 +11,7 @@ const limpio = (s: string) =>
     .replace(/[^\n\x20-\x7E\xA1-\xFF]/g, "");
 
 /** Parte un texto en renglones que caben en `ancho`, respetando los saltos de línea del original. */
-function renglones(texto: string, fuente: PDFFont, tamano: number, ancho: number) {
+export function renglones(texto: string, fuente: PDFFont, tamano: number, ancho: number) {
   const salida: string[] = [];
   for (const parrafo of texto.split("\n")) {
     let linea = "";

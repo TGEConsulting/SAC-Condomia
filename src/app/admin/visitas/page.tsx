@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Enlace as Link } from "@/app/enlace";
 import { contextoAdmin } from "@/lib/contexto";
 import { fechaCorta, fechaHora } from "@/lib/fechas";
 import { urlsFirmadas } from "@/lib/fotos";
@@ -7,6 +7,7 @@ import { Miniatura } from "@/app/miniatura";
 import { botonSecundario, celda, Etiqueta, Tabla, Titulo } from "../ui";
 import { Paginacion } from "./paginacion";
 import { conOrden, leerOrden, type CamposOrden, type Direccion } from "../orden-tabla";
+import { FilaCorta } from "@/app/renglon";
 
 export const metadata = { title: "Bitácora de visitas · Administración" };
 
@@ -133,6 +134,7 @@ export default async function Visitas({ searchParams }: { searchParams: Promise<
         vacio={hayFiltro ? "Ninguna visita coincide con los filtros." : "Aún no hay visitas."}>
         {(data ?? []).map((v) => (
           <tr key={v.id}>
+            <FilaCorta titulo={v.visitante} detalle={`Unidad ${v.unidad ?? "—"} · ${fechaCorta(`${v.fecha}T12:00:00`)}`} estado={<Etiqueta tono={TONO[v.estado]}>{v.estado}</Etiqueta>} />
             <td className={`${celda} font-extrabold`}>{v.visitante}</td>
             <td className={celda}>{v.unidad ?? "—"}</td>
             <td className={celda}>{TIPO[v.tipo]}</td>
@@ -141,9 +143,10 @@ export default async function Visitas({ searchParams }: { searchParams: Promise<
             <td className={celda}>
               <Etiqueta tono={TONO[v.estado]}>{v.estado}</Etiqueta>
               {v.interfon_regla_id && <span className="block text-xs text-mute">{POR_REGLA}</span>}
+              {v.estado === "vencida" && v.cierre_comentario && <span className="block text-xs text-mute">{v.cierre_comentario}</span>}
             </td>
             <td className={celda}>{v.ingreso_en ? fechaHora(v.ingreso_en) : "—"}</td>
-            <td className={celda}><div>{v.salida_en ? (v.salida_automatica ? <span className="text-xs text-mute">Cierre automático</span> : <>{fechaHora(v.salida_en)}{v.salida_por_residente && <span className="block text-xs text-mute">Confirmada por el residente</span>}</>) : v.ingreso_en ? <span className="text-xs text-mute">Sin salida registrada</span> : "—"}</div></td>
+            <td className={celda}><div>{v.salida_en ? (v.salida_automatica ? <span className="text-xs text-mute">{v.cierre_comentario ?? "Cierre automático"}</span> : <>{fechaHora(v.salida_en)}{v.salida_por_residente && <span className="block text-xs text-mute">Confirmada por el residente</span>}</>) : v.ingreso_en ? <span className="text-xs text-mute">{v.sigue_dentro_en ? `Sigue dentro, según el residente (${fechaHora(v.sigue_dentro_en)})` : "Sin salida registrada"}</span> : "—"}</div></td>
             <td className={celda}>{v.ingreso_en && v.salida_en && !v.salida_automatica ? permanencia(v.ingreso_en, v.salida_en) : "—"}</td>
             <td className={celda}>{placas.get(v.foto_placa ?? "") ? <Miniatura url={placas.get(v.foto_placa ?? "")} alt={`Placa de ${v.visitante}`} /> : "—"}</td>
             <td className={celda}>{placas.get(v.foto_ine ?? "") ? <Miniatura url={placas.get(v.foto_ine ?? "")} alt={`INE de ${v.visitante}`} /> : "—"}</td>

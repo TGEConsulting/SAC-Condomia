@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Enlace as Link } from "@/app/enlace";
 import { notFound } from "next/navigation";
 import { contextoAdmin } from "@/lib/contexto";
 import { fechaHora } from "@/lib/fechas";
@@ -44,9 +44,6 @@ export default async function Asamblea({ params, searchParams }: { params: Promi
 
   return (
     <>
-      <Link href="/admin/asambleas" className="inline-flex min-h-11 items-center text-sm underline">
-        ← Asambleas
-      </Link>
       <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
         <div>
           <Titulo>{a.titulo}</Titulo>
@@ -296,7 +293,7 @@ export default async function Asamblea({ params, searchParams }: { params: Promi
         <form action={vincularActa.bind(null, id)} className="grid gap-3 sm:flex sm:flex-wrap sm:items-end">
           <label className="block text-sm font-semibold">
             Documento del acta
-            <select name="documento" defaultValue={a.acta_documento ?? ""} className={campo}>
+            <select key={a.acta_documento ?? ""} name="documento" defaultValue={a.acta_documento ?? ""} className={campo}>
               <option value="" disabled>
                 Elige un documento de tipo «Acta»…
               </option>

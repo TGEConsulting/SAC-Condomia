@@ -56,7 +56,7 @@ export function CalendarioReservas({ reservas, hoy }: { reservas: FechaReservada
           {celdas.map((c) => {
             // Solo se marcan las fechas del mes en pantalla.
             const lista = c.delMes ? porDia.get(c.iso) : undefined;
-            const clase = `min-h-11 min-w-0 border-b border-r border-line p-1 text-left sm:min-h-16 ${c.delMes ? "" : "opacity-35"}`;
+            const clase = `min-h-11 min-w-0 border-b border-r border-line p-1 text-left sm:min-h-16 ${c.delMes ? "" : "bg-track text-mute"}`;
             const numero = <span className={`text-xs font-extrabold ${c.iso === hoy ? "underline underline-offset-2" : ""}`}>{c.dia}</span>;
             if (!lista)
               return (

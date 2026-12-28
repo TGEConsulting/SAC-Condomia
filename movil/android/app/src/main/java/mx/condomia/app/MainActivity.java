@@ -3,9 +3,13 @@ package mx.condomia.app;
 import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
+import android.view.View;
+import android.view.ViewGroup;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebView;
+import android.widget.TextView;
 import androidx.activity.EdgeToEdge;
+import androidx.annotation.VisibleForTesting;
 import androidx.lifecycle.Lifecycle;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.WebViewListener;
@@ -18,14 +22,54 @@ public class MainActivity extends BridgeActivity {
     /** Pantalla de Condomia que se debe abrir, por ejemplo la de una llamada. */
     public static final String RUTA = "ruta";
 
+    /** Cuánto se espera la página antes de ofrecer que se intente de nuevo. */
+    @VisibleForTesting
+    public static long paciencia = 12_000;
+
+    /** Tapa la pantalla mientras llega la página: sin esto, Android la deja en negro. Null en cuanto la página se ve. */
+    private View abriendo;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(CasetaPlugin.class);
         config = Servidor.configuracion(this);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
-        if (getBridge() != null) getBridge().addWebViewListener(siSeCaeLaPagina);
+        if (getBridge() != null) {
+            getBridge().addWebViewListener(siSeCaeLaPagina);
+            abrir();
+        }
         if (savedInstanceState == null) abrirRuta(getIntent());
+    }
+
+    private void abrir() {
+        View tapa = getLayoutInflater().inflate(R.layout.abriendo, null);
+        abriendo = tapa;
+        addContentView(tapa, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        TextView texto = tapa.findViewById(R.id.abriendo_texto);
+        View otraVez = tapa.findViewById(R.id.abriendo_otra_vez);
+        Runnable tarda = () -> {
+            texto.setText(R.string.abriendo_tarda);
+            otraVez.setVisibility(View.VISIBLE);
+        };
+        tapa.postDelayed(tarda, paciencia);
+        otraVez.setOnClickListener(v -> {
+            texto.setText(R.string.abriendo);
+            otraVez.setVisibility(View.GONE);
+            WebView pagina = getBridge().getWebView();
+            pagina.stopLoading();
+            pagina.loadUrl(Servidor.base() + "/panel");
+            tapa.postDelayed(tarda, paciencia);
+        });
+        getBridge().addWebViewListener(new WebViewListener() {
+            @Override
+            public void onPageCommitVisible(WebView pagina, String url) {
+                if (abriendo == null) return;
+                abriendo = null;
+                tapa.removeCallbacks(tarda);
+                ((ViewGroup) tapa.getParent()).removeView(tapa);
+            }
+        });
     }
 
     /**

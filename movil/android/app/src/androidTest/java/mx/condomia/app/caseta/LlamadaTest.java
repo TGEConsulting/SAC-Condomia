@@ -295,6 +295,58 @@ public class LlamadaTest {
         assertTrue(despues, despues.contains("\"repetido\":false"));
     }
 
+    /** Con internet lento y el celular en modo oscuro la pantalla no se queda en negro: dice que está abriendo. */
+    @Test
+    public void mientrasLlegaLaPaginaNoSeQuedaEnNegro() {
+        caseta.pagina = "<!doctype html><html><head><title>Condomia</title></head><p>Panel de prueba</p>";
+        caseta.tardaPagina = 8000;
+        orden("cmd uimode night yes");
+        try {
+            c.startActivity(new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+            assertNotNull("dice que está abriendo", cel.wait(Until.findObject(By.text("Abriendo Condomia…")), 6000));
+            SystemClock.sleep(500);
+            foto("8-abriendo");
+            int claro = claridadDeLaPantalla();
+            Log.i("Caseta", "Claridad mientras abre, de 0 a 255: " + claro);
+            assertTrue("la pantalla está oscura: " + claro, claro > 150);
+            assertNotNull("la página", cel.wait(Until.findObject(By.text("Panel de prueba")), 20000));
+            assertTrue("se quita sola", cel.wait(Until.gone(By.text("Abriendo Condomia…")), 3000));
+        } finally {
+            orden("cmd uimode night no");
+        }
+    }
+
+    /** Si la página no llega, se puede pedir otra vez sin cerrar la app. */
+    @Test
+    public void siLaPaginaNoLlegaDejaPedirlaOtraVez() {
+        caseta.pagina = "<!doctype html><html><head><title>Condomia</title></head><p>Panel de prueba</p>";
+        caseta.tardaPagina = 10000;
+        long antes = MainActivity.paciencia;
+        MainActivity.paciencia = 2000;
+        try {
+            c.startActivity(new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+            UiObject2 boton = cel.wait(Until.findObject(By.text("Volver a intentar")), 9000);
+            assertNotNull("ofrece intentar otra vez", boton);
+            MainActivity.paciencia = antes;
+            boton.click();
+            assertNotNull("la página", cel.wait(Until.findObject(By.text("Panel de prueba")), 25000));
+            assertTrue("la pidió otra vez", caseta.paginasPedidas > 1);
+            assertTrue(cel.wait(Until.gone(By.text("Volver a intentar")), 3000));
+        } finally {
+            MainActivity.paciencia = antes;
+        }
+    }
+
+    private int claridadDeLaPantalla() {
+        android.graphics.Bitmap foto = in.getUiAutomation().takeScreenshot().copy(android.graphics.Bitmap.Config.ARGB_8888, false);
+        long suma = 0;
+        int puntos = 0;
+        for (int y = foto.getHeight() / 5; y < foto.getHeight() * 4 / 5; y += 20) {
+            for (int x = 0; x < foto.getWidth(); x += 20, puntos++) suma += Math.round(255 * android.graphics.Color.luminance(foto.getPixel(x, y)));
+        }
+        return (int) (suma / puntos);
+    }
+
     /** Android cierra el motor de la página cuando le falta memoria: la llamada no se puede cortar por eso. */
     @Test
     public void siSeCierraElMotorDeLaPaginaLaLlamadaSigue() {

@@ -127,7 +127,7 @@ const volumen = (p) =>
     return mayor;
   });
 const llamar = async (p, base, quien, casa = "104") => {
-  await p.goto(base + "/vigilante/interfon");
+  await p.goto(base + "/vigilante/interfon?llamar=1");
   await p.getByLabel("Número de casa").fill(casa);
   await p.getByLabel("Quién llega").fill(quien);
   await p.getByRole("button", { name: "Llamar a la casa" }).click();
@@ -139,6 +139,19 @@ const boton = (p, name) => p.getByRole("button", { name, exact: true });
 try {
   const [caseta, ana, luis] = await Promise.all(["01", "02", "03"].map((n) => persona(n)));
   await Promise.all([ana, luis].map((p) => p.goto(CON + "/residente")));
+
+  // En el celular, Inicio no lleva el botón de Incidencias: el vigilante reporta desde la pestaña de abajo.
+  await caseta.goto(CON + "/vigilante");
+  const incidencias = (donde) => caseta.locator(`${donde} a[href="/vigilante/incidencias"]`).filter({ visible: true });
+  await caseta.screenshot({ path: `${FOTOS}/0-caseta-celular.png`, fullPage: true });
+  ok(!(await incidencias("main").count()), "en el celular, Inicio no tiene el botón Incidencias");
+  ok((await caseta.locator('main a[href="/vigilante/ronda"]').filter({ visible: true }).count()) === 1, "los demás botones siguen");
+  await caseta.setViewportSize({ width: 1280, height: 900 });
+  await caseta.screenshot({ path: `${FOTOS}/0-caseta-computadora.png`, fullPage: true });
+  ok((await incidencias("main").count()) === 1, "en la computadora el botón sigue en Inicio");
+  await caseta.setViewportSize({ width: 390, height: 844 });
+  await incidencias("nav").click();
+  await hasta("la pestaña Incidencias abre el formulario para reportar", () => boton(caseta, "Enviar incidencia").isVisible());
 
   const id = await llamar(caseta, CON, "Persona de Prueba");
   ok((await pedir("01", { llamada: id })).c === 409, "la caseta no oye a nadie antes de que contesten");
@@ -240,7 +253,7 @@ try {
   await hasta("la casa todavía puede decidir unos minutos", () => boton(ana, "Autorizar").isVisible());
   base(`update public.interfon_llamadas set expira_en = now() - interval '6 minutes' where id = '${cuatro}'`);
   await ana.reload();
-  await hasta("después, la casa ve que faltó decidir", () => ana.getByText("Faltó autorizar o no", { exact: true }).isVisible());
+  await hasta("después, la casa ve que faltó decidir", () => ana.getByText("Nadie tocó Autorizar ni No autorizar", { exact: true }).isVisible());
   ok(!(await ana.getByText("Llamada perdida").count()), "y no «Llamada perdida»");
   await caseta.goto(`${CON}/vigilante/sin-qr?sin_respuesta=${cuatro}`);
   ok(!(await caseta.getByText("no contestó").count()), "el registro no abre con esa llamada");
@@ -340,7 +353,7 @@ try {
   base(`insert into public.notificaciones (user_id, condominio_id, titulo, cuerpo, url) values ('${quien}', 'a0000000-0000-0000-0000-000000000001', 'Llegó un paquete', 'Está en la caseta', '/residente/visitas')`);
   await fetch(CON + "/api/push/despachar", { method: "POST" });
   await hasta("app: los demás avisos también llegan, sin ser llamadas", async () => avisos.some((m) => m.message.data.titulo === "Llegó un paquete" && m.message.data.url === "/residente/visitas" && !m.message.data.llamada));
-  await app.goto(CON + "/residente/interfon");
+  await app.goto(CON + "/residente/interfon/llamadas");
   await boton(app, "Probar el aviso de la caseta").click();
   await hasta("app: la prueba primero revisa el registro sin sonar", async () => avisos.some((m) => m.validate_only && m.message.data.prueba === "1"));
   await hasta("app: y dice que cierres la app", () => app.getByText("va a sonar en unos 15 segundos").isVisible());

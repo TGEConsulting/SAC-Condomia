@@ -22,10 +22,13 @@ export default async function Tags() {
   const residentes: ResidenteOpcion[] = (insc ?? []).map((i) => ({ user_id: i.user_id, nombre: nombre.get(i.user_id) ?? "Residente", unidad: i.unidad as string }));
   const orden = [...(unidades ?? [])].sort((a, b) => a.numero.localeCompare(b.numero, "es", { numeric: true }));
 
+  // Unidades en orden numérico (1, 2, 10…), como en el resto de las listas.
+  const filas = ((tags ?? []) as TagFila[]).sort((a, b) => a.unidad.localeCompare(b.unidad, "es", { numeric: true }));
+
   return (
     <>
       <Titulo>Tags de acceso</Titulo>
-      <GestionTags unidades={orden} residentes={residentes} tags={(tags ?? []) as TagFila[]} />
+      <GestionTags unidades={orden} residentes={residentes} tags={filas} />
     </>
   );
 }

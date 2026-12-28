@@ -55,7 +55,17 @@ export async function GET(request: Request) {
   if (errFilas) resultado.errores.push(`filas: ${errFilas.message}`);
   for (const f of (filas ?? []) as { clave: string; borrados: number }[]) resultado.filas[f.clave] = f.borrados;
 
-  // 3) Identificadores de la app para celular que hay que borrar en Firebase
+  // 3) Audios del interfón cuyo mensaje ya se borró, o que se grabaron y nunca se enviaron
+  const { data: huerfanos, error: errAudios } = await db.rpc("interfon_audios_huerfanos");
+  if (errAudios) resultado.errores.push(`audios: ${errAudios.message}`);
+  const audios = (huerfanos ?? []) as string[];
+  for (let i = 0; i < audios.length; i += 100) {
+    const { error } = await db.storage.from("interfon_audios").remove(audios.slice(i, i + 100));
+    if (error) resultado.errores.push(`audios: ${error.message}`);
+    else resultado.filas.interfon_audios = (resultado.filas.interfon_audios ?? 0) + Math.min(100, audios.length - i);
+  }
+
+  // 4) Identificadores de la app para celular que hay que borrar en Firebase
   try {
     const { borrados, pendientes } = await olvidarCelulares();
     resultado.celulares = borrados;

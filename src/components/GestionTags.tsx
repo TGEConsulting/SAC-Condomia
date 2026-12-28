@@ -2,6 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { confirmar } from "@/app/confirmar";
+import { FilaCorta } from "@/app/renglon";
+import { Etiqueta } from "@/app/admin/ui";
 
 export interface UnidadOpcion {
   numero: string;
@@ -98,7 +101,7 @@ export function GestionTags({ unidades, residentes, tags }: Props) {
   }
 
   async function handleEliminarTag(t: TagFila) {
-    if (!window.confirm(`¿Eliminar el tag ${t.tipo} ${t.card_no} de la unidad ${t.unidad}? Dejará de abrir la puerta.`)) return;
+    if (!(await confirmar(`¿Eliminar el tag ${t.tipo} ${t.card_no} de la unidad ${t.unidad}? Dejará de abrir la puerta.`, { accion: "Eliminar" }))) return;
     setOcupado(t.id);
     setAviso(null);
     await llamar("DELETE", "/api/tags", { id: t.id });
@@ -181,6 +184,7 @@ export function GestionTags({ unidades, residentes, tags }: Props) {
             {tags.length ? (
               tags.map((t) => (
                 <tr key={t.id} className="border-b border-line">
+                  <FilaCorta titulo={`Unidad ${t.unidad}`} detalle={`${t.nombre_residente} · ${t.tipo === "vehicular" ? "vehicular" : "peatonal"}`} estado={<Etiqueta tono={t.estado === "activo" ? (t.sincronizado_hikvision ? "verde" : "ambar") : "rojo"}>{t.estado === "activo" ? (t.sincronizado_hikvision ? "Activo" : "Sin sincronizar") : "Suspendido"}</Etiqueta>} />
                   <td className="px-3 py-2 font-semibold">{t.unidad}</td>
                   <td className="px-3 py-2">{t.nombre_residente}</td>
                   <td className="px-3 py-2">{t.tipo === "vehicular" ? "Vehicular" : "Peatonal"}</td>

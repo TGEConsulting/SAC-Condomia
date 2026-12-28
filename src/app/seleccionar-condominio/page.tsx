@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Enlace as Link } from "@/app/enlace";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { elegirCondominio } from "../acciones";

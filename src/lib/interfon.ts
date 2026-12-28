@@ -24,7 +24,9 @@ export type Llamada = {
 /** Columnas de `Llamada`, para pedirlas por nombre. */
 export const COLUMNAS_LLAMADA = "id, unidad, visitante, motivo, estado, intentos, expira_en, contestada_en, respondida_en, usada_en, regla_aplicada, regla_usada_en, creado_en";
 
-export type Mensaje = { id: string; de: Lado; texto: string; leido_en: string | null; creado_en: string };
+/** `audio` es la ruta en el bucket interfon_audios cuando es un mensaje de voz. */
+export type Mensaje = { id: string; de: Lado; texto: string; leido_en: string | null; creado_en: string; audio?: string | null; segundos?: number | null };
+export const COLUMNAS_MENSAJE = "id, de, texto, leido_en, creado_en, audio, segundos";
 
 export const NOMBRE_LADO: Record<Lado, string> = { caseta: "Caseta", casa: "Casa" };
 /** Se ve siempre en el chat, de los dos lados: nadie escribe sin saber quién más lee. Va con la política interfon_mensajes_sel. */

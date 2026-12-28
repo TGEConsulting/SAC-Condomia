@@ -1,6 +1,7 @@
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { clienteEstricto } from "@/lib/supabase/estricto";
 import { moduloActivo, moduloDeRuta } from "@/lib/modulos";
 
 export type Rol = "administrador" | "vigilante" | "residente" | "comite" | "proveedor" | "contador";
@@ -51,12 +52,18 @@ export async function contextoRol(permitidos: Rol[]) {
   if (condo.estatus === "suspendido") redirect("/seleccionar-condominio");
 
   // Módulo apagado desde el Panel maestro: bloquea sus pantallas y las acciones enviadas desde ellas.
-  const ruta = (await headers()).get("x-pathname");
+  const cabeceras = await headers();
+  const ruta = cabeceras.get("x-pathname");
   const modulo = ruta ? moduloDeRuta(ruta) : null;
   if (modulo && !moduloActivo(condo.modulos, modulo)) redirect(`/modulo-no-disponible?m=${modulo}`);
 
+  // Administrador y contador: una lectura que falla se avisa en pantalla; en los formularios cada acción avisa de su error.
+  const estricto = (rol === "administrador" || rol === "contador") && !cabeceras.has("next-action");
+
   return {
-    supabase,
+    supabase: estricto ? clienteEstricto(supabase) : supabase,
+    /** Sin aviso de fallo: para adornos (contadores, nombre) que no deben tumbar la pantalla. */
+    supabaseBase: supabase,
     user,
     condominioId: ins.condominio_id,
     unidad: ins.unidad as string | null,

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import { Enlace as Link } from "@/app/enlace";
 import { usePathname } from "next/navigation";
 import { X } from "lucide-react";
 import { BotonEnvio } from "@/app/admin/componentes";

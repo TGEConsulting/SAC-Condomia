@@ -25,6 +25,9 @@ final class CasetaSimulada implements AutoCloseable {
     final List<String> contestadas = new CopyOnWriteArrayList<>();
     /** Condomia en miniatura: la página que abre la app, lo que contó y la llamada que debe callar. */
     volatile String pagina = "";
+    /** Cuánto tarda en contestar la siguiente vez que abran la página. */
+    volatile long tardaPagina = 0;
+    volatile int paginasPedidas = 0;
     final List<String> resultados = new CopyOnWriteArrayList<>();
     volatile String porCallar = "";
     final ServerSocket puerta = new ServerSocket(0, 20, InetAddress.getByName("127.0.0.1"));
@@ -61,6 +64,12 @@ final class CasetaSimulada implements AutoCloseable {
         boolean contestar = peticion.indexOf("POST /api/interfon/voz") == 0;
         if (contestar) contestadas.add(peticion.toString());
         boolean panel = peticion.indexOf("GET /panel") == 0;
+        if (panel) {
+            paginasPedidas++;
+            long espera = tardaPagina;
+            tardaPagina = 0;
+            android.os.SystemClock.sleep(espera);
+        }
         boolean callar = peticion.indexOf("GET /callar") == 0;
         if (peticion.indexOf("POST /resultado") == 0) resultados.add(peticion.substring(peticion.length() - largo));
         String cuerpo = responder ? cuerpoRespuesta : contestar ? cuerpoVoz : panel ? pagina : callar ? porCallar : suena;

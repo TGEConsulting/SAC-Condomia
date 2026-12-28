@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { ErrorState } from "@/components/tge";
 
-export default function Error({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+export default function Error({ error, retry }: { error: Error & { digest?: string }; retry: () => void }) {
   useEffect(() => {
     console.error(error);
   }, [error]);
@@ -12,7 +12,7 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-xl flex-col justify-center gap-4 p-6">
       <h1 className="text-3xl">Algo salió mal</h1>
-      <ErrorState mensaje="No pudimos cargar esta pantalla. Intenta de nuevo; si persiste, avisa a tu administrador." onReintentar={reset} />
+      <ErrorState mensaje="No pudimos cargar esta pantalla. Intenta de nuevo; si persiste, avisa a tu administrador." onReintentar={retry} />
       {detalle && <p className="break-words text-xs text-mute">{detalle}</p>}
     </main>
   );

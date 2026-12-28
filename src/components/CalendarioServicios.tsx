@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState, useTransition, useEffect } from "react";
+import { confirmar } from "@/app/confirmar";
 import { useAtraparFoco } from "@/lib/atrapar-foco";
 import { useRouter } from "next/navigation";
 import { ArrowUpDown, Bug, CalendarCheck, CalendarDays, ChevronLeft, ChevronRight, ClipboardCheck, Droplets, Gavel, Hammer, PaintRoller, PartyPopper, Pencil, Plus, Search, ShieldCheck, Sparkles, Trash2, Trees, Users, Waves, Wrench, X, Zap } from "lucide-react";
@@ -118,9 +119,9 @@ export function CalendarioServicios({ titulo, eventos, hoy, guardar, eliminar }:
       } else setAviso(r);
     });
   }
-  function borrar(ev: EventoServicio, serie: boolean) {
+  async function borrar(ev: EventoServicio, serie: boolean) {
     if (!eliminar) return;
-    if (!window.confirm(serie ? "¿Eliminar TODA la serie de este servicio?" : `¿Eliminar «${ev.titulo}»?`)) return;
+    if (!(await confirmar(serie ? "¿Eliminar toda la serie de este servicio?" : `¿Eliminar «${ev.titulo}»?`, { accion: "Eliminar" }))) return;
     iniciar(async () => {
       const r = await eliminar(ev.id, serie);
       setAviso(r);
@@ -256,9 +257,9 @@ export function CalendarioServicios({ titulo, eventos, hoy, guardar, eliminar }:
                   onClick={() => setSel(c.iso)}
                   aria-label={`${fechaLarga(c.iso)}${lista.length ? `, ${lista.length} servicio${lista.length > 1 ? "s" : ""}` : ""}`}
                   aria-pressed={esSel}
-                  className={`flex h-12 min-w-0 flex-col overflow-hidden border-b border-r border-line px-1 py-px text-left sm:h-[107px] sm:py-1 ${esSel ? "bg-green-soft" : ""} ${c.delMes ? "" : "opacity-45"}`}
+                  className={`flex h-12 min-w-0 flex-col overflow-hidden border-b border-r border-line px-1 py-px text-left sm:h-[107px] sm:py-1 ${esSel ? "bg-green-soft" : ""} ${c.delMes ? "" : "bg-track text-mute"}`}
                 >
-                  <span className={`grid size-5 shrink-0 place-items-center rounded-full text-xs font-extrabold ${esHoy ? "bg-primary text-bg" : ""}`}>{c.dia}</span>
+                  <span className={`grid size-5 shrink-0 place-items-center rounded-full text-xs font-extrabold ${esHoy ? "bg-primary text-primary-foreground" : ""}`}>{c.dia}</span>
                   {/* Móvil: solo iconos; escritorio: icono + título */}
                   <span className="flex gap-0.5 sm:hidden">
                     {lista.slice(0, lista.length > 3 ? 2 : 3).map((ev) => (
@@ -399,10 +400,23 @@ export function CalendarioServicios({ titulo, eventos, hoy, guardar, eliminar }:
                 <span className="mt-1 block text-xs font-normal text-mute">Si cambias la fecha, las demás se recorren los mismos días.</span>
               </label>
             )}
-            <label className="flex min-h-11 items-center gap-3 text-sm font-semibold">
-              <input type="checkbox" name="avisar" defaultChecked={forma.evento?.avisar_residentes ?? true} className="size-5 accent-green" />
-              Avisar a los residentes (notificación y recordatorio el día anterior)
-            </label>
+            <fieldset className="space-y-1 rounded-xl border-2 border-line p-3">
+              <legend className="px-1 text-sm font-extrabold">Recordatorio a los residentes</legend>
+              <p className="text-xs text-mute">Se envía un recordatorio el día anterior. Si cancelas el servicio, también se avisa. Sin ningún medio marcado, no se avisa.</p>
+              <label className="flex min-h-11 items-center gap-3 text-sm font-semibold">
+                <input type="checkbox" name="aviso_app" defaultChecked={forma.evento ? forma.evento.avisar_residentes && forma.evento.aviso_app !== false : true} className="size-5 accent-green" />
+                En la aplicación (notificación en el celular)
+              </label>
+              <label className="flex min-h-11 items-center gap-3 text-sm font-semibold">
+                <input type="checkbox" name="aviso_correo" defaultChecked={!!forma.evento?.avisar_residentes && !!forma.evento?.aviso_correo} className="size-5 accent-green" />
+                Por correo
+              </label>
+              <label className="block text-sm font-semibold">
+                Mensaje del recordatorio (opcional)
+                <textarea name="aviso_mensaje" rows={2} maxLength={300} defaultValue={forma.evento?.aviso_mensaje ?? ""} placeholder="Ej. Por favor no estaciones autos frente a las áreas verdes." className={`${campo} py-2`} />
+                <span className="mt-1 block text-xs font-normal text-mute">Va junto con la fecha, la hora y el lugar.</span>
+              </label>
+            </fieldset>
             <div className="flex flex-wrap gap-2">
               <button disabled={pendiente} className="min-h-11 flex-1 rounded-lg border-2 border-navy bg-green px-4 font-extrabold text-tinta-fija disabled:opacity-60">
                 {pendiente ? "Guardando…" : "Guardar"}

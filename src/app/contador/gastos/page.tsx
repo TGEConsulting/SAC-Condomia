@@ -4,6 +4,7 @@ import { urlsFirmadas } from "@/lib/fotos";
 import { mxn, MESES_LARGO } from "@/lib/finanzas";
 import { Miniatura } from "@/app/miniatura";
 import { celda, Etiqueta, Tabla, Titulo } from "@/app/admin/ui";
+import { FilaCorta } from "@/app/renglon";
 
 export const metadata = { title: "Gastos · Contador" };
 
@@ -100,6 +101,7 @@ export default async function GastosContador({
       <Tabla columnas={["Fecha", "Concepto", "Categoría", "Monto", "Estado", "Pago", "Comprobante"]} vacio="No hay gastos con este filtro.">
         {gastos.map((g) => (
           <tr key={g.id}>
+            <FilaCorta titulo={g.concepto} detalle={[fechaCorta(`${g.fecha}T12:00:00`), g.categorias_gasto?.nombre].filter(Boolean).join(" · ")} valor={mxn(Number(g.monto))} estado={<Etiqueta tono={g.estado === "aprobado" && !g.pagado_en ? "ambar" : TONO[g.estado]}>{g.estado === "aprobado" ? (g.pagado_en ? "Pagado" : "Sin pagar") : (ESTADO[g.estado] ?? g.estado)}</Etiqueta>} />
             <td className={celda}>{fechaCorta(`${g.fecha}T12:00:00`)}</td>
             <td className={celda}>
               <div>

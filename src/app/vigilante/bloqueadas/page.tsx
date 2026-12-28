@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { contextoRol } from "@/lib/contexto";
 
 export const metadata = { title: "Unidades bloqueadas · Vigilancia" };
@@ -11,9 +10,6 @@ export default async function UnidadesBloqueadas() {
 
   return (
     <>
-      <Link href="/vigilante" className="inline-flex min-h-11 items-center text-sm underline">
-        ← Inicio
-      </Link>
       <h1 className="flex items-center justify-between text-2xl">
         Unidades bloqueadas
         <span className="rounded-full bg-orange px-3 py-1 text-lg text-tinta-fija">{unidades.length}</span>

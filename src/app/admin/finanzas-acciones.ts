@@ -234,7 +234,9 @@ export async function generarExtraordinaria(formData: FormData) {
 export async function registrarPago(cuotaId: string, formData: FormData) {
   const { supabase, condominioId } = await contextoAdmin();
   const dinero = (n: number) => n.toLocaleString("es-MX", { style: "currency", currency: "MXN" });
-  const ruta = `/admin/cobranza/${cuotaId}`;
+  // Desde el estado de cuenta de la unidad («Cobrar») se vuelve a esa misma página.
+  const volver = texto(formData, "volver");
+  const ruta = /^\/admin\/cobranza\/unidad\/[^/?#]+$/.test(volver) ? volver : `/admin/cobranza/${cuotaId}`;
   const fecha = texto(formData, "fecha");
   if (!fechaOk(fecha)) aviso(ruta, "error", "Fecha inválida.");
   const delSaldo = texto(formData, "saldo_favor"); // "si" | "no" | "" (la unidad no tiene saldo a favor)
@@ -300,12 +302,19 @@ export async function aplicarSaldoFavor(cuotaId: string) {
 }
 
 /** Pago anticipado: el depósito entra al banco como ingreso y queda como saldo a favor de la unidad para aplicarlo después a sus cuotas. */
+/** Vuelve al estado de cuenta de la unidad si el formulario se envió desde ahí; si no, a Cobranza. */
+function rutaUnidad(formData: FormData): string {
+  const volver = texto(formData, "volver");
+  return /^\/admin\/cobranza\/unidad\/[^/?#]+$/.test(volver) ? volver : "/admin/cobranza";
+}
+
 export async function registrarPagoAnticipado(formData: FormData) {
   const { supabase, condominioId } = await contextoAdmin();
+  const ruta = rutaUnidad(formData);
   const unidad = texto(formData, "unidad");
   const monto = numero(formData, "monto");
   const fecha = texto(formData, "fecha");
-  if (!unidad || !(monto > 0) || !fechaOk(fecha)) aviso("/admin/cobranza", "error", "Revisa la unidad, el monto y la fecha.");
+  if (!unidad || !(monto > 0) || !fechaOk(fecha)) aviso(ruta, "error", "Revisa la unidad, el monto y la fecha.");
   const { error } = await supabase.rpc("registrar_pago_anticipado", {
     p_condominio: condominioId,
     p_unidad: unidad,
@@ -315,9 +324,10 @@ export async function registrarPagoAnticipado(formData: FormData) {
     p_nota: texto(formData, "nota") || null,
   });
   revalidatePath("/admin/cobranza");
+  revalidatePath(ruta);
   revalidatePath("/admin/finanzas");
-  if (error) aviso("/admin/cobranza", "error", mensajeDe(error));
-  aviso("/admin/cobranza", "ok", `Pago anticipado de ${monto.toLocaleString("es-MX", { style: "currency", currency: "MXN" })} registrado como saldo a favor de la unidad ${unidad}.`);
+  if (error) aviso(ruta, "error", mensajeDe(error));
+  aviso(ruta, "ok", `Pago anticipado de ${monto.toLocaleString("es-MX", { style: "currency", currency: "MXN" })} registrado como saldo a favor de la unidad ${unidad}.`);
 }
 
 /** Confirma el pago de la cuota (total o parcial): genera su recibo con folio pero NO cuenta como ingreso. */
@@ -335,7 +345,7 @@ export async function confirmarSinAbonar(cuotaId: string, formData: FormData) {
 /** Cobro de tags vehiculares o peatonales: una cuota por unidad (cantidad × precio), sin chocar con la cuota ordinaria del mes. */
 export async function cobrarTags(formData: FormData) {
   const { supabase, condominioId } = await contextoAdmin();
-  const ruta = "/admin/cobranza";
+  const ruta = rutaUnidad(formData);
   const clase = texto(formData, "clase") === "peatonal" ? "peatonal" : "vehicular";
   const precio = numero(formData, "precio");
   const cantidadBase = Math.max(1, Math.floor(numero(formData, "cantidad")) || 1);
@@ -367,10 +377,11 @@ export async function cobrarTags(formData: FormData) {
   }));
   const { error } = await supabase.from("cuotas").insert(filas);
   revalidatePath(ruta);
+  revalidatePath("/admin/cobranza");
   revalidatePath("/admin");
   if (error) aviso(ruta, "error", "No se pudieron crear los cobros de tags. Intenta de nuevo.");
   const total = filas.reduce((t, x) => t + x.monto, 0);
-  aviso(ruta, "ok", `Se crearon ${filas.length} cobros de tag ${clase} por ${total.toLocaleString("es-MX", { style: "currency", currency: "MXN" })}. Búscalos en la tabla con el filtro «Con saldo».`);
+  aviso(ruta, "ok", `Se crearon ${filas.length} cobros de tag ${clase} por ${total.toLocaleString("es-MX", { style: "currency", currency: "MXN" })}. ${ruta === "/admin/cobranza" ? "Búscalos en la tabla con el filtro «Con saldo»." : "Ya aparecen en el estado de cuenta."}`);
 }
 
 export async function editarCuota(cuotaId: string, formData: FormData) {
@@ -438,6 +449,23 @@ export async function crearGasto(formData: FormData) {
   const fecha = texto(formData, "fecha");
   if (concepto.length < 3 || !(monto > 0) || !fechaOk(fecha)) aviso("/admin/gastos", "error", "Revisa el concepto, el monto y la fecha.");
   const f = await fondoDe(supabase, condominioId, formData, "/admin/gastos");
+  // Si no estaba la categoría, se crea aquí mismo (o se reutiliza una con el mismo nombre).
+  let categoriaId = texto(formData, "categoria") || null;
+  const nuevaNombre = texto(formData, "nueva_categoria");
+  if (nuevaNombre) {
+    const nuevaTipo = texto(formData, "nueva_tipo");
+    if (nuevaNombre.length < 2 || !["fijo", "variable", "otro"].includes(nuevaTipo)) aviso("/admin/gastos", "error", "Revisa el nombre y el tipo de la categoría nueva.");
+    const { data: existente } = await supabase.from("categorias_gasto").select("id, activa").eq("condominio_id", condominioId).ilike("nombre", nuevaNombre.replace(/[%_\\]/g, "\\$&")).maybeSingle();
+    if (existente) {
+      categoriaId = existente.id as string;
+      if (!existente.activa) await supabase.from("categorias_gasto").update({ activa: true }).eq("id", categoriaId).eq("condominio_id", condominioId);
+    } else {
+      const { data: creada, error: errCat } = await supabase.from("categorias_gasto").insert({ condominio_id: condominioId, nombre: nuevaNombre, tipo: nuevaTipo, orden: 50 }).select("id").single();
+      if (errCat || !creada) aviso("/admin/gastos", "error", "No se pudo crear la categoría nueva.");
+      categoriaId = creada!.id as string;
+    }
+    revalidatePath("/admin/gastos/categorias");
+  }
   const { error } = await supabase.from("gastos").insert({
     fondo: f.fondo,
     proyecto_id: f.proyecto_id,
@@ -446,7 +474,7 @@ export async function crearGasto(formData: FormData) {
     concepto,
     monto,
     fecha,
-    categoria_id: texto(formData, "categoria") || null,
+    categoria_id: categoriaId,
     proveedor: texto(formData, "proveedor") || null,
     referencia: texto(formData, "referencia") || null,
     cuenta_id: texto(formData, "cuenta") || null,
@@ -486,12 +514,14 @@ export async function aprobarGasto(id: string, formData: FormData) {
   aviso("/admin/gastos", "ok", "Gasto aprobado. Márcalo como pagado cuando salga el dinero.");
 }
 
-/** El Presidente rechaza el gasto; queda en el historial como rechazado. */
-export async function rechazarGasto(id: string) {
+/** El Presidente rechaza el gasto con su motivo; queda en el historial como rechazado y la administración lee por qué. */
+export async function rechazarGasto(id: string, formData: FormData) {
   const { supabase, user, condominioId } = await contextoPresidente();
+  const motivo = texto(formData, "motivo").slice(0, 300);
+  if (motivo.length < 5) aviso("/admin/gastos", "error", "Escribe el motivo del rechazo para que la administración sepa qué corregir.");
   const { data, error } = await supabase
     .from("gastos")
-    .update({ estado: "rechazado", resuelto_por: user.id, resuelto_en: new Date().toISOString() })
+    .update({ estado: "rechazado", resuelto_por: user.id, resuelto_en: new Date().toISOString(), motivo_rechazo: motivo })
     .eq("id", id)
     .eq("condominio_id", condominioId)
     .eq("estado", "pendiente")
@@ -500,7 +530,7 @@ export async function rechazarGasto(id: string) {
   revalidatePath("/admin");
   if (error) aviso("/admin/gastos", "error", mensajeDe(error));
   if (!data?.length) aviso("/admin/gastos", "error", "El gasto ya estaba resuelto.");
-  aviso("/admin/gastos", "ok", "Gasto rechazado.");
+  aviso("/admin/gastos", "ok", "Gasto rechazado. La administración ya puede leer el motivo.");
 }
 
 export async function marcarGastoPagado(id: string, formData: FormData) {
@@ -524,25 +554,101 @@ export async function crearCategoria(formData: FormData) {
   aviso("/admin/gastos/categorias", "ok", "Categoría creada.");
 }
 
+/**
+ * Agrega una categoría desde Presupuesto → Capturar con su presupuesto mensual del año.
+ * Si ya existe una con el mismo nombre (aunque esté desactivada), la activa con el tipo elegido y le pone ese presupuesto.
+ */
+export async function crearCategoriaPresupuesto(anio: number, formData: FormData) {
+  const { supabase, condominioId } = await contextoAdmin();
+  const ruta = `/admin/presupuesto?vista=captura&anio=${anio}`;
+  const nombre = texto(formData, "nombre");
+  const tipo = texto(formData, "tipo");
+  const monto = Math.max(0, numero(formData, "monto") || 0);
+  if (nombre.length < 2 || !["fijo", "variable", "otro"].includes(tipo)) aviso(ruta, "error", "Revisa el nombre y el tipo.");
+  const { data: existente } = await supabase.from("categorias_gasto").select("id").eq("condominio_id", condominioId).ilike("nombre", nombre).maybeSingle();
+  let id = existente?.id as string | undefined;
+  if (id) {
+    // Respeta el tipo elegido (fijo, variable u otro) aunque la categoría ya existiera con otro.
+    await supabase.from("categorias_gasto").update({ activa: true, tipo }).eq("id", id).eq("condominio_id", condominioId);
+  } else {
+    const { data, error } = await supabase.from("categorias_gasto").insert({ condominio_id: condominioId, nombre, tipo, orden: 50 }).select("id").single();
+    if (error || !data) aviso(ruta, "error", "No se pudo crear la categoría.");
+    id = data!.id;
+  }
+  const { error } = await supabase.from("presupuestos").upsert({ condominio_id: condominioId, anio, categoria_id: id, monto_mensual: monto }, { onConflict: "condominio_id,anio,categoria_id" });
+  revalidatePath("/admin/presupuesto");
+  revalidatePath("/admin/gastos/categorias");
+  revalidatePath("/admin/finanzas");
+  revalidatePath("/contador/finanzas");
+  if (error) aviso(ruta, "error", "La categoría quedó creada, pero no se pudo guardar su presupuesto.");
+  aviso(ruta, "ok", existente ? `«${nombre}» ya existía: quedó activa como gasto ${tipo === "otro" ? "de otros egresos" : tipo} con ${monto.toLocaleString("es-MX", { style: "currency", currency: "MXN" })} al mes.` : `Categoría «${nombre}» agregada al presupuesto ${anio}.`);
+}
+
+/** Quita una categoría del presupuesto de un año. La categoría y sus gastos siguen en Gastos. */
+export async function quitarDelPresupuesto(anio: number, categoriaId: string) {
+  const { supabase, condominioId } = await contextoAdmin();
+  const ruta = `/admin/presupuesto?vista=captura&anio=${anio}`;
+  const { data, error } = await supabase
+    .from("presupuestos")
+    .delete()
+    .eq("condominio_id", condominioId)
+    .eq("anio", anio)
+    .eq("categoria_id", categoriaId)
+    .select("categorias_gasto(nombre)");
+  revalidatePath("/admin/presupuesto");
+  revalidatePath("/admin/finanzas");
+  revalidatePath("/contador/finanzas");
+  if (error) aviso(ruta, "error", "No se pudo quitar la categoría del presupuesto.");
+  const nombre = (data?.[0] as { categorias_gasto?: { nombre?: string } | null } | undefined)?.categorias_gasto?.nombre;
+  aviso(ruta, "ok", nombre ? `«${nombre}» se quitó del presupuesto ${anio}.` : "La categoría se quitó del presupuesto.");
+}
+
 export async function alternarCategoria(id: string, activa: boolean) {
   const { supabase, condominioId } = await contextoAdmin();
   await supabase.from("categorias_gasto").update({ activa }).eq("id", id).eq("condominio_id", condominioId);
   revalidatePath("/admin/gastos/categorias");
 }
 
+/**
+ * Elimina una categoría que no tiene ningún gasto registrado (ni partidas ni gastos programados).
+ * Una con movimientos solo se desactiva, para no perder la clasificación de los reportes.
+ */
+export async function eliminarCategoria(id: string, formData: FormData) {
+  const { supabase, condominioId } = await contextoAdmin();
+  const anio = texto(formData, "anio");
+  const ruta = /^\d{4}$/.test(anio) ? `/admin/gastos/categorias?anio=${anio}` : "/admin/gastos/categorias";
+  const [{ count: gastos }, { count: partidas }, { count: programados }] = await Promise.all([
+    supabase.from("gastos").select("id", { count: "exact", head: true }).eq("condominio_id", condominioId).eq("categoria_id", id),
+    supabase.from("gasto_partidas").select("id", { count: "exact", head: true }).eq("condominio_id", condominioId).eq("categoria_id", id),
+    supabase.from("gastos_programados").select("id", { count: "exact", head: true }).eq("condominio_id", condominioId).eq("categoria_id", id),
+  ]);
+  if ((gastos ?? 0) + (partidas ?? 0) > 0) aviso(ruta, "error", "La categoría tiene gastos registrados; desactívala en lugar de eliminarla.");
+  if ((programados ?? 0) > 0) aviso(ruta, "error", "La categoría se usa en el programa de gastos; cámbiala ahí antes de eliminarla.");
+  const { data, error } = await supabase.from("categorias_gasto").delete().eq("id", id).eq("condominio_id", condominioId).select("nombre");
+  revalidatePath("/admin/gastos/categorias");
+  revalidatePath("/admin/gastos");
+  if (error || !data?.length) aviso(ruta, "error", "No se pudo eliminar la categoría.");
+  aviso(ruta, "ok", `Categoría «${data![0].nombre}» eliminada.`);
+}
+
 export async function guardarPresupuesto(anio: number, formData: FormData) {
   const { supabase, condominioId } = await contextoAdmin();
   const { data: cats } = await supabase.from("categorias_gasto").select("id").eq("condominio_id", condominioId);
-  const filas = (cats ?? []).map((c) => ({
+  // Solo las categorías que vienen en el formulario (las activas): las demás conservan su presupuesto.
+  const filas = (cats ?? []).filter((c) => formData.has(`cat_${c.id}`)).map((c) => ({
     condominio_id: condominioId,
     anio,
     categoria_id: c.id,
     monto_mensual: Math.max(0, numero(formData, `cat_${c.id}`) || 0),
   }));
   const { error } = await supabase.from("presupuestos").upsert(filas, { onConflict: "condominio_id,anio,categoria_id" });
-  revalidatePath("/admin/gastos/presupuesto");
-  if (error) aviso(`/admin/gastos/presupuesto?anio=${anio}`, "error", "No se pudo guardar el presupuesto.");
-  aviso(`/admin/gastos/presupuesto?anio=${anio}`, "ok", "Presupuesto guardado.");
+  // El mismo presupuesto se ve en Finanzas → Presupuesto (administración, contador y comité).
+  revalidatePath("/admin/presupuesto");
+  revalidatePath("/admin/finanzas");
+  revalidatePath("/contador/finanzas");
+  revalidatePath("/residente/comite");
+  if (error) aviso(`/admin/presupuesto?vista=captura&anio=${anio}`, "error", "No se pudo guardar el presupuesto.");
+  aviso(`/admin/presupuesto?vista=captura&anio=${anio}`, "ok", "Presupuesto guardado.");
 }
 
 // ---------------- Importar gastos desde Excel o CSV ----------------
@@ -791,4 +897,62 @@ export async function dividirGasto(gastoId: string, formData: FormData) {
   revalidatePath(ruta);
   if (error) aviso(ruta, "error", mensajeDe(error));
   aviso(ruta, "ok", partidas.length ? `Gasto dividido en ${partidas.length} partidas.` : "Se quitó la división; el gasto vuelve a contar completo en un solo fondo.");
+}
+
+/** Ruta de regreso a la lista de gastos conservando filtros, orden y página. */
+const rutaGastos = (formData: FormData) => {
+  const volver = texto(formData, "volver");
+  return /^\/admin\/gastos(\?[\w=&%.-]*)?$/.test(volver) ? volver : "/admin/gastos";
+};
+
+/**
+ * Modifica un gasto mientras no se haya pagado: uno pendiente lo cambia cualquier administrador; uno aprobado, solo el Presidente.
+ * Si el gasto está dividido en partidas, el monto se cambia desde sus partidas.
+ */
+export async function modificarGasto(id: string, formData: FormData) {
+  const { supabase, condominioId, presidente } = await contextoAdmin();
+  const ruta = rutaGastos(formData);
+  const { data: g } = await supabase.from("gastos").select("estado, pagado_en, monto, gasto_partidas(id)").eq("id", id).eq("condominio_id", condominioId).maybeSingle();
+  if (!g) aviso(ruta, "error", "No se encontró el gasto.");
+  const gasto = g as { estado: string; pagado_en: string | null; monto: number; gasto_partidas: { id: string }[] };
+  if (gasto.pagado_en) aviso(ruta, "error", "El gasto ya se pagó; no se puede modificar.");
+  if (gasto.estado === "rechazado") aviso(ruta, "error", "El gasto está cancelado.");
+  if (gasto.estado === "aprobado" && !presidente) aviso(ruta, "error", "Un gasto aprobado solo lo modifica el Presidente.");
+  const concepto = texto(formData, "concepto");
+  const fecha = texto(formData, "fecha");
+  const monto = gasto.gasto_partidas.length ? Number(gasto.monto) : numero(formData, "monto");
+  if (!concepto || !fechaOk(fecha) || !(monto > 0)) aviso(ruta, "error", "Revisa el concepto, la fecha y el monto.");
+  const { data, error } = await supabase
+    .from("gastos")
+    .update({ concepto, fecha, monto, proveedor: texto(formData, "proveedor") || null, referencia: texto(formData, "referencia") || null })
+    .eq("id", id)
+    .eq("condominio_id", condominioId)
+    .eq("estado", gasto.estado)
+    .is("pagado_en", null)
+    .select("id");
+  revalidatePath("/admin/gastos");
+  revalidatePath("/admin/finanzas");
+  if (error) aviso(ruta, "error", mensajeDe(error));
+  if (!data?.length) aviso(ruta, "error", "El gasto cambió mientras lo editabas. Revisa y vuelve a intentar.");
+  aviso(ruta, "ok", `Gasto «${concepto}» modificado.`);
+}
+
+/** Cancela un gasto aprobado que todavía no se paga (solo el Presidente). Deja de contar en los reportes. */
+export async function cancelarGasto(id: string, formData: FormData) {
+  const { supabase, user, condominioId } = await contextoPresidente();
+  const ruta = rutaGastos(formData);
+  const { data, error } = await supabase
+    .from("gastos")
+    .update({ estado: "rechazado", resuelto_por: user.id, resuelto_en: new Date().toISOString() })
+    .eq("id", id)
+    .eq("condominio_id", condominioId)
+    .eq("estado", "aprobado")
+    .is("pagado_en", null)
+    .select("id");
+  revalidatePath("/admin/gastos");
+  revalidatePath("/admin/finanzas");
+  revalidatePath("/admin");
+  if (error) aviso(ruta, "error", mensajeDe(error));
+  if (!data?.length) aviso(ruta, "error", "El gasto ya se pagó o ya estaba cancelado.");
+  aviso(ruta, "ok", "Gasto cancelado; ya no cuenta en los reportes.");
 }

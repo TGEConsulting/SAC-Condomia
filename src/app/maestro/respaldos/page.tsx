@@ -6,6 +6,7 @@ import { Aviso, botonPrimario, celda, Tabla } from "@/app/admin/ui";
 import { desconectarOneDrive, respaldarAhora, respaldarOneDriveAhora } from "../respaldos-acciones";
 import { oneDriveConfigurado } from "@/lib/onedrive";
 import { CARPETA_RAIZ, type ResultadoOneDrive } from "@/lib/respaldo-onedrive";
+import { FilaCorta } from "@/app/renglon";
 
 export const metadata = { title: "Respaldos · Panel maestro" };
 export const maxDuration = 60;
@@ -79,6 +80,7 @@ export default async function Respaldos({ searchParams }: { searchParams: Promis
       <Tabla columnas={["Respaldo", "Fecha", "Tamaño", ""]} vacio="Aún no hay respaldos.">
         {lista.map((f) => (
           <tr key={f.name}>
+            <FilaCorta titulo={f.created_at ? fechaHora(f.created_at) : f.name} detalle={f.metadata?.size ? `${Math.round(Number(f.metadata.size) / 1024)} KB` : undefined} />
             <td className={`${celda} break-all`}>{f.name}</td>
             <td className={celda}>{f.created_at ? fechaHora(f.created_at) : "—"}</td>
             <td className={celda}>{f.metadata?.size ? `${Math.round(Number(f.metadata.size) / 1024)} KB` : "—"}</td>

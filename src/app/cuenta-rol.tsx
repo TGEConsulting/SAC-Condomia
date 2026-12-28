@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Enlace as Link } from "@/app/enlace";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Salir } from "@/app/salir";
 import { PushBoton } from "@/app/residente/push-boton";

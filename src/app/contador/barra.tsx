@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import Link from "next/link";
+import { EnlaceMenu as Link } from "../enlace-menu";
 import { usePathname } from "next/navigation";
 import { CalendarDays, ChartColumn, ChevronDown, CreditCard, Wallet } from "lucide-react";
 import { Salir } from "@/app/salir";
@@ -87,7 +87,7 @@ export function BarraContador({ condominio, logo, navidad, nombre, esSuperadmin 
               aria-label={`Cuenta de ${nombre || "Contador"}`}
               className="flex min-h-11 cursor-pointer touch-manipulation list-none items-center gap-2 rounded-full py-1 pl-1 pr-2 hover:bg-track focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue active:bg-track [&::-webkit-details-marker]:hidden"
             >
-              <span className="grid size-9 place-items-center rounded-full bg-primary text-sm font-extrabold text-bg">{iniciales}</span>
+              <span className="grid size-9 place-items-center rounded-full bg-primary text-sm font-extrabold text-primary-foreground">{iniciales}</span>
               <span className="hidden text-left leading-tight lg:block">
                 <span className="block max-w-40 truncate text-sm font-extrabold">{nombre || "Contador"}</span>
                 <span className="block text-xs text-mute">Contador · solo lectura</span>

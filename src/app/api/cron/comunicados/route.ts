@@ -5,7 +5,7 @@ import { despacharPush } from "@/lib/push";
 import { avisarAdministradores } from "@/lib/aviso-admin";
 
 /**
- * Comunicados programados. Vercel Cron la invoca a diario a las 9:00 hora de México (ver vercel.json)
+ * Comunicados programados. Vercel Cron la invoca a diario a las 6:00 y a las 9:00 hora de México (ver vercel.json)
  * con `Authorization: Bearer $CRON_SECRET`: publica los comunicados cuya fecha ya llegó, avisa en la
  * aplicación a todas las cuentas activas y, si se pidió, los envía por correo (cuentas y directorio).
  */
