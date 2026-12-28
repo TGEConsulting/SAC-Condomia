@@ -150,7 +150,7 @@ class VozTest {
     fun siCierraCondomiaCuelga() {
         abreCondomia()
         autorizaHablando()
-        val tarea = c.getSystemService(ActivityManager::class.java).appTasks.first { it.taskInfo.baseIntent.component?.className == MainActivity::class.java.name }
+        val tarea = c.getSystemService(ActivityManager::class.java).appTasks.first { it.taskInfo?.baseIntent?.component?.className == MainActivity::class.java.name }
         tarea.finishAndRemoveTask()
         espera("que la casa salga", 10000) { sala!!.remoteParticipants.isEmpty() }
         espera("que suelte el micrófono", 3000) { aviso(Avisos.HABLANDO) == null }
