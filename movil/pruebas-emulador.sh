@@ -88,6 +88,9 @@ adb logcat -d -b events | grep -E 'notification_alert.*condomia' | cut -c 1-200 
 # Toda la corrida, sin las líneas de cada error: el fallo puede estar al principio.
 adb logcat -d -s Caseta WebRtcAudioRecordExternal:W TestRunner:I NotificationService RingtonePlayer Ringtone:W MediaPlayer:W MediaPlayerNative:W | grep -vE 'TestRunner: +at |granting content' | cut -c 1-200 | tail -600 || true
 if ! grep -qE '^OK \(' resultados/pruebas.txt; then
+  echo '== Qué pantallas se abrieron y se cerraron'
+  adb logcat -d -b events -v time | grep -E 'wm_(create|finish|destroy|new_intent|task_removed|task_to_front|set_resumed|stop|on_top)[a-z_]*' | grep -E 'condomia|wm_task' | cut -c 1-220 | tail -400 || true
+  grep -E 'ActivityTaskManager|ActivityManager: .*condomia' resultados/registro.txt | cut -c 1-260 | tail -300 || true
   echo '== Cierres inesperados'
   adb shell dumpsys activity exit-info "$paquete" | grep -E 'reason=|description=|timestamp=' | head -30 || true
   grep -E 'ActivityManager: (Killing|Process|Force)|lowmemorykiller|lmkd|[Rr]ender(er)? process|F DEBUG|FATAL' resultados/registro.txt | cut -c 1-260 | tail -40 || true
