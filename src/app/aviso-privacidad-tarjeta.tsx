@@ -35,6 +35,10 @@ export function TarjetaPrivacidad({ fecha, correo }: { fecha: string; correo: st
           <strong>Convenios de pago, si pides uno:</strong> guardamos el plan, tu firma y desde dónde firmaste.
         </li>
         <li>
+          <strong>Repartidores, si tu condominio los registra:</strong> la caseta anota su nombre y su placa y toma foto de su INE, que solo ve la
+          administración.
+        </li>
+        <li>
           <strong>Vigilancia:</strong> el aviso ahora detalla qué ve el vigilante.
         </li>
       </ul>

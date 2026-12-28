@@ -41,6 +41,9 @@ export function plantillaCambioPrivacidad(o: { nombre: string }) {
     ${seccion("Si pides un convenio de pago", [
       "Guardamos el adeudo, el plan de pagos, tu nombre y correo, tu firma, y la fecha, la dirección IP y el navegador desde donde firmaste. Los ven los propietarios de la casa, la administración y quien lo autoriza.",
     ])}
+    ${seccion("Si tu condominio registra a los repartidores", [
+      "La caseta anota su nombre, la empresa, la casa, la hora y la placa, y toma foto de la placa y de su INE. <strong>La foto de la INE solo la ve la administración.</strong> Se conserva 90 días.",
+    ])}
     ${seccion("En todos los condominios", [
       "El aviso ahora detalla qué ve el vigilante: los pases de visita pendientes; las visitas que están dentro y las que ingresaron en los últimos 7 días, con la foto de la placa; los paquetes; los proveedores autorizados; y qué casas tienen restringidos los pases y la paquetería, sin ver saldos.",
     ])}

@@ -58,6 +58,12 @@ export default function Privacidad() {
             les toma además una <strong>fotografía de su identificación oficial (INE)</strong>.
           </li>
           <li>
+            Repartidores y personas que entregan o dan un servicio, cuando la caseta los registra: nombre y apellido, empresa de
+            mensajería, casa a la que van, hora de llegada, <strong>fotografía de su identificación oficial (INE)</strong> y, si llegan
+            en vehículo, la placa y su fotografía. La fotografía de la INE solo la ve la administración. Lo demás lo pueden ver la
+            caseta, la administración y las cuentas de la casa. Se conserva 90 días.
+          </li>
+          <li>
             Interfón de caseta, si tu condominio lo usa: guardamos las llamadas de la caseta a tu casa (quién llega, motivo, hora,
             respuesta y qué cuenta respondió) y los mensajes, escritos o de voz, entre la caseta y tu casa, para autorizar entradas y
             comunicarte con la caseta. De un mensaje de voz guardamos el audio y, si tu teléfono lo pudo convertir, el texto de lo que
@@ -118,7 +124,7 @@ export default function Privacidad() {
       <Seccion titulo="3. Finalidades">
         <p>
           <strong>Necesarias para el servicio:</strong> crear y administrar tu cuenta e inscripción; controlar accesos,
-          visitas y proveedores, incluida la verificación de identidad de visitantes sin pase por motivos de seguridad;
+          visitas, entregas y proveedores, incluida la verificación de identidad de visitantes sin pase y de repartidores por motivos de seguridad;
           gestionar paquetería, incidencias, reservaciones, asambleas, encuestas, mantenimiento y documentos; llevar la
           cobranza, emitir recibos y estados de cuenta y conciliar pagos; enviarte avisos y recordatorios (en la
           aplicación, por notificaciones al teléfono y por correo); generar bitácoras de seguridad y de auditoría; dar
@@ -165,7 +171,7 @@ export default function Privacidad() {
         <ul className="list-disc space-y-1 pl-6">
           <li>Cuenta e inscripciones: mientras estén activas, y hasta 12 meses después de la baja.</li>
           <li>Bitácoras de visitas, paquetería y rondas, y alertas SOS: 90 días.</li>
-          <li>Fotografías de placas, de la INE de visitantes sin pase, de incidencias, de paquetería y de rondas: 90 días.</li>
+          <li>Fotografías de placas, de la INE de visitantes sin pase y de repartidores, de incidencias, de paquetería y de rondas: 90 días.</li>
           <li>Registros de cobranza, pagos y estados de cuenta: 5 años, por obligaciones contables.</li>
           <li>Recordatorios de cobranza: 12 meses.</li>
           <li>Respuestas de encuestas, bitácora de cambios, registro de ingresos y historial de notificaciones: 24 meses.</li>
