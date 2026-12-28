@@ -49,7 +49,7 @@ Menú lateral: **Resumen, Visitas, Paquetería, Incidencias, Rondas, Comunicados
 - **Resumen:** visitas del día, paquetería pendiente, incidencias abiertas, morosidad y reservaciones por aprobar; alertas de seguridad (incluye SOS), gráfica de morosidad de 6 meses, comunicados y reservaciones.
 - **Incidencias:** avanza el estado, **asigna un proveedor** y revisa su evidencia. Una vez resuelta, la cierras.
 - **Comunicados:** redacta, publica y pide, si quieres, confirmación de lectura.
-- **Reservaciones:** aprueba o rechaza las solicitudes.
+- **Reservaciones:** aprueba o rechaza las solicitudes. En «Apartar para la Mesa Directiva» reservas un lugar para una junta, sin cuota ni firma del reglamento; ocupa el día completo y no envía avisos.
 - **Unidades:** el catálogo de unidades con su **cuota mensual** (y coeficiente, si lo usas). Puedes pegar la lista desde Excel (`número; cuota`) o aplicar la misma cuota a todas.
 - **Cobranza:**
   - «Generar las cuotas de un mes» crea de una vez la cuota de todas las unidades (omite las que ya la tienen). También hay **cuotas extraordinarias** (mismo monto o repartidas por coeficiente) y cuotas individuales.

@@ -55,7 +55,7 @@ export default async function Configuracion({ searchParams }: { searchParams: Pr
         <h2 className="text-xl">Lugares para reservar</h2>
         <p className="text-sm text-mute">Son las opciones que los residentes ven al solicitar una reservación (salón, alberca, asador…). Quitar un lugar no borra las reservaciones que ya se hicieron.</p>
         <p className="text-sm text-mute">Si un lugar tiene reglamento, el residente debe leerlo y firmar de enterado con su nombre para poder apartar. El reglamento se elige entre los documentos publicados para residentes en <Link href="/admin/documentos" className="font-semibold underline">Documentos</Link>.</p>
-        <p className="text-sm text-mute">Al apartar un lugar se genera sola una cuota extraordinaria para la unidad; cuando se registra su cobro, el apartado pasa a reservado. La parte reembolsable se devuelve cuando el residente entrega el área y tú lo autorizas. Con cuota de $0 el lugar no genera cuota.</p>
+        <p className="text-sm text-mute">Al apartar un lugar se genera sola una cuota extraordinaria para la unidad; cuando se registra su cobro, el apartado pasa a reservado. La parte reembolsable se devuelve cuando el residente entrega el área y tú lo autorizas. Con cuota de $0 el lugar no genera cuota. Los apartados de la Mesa Directiva, que se hacen en Reservaciones, no generan cuota ni piden firma.</p>
         {(areas ?? []).length === 0 ? (
           <p className="text-sm font-semibold">Aún no hay lugares: los residentes no podrán solicitar reservaciones.</p>
         ) : (
