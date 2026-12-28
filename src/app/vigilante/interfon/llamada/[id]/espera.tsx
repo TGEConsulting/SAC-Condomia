@@ -154,7 +154,7 @@ export function EsperaRespuesta({ inicial, ahoraServidor, registro, sinRespuesta
             <CircleCheck aria-hidden size={48} className="shrink-0 text-accent" />
             <div>
               <p className="text-2xl font-extrabold">AUTORIZADO</p>
-              <p className="text-sm">La casa {l.unidad} autorizó a las {l.respondida_en ? hora(l.respondida_en) : ""}.</p>
+              <p className="text-sm">La casa {l.unidad} autorizó a las {l.respondida_en ? hora(l.respondida_en) : ""}.{l.no_antes_en ? ` Antes, a las ${hora(l.no_antes_en)}, había dicho que no.` : ""}</p>
             </div>
           </div>
           {sigueHablando && <p className="text-sm">Pueden seguir hablando. Al registrar la entrada o salir de esta pantalla, se cuelga.</p>}

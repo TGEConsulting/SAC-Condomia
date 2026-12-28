@@ -68,3 +68,26 @@ export async function enviarAudioDesdeCaseta(unidad: string, ruta: string, segun
   avisar();
   return null;
 }
+
+/** Contesta a la casa que llama. Devuelve null si ya puede hablar, o por qué no. */
+export async function contestarACasa(id: string): Promise<string | null> {
+  const { supabase } = await caseta();
+  const { data, error } = await supabase.rpc("interfon_caseta_contestar", { p_devolucion: id });
+  if (error) return mensajeDeError(error, "No se pudo contestar. Intenta de nuevo.");
+  if (data === "ok") return null;
+  return data === "ya_contestada" ? "Ya se contestó en otro equipo de la caseta." : "La casa ya colgó.";
+}
+
+/** Responde sin hablar: ya se fue, o ahora no puede contestar. */
+export async function noAtenderACasa(id: string, motivo: "se_fue" | "ocupada"): Promise<string | null> {
+  const { supabase } = await caseta();
+  const { error } = await supabase.rpc("interfon_caseta_no_atender", { p_devolucion: id, p_motivo: motivo });
+  return error ? mensajeDeError(error, "No se pudo avisar a la casa. Intenta de nuevo.") : null;
+}
+
+/** Cuelga, o cierra la que nadie contestó cuando su tiempo se acaba. */
+export async function colgarACasa(id: string): Promise<void> {
+  const { supabase } = await caseta();
+  await supabase.rpc("interfon_devolucion_terminar", { p_devolucion: id });
+  after(() => terminarVoz(id));
+}

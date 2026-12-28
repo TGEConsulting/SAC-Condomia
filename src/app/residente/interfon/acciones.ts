@@ -62,3 +62,36 @@ export async function enviarAudioDesdeCasa(unidad: string, ruta: string, segundo
   after(() => despacharPush().catch(() => 0));
   return null;
 }
+
+/** La casa llama a la caseta por una llamada anterior. La base comprueba los 30 minutos, el tope y que siga en pie (interfon_casa_llama.sql). */
+export async function llamarCaseta(llamada: string): Promise<string | null> {
+  const { supabase } = await contextoRol(["residente"]);
+  const { error } = await supabase.rpc("interfon_llamar_caseta", { p_llamada: llamada });
+  if (error) return mensajeDeError(error, "No se pudo llamar a la caseta. Intenta de nuevo.");
+  after(() => despacharPush().catch(() => 0));
+  return null;
+}
+
+/** Repite el aviso en la caseta mientras suena; lo pide sola la pantalla. */
+export async function repetirACaseta(id: string): Promise<void> {
+  const { supabase } = await contextoRol(["residente"]);
+  const { error } = await supabase.rpc("interfon_caseta_repetir", { p_devolucion: id });
+  if (!error) after(() => despacharPush().catch(() => 0));
+}
+
+/** Cancela mientras suena, o la cierra si su tiempo ya se acabó. */
+export async function dejarDeLlamar(id: string): Promise<void> {
+  const { supabase } = await contextoRol(["residente"]);
+  await supabase.rpc("interfon_devolucion_terminar", { p_devolucion: id });
+}
+
+/** Autoriza o no mientras dura la llamada que contestó la caseta. */
+export async function responderEnLlamada(id: string, autoriza: boolean): Promise<Respuesta> {
+  const { supabase } = await contextoRol(["residente"]);
+  if (typeof autoriza !== "boolean") return { error: "Falta la respuesta." };
+  const { data, error } = await supabase.rpc("interfon_devolucion_responder", { p_devolucion: id, p_autoriza: autoriza });
+  if (error) return { error: mensajeDeError(error, "No se pudo enviar tu respuesta. Intenta de nuevo.") };
+  // Como en las llamadas de la caseta: al autorizar pueden seguir hablando; con un no, se cuelga.
+  after(() => Promise.all([despacharPush().catch(() => 0), (data as { estado?: string }).estado === "autorizada" ? null : terminarVoz(id)]));
+  return data as Respuesta;
+}

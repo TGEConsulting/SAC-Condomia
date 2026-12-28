@@ -1,0 +1,193 @@
+// La casa llama a la caseta, en navegadores de verdad y contra un LiveKit local. Necesita lo mismo que hablar.mjs; ver correr.sh.
+import { chromium } from "playwright-core";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync } from "node:fs";
+
+const CON = "http://localhost:3100", FOTOS = process.env.FOTOS ?? "resultados", C = "a0000000-0000-0000-0000-000000000001", VOZ = "/tmp/voz-simulada.wav";
+mkdirSync(FOTOS, { recursive: true });
+let bien = 0, mal = 0;
+const ok = (b, que, detalle) => (b ? (bien++, console.log("ok ", que)) : (mal++, console.log("FALLA", que, detalle ?? "")));
+const hasta = async (que, f, seg = 15) => {
+  const fin = Date.now() + seg * 1000;
+  let r;
+  do {
+    r = await f().catch((e) => (console.log("  ", String(e).slice(0, 160)), false));
+    if (r) break;
+    await new Promise((s) => setTimeout(s, 200));
+  } while (Date.now() < fin);
+  ok(r, que);
+  return r;
+};
+const b64 = (o) => Buffer.from(typeof o === "string" ? o : JSON.stringify(o)).toString("base64url");
+function cookies(n, ins) {
+  const sub = `00000000-0000-0000-0000-0000000000${n}`, exp = Math.floor(Date.now() / 1000) + 86400;
+  const access_token = `${b64({ alg: "HS256", typ: "JWT" })}.${b64({ sub, exp, role: "authenticated", aud: "authenticated" })}.${b64("x")}`;
+  const sesion = { access_token, refresh_token: "x", token_type: "bearer", expires_in: 86400, expires_at: exp, user: { id: sub, email: "persona@ejemplo.test", aud: "authenticated", app_metadata: {}, user_metadata: {} } };
+  return [{ name: "sb-localhost-auth-token", value: "base64-" + b64(sesion), url: CON }, { name: "inscripcion_activa", value: `b0000000-0000-0000-0000-0000000000${ins}`, url: CON }];
+}
+const navegadores = [];
+async function persona(n, ins = n) {
+  const args = ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", "--autoplay-policy=no-user-gesture-required", ...(existsSync(VOZ) ? [`--use-file-for-fake-audio-capture=${VOZ}`] : [])];
+  // CHROME: otro navegador, para correrla donde no está Google Chrome.
+  const nav = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME, args: ["--no-sandbox", ...args] } : { channel: "chrome", args });
+  navegadores.push(nav);
+  const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: "es-MX" });
+  await ctx.addCookies(cookies(n, ins));
+  await ctx.addInitScript(() => {
+    window.timbres = 0;
+    const crear = AudioContext.prototype.createBufferSource;
+    AudioContext.prototype.createBufferSource = function () {
+      window.timbres++;
+      return crear.call(this);
+    };
+  });
+  const p = await ctx.newPage();
+  p.on("pageerror", (e) => console.log(`  [${n}] error de página:`, String(e).slice(0, 300)));
+  return p;
+}
+const base = (sql) => execFileSync("psql", ["-X", "-q", "-A", "-t", "-v", "ON_ERROR_STOP=1", "-c", sql], { encoding: "utf8" }).trim();
+const voz = (p, fase) => () => p.locator(`[data-voz="${fase}"]`).isVisible();
+const boton = (p, name) => p.getByRole("button", { name, exact: true });
+const texto = (p, t) => () => p.getByText(t).first().isVisible();
+const foto = (p, n) => p.screenshot({ path: `${FOTOS}/${n}.png` });
+const como = (n, sql) => base(`begin; select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000${n}', true); ${sql}; commit;`).split("\n").pop();
+/** Una llamada de la caseta que terminó hace `min` minutos. */
+function llamada(quien, { casa = "104", min = 2, motivo = "visita", estado = "sin_respuesta" } = {}) {
+  const id = como("01", `select public.interfon_llamar('${C}', '${casa}', '${quien}', '${motivo}')`);
+  if (estado === "no_autorizada") como("02", `select public.interfon_responder('${id}', false)`);
+  base(`update public.interfon_llamadas set creado_en = now() - interval '${min} minutes 40 seconds', expira_en = now() - interval '${min} minutes', estado = '${estado}'${estado === "no_autorizada" ? `, respondida_en = now() - interval '${min} minutes'` : ""} where id = '${id}'`);
+  return id;
+}
+const ultima = (l) => base(`select id from public.interfon_devoluciones where llamada_id = '${l}' order by creado_en desc limit 1`);
+const pedir = async (n, id, ins = n) => (await fetch(CON + "/api/interfon/voz", { method: "POST", redirect: "manual", headers: { "content-type": "application/json", origin: CON, cookie: cookies(n, ins).map((c) => `${c.name}=${c.value}`).join("; ") }, body: JSON.stringify({ casaLlama: id }) })).status;
+const LLAMAR = "Llamar a la caseta";
+
+try {
+  base(`insert into public.inscripciones (id, user_id, condominio_id, rol) values ('b0000000-0000-0000-0000-000000000016', '00000000-0000-0000-0000-000000000006', '${C}', 'vigilante') on conflict do nothing; delete from public.interfon_reglas_casa; update public.condominios set modulos = modulos || '{"interfon_voz":true,"visitas":true,"paqueteria":true}' where id = '${C}'`);
+  const [caseta, turno2, ana, luis, admin] = await Promise.all([persona("01"), persona("06", "16"), persona("02"), persona("03"), persona("04")]);
+
+  // Nadie contestó. El vigilante está a la mitad de otro registro.
+  const uno = llamada("Marta Ejemplo");
+  await Promise.all([caseta.goto(CON + "/vigilante/sin-qr"), turno2.goto(CON + "/vigilante"), ana.goto(`${CON}/residente/interfon/${uno}`)]);
+  await caseta.locator('main input[name="visitante"]').fill("A medio registrar");
+  await hasta("la casa ve el botón para llamar", () => boton(ana, LLAMAR).isVisible());
+  ok((await boton(ana, "Autorizar").isVisible()) && !(await boton(ana, "Contestar y hablar").count()), "sigue pudiendo autorizar los primeros minutos, y ya no dice «Contestar»");
+  await ana.waitForTimeout(1200); // los botones ya activos
+  await foto(ana, "casa-1-boton");
+  await boton(ana, LLAMAR).click();
+  await hasta("la casa ve que está llamando", texto(ana, "Llamando a la caseta…"));
+  await hasta("en la caseta aparece encima de lo que hacía", texto(caseta, "Te llama la casa 104"));
+  await hasta("y en el otro equipo de la caseta", texto(turno2, "Te llama la casa 104"));
+  await hasta("y suena", () => caseta.evaluate(() => window.timbres > 0));
+  ok(await caseta.getByText("Marta Ejemplo · Visita").isVisible(), "dice por quién");
+  await caseta.waitForTimeout(700);
+  await Promise.all([foto(caseta, "caseta-1-suena"), foto(ana, "casa-2-llamando")]);
+  await boton(caseta, "Contestar").click();
+  await Promise.all([hasta("la caseta habla", voz(caseta, "hablando"), 25), hasta("la casa habla", voz(ana, "hablando"), 25)]);
+  await hasta("el otro equipo deja de sonar", async () => !(await turno2.getByText("Te llama la casa 104").count()));
+  ok(await caseta.getByText("No dejes pasar hasta que aquí diga AUTORIZADO").isVisible(), "hablar no autoriza");
+  await Promise.all([foto(caseta, "caseta-2-habla"), foto(ana, "casa-3-habla")]);
+  const du = ultima(uno);
+  for (const [n, q, i] of [["03", "otra persona de la casa"], ["04", "la administración"], ["05", "otra casa"], ["06", "otro equipo de la caseta", "16"]]) ok((await pedir(n, du, i)) === 409, `${q} no entra a la conversación`);
+  await boton(ana, "Autorizar").click();
+  await hasta("la caseta ve AUTORIZADO", () => caseta.getByText("AUTORIZADO", { exact: true }).isVisible());
+  await ana.waitForTimeout(2500);
+  ok((await voz(caseta, "hablando")()) && (await voz(ana, "hablando")()), "y siguen hablando");
+  ok(await caseta.getByRole("link", { name: "Registrar la entrada" }).isVisible(), "la caseta puede registrar la entrada");
+  await Promise.all([foto(caseta, "caseta-3-autorizado"), foto(ana, "casa-4-autorizo")]);
+  await boton(caseta, "Terminar la llamada").click();
+  await hasta("al colgar la caseta, la casa deja de estar en línea", async () => !(await ana.locator("[data-voz]").count()));
+  ok((await caseta.locator('main input[name="visitante"]').inputValue()) === "A medio registrar", "lo que el vigilante escribía sigue ahí");
+
+  // La casa había dicho que no. Luis llama desde «Llamadas y avisos».
+  const dos = llamada("Pedro Ejemplo", { min: 12, estado: "no_autorizada" });
+  await Promise.all([luis.goto(CON + "/residente/interfon/llamadas"), ana.goto(CON + "/residente/interfon"), caseta.goto(`${CON}/vigilante/interfon/llamada/${dos}`)]);
+  await hasta("el chat también ofrece llamar", () => boton(ana, LLAMAR).isVisible());
+  await foto(ana, "casa-5-chat");
+  await boton(luis, LLAMAR).click();
+  await luis.waitForURL(/\/residente\/interfon\/[0-9a-f-]{36}$/, { timeout: 15000 });
+  await hasta("un no: la caseta lee que había dicho que no", texto(caseta, "Dijo que no."));
+  await caseta.waitForTimeout(700);
+  await boton(caseta, "Contestar").click();
+  await hasta("un no: la casa habla", voz(luis, "hablando"), 25);
+  ok((await luis.getByText("Tu casa había dicho que no.").isVisible()) && (await boton(luis, "Dejar en no").isVisible()), "un no: puede dejarlo así o cambiarlo");
+  await foto(luis, "casa-6-cambiar-no");
+  await boton(luis, "Autorizar").click();
+  await hasta("un no: ahora está AUTORIZADO", () => caseta.getByText("AUTORIZADO", { exact: true }).first().isVisible());
+  ok(await caseta.getByText("Antes había dicho que no.").isVisible(), "un no: y se ve que antes era no");
+  await boton(caseta, "Terminar la llamada").click();
+  await hasta("un no: la pantalla de la llamada se pone al día", texto(caseta, "había dicho que no."));
+  ok(await caseta.getByRole("heading", { name: "La casa te llamó" }).isVisible(), "un no: con las veces que llamó la casa");
+  await admin.goto(CON + "/admin/interfon");
+  ok((await admin.getByText(/Antes dijo que no .* Ana Ejemplo/).count()) > 0 && (await admin.getByText(/La casa llamó a la caseta .*\(Luis Ejemplo\): contestada por Vigilante Uno/).count()) > 0, "la administración ve quién dijo que no, quién llamó y quién contestó");
+
+  // La casa cuelga antes de decidir y después decide.
+  const tres = llamada("Tercera Ejemplo", { min: 8 });
+  await ana.goto(`${CON}/residente/interfon/${tres}`);
+  await boton(ana, LLAMAR).click();
+  await hasta("colgar antes: suena", () => boton(caseta, "Contestar").isEnabled());
+  await caseta.waitForTimeout(700);
+  await boton(caseta, "Contestar").click();
+  await hasta("colgar antes: hablan", voz(ana, "hablando"), 25);
+  await boton(caseta, "Terminar la llamada").click();
+  await hasta("colgar antes: a la casa le falta decidir", texto(ana, "La caseta colgó. Falta autorizar o no."));
+  await boton(ana, "No autorizar").click();
+  await hasta("colgar antes: y todavía puede", texto(ana, "Entrada no autorizada"));
+  ok(base(`select estado from public.interfon_llamadas where id = '${tres}'`) === "no_autorizada", "colgar antes: queda guardado");
+
+  // Nadie contesta en la caseta.
+  await Promise.all([caseta.goto("about:blank"), turno2.goto("about:blank")]);
+  const cuatro = llamada("Cuarta Ejemplo", { min: 6, motivo: "entrega" });
+  await ana.goto(`${CON}/residente/interfon/${cuatro}`);
+  await boton(ana, LLAMAR).click();
+  await hasta("sin contestar: está llamando", texto(ana, "Llamando a la caseta…"));
+  base(`update public.interfon_devoluciones set expira_en = now() - interval '1 second' where id = '${ultima(cuatro)}'`);
+  await hasta("sin contestar: la casa sabe que nadie contestó y puede escribir", texto(ana, "La caseta no contestó. Escríbele aquí abajo"));
+  ok((await boton(ana, "Volver a llamar a la caseta").isVisible()) && (await ana.getByText("2 veces más").isVisible()), "sin contestar: y cuántas veces más puede llamar");
+  await foto(ana, "casa-7-no-contesto");
+  await turno2.goto(CON + "/vigilante/interfon?ver=llamadas");
+  await hasta("sin contestar: quien entra de turno lo ve", texto(turno2, "Te llamó y nadie contestó"));
+  await foto(turno2, "caseta-4-perdida");
+  await boton(ana, "Volver a llamar a la caseta").click();
+  await hasta("ya se fue: suena", () => boton(turno2, "Ya se fue").isEnabled());
+  await turno2.waitForTimeout(700);
+  await boton(turno2, "Ya se fue").click();
+  await hasta("ya se fue: la casa lo lee sin hablar", texto(ana, "La caseta avisa que el repartidor ya se fue."));
+
+  // La caseta ya está en otra llamada: se le avisa sin sonar.
+  await Promise.all([caseta.goto(CON + "/vigilante/interfon?llamar=1"), turno2.goto("about:blank"), luis.goto(CON + "/residente")]);
+  const cinco = llamada("Quinta Ejemplo", { min: 6 });
+  await caseta.getByLabel("Número de casa").fill("107");
+  await caseta.getByLabel("Quién llega").fill("Sexta Ejemplo");
+  await caseta.getByRole("button", { name: "Llamar a la casa" }).click();
+  await caseta.waitForURL(/\/llamada\//, { timeout: 20000 });
+  const antes = await caseta.evaluate(() => window.timbres);
+  await ana.goto(`${CON}/residente/interfon/${cinco}`);
+  await boton(ana, LLAMAR).click();
+  await hasta("ocupada: se le avisa arriba", texto(caseta, "También te llama la casa 104."));
+  ok(!(await boton(caseta, "Contestar").count()) && (await caseta.evaluate(() => window.timbres)) === antes, "ocupada: sin sonar ni tapar la llamada");
+  await foto(caseta, "caseta-5-ocupada");
+  await boton(caseta, "Cancelar la llamada").click();
+  await hasta("ocupada: al terminar ya puede contestar", () => boton(caseta, "Contestar").isVisible());
+  await caseta.waitForTimeout(700);
+  await boton(caseta, "No puedo contestar").click();
+  await hasta("ocupada: la casa lo sabe", texto(ana, "La caseta no puede contestar ahora."));
+
+  // Cuándo no sale
+  const seis = llamada("Sexta Ejemplo", { min: 31 });
+  await ana.goto(`${CON}/residente/interfon/${seis}`);
+  await hasta("a los 31 minutos se ve la llamada perdida", texto(ana, "Llamada perdida"));
+  ok(!(await boton(ana, LLAMAR).count()), "pero ya no hay botón");
+  base(`update public.condominios set modulos = modulos - 'interfon_voz' where id = '${C}'`);
+  await ana.goto(`${CON}/residente/interfon/${cinco}`);
+  await hasta("sin voz: se ve la llamada", texto(ana, "Quinta Ejemplo"));
+  ok(!(await ana.getByRole("button", { name: /llamar a la caseta/i }).count()), "sin la voz encendida en el condominio, tampoco");
+  base(`update public.condominios set modulos = modulos || '{"interfon_voz":true}' where id = '${C}'`);
+} catch (e) {
+  mal++;
+  console.log("FALLA", e);
+} finally {
+  await Promise.all(navegadores.map((n) => n.close().catch(() => null)));
+}
+console.log(`${bien} bien, ${mal} mal`);
+process.exit(mal ? 1 : 0);

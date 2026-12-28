@@ -3,7 +3,7 @@ import { CONTACTO, DATOS_LEGALES } from "../contenido";
 
 export const metadata = { title: "Aviso de privacidad | Condomia", alternates: { canonical: "/privacidad" } };
 
-const ULTIMA_ACTUALIZACION = "27 de diciembre de 2026";
+const ULTIMA_ACTUALIZACION = "28 de diciembre de 2026";
 
 function Seccion({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
@@ -64,16 +64,17 @@ export default function Privacidad() {
             caseta, la administración y las cuentas de la casa. Se conserva 90 días.
           </li>
           <li>
-            Interfón de caseta, si tu condominio lo usa: guardamos las llamadas de la caseta a tu casa (quién llega, motivo, hora,
+            Interfón de caseta, si tu condominio lo usa: guardamos las llamadas entre la caseta y tu casa (quién llega, motivo, hora,
             respuesta y qué cuenta respondió) y los mensajes, escritos o de voz, entre la caseta y tu casa, para autorizar entradas y
             comunicarte con la caseta. De un mensaje de voz guardamos el audio y, si tu teléfono lo pudo convertir, el texto de lo que
             dijiste. Los mensajes los leen y escuchan la caseta, las cuentas de tu casa y la administración de tu condominio; el comité
             no. Se conservan 90 días. El interfón no usa ni muestra tu teléfono. También guardamos las reglas que tu casa elige para cuando
             nadie contesta, quién las cambió y cuándo. Las ven las cuentas de tu casa y la administración; la caseta ve solo la
             regla que aplica a cada llamada. La regla vigente se conserva mientras tu casa la use. Si tu condominio usa la voz del
-            interfón, puedes contestar y hablar con la caseta. En esas llamadas usamos tu micrófono solo desde que contestas hasta que
-            cuelgas. No grabamos ni guardamos la conversación; guardamos a qué hora se contestó y qué cuenta lo hizo. Fuera de las
-            llamadas, usamos el micrófono solo mientras grabas o dictas un mensaje. Para convertir a texto lo que dices, algunos
+            interfón, puedes contestar y hablar con la caseta, o llamarle tú hasta 30 minutos después de que te llamó. En esas llamadas
+            usamos tu micrófono solo desde que contestas, o desde que la caseta te contesta, hasta que cuelgas. No grabamos ni
+            guardamos la conversación; guardamos a qué hora se llamó y se contestó, qué cuenta lo hizo y si tu casa cambió su respuesta.
+            Qué cuenta fue solo lo ve la administración. Fuera de las llamadas, usamos el micrófono solo mientras grabas o dictas un mensaje. Para convertir a texto lo que dices, algunos
             navegadores mandan ese audio a su propio servicio de voz.
           </li>
           <li>

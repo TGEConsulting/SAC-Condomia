@@ -19,10 +19,12 @@ export type Llamada = {
   /** Nadie contestó y se registró por la regla de la casa: cuál y cuándo. La llamada sigue «sin respuesta». */
   regla_aplicada: string | null;
   regla_usada_en: string | null;
+  /** La casa dijo que no y luego, al llamar a la caseta, lo cambió a sí: cuándo fue ese primer «no». */
+  no_antes_en: string | null;
   creado_en: string;
 };
 /** Columnas de `Llamada`, para pedirlas por nombre. */
-export const COLUMNAS_LLAMADA = "id, unidad, visitante, motivo, estado, intentos, expira_en, contestada_en, respondida_en, usada_en, regla_aplicada, regla_usada_en, creado_en";
+export const COLUMNAS_LLAMADA = "id, unidad, visitante, motivo, estado, intentos, expira_en, contestada_en, respondida_en, usada_en, regla_aplicada, regla_usada_en, no_antes_en, creado_en";
 
 /** `audio` es la ruta en el bucket interfon_audios cuando es un mensaje de voz. */
 export type Mensaje = { id: string; de: Lado; texto: string; leido_en: string | null; creado_en: string; audio?: string | null; segundos?: number | null };
@@ -171,4 +173,45 @@ export function estadoVisible(l: { estado: EstadoLlamada; expira_en: string }, a
 export function etiquetaLlamada(l: { estado: EstadoLlamada; expira_en: string; contestada_en: string | null }, ahora: number) {
   const e = estadoVisible(l, ahora);
   return e === "sin_respuesta" && l.contestada_en ? { texto: "Contestó sin decidir", tono: "ambar" } : ESTADO_LLAMADA[e];
+}
+
+/** Cada vez que la casa llama a la caseta por una llamada anterior. Va con supabase/migrations/interfon_casa_llama.sql. */
+export type EstadoDevolucion = "llamando" | "contestada" | "sin_respuesta" | "cancelada" | "se_fue" | "ocupada";
+export type Devolucion = {
+  id: string;
+  llamada_id: string;
+  unidad: string;
+  estado: EstadoDevolucion;
+  /** Fin de la espera; ya contestada, fin del tiempo para hablar y decidir. */
+  expira_en: string;
+  contestada_en: string | null;
+  /** Cuándo colgó la caseta. La casa todavía puede decidir hasta `expira_en`. */
+  terminada_en: string | null;
+  respuesta: "autorizada" | "no_autorizada" | null;
+  creado_en: string;
+};
+export const COLUMNAS_DEVOLUCION = "id, llamada_id, unidad, estado, expira_en, contestada_en, terminada_en, respuesta, creado_en";
+/** Cuánto después de que dejó de sonar la caseta puede llamar la casa, y cuántas veces por visita. Deben coincidir con la migración. */
+export const VENTANA_CASA_MS = 30 * 60_000;
+export const MAX_DEVOLUCIONES = 3;
+
+/** ¿La casa puede llamar a la caseta por esta llamada? Solo si nadie contestó o dijeron que no, y nadie ha entrado por la regla. */
+export function puedeLlamarCaseta(l: { estado: EstadoLlamada; expira_en: string; regla_usada_en: string | null }, ahora: number) {
+  const e = estadoVisible(l, ahora);
+  return !l.regla_usada_en && (e === "sin_respuesta" || e === "no_autorizada") && ahora < Date.parse(l.expira_en) + VENTANA_CASA_MS;
+}
+
+const YA_SE_FUE: Record<string, string> = { visita: "tu visita ya se fue", entrega: "el repartidor ya se fue", servicio: "tu proveedor ya se fue" };
+/** Lo que lee la casa cuando su llamada a la caseta terminó sin hablar. */
+export const textoSinHablar = (estado: EstadoDevolucion, motivo: string) =>
+  estado === "se_fue"
+    ? `La caseta avisa que ${YA_SE_FUE[motivo] ?? "ya se fue"}.`
+    : estado === "ocupada"
+      ? "La caseta no puede contestar ahora. Intenta en un momento o escríbele aquí abajo."
+      : "La caseta no contestó. Escríbele aquí abajo: lo verá en cuanto regrese.";
+
+/** Cómo se nombra en las listas y en la bitácora una llamada de la casa. */
+export function nombreDevolucion(d: { estado: EstadoDevolucion; expira_en: string }, ahora: number) {
+  const e = d.estado === "llamando" && Date.parse(d.expira_en) <= ahora ? "sin_respuesta" : d.estado;
+  return { llamando: "llamando", contestada: "contestada", sin_respuesta: "nadie contestó", cancelada: "la casa colgó", se_fue: "la caseta avisó que ya se fue", ocupada: "la caseta no pudo contestar" }[e];
 }

@@ -57,6 +57,24 @@ En «5. Proveedores y transferencias», en la lista entre paréntesis, después 
 
 Va en la página antes de encender la voz en un condominio real. Ese punto ya dice que tratan los datos por cuenta de TGE y que los servidores pueden estar fuera de México. Conviene que lo revise el abogado.
 
+## La casa llama a la caseta
+
+Si nadie contestó una llamada de la caseta, o la casa dijo que no, cualquiera de esa casa ve **Llamar a la caseta** durante 30 minutos: en Inicio, en Caseta, en Llamadas y avisos y en la pantalla de esa llamada. Habla con el vigilante y, si quiere que pase, autoriza ahí mismo. Llamar no autoriza: decide el botón.
+
+- **Cuándo no sale:** pasados 30 minutos desde que dejó de sonar; si la casa ya autorizó; si la caseta canceló; si la persona ya entró por la regla de la casa; en las casas de Unidades bloqueadas; si el condominio no tiene encendida la voz, y al tercer intento por la misma visita. En esos casos quedan los mensajes.
+- **En la caseta** suena 40 segundos en todos sus equipos, abiertos o con la app cerrada. El primero que contesta habla y los demás se callan. También puede tocar **Ya se fue** o **No puedo contestar**, y la casa lo lee al momento.
+- **La visita ya se fue:** el vigilante toca «Ya se fue», o lo dice al contestar. Si la casa autoriza de todos modos, queda autorizada como en cualquier llamada, y la entrada se registra solo si la persona vuelve.
+- **De no a sí:** solo se cambia en esa llamada, después de que contestó la caseta y hasta 3 minutos. El vigilante lee «Antes había dicho que no» y a quien dijo que no le llega un aviso. El primer «no» se conserva con su hora; la administración ve además qué cuenta fue. Un sí no se cambia.
+- **Dos casas a la vez:** salen en lista, la que lleva más tiempo primero. Con la caseta en otra llamada no se interrumpe: se muestra la espera y se contesta al terminar.
+- **Nadie contesta o cambio de turno:** queda como llamada perdida para la caseta, a la vista de quien entre después, y la casa puede volver a llamar o escribir.
+- **Cruce:** mientras una casa llama, la caseta no puede llamarle a esa misma casa; lee que le conteste.
+- **Qué se guarda** (`interfon_devoluciones`): a qué hora llamó, en qué quedó y qué cuentas llamaron y contestaron. Se borra con la llamada original. La conversación no se graba y no se usa ningún teléfono.
+- **En la app de Condomia para celular** el aviso a la caseta llega como uno normal, no como timbre de llamada. La caseta usa el navegador.
+
+`pruebas/voz/casa-llama.sql` revisa las reglas en la base, `casa-llama.mjs` la llamada completa entre dos navegadores y `aviso-casa.mjs` el aviso con la app cerrada. Falta oírlo en el celular de la caseta.
+
+**Orden de publicación:** primero `interfon_casa_llama.sql`, después el código, que ya trae el aviso de privacidad del 28 de diciembre de 2026 en `/privacidad`, en la tarjeta y en el correo.
+
 ## Si nadie contesta
 
 Cada casa elige su regla en **Residente › Caseta › Si nadie contesta**, una por tipo de llegada: Visitas, Paquetes y entregas, Proveedores y servicios. **Mientras no elija, no se deja pasar.**
@@ -145,7 +163,7 @@ Se borran a los mismos días que las bitácoras (hoy 90). Los mensajes no se cop
 
 ## Para ponerlo en marcha
 
-1. Aplicar `supabase/migrations/interfon_caseta.sql`, después `interfon_reglas_casa.sql`, `interfon_voz.sql`, `interfon_reglas_pasar.sql` e `interfon_sin_llamar_adeudo.sql`, en ese orden y **antes** de publicar el código.
+1. Aplicar `supabase/migrations/interfon_caseta.sql`, después `interfon_reglas_casa.sql`, `interfon_voz.sql`, `interfon_reglas_pasar.sql`, `interfon_sin_llamar_adeudo.sql` e `interfon_casa_llama.sql`, en ese orden y **antes** de publicar el código.
 2. Publicar.
 3. Prenderlo en Panel maestro › condominio › Interfón de caseta. El condominio necesita sus casas dadas de alta y una cuenta de vigilante.
 

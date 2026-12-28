@@ -8,6 +8,9 @@ import { AvisoPrivacidad } from "../aviso-privacidad";
 import { NavRol, type ItemNav } from "../nav-rol";
 import { moduloActivo } from "@/lib/modulos";
 import { Uso } from "../uso";
+import { ahoraMs } from "@/lib/fechas";
+import { vozActiva } from "@/lib/voz";
+import { CasaLlama } from "./interfon/casa-llama";
 
 export default async function VigilanteLayout({ children }: { children: React.ReactNode }) {
   const { supabase, user, condominio, condominioId } = await contextoRol(["vigilante"]);
@@ -44,6 +47,7 @@ export default async function VigilanteLayout({ children }: { children: React.Re
           </Link>
         </div>
       </header>
+      {vozActiva(condominio.modulos) && <CasaLlama condominioId={condominioId} ahoraServidor={ahoraMs()} conPaquetes={moduloActivo(condominio.modulos, "paqueteria")} conVisitas={conVisitas} />}
       <main className="space-y-4 p-4">
         <AvisoPrivacidad supabase={supabase} userId={user.id} />
         <AvisoApp />

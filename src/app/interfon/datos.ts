@@ -1,7 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { ahoraMs } from "@/lib/fechas";
-import { autorizacionVigente, esReglaCasa, estadoVisible, instruccionCaseta, REGLA_INICIAL, VIGENCIA_MS, type EstadoLlamada, type Mensaje, COLUMNAS_MENSAJE, type ReglaCasa, type ReglaVigente } from "@/lib/interfon";
+import { autorizacionVigente, esReglaCasa, estadoVisible, instruccionCaseta, REGLA_INICIAL, VIGENCIA_MS, type EstadoLlamada, type Mensaje, COLUMNAS_MENSAJE, COLUMNAS_DEVOLUCION, COLUMNAS_LLAMADA, MAX_DEVOLUCIONES, puedeLlamarCaseta, VENTANA_CASA_MS, type Devolucion, type Llamada, type ReglaCasa, type ReglaVigente } from "@/lib/interfon";
 
 /** Últimos mensajes del hilo de una casa, del más antiguo al más reciente. Lo que se puede leer lo decide la base. */
 export async function mensajesDeCasa(supabase: SupabaseClient, condominioId: string, unidad: string): Promise<Mensaje[]> {
@@ -55,4 +55,28 @@ export async function llamadaSinRespuesta(supabase: SupabaseClient, condominioId
 export async function respuestaTardia(supabase: SupabaseClient, condominioId: string, id: string): Promise<{ estado: EstadoLlamada; unidad: string } | null> {
   const { data } = await supabase.from("interfon_llamadas").select("estado, unidad").eq("id", id).eq("condominio_id", condominioId).maybeSingle();
   return data as { estado: EstadoLlamada; unidad: string } | null;
+}
+
+/** Las veces que las casas llamaron a la caseta por estas llamadas, de la más reciente a la más antigua. */
+export async function devolucionesDe(supabase: SupabaseClient, llamadas: string[]): Promise<Devolucion[]> {
+  if (!llamadas.length) return [];
+  const { data } = await supabase.from("interfon_devoluciones").select(COLUMNAS_DEVOLUCION).in("llamada_id", llamadas).order("creado_en", { ascending: false });
+  return (data ?? []) as Devolucion[];
+}
+
+/** La llamada más reciente de la caseta por la que esta casa todavía puede llamarle, si la hay. */
+export async function llamadaPorDevolver(supabase: SupabaseClient, condominioId: string, unidad: string): Promise<Llamada | null> {
+  const ahora = ahoraMs();
+  const { data } = await supabase
+    .from("interfon_llamadas")
+    .select(COLUMNAS_LLAMADA)
+    .eq("condominio_id", condominioId)
+    .eq("unidad", unidad)
+    .gte("expira_en", new Date(ahora - VENTANA_CASA_MS).toISOString())
+    .order("creado_en", { ascending: false })
+    .limit(5);
+  const posibles = ((data ?? []) as Llamada[]).filter((l) => puedeLlamarCaseta(l, ahora));
+  if (!posibles.length) return null;
+  const hechas = await devolucionesDe(supabase, posibles.map((l) => l.id));
+  return posibles.find((l) => hechas.filter((d) => d.llamada_id === l.id).length < MAX_DEVOLUCIONES) ?? null;
 }
