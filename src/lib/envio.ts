@@ -81,7 +81,7 @@ export function plantillaRecordatorioFondo(o: { condominio: string; nombre: stri
   const saldo = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(o.saldo);
   const cuerpo = o.suspendida
     ? `Tu unidad <strong>${escapar(o.unidad)}</strong> tiene un saldo de <strong>${saldo}</strong> del fondo de reserva y, por ese motivo, sus <strong>reservaciones, pases de visita y paquetería están suspendidos</strong>. Se reactivan en cuanto regularices tu pago.`
-    : `Tu unidad <strong>${escapar(o.unidad)}</strong> tiene un saldo de <strong>${saldo}</strong> del fondo de reserva. Págalo${o.limite ? ` <strong>antes del ${escapar(o.limite)}</strong>` : " a la brevedad"} para <strong>evitar que se suspendan las reservaciones, los pases de visita y la paquetería</strong> de tu unidad.`;
+    : `Tu unidad <strong>${escapar(o.unidad)}</strong> tiene un saldo de <strong>${saldo}</strong> del fondo de reserva. Págalo${o.limite ? ` <strong>a más tardar el ${escapar(o.limite)}</strong>` : " a la brevedad"} para <strong>evitar que se suspendan las reservaciones, los pases de visita y la paquetería</strong> de tu unidad.`;
   const html = `<div style="font-family:Arial,sans-serif;color:#132c4b;max-width:520px">
     <h2 style="margin:0 0 12px">${escapar(o.condominio)}</h2>
     <p>Hola ${escapar(o.nombre)},</p>
@@ -97,7 +97,7 @@ export function plantillaRecordatorioPago(o: { condominio: string; nombre: strin
   const lista = o.conceptos.map((c) => `<li>${escapar(c.nombre)}: <strong>${mxn.format(c.saldo)}</strong></li>`).join("");
   const cierre = o.suspendida
     ? `Por ese motivo, las <strong>reservaciones, pases de visita y paquetería de tu unidad están suspendidos</strong>. Se reactivan en cuanto regularices tu pago.`
-    : `Págalo${o.limite ? ` <strong>antes del ${escapar(o.limite)}</strong>` : " a la brevedad"} para <strong>evitar que se suspendan las reservaciones, los pases de visita y la paquetería</strong> de tu unidad.`;
+    : `Págalo${o.limite ? ` <strong>a más tardar el ${escapar(o.limite)}</strong>` : " a la brevedad"} para <strong>evitar que se suspendan las reservaciones, los pases de visita y la paquetería</strong> de tu unidad.`;
   const html = `<div style="font-family:Arial,sans-serif;color:#132c4b;max-width:520px">
     <h2 style="margin:0 0 12px">${escapar(o.condominio)}</h2>
     <p>Hola ${escapar(o.nombre)},</p>
