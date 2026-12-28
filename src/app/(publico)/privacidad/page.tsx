@@ -110,6 +110,12 @@ export default function Privacidad() {
             no usamos tu número de teléfono ni guardamos el modelo. Lo borramos cuando cierras sesión en la app, cuando se elimina tu
             cuenta o cuando Firebase nos informa que la app ya no está instalada.
           </li>
+          <li>
+            Estadísticas de uso, si tu condominio las tiene encendidas: qué pantalla de la aplicación se abre, la hora, si fue en celular
+            o computadora, el condominio, el tipo de cuenta (residente, administración, vigilancia u otro) y un número al azar que
+            guardamos en tu aparato y que cambia cada mes. No incluyen tu nombre, tu casa, tu correo, tus saldos ni lo que escribes.
+            Dentro de la aplicación solo las ve el Presidente de tu condominio; TGE, que administra el servicio, también puede consultarlas.
+          </li>
           <li>Datos de quienes solicitan una demostración: nombre, correo, nombre del condominio y número de unidades.</li>
           <li>Datos técnicos mínimos de sesión necesarios para mantener tu cuenta iniciada.</li>
         </ul>
@@ -133,6 +139,10 @@ export default function Privacidad() {
         <p>
           <strong>Adicionales:</strong> enviarte información sobre mejoras o nuevos servicios de SAC Condomia. Si no
           deseas este tratamiento, escríbenos al correo indicado y lo dejaremos de hacer sin que ello afecte el servicio.
+        </p>
+        <p>
+          Si tu condominio tiene encendidas las estadísticas de uso, también contamos cuánto se usa la aplicación y qué pantallas se
+          abren. Si tu navegador tiene activada la opción de no ser rastreado, no registramos nada de ese navegador.
         </p>
       </Seccion>
 
@@ -165,6 +175,10 @@ export default function Privacidad() {
           app instalada y datos generales del celular, como marca, modelo y versión de Android. Google conserva ese identificador hasta
           que pedimos borrarlo y, después, hasta 180 días.
         </p>
+        <p>
+          Las estadísticas de uso, si tu condominio las tiene encendidas, se guardan en PostHog, con servidores en la Unión Europea. Tu
+          aparato las manda directo a PostHog, que por eso recibe también la dirección IP de tu conexión.
+        </p>
       </Seccion>
 
       <Seccion titulo="6. Conservación">
@@ -196,7 +210,8 @@ export default function Privacidad() {
         <p>
           Usamos únicamente cookies técnicas necesarias para mantener tu sesión y recordar tu condominio activo y tu
           preferencia de modo claro u oscuro. En la app para Android usamos además una cookie técnica para dejar de mandar avisos a ese
-          celular cuando cierras sesión. No usamos cookies de publicidad.
+          celular cuando cierras sesión. No usamos cookies de publicidad. Si tu condominio tiene encendidas las estadísticas de uso,
+          guardamos además en tu aparato un número al azar para contar aparatos. No es una cookie y no se usa para publicidad.
         </p>
       </Seccion>
 

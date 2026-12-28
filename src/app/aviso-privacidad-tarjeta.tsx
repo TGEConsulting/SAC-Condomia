@@ -39,6 +39,10 @@ export function TarjetaPrivacidad({ fecha, correo }: { fecha: string; correo: st
           administración.
         </li>
         <li>
+          <strong>Estadísticas de uso, si tu condominio las enciende:</strong> contamos qué pantallas se abren, sin tu nombre ni tu casa. Dentro de
+          la aplicación solo las ve el Presidente.
+        </li>
+        <li>
           <strong>Vigilancia:</strong> el aviso ahora detalla qué ve el vigilante.
         </li>
       </ul>
