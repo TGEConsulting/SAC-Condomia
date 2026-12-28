@@ -21,9 +21,9 @@ function conLlaveActual(sub: PushSubscription) {
 
 type Pistas = { getHighEntropyValues?: (p: string[]) => Promise<{ model?: string }> };
 /** El modelo del celular, si el navegador lo dice (Chrome en Android). Sirve para no avisar dos veces donde también está la app. */
-const modelo = () => (navigator as Navigator & { userAgentData?: Pistas }).userAgentData?.getHighEntropyValues?.(["model"]).then((p) => p.model).catch(() => undefined);
+export const modeloDelCelular = async () => (navigator as Navigator & { userAgentData?: Pistas }).userAgentData?.getHighEntropyValues?.(["model"]).then((p) => p.model).catch(() => undefined);
 
-const guardar = async (sub: PushSubscription) => guardarSuscripcion(sub.toJSON() as { endpoint: string; keys: { p256dh: string; auth: string } }, await modelo());
+const guardar = async (sub: PushSubscription) => guardarSuscripcion(sub.toJSON() as { endpoint: string; keys: { p256dh: string; auth: string } }, await modeloDelCelular());
 
 let confirmada: string | null = null;
 

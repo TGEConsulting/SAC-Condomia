@@ -1,5 +1,6 @@
 import { CONTACTO } from "@/app/(publico)/contenido";
 import { escapar, URL_SITIO } from "@/lib/envio";
+import instalador from "@/lib/instalador-android.json";
 
 /**
  * Versión vigente del aviso de privacidad (/privacidad) que se avisa en la aplicación y por correo.
@@ -33,7 +34,7 @@ export function plantillaCambioPrivacidad(o: { nombre: string }) {
       "<strong>No grabamos ni guardamos lo que se habla.</strong> Guardamos a qué hora se contestó y qué cuenta lo hizo.",
       "Se suma un proveedor de transmisión de voz. Los servidores de nuestros proveedores pueden estar fuera de México.",
     ])}
-    ${seccion("Si instalas la app de Condomia para Android (por ahora está en pruebas)", [
+    ${seccion(`Si instalas la app de Condomia para Android${instalador.para === "todos" ? "" : " (por ahora está en pruebas)"}`, [
       "Tus avisos llegan por Firebase, un servicio de Google. Van cifrados: <strong>Google no puede leer</strong> el texto, tu casa, quién llega ni los montos.",
       "Google sí sabe que te mandamos un aviso y a qué hora, y recibe un identificador de la app y datos generales del celular, como marca, modelo y versión de Android.",
       "Guardamos ese identificador y lo necesario para cifrar tus avisos. Para esto no usamos tu número de teléfono.",

@@ -3,7 +3,8 @@ import { guardarCelular, type Celular } from "./push-acciones";
 /** Lo que la app de Condomia para celular le ofrece a la página (movil/android, CasetaPlugin.java). En el navegador no existe. */
 type Caseta = {
   /** `avisos`: Android la deja avisar. `timbre`: además tiene pantalla completa y micrófono. */
-  estado(): Promise<{ avisos: boolean; timbre: boolean }>;
+  /** `version`: el número de esta versión de la app. No lo dicen la app de prueba ni las anteriores a la 0.5.0. */
+  estado(): Promise<{ avisos: boolean; timbre: boolean; version?: number }>;
   /** El registro de este celular en Firebase, o vacío si esta versión de la app no lo tiene, y las claves para cifrarle los avisos. */
   registrar(): Promise<Celular>;
   pedirAvisos(): Promise<{ avisos: boolean }>;
@@ -11,6 +12,8 @@ type Caseta = {
   ajustes(): Promise<void>;
   /** Borra en Firebase el identificador de este celular; si no hay señal, la app lo hace la próxima vez. Las versiones viejas no lo tienen. */
   olvidar?(): Promise<void>;
+  /** Abre el navegador del celular para descargar la versión más nueva. */
+  actualizar?(): Promise<void>;
   /** Calla esta llamada en este celular. */
   callar(o: { llamada: string }): Promise<void>;
 };
