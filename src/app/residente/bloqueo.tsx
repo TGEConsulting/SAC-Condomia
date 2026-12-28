@@ -29,8 +29,20 @@ function Pedir({ b }: { b: Bloqueo }) {
   return <Link href="/residente/convenio" className={`${botonPrimario} mt-3 w-full`}>Pedir convenio de pago</Link>;
 }
 
-/** Aviso de servicios suspendidos, o advertencia previa cuando el bloqueo por fondo de reserva está por empezar. */
-export function AvisoBloqueo({ b }: { b: Bloqueo | null }) {
+/** En las pantallas del interfón: a una casa bloqueada la caseta no le llama, y sus reglas no aplican. `franja`: en el chat, fija bajo el encabezado. */
+export function AvisoSinLlamadas({ franja = false }: { franja?: boolean }) {
+  return (
+    <p role="alert" className={franja ? "bg-red-soft px-4 py-2 text-sm" : "rounded-xl border-2 border-red bg-red-soft p-4 text-sm"}>
+      <strong className="text-red">La caseta no llama a tu casa por ahora,</strong> porque está bloqueada por adeudo. Tus visitas, proveedores y entregas se atienden solo si acudes a la caseta.
+      {!franja && " Las reglas de «Si nadie contesta» tampoco aplican. Las llamadas vuelven cuando se reactiven tus servicios."}
+    </p>
+  );
+}
+
+const SIN_LLAMADAS = "La caseta tampoco llama a tu casa: tus visitas, proveedores y entregas se atienden solo si acudes a la caseta.";
+
+/** Aviso de servicios suspendidos, o advertencia previa cuando el bloqueo por fondo de reserva está por empezar. `interfon`: el condominio lo tiene encendido. */
+export function AvisoBloqueo({ b, interfon = false }: { b: Bloqueo | null; interfon?: boolean }) {
   if (!b) return null;
   const abierto = b.convenio?.propietario ? b.convenio.convenio : null;
   if (abierto && ["solicitado", "contrapropuesta", "autorizado"].includes(abierto.estado)) {
@@ -38,10 +50,11 @@ export function AvisoBloqueo({ b }: { b: Bloqueo | null }) {
       <Link href="/residente/convenio" className="block space-y-2 text-sm">
         {(b.morosidad || b.fondo) && abierto.situacion !== "vencido" && (
           <p role="alert" className="rounded-xl border-2 border-red bg-red-soft p-4">
-            <strong className="text-red">Servicios suspendidos</strong> hasta que se registre el primer pago de tu convenio.
+            <strong className="text-red">Servicios suspendidos</strong> hasta que se registre el primer pago de tu convenio.{interfon && ` ${SIN_LLAMADAS}`}
           </p>
         )}
         <EstadoConvenio c={abierto} casa />
+        {interfon && estaBloqueada(b) && abierto.situacion === "vencido" && <p>{SIN_LLAMADAS}</p>}
         <span className="inline-flex min-h-11 items-center font-semibold underline">Ver mi convenio</span>
       </Link>
     );
@@ -51,7 +64,7 @@ export function AvisoBloqueo({ b }: { b: Bloqueo | null }) {
     return (
       <div role="alert" className="rounded-xl border-2 border-red bg-red-soft p-4 text-sm">
         <p>
-        <strong className="text-red">Servicios suspendidos.</strong> Tu unidad no puede hacer reservaciones, generar pases de visita ni recibir paquetería por {motivos}. Se reactivan en cuanto regularices tu pago.
+        <strong className="text-red">Servicios suspendidos.</strong> Tu unidad no puede hacer reservaciones, generar pases de visita ni recibir paquetería por {motivos}.{interfon && ` ${SIN_LLAMADAS}`} Se reactivan en cuanto regularices tu pago.
         </p>
         <Pedir b={b} />
         <Link href="/residente/perfil#como-pagar" className={`${botonSecundario} mt-2 w-full`}>Pagar todo</Link>
@@ -59,14 +72,15 @@ export function AvisoBloqueo({ b }: { b: Bloqueo | null }) {
     );
   }
   if (b.desde) {
+    const llamadas = interfon ? " y la caseta dejará de llamar a tu casa" : "";
     const primera = b.saldoFondo > b.umbral + 0.009;
     const limite = new Date(new Date(`${b.desde}T12:00:00`).getTime() - 86400000).toISOString().slice(0, 10);
     return (
       <div role="status" className="rounded-xl border-2 border-navy bg-amber-soft p-4 text-sm">
         <strong>Aviso del fondo de reserva.</strong>{" "}
         {primera
-          ? `Tu saldo del fondo de reserva es ${MXN.format(b.saldoFondo)}. Si antes del ${fechaLarga(b.desde)} no pagas al menos ${MXN.format(b.saldoFondo - b.umbral)}, se suspenderán las reservaciones, los pases de visita y la paquetería de tu unidad.`
-          : `Te faltan ${MXN.format(b.saldoFondo)} del fondo de reserva (la segunda mitad). Tienes hasta el ${fechaLarga(limite)}; después se suspenderán las reservaciones, los pases de visita y la paquetería de tu unidad.`}
+          ? `Tu saldo del fondo de reserva es ${MXN.format(b.saldoFondo)}. Si antes del ${fechaLarga(b.desde)} no pagas al menos ${MXN.format(b.saldoFondo - b.umbral)}, se suspenderán las reservaciones, los pases de visita y la paquetería de tu unidad${llamadas}.`
+          : `Te faltan ${MXN.format(b.saldoFondo)} del fondo de reserva (la segunda mitad). Tienes hasta el ${fechaLarga(limite)}; después se suspenderán las reservaciones, los pases de visita y la paquetería de tu unidad${llamadas}.`}
         <Pedir b={b} />
       </div>
     );
