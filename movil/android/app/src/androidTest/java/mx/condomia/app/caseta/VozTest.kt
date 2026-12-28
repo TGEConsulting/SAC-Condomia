@@ -62,6 +62,16 @@ class VozTest {
     /** Los hilos de micrófono de la caseta simulada, que vive en la misma app que la casa. */
     private var suyos = emptySet<Thread>()
 
+    /** Si algo falla, qué se veía en ese momento: corre antes de limpiar. */
+    private fun <T> viendo(que: String, prueba: () -> T): T = try {
+        prueba()
+    } catch (e: Throwable) {
+        val textos = runCatching { cel.findObjects(By.text(Pattern.compile("(?s).+"))).mapNotNull { o -> runCatching { o.text }.getOrNull() } }.getOrDefault(emptyList())
+        Log.i("Pantalla", "$que: ${textos.joinToString(" | ")}")
+        Log.i("Pantalla", cel.executeShellCommand("dumpsys activity activities").lines().filter { "Resumed" in it || "* Task" in it || "Hist " in it }.joinToString("\n"))
+        throw e
+    }
+
     @Before
     fun preparar() {
         Servidor.usar(caseta.base())
@@ -123,7 +133,7 @@ class VozTest {
         assertNotNull("el aviso de llamada en curso", cel.wait(Until.findObject(enCurso), 8000))
         SystemClock.sleep(1500) // que termine de bajar
         cel.findObject(enCurso).click()
-        assertNotNull("al volver sigue autorizada", texto("Entrada autorizada.*Pueden seguir hablando", 8000))
+        viendo("al volver") { assertNotNull("al volver sigue autorizada", texto("Entrada autorizada.*Pueden seguir hablando", 8000)) }
         SystemClock.sleep(1000)
         assertNull("y sin los botones", cel.findObject(By.text("Autorizar")))
 
@@ -155,7 +165,7 @@ class VozTest {
         abreCondomia()
         autorizaHablando()
         val tarea = c.getSystemService(ActivityManager::class.java).appTasks.firstOrNull { it.taskInfo?.baseIntent?.component?.className == MainActivity::class.java.name }
-        assertNotNull("Condomia sigue en las apps recientes", tarea)
+        viendo("apps recientes") { assertNotNull("Condomia sigue en las apps recientes", tarea) }
         tarea!!.finishAndRemoveTask()
         espera("que la casa salga", 10000) { sala!!.remoteParticipants.isEmpty() }
         espera("que suelte el micrófono", 3000) { aviso(Avisos.HABLANDO) == null }
