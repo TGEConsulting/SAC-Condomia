@@ -15,20 +15,26 @@ import io.livekit.android.events.RoomEvent
 import io.livekit.android.events.collect
 import io.livekit.android.room.Room
 import io.livekit.android.room.participant.RemoteParticipant
+import io.livekit.android.room.track.Track
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import mx.condomia.app.MainActivity
 
 /**
- * La conversación con la caseta. Empieza solo al contestar y termina al colgar, al responder, si la caseta se va o al acabarse
- * el tiempo que dio el servidor. Sigue con la pantalla apagada. No graba nada y no puede autorizar una entrada.
+ * La conversación con la caseta. Empieza solo al contestar y termina al colgar, al no autorizar, si la caseta se va, al cerrar
+ * Condomia o al acabarse el tiempo que dio el servidor. Autorizar no la corta. Sigue con la pantalla apagada. No graba nada y no
+ * puede autorizar una entrada.
  */
 class VozService : Service() {
 
@@ -44,11 +50,15 @@ class VozService : Service() {
     })
     private var sala: Room? = null
     private var conexion: Job? = null
+    /** Los hilos de micrófono que ya había antes de esta conversación: no son suyos. */
+    private var ajenos = emptySet<Thread>()
     private var llamada: Llamada? = null
     private var fase = Fase.CONECTANDO
     private var seOye = false
     private var mudo = false
     private var sinPermiso = false
+    /** La casa ya autorizó: siguen hablando, y la pantalla ya no ofrece los botones. */
+    private var autorizada = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -77,10 +87,20 @@ class VozService : Service() {
         return START_NOT_STICKY
     }
 
+    /** A veces la primera conexión se queda esperando sin motivo a la vista: se intenta otra vez desde cero antes de darla por perdida. */
     private suspend fun conversar(url: String, pase: String) {
+        for (intento in 1..INTENTOS) {
+            intentos = intento
+            if (conectar(url, pase, intento) || llamada == null) return // si colgaron mientras tanto, ya no se intenta
+        }
+        terminar(Fase.FALLO)
+    }
+
+    private suspend fun conectar(url: String, pase: String, intento: Int): Boolean {
+        ajenos = hilosDeMicrofono()
         val s = LiveKit.create(applicationContext)
         sala = s
-        tareas.launch {
+        val eventos = tareas.launch {
             s.events.collect { e ->
                 when (e) {
                     is RoomEvent.TrackSubscribed -> pasarA(Fase.HABLANDO)
@@ -97,11 +117,18 @@ class VozService : Service() {
             s.connect(url, pase)
             if (!sinPermiso) s.localParticipant.setMicrophoneEnabled(!mudo)
             pasarA(Fase.ESPERANDO) // pasa a hablar cuando llega el audio de la caseta
+            return true
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.w(TAG, "No se pudo conectar la voz", e)
-            terminar(Fase.FALLO)
+            Log.w(TAG, "No se pudo conectar la voz (intento $intento)", e)
+            eventos.cancel()
+            if (sala === s) {
+                sala = null
+                val deOtros = ajenos
+                CoroutineScope(Dispatchers.Main).launch { cerrar(s, deOtros) } // aparte: el siguiente intento no espera
+            }
+            return false
         }
     }
 
@@ -143,13 +170,20 @@ class VozService : Service() {
     private fun cerrarSala() {
         val s = sala ?: return
         sala = null
-        s.disconnect() // suelta el micrófono de inmediato
-        // Si todavía se estaba conectando, se espera a que pare antes de liberar la librería: hacerlo a la mitad cierra la app.
+        // Si todavía se estaba conectando, se espera a que pare antes de cerrar.
         val pendiente = conexion
-        CoroutineScope(Dispatchers.Main).launch {
+        val deOtros = ajenos
+        CoroutineScope(Dispatchers.Main.immediate).launch {
+            soltarMicrofono(s) // de inmediato
             pendiente?.cancelAndJoin()
-            s.release()
+            cerrar(s, deOtros)
         }
+    }
+
+    /** Quien quita Condomia de las apps recientes cierra la app: también cuelga. La pantalla de la llamada no sale en esa lista. */
+    override fun onTaskRemoved(quitada: Intent?) {
+        if (quitada?.component?.className == MainActivity::class.java.name) terminar(Fase.TERMINO)
+        super.onTaskRemoved(quitada)
     }
 
     override fun onDestroy() {
@@ -163,11 +197,16 @@ class VozService : Service() {
     /** Solo se toca desde el hilo principal, igual que TimbreService. */
     companion object {
         const val COLGAR = "colgar"
+        private const val INTENTOS = 2
+        private const val ENTRA_MS = 8000L
         private const val URL = "url"
         private const val PASE = "pase"
         private const val SEGUNDOS = "segundos"
         private const val TAG = "Caseta"
 
+        /** Cuántas veces ha intentado conectar la conversación de ahora. */
+        @Volatile internal var intentos = 0
+            private set
         private var servicio: VozService? = null
         private var oyente: Oyente? = null
 
@@ -177,8 +216,51 @@ class VozService : Service() {
             c.startService(l.en(Intent(c, VozService::class.java)).putExtra(URL, p.url).putExtra(PASE, p.pase).putExtra(SEGUNDOS, p.segundos))
         }
 
+        /** Así empieza el nombre que la librería de voz (WebRTC) le pone. Si cambia, VozTest lo dice. */
+        private const val HILO_DEL_MICROFONO = "AudioRecordJava"
+        /** Lo que se le da a la librería para terminar de cerrarse por su cuenta. En las pruebas tarda menos de medio segundo. */
+        private const val REPOSO_MS = 3000L
+        private const val SUELTA_MS = 10_000L
+
+        internal fun hilosDeMicrofono(): Set<Thread> = Thread.getAllStackTraces().keys.filterTo(HashSet()) { it.name.startsWith(HILO_DEL_MICROFONO) }
+
+        private fun soltarMicrofono(s: Room) {
+            runCatching { s.localParticipant.getTrackPublication(Track.Source.MICROPHONE)?.track?.let { s.localParticipant.unpublishTrack(it) } }
+        }
+
+        /**
+         * Sale de la conversación sin cerrar la app. El micrófono se suelta y la conversación se corta de inmediato; la librería de voz
+         * se libera después, sin prisa. Al no autorizar, Condomia también saca a la casa desde el servidor, y entonces la librería ya se está
+         * cerrando en otro hilo y no avisa cuándo termina: liberarla a la mitad, o con el micrófono entregando audio, cierra la app entera.
+         * Si algo no termina, se queda sin liberar: ocupa un poco de memoria hasta que Android cierre la app, y nadie lo nota.
+         */
+        internal suspend fun cerrar(s: Room, ajenos: Set<Thread>) = withContext(NonCancellable) {
+            soltarMicrofono(s)
+            runCatching { s.disconnect() }.onFailure { Log.w(TAG, "No se pudo salir de la conversación", it) }
+            delay(REPOSO_MS)
+            val termino = withTimeoutOrNull(SUELTA_MS) { while ((hilosDeMicrofono() - ajenos).isNotEmpty()) delay(50) }
+            if (termino == null) Log.w(TAG, "El micrófono no terminó a tiempo; la voz se queda sin liberar")
+            else runCatching { s.release() }.onFailure { Log.w(TAG, "No se pudo liberar la voz", it) }
+        }
+
         @JvmStatic
         fun activa(l: Llamada): Boolean = servicio?.llamada?.clave() == l.clave()
+
+        /** Si la casa ya autorizó en esta conversación. */
+        @JvmStatic
+        fun autorizada(l: Llamada): Boolean = activa(l) && servicio?.autorizada == true
+
+        /** La casa autorizó mientras hablaba. Si la caseta todavía no había entrado, se le espera solo un momento. */
+        @JvmStatic
+        fun autorizar(l: Llamada) {
+            val s = servicio?.takeIf { activa(l) } ?: return
+            s.autorizada = true
+            s.avisar()
+            if (s.fase != Fase.HABLANDO) s.tareas.launch {
+                delay(ENTRA_MS)
+                if (s.fase != Fase.HABLANDO) s.terminar(Fase.TERMINO)
+            }
+        }
 
         @JvmStatic
         fun colgar() {

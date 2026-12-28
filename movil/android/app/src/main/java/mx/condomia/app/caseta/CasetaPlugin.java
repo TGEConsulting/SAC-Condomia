@@ -65,6 +65,13 @@ public class CasetaPlugin extends Plugin {
         p.resolve();
     }
 
+    /** Al cerrar la sesión. La página no espera: si no se puede ahora, Registro lo recuerda. */
+    @PluginMethod
+    public void olvidar(PluginCall p) {
+        Registro.olvidar(getContext());
+        p.resolve();
+    }
+
     @PluginMethod
     public void callar(PluginCall p) {
         String llamada = p.getString("llamada");

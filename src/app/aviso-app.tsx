@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { PushBoton, type EstadoPush } from "@/app/residente/push-boton";
-import { appCelular, registrarCelular } from "@/app/residente/app-celular";
+import { AvisosPorGoogle, PushBoton, type EstadoPush } from "@/app/residente/push-boton";
+import { aceptarAvisos, alCambiarAvisos as alCambiarEnApp, appCelular, avisosAceptados, registrarCelular } from "@/app/residente/app-celular";
 import { admiteAvisos, avisosActivos } from "@/app/residente/push-cliente";
 
 type EventoInstalar = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
@@ -14,7 +14,8 @@ const ESPERA_MANUAL_MS = 4000;
  * Invita a instalar la aplicación y, ya instalada, a activar los avisos en el teléfono.
  * Android/Chrome: botón «Instalar» (usa el aviso del navegador). iPhone/iPad: instrucciones de «Agregar a pantalla de inicio»,
  * porque Safari no permite instalar desde un botón, y porque en iPhone los avisos solo funcionan con la app instalada.
- * Dentro de la app de Condomia para celular no hay nada que instalar: registra el celular y pide los permisos que falten.
+ * Dentro de la app de Condomia para celular no hay nada que instalar: explica por dónde pasan los avisos y pide los permisos que
+ * falten. El celular se registra en Firebase hasta que la persona toca el botón de esa tarjeta, no antes.
  * `timbre`: a esta persona la puede llamar la caseta.
  */
 export function AvisoApp({ timbre = false }: { timbre?: boolean }) {
@@ -39,14 +40,13 @@ export function AvisoApp({ timbre = false }: { timbre?: boolean }) {
     if (Date.now() - descartado < SIETE_DIAS) return;
 
     if (app) {
-      // También al volver de los ajustes del celular: si ya dio los permisos, la tarjeta se quita.
+      // También al volver de los ajustes del celular: si ya aceptó y dio los permisos, la tarjeta se quita.
       const revisar = () => {
         if (document.visibilityState !== "visible") return;
-        app.estado().then((e) => setModo((timbre ? e.timbre : e.avisos) ? "nada" : "celular")).catch(() => null);
+        app.estado().then((e) => setModo(avisosAceptados() && (timbre ? e.timbre : e.avisos) ? "nada" : "celular")).catch(() => null);
       };
       revisar();
-      document.addEventListener("visibilitychange", revisar);
-      return () => document.removeEventListener("visibilitychange", revisar);
+      return alCambiarEnApp(revisar);
     }
     if (standalone) {
       // Instalada: si el teléfono admite avisos y aún no se activan, se invita a activarlos.
@@ -94,7 +94,9 @@ export function AvisoApp({ timbre = false }: { timbre?: boolean }) {
 
   async function permitirEnCelular() {
     const app = appCelular();
-    if (timbre) return void app?.ajustes().catch(() => null);
+    aceptarAvisos();
+    // Si ya tenía los permisos no hay ajustes que abrir: la tarjeta se quita sola.
+    if (timbre) return void app?.estado().then((e) => (e.timbre ? undefined : app.ajustes())).catch(() => null);
     const r = await app?.pedirAvisos().catch(() => null);
     if (r?.avisos) setModo("nada");
   }
@@ -174,6 +176,7 @@ export function AvisoApp({ timbre = false }: { timbre?: boolean }) {
         <>
           <p className="font-extrabold">{timbre ? "Que suene cuando llamen de la caseta" : "Activa los avisos"}</p>
           <p className="mt-1">{timbre ? "Dale a Condomia los permisos para sonar como una llamada, aunque la app esté cerrada, y para que puedas hablar." : "Entérate al instante aunque la app esté cerrada."}</p>
+          <AvisosPorGoogle />
           <div className="mt-3 flex gap-2">
             <button type="button" onClick={permitirEnCelular} className="min-h-11 flex-1 border-2 border-navy bg-green font-extrabold text-tinta-fija">
               {timbre ? "Dar permisos" : "Activar avisos"}

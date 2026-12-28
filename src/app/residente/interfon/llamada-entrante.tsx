@@ -4,7 +4,7 @@ import { Enlace as Link } from "@/app/enlace";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { COLUMNAS_LLAMADA, MARGEN_TARDE_MS, type EstadoLlamada, type Llamada } from "@/lib/interfon";
-import { appCelular, suenaEnLaApp } from "../app-celular";
+import { alCambiarAvisos, appCelular, suenaEnLaApp } from "../app-celular";
 import { claveDe, useEnPantalla } from "./en-pantalla";
 import { ResponderLlamada } from "./responder";
 import { usePrepararTimbre, useTimbre } from "./timbre";
@@ -27,6 +27,7 @@ export function LlamadaEntrante({ condominioId, unidad, ahoraServidor, voz = fal
   const [cerradas, setCerradas] = useState<string[]>([]);
   const [respondida, setRespondida] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+  const [hablaEn, setHablaEn] = useState<string | null>(null); // la llamada en la que esta persona está hablando
   // Cuánto va adelantado o atrasado el reloj del celular: manda la hora del servidor, o la llamada podría no sonar.
   const desfase = useRef(0);
   useEffect(() => {
@@ -72,7 +73,9 @@ export function LlamadaEntrante({ condominioId, unidad, ahoraServidor, voz = fal
   // En la app para celular suena el tono de llamada del teléfono: aquí solo se muestra la hoja, y al atenderla se calla el tono.
   const [enLaApp, setEnLaApp] = useState(false);
   useEffect(() => {
-    void suenaEnLaApp().then(setEnLaApp);
+    const revisar = () => void suenaEnLaApp().then(setEnLaApp);
+    revisar();
+    return alCambiarAvisos(revisar); // al activarlos en la tarjeta, sin recargar la página
   }, []);
   const idSonando = suena ? llamada.id : null;
   useEffect(() => {
@@ -86,13 +89,14 @@ export function LlamadaEntrante({ condominioId, unidad, ahoraServidor, voz = fal
     return () => clearInterval(reloj);
   }, [suena, cargar]);
 
-  // La respuesta, de esta persona o de otra de la casa, se deja ver unos segundos antes de quitar la hoja.
+  // La respuesta, de esta persona o de otra de la casa, se deja ver unos segundos antes de quitar la hoja. Si autorizó y sigue
+  // hablando, la hoja se queda hasta que alguien cuelgue.
   const terminada = llamada && (respondida === clave || yaTermino(llamada)) ? clave : null;
   useEffect(() => {
-    if (!terminada) return;
+    if (!terminada || hablaEn === terminada) return;
     const reloj = setTimeout(() => setCerradas((c) => [...c, terminada]), 3000);
     return () => clearTimeout(reloj);
-  }, [terminada]);
+  }, [terminada, hablaEn]);
 
   if (!llamada || oculta) return null;
   return (
@@ -101,13 +105,13 @@ export function LlamadaEntrante({ condominioId, unidad, ahoraServidor, voz = fal
         <div aria-hidden className="mx-auto h-1.5 w-10 rounded-full bg-track" />
         <h2 id="titulo-llamada" className="text-lg">Llaman de la caseta</h2>
         {sinSonido && <p role="status" className="rounded-lg bg-amber-soft p-3 text-sm font-semibold">Tu celular no deja sonar el timbre hasta que toques la pantalla.</p>}
-        <ResponderLlamada key={claveDe(llamada)} id={llamada.id} visitante={llamada.visitante} motivo={llamada.motivo} estado={llamada.estado} abierta={!yaTermino(llamada)} voz={voz} contestada={!!llamada.contestada_en} porRegla={!!llamada.regla_usada_en} venceEnMs={Date.parse(llamada.expira_en)} alEnviar={setEnviando} alResponder={() => setRespondida(claveDe(llamada))} />
+        <ResponderLlamada key={claveDe(llamada)} id={llamada.id} visitante={llamada.visitante} motivo={llamada.motivo} estado={llamada.estado} abierta={!yaTermino(llamada)} voz={voz} contestada={!!llamada.contestada_en} porRegla={!!llamada.regla_usada_en} venceEnMs={Date.parse(llamada.expira_en)} alEnviar={setEnviando} alHablar={(si) => setHablaEn(si ? claveDe(llamada) : null)} alResponder={() => setRespondida(claveDe(llamada))} />
         <div className="flex items-center justify-between gap-2 pt-1 text-sm font-semibold">
           <Link href={`/residente/interfon/${llamada.id}`} className="flex min-h-11 items-center px-2 text-navy underline">
             Escribir a la caseta
           </Link>
           <button type="button" onClick={() => setCerradas((c) => [...c, claveDe(llamada)])} className="min-h-11 px-2 text-mute underline">
-            Ocultar sin responder
+            {!terminada ? "Ocultar sin responder" : hablaEn === terminada ? "Colgar y cerrar" : "Cerrar"}
           </button>
         </div>
       </section>

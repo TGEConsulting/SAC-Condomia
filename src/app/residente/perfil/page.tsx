@@ -4,7 +4,7 @@ import { conVenceEfectivo } from "@/lib/cuotas";
 import { contextoRol } from "@/lib/contexto";
 import { fechaCorta } from "@/lib/fechas";
 import { Etiqueta } from "@/app/admin/ui";
-import { cerrarSesion } from "@/app/acciones";
+import { Salir } from "@/app/salir";
 import { conciliarPago } from "@/lib/mercadopago";
 import { conciliarOrdenPaypal } from "@/lib/paypal";
 import { cargarConfig } from "@/lib/pagos-config";
@@ -269,9 +269,9 @@ export default async function Perfil({
         <Link href="/invitacion" className="flex min-h-11 items-center justify-center border-2 border-navy bg-surface font-extrabold">
           Tengo un código de invitación
         </Link>
-        <form action={cerrarSesion}>
+        <Salir>
           <BotonEnvio className="min-h-11 w-full border-2 border-navy bg-surface font-extrabold" pendiente="Cerrando sesión…">Cerrar sesión</BotonEnvio>
-        </form>
+        </Salir>
       </div>
     </>
   );

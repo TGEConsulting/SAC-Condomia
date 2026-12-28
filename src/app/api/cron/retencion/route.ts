@@ -1,10 +1,12 @@
 import { timingSafeEqual } from "node:crypto";
+import { olvidarCelulares } from "@/lib/push";
 import { adminClient } from "@/lib/supabase/admin";
 
 /**
  * Retención de datos. Vercel Cron la invoca a diario (ver vercel.json) con
  * `Authorization: Bearer $CRON_SECRET`. Solo actúa sobre las políticas ACTIVAS de la tabla
- * `politica_retencion`; si no hay ninguna activa, no borra nada.
+ * `politica_retencion`; si no hay ninguna activa, no borra nada. Aparte, siempre termina de borrar en Firebase los celulares de quien
+ * cerró su sesión o eliminó su cuenta.
  */
 function autorizado(request: Request): boolean {
   const secreto = process.env.CRON_SECRET;
@@ -23,10 +25,11 @@ export async function GET(request: Request) {
   if (!autorizado(request)) return Response.json({ error: "No autorizado" }, { status: 401 });
 
   const db = adminClient();
-  const resultado: { fotosEliminadas: number; referenciasLimpiadas: number; filas: Record<string, number>; errores: string[] } = {
+  const resultado: { fotosEliminadas: number; referenciasLimpiadas: number; filas: Record<string, number>; celulares: number; errores: string[] } = {
     fotosEliminadas: 0,
     referenciasLimpiadas: 0,
     filas: {},
+    celulares: 0,
     errores: [],
   };
 
@@ -60,6 +63,15 @@ export async function GET(request: Request) {
     const { error } = await db.storage.from("interfon_audios").remove(audios.slice(i, i + 100));
     if (error) resultado.errores.push(`audios: ${error.message}`);
     else resultado.filas.interfon_audios = (resultado.filas.interfon_audios ?? 0) + Math.min(100, audios.length - i);
+  }
+
+  // 4) Identificadores de la app para celular que hay que borrar en Firebase
+  try {
+    const { borrados, pendientes } = await olvidarCelulares();
+    resultado.celulares = borrados;
+    if (pendientes) resultado.errores.push(`celulares: ${pendientes} por borrar en Firebase`);
+  } catch (e) {
+    resultado.errores.push(`celulares: ${e instanceof Error ? e.message : "error"}`);
   }
 
   return Response.json(resultado, { status: resultado.errores.length ? 207 : 200 });

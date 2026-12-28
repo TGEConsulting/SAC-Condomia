@@ -4,7 +4,7 @@ import { EnlaceMenu as Link } from "../enlace-menu";
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { Bell, CalendarDays, ChevronDown, Settings } from "lucide-react";
-import { cerrarSesion } from "../acciones";
+import { Salir } from "@/app/salir";
 import { ITEMS } from "./menu";
 import { LogoCondominio } from "../navidad";
 import { Buscador } from "./buscador";
@@ -101,9 +101,9 @@ export function BarraSuperior({ condominio, logo, navidad, nombre, sinLeer, esSu
             <Link href="/seleccionar-condominio?cambiar=1" className="flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold hover:bg-track">
               Cambiar de rol o condominio
             </Link>
-            <form action={cerrarSesion}>
+            <Salir>
               <button className="flex min-h-11 w-full items-center rounded-lg px-3 text-left text-sm font-semibold hover:bg-track">Cerrar sesión</button>
-            </form>
+            </Salir>
           </div>
         </details>
       </div>

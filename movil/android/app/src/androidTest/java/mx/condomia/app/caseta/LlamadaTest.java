@@ -20,11 +20,13 @@ import android.os.ParcelFileDescriptor;
 import android.os.PowerManager;
 import android.os.SystemClock;
 import android.service.notification.StatusBarNotification;
+import android.util.Log;
 import android.webkit.CookieManager;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.uiautomator.By;
 import androidx.test.uiautomator.BySelector;
+import androidx.test.uiautomator.StaleObjectException;
 import androidx.test.uiautomator.UiDevice;
 import androidx.test.uiautomator.UiObject2;
 import androidx.test.uiautomator.Until;
@@ -270,7 +272,10 @@ public class LlamadaTest {
             "const app = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Caseta;" +
             "const contar = (o) => fetch('/resultado', { method: 'POST', body: JSON.stringify(o) });" +
             "if (!app) return contar({ sin: 'app' });" +
-            "try { await contar({ ...(await app.estado()), ...(await app.registrar()) }); } catch (e) { await contar({ error: String(e) }); }" +
+            "try { const uno = await app.registrar(); await contar({ ...(await app.estado()), ...uno });" +
+            // Al cerrar la sesión se borra en Firebase, y a la siguiente persona le toca otro. Al final se borra también el de esta prueba.
+            "await app.olvidar(); const dos = await app.registrar(); await app.olvidar();" +
+            "await contar({ hubo: !!uno.registro && !!dos.registro, repetido: !!uno.registro && uno.registro === dos.registro }); } catch (e) { await contar({ error: String(e) }); }" +
             "setInterval(async () => { const id = await (await fetch('/callar')).text(); if (id) app.callar({ llamada: id }); }, 500);" +
             "})()</script>";
         c.startActivity(new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
@@ -285,6 +290,62 @@ public class LlamadaTest {
         caseta.porCallar = id;
         calladoYa();
         assertNull("atendida en la página: no queda como perdida", perdida());
+        espera("que la página cierre la sesión", 60000, () -> caseta.resultados.size() > 1);
+        String despues = caseta.resultados.get(1);
+        Log.i("Caseta", "Prueba de cerrar la sesión: " + despues); // «hubo» dice si había conexión con Firebase
+        assertTrue(despues, despues.contains("\"repetido\":false"));
+    }
+
+    /** Con internet lento y el celular en modo oscuro la pantalla no se queda en negro: dice que está abriendo. */
+    @Test
+    public void mientrasLlegaLaPaginaNoSeQuedaEnNegro() {
+        caseta.pagina = "<!doctype html><html><head><title>Condomia</title></head><p>Panel de prueba</p>";
+        caseta.tardaPagina = 8000;
+        orden("cmd uimode night yes");
+        try {
+            c.startActivity(new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+            assertNotNull("dice que está abriendo", cel.wait(Until.findObject(By.text("Abriendo Condomia…")), 6000));
+            SystemClock.sleep(500);
+            foto("8-abriendo");
+            int claro = claridadDeLaPantalla();
+            Log.i("Caseta", "Claridad mientras abre, de 0 a 255: " + claro);
+            assertTrue("la pantalla está oscura: " + claro, claro > 150);
+            assertNotNull("la página", cel.wait(Until.findObject(By.text("Panel de prueba")), 20000));
+            assertTrue("se quita sola", cel.wait(Until.gone(By.text("Abriendo Condomia…")), 3000));
+        } finally {
+            orden("cmd uimode night no");
+        }
+    }
+
+    /** Si la página no llega, se puede pedir otra vez sin cerrar la app. */
+    @Test
+    public void siLaPaginaNoLlegaDejaPedirlaOtraVez() {
+        caseta.pagina = "<!doctype html><html><head><title>Condomia</title></head><p>Panel de prueba</p>";
+        caseta.tardaPagina = 10000;
+        long antes = MainActivity.paciencia;
+        MainActivity.paciencia = 2000;
+        try {
+            c.startActivity(new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+            UiObject2 boton = cel.wait(Until.findObject(By.text("Volver a intentar")), 9000);
+            assertNotNull("ofrece intentar otra vez", boton);
+            MainActivity.paciencia = antes;
+            boton.click();
+            assertNotNull("la página", cel.wait(Until.findObject(By.text("Panel de prueba")), 25000));
+            assertTrue("la pidió otra vez", caseta.paginasPedidas > 1);
+            assertTrue(cel.wait(Until.gone(By.text("Volver a intentar")), 3000));
+        } finally {
+            MainActivity.paciencia = antes;
+        }
+    }
+
+    private int claridadDeLaPantalla() {
+        android.graphics.Bitmap foto = in.getUiAutomation().takeScreenshot().copy(android.graphics.Bitmap.Config.ARGB_8888, false);
+        long suma = 0;
+        int puntos = 0;
+        for (int y = foto.getHeight() / 5; y < foto.getHeight() * 4 / 5; y += 20) {
+            for (int x = 0; x < foto.getWidth(); x += 20, puntos++) suma += Math.round(255 * android.graphics.Color.luminance(foto.getPixel(x, y)));
+        }
+        return (int) (suma / puntos);
     }
 
     /** Android cierra el motor de la página cuando le falta memoria: la llamada no se puede cortar por eso. */
@@ -344,9 +405,16 @@ public class LlamadaTest {
     private void tocarEnElAviso(String texto) {
         assertNotNull("el aviso sale arriba con el celular en uso", cel.wait(Until.findObject(boton(texto)), 8000));
         SystemClock.sleep(1500);
-        UiObject2 b = cel.findObject(boton(texto));
-        assertNotNull("el aviso sigue arriba", b);
-        b.click();
+        for (int i = 0; ; i++) {
+            UiObject2 b = cel.wait(Until.findObject(boton(texto)), 2000);
+            assertNotNull("el aviso sigue arriba", b);
+            try {
+                b.click();
+                return;
+            } catch (StaleObjectException e) {
+                if (i == 3) throw e; // Android volvió a dibujar el aviso entre buscarlo y tocarlo
+            }
+        }
     }
 
     private static BySelector boton(String texto) {
@@ -422,7 +490,7 @@ public class LlamadaTest {
         for (UiObject2 o : cel.findObjects(By.text(Pattern.compile("(?s).+")))) {
             try {
                 texto.append("\n  ").append(o.getText()).append(" ").append(o.getVisibleBounds().toShortString()).append(o.isEnabled() ? "" : " (apagado)");
-            } catch (androidx.test.uiautomator.StaleObjectException e) {
+            } catch (StaleObjectException e) {
                 // Cambió mientras se leía.
             }
         }

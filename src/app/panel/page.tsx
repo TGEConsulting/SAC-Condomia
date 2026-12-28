@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { RUTA_POR_ROL, type Rol } from "@/lib/contexto";
-import { cerrarSesion } from "../acciones";
+import { Salir } from "../salir";
 import { BotonEnvio } from "../admin/componentes";
 
 export const metadata = { title: "Panel" };
@@ -60,11 +60,11 @@ export default async function Panel() {
           </Link>
         </div>
       )}
-      <form action={cerrarSesion}>
+      <Salir>
         <BotonEnvio className="min-h-11 border-2 border-navy bg-surface px-6 font-extrabold" pendiente="Cerrando…">
           Cerrar sesión
         </BotonEnvio>
-      </form>
+      </Salir>
     </main>
   );
 }

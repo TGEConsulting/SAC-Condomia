@@ -7,7 +7,7 @@ Envuelve condomia.mx y agrega lo que la web no puede: que la llamada de la caset
 - Suena y vibra seguido con el tono de llamada del celular, y respeta silencio y No molestar.
 - Con el celular bloqueado, enciende la pantalla y se abre completa, con **Autorizar** y **No autorizar**. Con el celular en uso sale arriba, con **Rechazar** y **Contestar**.
 - **Contestar** calla el timbre y, si la caseta tiene voz, abre la conversación; sin voz, solo abre la pantalla. Nunca autoriza la entrada. **Rechazar** solo calla ese celular: no le responde a la caseta.
-- Al hablar se puede silenciar el micrófono, colgar, y autorizar o no sin colgar antes. Sigue con la pantalla apagada y dura 3 minutos como máximo. No se graba.
+- Al hablar se puede silenciar el micrófono, colgar, y autorizar o no sin colgar antes. Al autorizar siguen hablando hasta que alguien cuelgue; al no autorizar se corta. Sigue con la pantalla apagada y dura 3 minutos como máximo. Quitar Condomia de las apps recientes también cuelga. No se graba.
 - **Autorizar** pide desbloquear el celular si está bloqueado con clave, huella o rostro. **No autorizar** no lo pide.
 - Se calla al contestar, al rechazar, con los botones de volumen, cuando responde otra persona de la casa, cuando la caseta cancela o cuando se acaba el tiempo. Si nadie contestó, queda un aviso de llamada perdida.
 
@@ -44,11 +44,11 @@ npx cap sync android
 cd android && ./gradlew assembleDebug
 ```
 
-La versión de prueba instala dos íconos: «Condomia (prueba)» y «Probar timbre». El segundo sirve sin Firebase ni caseta. La firma cambia en cada compilación: para instalar una nueva hay que quitar la anterior.
+La versión de prueba instala dos íconos: «Condomia (prueba)» y «Probar timbre». El segundo sirve sin Firebase ni caseta. Se baja sin zip, como `Condomia-prueba.apk`, desde la corrida de «App de Android». Las compilaciones usan la misma firma mientras GitHub la conserve (la borra tras 7 días sin compilar); si se pierde, hay que quitar la versión anterior para instalar la nueva.
 
 ## Cómo llega la llamada
 
-1. **La app se registra al iniciar sesión.** La página le pide su registro (`src/app/residente/app-celular.ts` → `CasetaPlugin`) y lo guarda con la cuenta abierta en `celulares_app`. Es un identificador al azar de Firebase: no lleva teléfono. Si entra otra persona en ese celular, pasa a la nueva; al cerrar la sesión se quita.
+1. **La app se registra cuando la persona toca el botón de la tarjeta de permisos**, que le dice que sus avisos pasan cifrados por Google. Antes de eso Firebase no sabe de ese celular. La página le pide su registro (`src/app/residente/app-celular.ts` → `CasetaPlugin`) y lo guarda con la cuenta abierta en `celulares_app`. Es un identificador al azar de Firebase: no lleva teléfono. Si entra otra persona en ese celular, pasa a la nueva. Al cerrar la sesión se quita, y la app lo borra también en Firebase; la siguiente persona vuelve a ver la tarjeta.
 2. **Condomia manda el aviso** (`src/lib/push.ts` y `src/lib/firebase.ts`) por Firebase, urgente y con caducidad igual a los segundos que quedan. Viaja un solo dato, `cifrado`; al abrirlo en el celular, la app lee esto, todo como texto:
 
    ```json
@@ -58,7 +58,7 @@ La versión de prueba instala dos íconos: «Condomia (prueba)» y «Probar timb
    Los demás avisos (visitas, paquetes, comunicados) llegan igual, sin `llamada`, y salen como un aviso común.
 3. **Suena uno solo.** Si la persona también activó los avisos en Chrome del mismo celular, ese ya no sale: se reconoce por una huella del modelo, guardada sin el modelo. Si el navegador no dice su modelo, o entró con otra cuenta, suenan los dos. Si la app falla al recibir, el aviso sale al navegador como antes. Dos celulares del mismo modelo con la misma cuenta, uno con la app y otro con Chrome, se confunden: solo sonaría el de la app.
 4. **Con la app abierta** suena el tono del celular y la página muestra la hoja para responder, sin otro timbre encima.
-5. **Los permisos** se piden con una tarjeta al entrar, que explica para qué son y abre «Timbre de la caseta».
+5. **Los permisos** se piden con esa misma tarjeta, que abre «Timbre de la caseta». Con «Ahora no» el celular no se registra ni recibe avisos; se activan después en Notificaciones o en Caseta.
 
 La prueba completa sin vigilante está en **Residente › Caseta › Probar el aviso de la caseta**: suena 15 segundos después, con la app cerrada.
 
@@ -78,6 +78,7 @@ Todos los avisos (llamadas, cobranza, multas, paquetes, comunicados) salen cifra
 - **Google ve:** que Condomia mandó un aviso, a qué registro de Firebase, cuándo, y cuánto tiempo guardarlo. Ese tiempo es de segundos en una llamada de la caseta y de un día en los demás, así que puede distinguirlas. Todos los avisos pesan lo mismo. Además, lo que Firebase recoge por su cuenta de cada instalación.
 - **Google no ve:** el título, el texto, la casa, quién llega, montos ni a qué pantalla lleva.
 - **Condomia guarda de cada celular** (`celulares_app`): la cuenta, el registro de Firebase, dos claves para cifrar, una huella del modelo revuelta con la cuenta, y cuándo se registró y se usó por última vez. No el número de teléfono ni el modelo.
+- **Se borra en Firebase** al cerrar la sesión y al eliminar la cuenta. Si la app no puede (sin señal, desinstalada, o la cuenta se eliminó desde otro lado), el identificador queda en `celulares_app_por_olvidar` y lo borra la tarea diaria `/api/cron/retencion`. Según su documentación, Google termina de quitar los datos hasta 180 días después.
 
 Para apagarlo basta con quitar la variable de Vercel y volver a publicar: los avisos web siguen como siempre.
 

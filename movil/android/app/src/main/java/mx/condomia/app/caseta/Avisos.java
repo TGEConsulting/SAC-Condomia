@@ -106,6 +106,8 @@ final class Avisos {
             .setCategory(NotificationCompat.CATEGORY_CALL)
             .setOngoing(true)
             .setStyle(NotificationCompat.CallStyle.forOngoingCall(caseta, colgar))
+            // Con grupo propio: si hay varios avisos de Condomia, Android 14 los junta y al tocar este abría el inicio de la app.
+            .setGroup("en-llamada")
             .setContentIntent(pantalla(c, l, false))
             .build();
     }

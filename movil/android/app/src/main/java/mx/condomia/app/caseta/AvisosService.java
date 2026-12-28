@@ -27,7 +27,7 @@ public class AvisosService extends FirebaseMessagingService {
 
     @Override
     public void onUnregistered(@NonNull String registro) {
-        Registro.olvidar(this);
+        Registro.yaNoEs(this, registro);
     }
 
     static void recibir(Context c, Map<String, String> aviso) {

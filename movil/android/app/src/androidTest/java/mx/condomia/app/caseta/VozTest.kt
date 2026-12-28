@@ -1,12 +1,15 @@
 package mx.condomia.app.caseta
 
 import android.Manifest
+import android.app.ActivityManager
 import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
+import android.content.Intent
 import android.os.Build
 import android.os.SystemClock
 import android.util.Base64
+import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -18,6 +21,10 @@ import io.livekit.android.room.Room
 import io.livekit.android.room.track.LocalAudioTrack
 import io.livekit.android.room.track.RemoteAudioTrack
 import io.livekit.android.room.track.Track
+import java.net.HttpURLConnection
+import java.net.ServerSocket
+import java.net.Socket
+import java.net.URL
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.UUID
@@ -25,10 +32,12 @@ import java.util.concurrent.atomic.AtomicInteger
 import java.util.regex.Pattern
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
+import kotlin.concurrent.thread
 import kotlin.math.PI
 import kotlin.math.sin
 import kotlinx.coroutines.runBlocking
 import livekit.org.webrtc.AudioTrackSink
+import mx.condomia.app.MainActivity
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -50,6 +59,18 @@ class VozTest {
     private val caseta = CasetaSimulada()
     private val id = UUID.randomUUID().toString()
     private var sala: Room? = null
+    /** Los hilos de micrófono de la caseta simulada, que vive en la misma app que la casa. */
+    private var suyos = emptySet<Thread>()
+
+    /** Si algo falla, qué se veía en ese momento: corre antes de limpiar. */
+    private fun <T> viendo(que: String, prueba: () -> T): T = try {
+        prueba()
+    } catch (e: Throwable) {
+        val textos = runCatching { cel.findObjects(By.text(Pattern.compile("(?s).+"))).mapNotNull { o -> runCatching { o.text }.getOrNull() } }.getOrDefault(emptyList())
+        Log.i("Pantalla", "$que: ${textos.joinToString(" | ")}")
+        Log.i("Pantalla", cel.executeShellCommand("dumpsys activity activities").lines().filter { "Resumed" in it || "* Task" in it || "Hist " in it }.joinToString("\n"))
+        throw e
+    }
 
     @Before
     fun preparar() {
@@ -66,14 +87,13 @@ class VozTest {
     fun limpiar() {
         ins.runOnMainSync { VozService.colgar() }
         TimbreService.terminar(id)
-        sala?.disconnect()
-        sala?.release()
+        sala?.let { s -> runBlocking { VozService.cerrar(s, VozService.hilosDeMicrofono() - suyos) } }
         caseta.close()
         SystemClock.sleep(1000)
     }
 
     @Test
-    fun hablaConLaCasetaYLuegoAutoriza() {
+    fun autorizaYSiguenHablandoHastaQueLaCasaCuelga() {
         daPase()
         entraLaCaseta()
         contesta()
@@ -95,8 +115,158 @@ class VozTest {
         cel.findObject(By.text("Autorizar")).click()
         assertNotNull(texto("Entrada autorizada", 5000))
         assertEquals(1, caseta.respuestas.size)
+        assertNotNull(texto("Entrada autorizada.*Pueden seguir hablando", 3000))
+        assertNull("ya no ofrece decidir", cel.findObject(By.text("Autorizar")))
+        assertNull(cel.findObject(By.text("No autorizar")))
+        cel.findObject(By.text("Activar micrófono")).click()
+        val antes = recibido.get()
+        SystemClock.sleep(6000) // más de lo que tardaba en quitarse la pantalla
+        espera("que la caseta siga oyendo a la casa", 10000) { recibido.get() > antes + 50 }
+        assertNotNull("sigue como llamada en curso", aviso(Avisos.HABLANDO))
+
+        // Se sale a otra app y vuelve desde el aviso de llamada en curso.
+        Log.i("Pantalla", "sale a Inicio")
+        cel.pressHome()
+        SystemClock.sleep(1000)
+        assertFalse("fuera de la pantalla sigue hablando", sala!!.remoteParticipants.isEmpty())
+        cel.openNotification()
+        val enCurso = By.textStartsWith("En llamada con la caseta")
+        assertNotNull("el aviso de llamada en curso", cel.wait(Until.findObject(enCurso), 8000))
+        SystemClock.sleep(1500) // que termine de bajar
+        Log.i("Pantalla", "toca el aviso de llamada en curso")
+        cel.findObject(enCurso).click()
+        viendo("al volver") { assertNotNull("al volver sigue autorizada", texto("Entrada autorizada.*Pueden seguir hablando", 8000)) }
+        SystemClock.sleep(1000)
+        assertNull("y sin los botones", cel.findObject(By.text("Autorizar")))
+
+        cel.findObject(By.text("Colgar")).click()
         espera("que la casa salga de la conversación", 8000) { sala!!.remoteParticipants.isEmpty() }
         espera("que se quite el aviso de llamada en curso", 3000) { aviso(Avisos.HABLANDO) == null }
+        assertNotNull("al colgar sigue en Condomia", condomia(10000))
+        assertEquals("colgar no responde otra vez", 1, caseta.respuestas.size)
+    }
+
+    @Test
+    fun autorizaYLaCasetaCuelga() {
+        autorizaHablando()
+        sala!!.disconnect()
+        espera("que suelte el micrófono", 10000) { aviso(Avisos.HABLANDO) == null }
+        assertNotNull("sigue en Condomia", condomia(10000))
+    }
+
+    @Test
+    fun autorizaYSeAcabaElTiempo() {
+        autorizaHablando(segundos = 14)
+        espera("que la casa salga al acabarse el tiempo", 20000) { sala!!.remoteParticipants.isEmpty() }
+        espera("que suelte el micrófono", 3000) { aviso(Avisos.HABLANDO) == null }
+    }
+
+    /** Condomia sigue en las apps recientes durante la llamada, y quien la quita de ahí cuelga: la caseta no se queda hablando sola. */
+    @Test
+    fun siCierraCondomiaCuelga() {
+        abreCondomia()
+        autorizaHablando()
+        val tarea = c.getSystemService(ActivityManager::class.java).appTasks.firstOrNull { it.taskInfo?.baseIntent?.component?.className == MainActivity::class.java.name }
+        viendo("apps recientes") { assertNotNull("Condomia sigue en las apps recientes", tarea) }
+        tarea!!.finishAndRemoveTask()
+        espera("que la casa salga", 10000) { sala!!.remoteParticipants.isEmpty() }
+        espera("que suelte el micrófono", 3000) { aviso(Avisos.HABLANDO) == null }
+    }
+
+    /** La caseta nunca entró: tras autorizar no se queda esperándola. */
+    @Test
+    fun autorizaSinQueLaCasetaEntre() {
+        daPase()
+        contesta()
+        assertNotNull(texto("Esperando a la caseta", 20000))
+        cel.findObject(By.text("Autorizar")).click()
+        assertNotNull(texto("Entrada autorizada", 5000))
+        espera("que suelte el micrófono", 12000) { aviso(Avisos.HABLANDO) == null }
+        assertNotNull("sigue en Condomia", condomia(10000))
+    }
+
+    private fun autorizaHablando(segundos: Int = 120) {
+        daPase(segundos)
+        entraLaCaseta()
+        contesta()
+        assertNotNull(texto("Ya puedes hablar|Habla la caseta", 20000))
+        cel.findObject(By.text("Autorizar")).click()
+        assertNotNull(texto("Entrada autorizada.*Pueden seguir hablando", 5000))
+        SystemClock.sleep(4000)
+        assertFalse("siguen hablando", sala!!.remoteParticipants.isEmpty())
+        assertNotNull(aviso(Avisos.HABLANDO))
+    }
+
+    /**
+     * Con la versión anterior de Condomia, al autorizar el servidor cierra la conversación en el servicio de voz mientras la app
+     * también la usa (terminarVoz en src/lib/voz.ts). Al no autorizar sigue siendo así. Si chocan, Android cierra la app entera y
+     * esta prueba se corta.
+     */
+    @Test
+    fun autorizaRapidoConLaAppCerrada() {
+        autorizaALosCincoSegundos(0)
+        assertNotNull("sigue en Condomia", condomia(10000))
+    }
+
+    @Test
+    fun autorizaRapidoConLaAppAbierta() {
+        abreCondomia()
+        autorizaALosCincoSegundos(60)
+        assertNotNull("sigue en Condomia", condomia(10000))
+    }
+
+    @Test
+    fun autorizaRapidoConLaAppAtras() {
+        abreCondomia()
+        cel.pressHome()
+        autorizaALosCincoSegundos(250)
+        assertNotNull("sigue en Condomia", condomia(10000))
+    }
+
+    @Test
+    fun autorizaRapidoConElCelularBloqueado() {
+        cel.sleep()
+        SystemClock.sleep(1500)
+        autorizaALosCincoSegundos(20)
+        assertNull("la pantalla de la llamada se quita", texto("Entrada autorizada", 0))
+    }
+
+    private fun abreCondomia() {
+        caseta.pagina = "<!doctype html><html><head><title>Condomia</title></head><p>Panel de prueba</p>"
+        c.startActivity(Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+        assertNotNull("abre Condomia", condomia(15000))
+        SystemClock.sleep(1000)
+    }
+
+    private fun condomia(ms: Long) = cel.wait(Until.findObject(By.pkg(c.packageName).clazz("android.webkit.WebView")), ms)
+
+    private fun autorizaALosCincoSegundos(cuelgaA: Long) {
+        val bloqueado = !cel.isScreenOn
+        daPase()
+        entraLaCaseta()
+        caseta.alResponder = Runnable {
+            SystemClock.sleep(cuelgaA)
+            cierraLaSala()
+        }
+        if (bloqueado) contestaEnLaPantalla() else contesta()
+        assertNotNull(texto("Ya puedes hablar|Habla la caseta", 20000))
+        SystemClock.sleep(4000)
+        cel.findObject(By.text("Autorizar")).click()
+        assertNotNull(texto("Entrada autorizada", 5000))
+        assertEquals(1, caseta.respuestas.size)
+        espera("que el servicio de voz cierre la conversación", 8000) { sala!!.state == Room.State.DISCONNECTED }
+        SystemClock.sleep(4000) // si algo quedó a medias, Android cierra la app en este rato
+    }
+
+    /** Lo mismo que terminarVoz: borra la sala, y el servicio saca a los dos lados. */
+    private fun cierraLaSala() {
+        val c = URL("${SERVIDOR.replace("ws", "http")}/twirp/livekit.RoomService/DeleteRoom").openConnection() as HttpURLConnection
+        c.requestMethod = "POST"
+        c.doOutput = true
+        c.setRequestProperty("Content-Type", "application/json")
+        c.setRequestProperty("Authorization", "Bearer ${firmado("\"video\":{\"roomCreate\":true}")}")
+        c.outputStream.use { it.write("{\"room\":\"interfon-$id\"}".toByteArray()) }
+        Log.i("Caseta", "Condomia cerró la conversación: ${c.responseCode}")
     }
 
     @Test
@@ -164,9 +334,51 @@ class VozTest {
         assertNotNull(cel.wait(Until.findObject(By.text("Autorizar").enabled(true)), 3000))
     }
 
+    /** Una red que corta el primer intento: la voz entra en el segundo, sin que la persona haga nada. */
+    @Test
+    fun siLaPrimeraConexionFallaLoIntentaOtraVez() {
+        daPase()
+        entraLaCaseta()
+        ServerSocket(0).use { puerta ->
+            thread {
+                runCatching {
+                    while (true) {
+                        val app = puerta.accept()
+                        if (VozService.intentos < 2) app.close() else thread { runCatching { llevarALiveKit(app) } }
+                    }
+                }
+            }
+            caseta.cuerpoVoz = caseta.cuerpoVoz.replace(SERVIDOR, "ws://127.0.0.1:${puerta.localPort}")
+            contesta()
+            assertNotNull("entra en el segundo intento", texto("Ya puedes hablar|Habla la caseta", 40000))
+            assertEquals(2, VozService.intentos)
+        }
+    }
+
+    private fun llevarALiveKit(app: Socket) {
+        val livekit = Socket("127.0.0.1", 7880)
+        thread {
+            runCatching { app.getInputStream().copyTo(livekit.getOutputStream()) }
+            livekit.close()
+        }
+        runCatching { livekit.getInputStream().copyTo(app.getOutputStream()) }
+        app.close()
+    }
+
+    private fun llega() =
+        AvisosService.atender(c, mapOf("llamada" to id, "intento" to "1", "segundos" to "40", "titulo" to "Llaman de la caseta", "cuerpo" to "Visita: Persona de Prueba", "voz" to "1"))
+
+    /** Con el celular bloqueado, la llamada sale en toda la pantalla y se contesta ahí. */
+    private fun contestaEnLaPantalla() {
+        llega()
+        val boton = cel.wait(Until.findObject(By.text("Contestar y hablar").enabled(true)), 15000)
+        assertNotNull("la llamada sobre el bloqueo", boton)
+        boton.click()
+    }
+
     /** Llega la llamada y se toca «Contestar» en el aviso, como con cualquier llamada. */
     private fun contesta() {
-        AvisosService.atender(c, mapOf("llamada" to id, "intento" to "1", "segundos" to "40", "titulo" to "Llaman de la caseta", "cuerpo" to "Visita: Persona de Prueba", "voz" to "1"))
+        llega()
         val contestar = By.text(Pattern.compile("(?s).*(Answer|Contestar|Responder).*", Pattern.CASE_INSENSITIVE))
         assertNotNull("el aviso con Contestar", cel.wait(Until.findObject(contestar), 10000))
         SystemClock.sleep(1500) // que termine de bajar: a media animación el toque cae donde ya no está
@@ -180,10 +392,13 @@ class VozTest {
 
     /** El vigilante: entra a la misma conversación y su micrófono emite algo parecido a una voz. */
     private fun entraLaCaseta() = runBlocking {
+        val antes = VozService.hilosDeMicrofono()
         val s = LiveKit.create(c)
         sala = s
         s.connect(SERVIDOR, pase("caseta"))
         s.localParticipant.setMicrophoneEnabled(true)
+        espera("el micrófono de la caseta", 10000) { (VozService.hilosDeMicrofono() - antes).isNotEmpty() }
+        suyos = VozService.hilosDeMicrofono() - antes
         val pista = s.localParticipant.getTrackPublication(Track.Source.MICROPHONE)!!.track as LocalAudioTrack
         pista.setAudioBufferCallback(object : AudioBufferCallback {
             var n = 0L
@@ -222,10 +437,13 @@ class VozTest {
     }
 
     /** Un pase como el de src/lib/voz.ts, firmado con las llaves públicas de `livekit-server --dev`. */
-    private fun pase(quien: String): String {
+    private fun pase(quien: String) =
+        firmado("\"sub\":\"$quien\",\"video\":{\"roomJoin\":true,\"room\":\"interfon-$id\",\"canSubscribe\":true,\"canPublish\":true,\"canPublishSources\":[\"microphone\"],\"canPublishData\":false}")
+
+    private fun firmado(permiso: String): String {
         fun b64(b: ByteArray) = Base64.encodeToString(b, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
         val ahora = System.currentTimeMillis() / 1000
-        val datos = "{\"iss\":\"devkey\",\"sub\":\"$quien\",\"nbf\":${ahora - 60},\"exp\":${ahora + 180},\"video\":{\"roomJoin\":true,\"room\":\"interfon-$id\",\"canSubscribe\":true,\"canPublish\":true,\"canPublishSources\":[\"microphone\"],\"canPublishData\":false}}"
+        val datos = "{\"iss\":\"devkey\",\"nbf\":${ahora - 60},\"exp\":${ahora + 180},$permiso}"
         val texto = b64("{\"alg\":\"HS256\",\"typ\":\"JWT\"}".toByteArray()) + "." + b64(datos.toByteArray())
         val firma = Mac.getInstance("HmacSHA256").apply { init(SecretKeySpec("secret".toByteArray(), "HmacSHA256")) }.doFinal(texto.toByteArray())
         return "$texto.${b64(firma)}"

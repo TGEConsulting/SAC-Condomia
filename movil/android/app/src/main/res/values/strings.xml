@@ -3,6 +3,10 @@
     <string name="app_name">Condomia</string>
     <string name="title_activity_main">Condomia</string>
 
+    <string name="abriendo">Abriendo Condomia…</string>
+    <string name="abriendo_tarda">Está tardando más de lo normal. Revisa tu internet.</string>
+    <string name="volver_a_intentar">Volver a intentar</string>
+
     <string name="canal_llamada">Llamadas de la caseta</string>
     <string name="canal_llamada_detalle">Suena como una llamada cuando alguien te busca en la entrada.</string>
     <string name="canal_silencio">Llamadas perdidas y en curso</string>
@@ -16,6 +20,7 @@
     <string name="no_autorizar">No autorizar</string>
     <string name="enviando">Enviando…</string>
     <string name="autorizada">Entrada autorizada. La caseta ya lo sabe.</string>
+    <string name="autorizada_siguen">Entrada autorizada. La caseta ya lo sabe.\nPueden seguir hablando hasta que alguien cuelgue.</string>
     <string name="no_autorizada">Entrada no autorizada. La caseta ya lo sabe.</string>
     <string name="ya_termino">Esta llamada ya terminó. No hace falta responder.</string>
     <string name="fuera_de_tiempo">Se acabó el tiempo de espera. Todavía puedes responder.</string>

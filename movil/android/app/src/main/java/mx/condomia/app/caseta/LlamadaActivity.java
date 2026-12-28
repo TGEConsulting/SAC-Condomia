@@ -17,6 +17,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.lifecycle.Lifecycle;
 import java.io.IOException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -103,7 +104,7 @@ public class LlamadaActivity extends AppCompatActivity implements TimbreService.
             ((TextView) findViewById(R.id.cuerpo)).setText(llamada.cuerpo);
             estado.setText("");
             botones(false);
-            reloj.postDelayed(() -> botones(!respondiendo), ANTES_DE_TOCAR_MS);
+            reloj.postDelayed(() -> { if (!respondiendo) botones(true); }, ANTES_DE_TOCAR_MS);
         }
         TimbreService.escuchar(this);
         VozService.escuchar(this);
@@ -156,17 +157,30 @@ public class LlamadaActivity extends AppCompatActivity implements TimbreService.
         }
     }
 
-    /** Cómo va la conversación. Al terminar, los botones de autorizar siguen ahí: colgar no decide nada. */
+    /** Cómo va la conversación. Si termina sin haber decidido, los botones de autorizar siguen ahí: colgar no decide nada. */
     @Override
     public void conversacion(Llamada l, VozService.Fase fase, boolean seOye, boolean mudo, boolean sinPermiso) {
-        if (llamada == null || !l.clave().equals(llamada.clave()) || respondiendo) return;
+        if (llamada == null || !l.clave().equals(llamada.clave())) return;
+        boolean autorizada = VozService.autorizada(l);
+        if (respondiendo && !autorizada) return;
         boolean viva = fase != VozService.Fase.TERMINO && fase != VozService.Fase.FALLO;
+        if (autorizada && !viva) {
+            terminarCon(llamada, R.string.autorizada);
+            return;
+        }
         controles.setVisibility(viva ? View.VISIBLE : View.GONE);
         hablar.setVisibility(viva ? View.GONE : View.VISIBLE);
         hablar.setEnabled(true);
         hablar.setText(R.string.volver_a_hablar);
         micro.setText(mudo ? R.string.activar_micro : R.string.silenciar_micro);
         micro.setEnabled(!sinPermiso);
+        if (autorizada) {
+            respondiendo = true; // también al volver desde el aviso de llamada en curso
+            si.setVisibility(View.GONE);
+            no.setVisibility(View.GONE);
+            estado.setText(sinPermiso ? getString(R.string.autorizada) + "\n" + getString(R.string.sin_micro) : getString(R.string.autorizada_siguen));
+            return;
+        }
         setVolumeControlStream(viva ? AudioManager.STREAM_VOICE_CALL : AudioManager.USE_DEFAULT_STREAM_TYPE);
         estado.setText(switch (fase) {
             case CONECTANDO -> R.string.conectando_voz;
@@ -231,10 +245,14 @@ public class LlamadaActivity extends AppCompatActivity implements TimbreService.
             return;
         }
         TimbreService.respondida(esta);
+        if (r == Servidor.Respuesta.AUTORIZADA && VozService.activa(esta)) {
+            VozService.autorizar(esta); // siguen hablando hasta que alguien cuelgue: lo pinta conversacion()
+            return;
+        }
         VozService.colgar();
         switch (r) {
-            case AUTORIZADA -> cerrarCon(getString(R.string.autorizada));
-            case NO_AUTORIZADA -> cerrarCon(getString(R.string.no_autorizada));
+            case AUTORIZADA -> terminarCon(esta, R.string.autorizada);
+            case NO_AUTORIZADA -> terminarCon(esta, R.string.no_autorizada);
             case YA_TERMINO -> cerrarCon(getString(R.string.ya_termino));
             case SIN_SESION -> abrirCondomia(esta);
         }
@@ -258,13 +276,27 @@ public class LlamadaActivity extends AppCompatActivity implements TimbreService.
         }
     }
 
+    /** Ya se respondió: muestra en qué quedó y sigue en Condomia, en esa llamada. Si la persona ya está en otra cosa o con el celular bloqueado, solo se quita. */
+    private void terminarCon(Llamada esta, int texto) {
+        mostrarFinal(getString(texto));
+        reloj.postDelayed(() -> {
+            boolean seVe = getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED);
+            if (!seVe || getSystemService(KeyguardManager.class).isKeyguardLocked()) finish();
+            else abrirCondomia(esta);
+        }, PARA_LEER_MS);
+    }
+
     private void cerrarCon(String texto) {
+        mostrarFinal(texto);
+        reloj.postDelayed(this::finish, PARA_LEER_MS);
+    }
+
+    private void mostrarFinal(String texto) {
         estado.setText(texto);
         si.setVisibility(View.GONE);
         no.setVisibility(View.GONE);
         hablar.setVisibility(View.GONE);
         controles.setVisibility(View.GONE);
-        reloj.postDelayed(this::finish, PARA_LEER_MS);
     }
 
     private void botones(boolean activos) {
