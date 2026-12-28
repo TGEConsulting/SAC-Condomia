@@ -115,6 +115,31 @@ export async function resolverReservacion(id: string, estado: "aprobada" | "rech
   await refrescarReservaciones();
 }
 
+const HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/** Aparta un lugar para una junta de la Mesa Directiva: sin casa, sin cuota y sin firma. La base exige el rol de administrador. */
+export async function apartarMesaDirectiva(formData: FormData) {
+  const { supabase, user, condominioId } = await contextoAdmin();
+  const volver = (tipo: "ok" | "error", mensaje: string, ver = ""): never => redirect(`/admin/reservaciones?${ver}${tipo}=${encodeURIComponent(mensaje)}`);
+  const leer = (k: string) => String(formData.get(k) ?? "").trim();
+  const area = leer("area");
+  const fecha = leer("fecha");
+  const de = leer("horario_de").slice(0, 5);
+  const a = leer("horario_a").slice(0, 5);
+  const motivo = leer("motivo").slice(0, 80);
+  if (!area || !/^\d{4}-\d{2}-\d{2}$/.test(fecha) || Number.isNaN(Date.parse(fecha))) volver("error", "Indica el lugar y una fecha válida.");
+  if (!motivo) volver("error", "Escribe para qué se aparta.");
+  if (!HORA.test(de) || !HORA.test(a) || a <= de) volver("error", "Revisa el horario: la hora final debe ser posterior a la de inicio.");
+  const { data, error } = await supabase
+    .from("reservaciones")
+    .insert({ condominio_id: condominioId, residente_id: user.id, area, fecha, horario: `${de}–${a}`, estado: "aprobada", mesa_directiva: true, motivo })
+    .select("id");
+  if (error) volver("error", error.code === "P0001" ? error.message : "No se pudo apartar el lugar. Intenta de nuevo.");
+  await refrescarReservaciones();
+  // Sin renglón nuevo: la base ignoró un doble toque y el apartado ya estaba guardado.
+  volver("ok", data?.length ? `${area} quedó apartado para la Mesa Directiva el ${fechaCorta(`${fecha}T12:00:00`)}, de ${de} a ${a}.` : "Ese apartado ya estaba guardado.", "ver=todas&");
+}
+
 /** Solo el administrador edita una reservación: área, fecha, horario y si es apartado o reservación. */
 export async function editarReservacion(id: string, formData: FormData) {
   const { supabase, condominioId } = await contextoAdmin();
