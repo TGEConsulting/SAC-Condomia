@@ -13,7 +13,7 @@ export function PasosParaInstalar() {
     <>
       <ol className="mt-2 list-decimal space-y-1 pl-5">
         <li>
-          Si dice que el archivo puede ser dañino, elige <strong>Descargar de todos modos</strong>. Lo pregunta con cualquier app que no viene de Google Play.
+          Si dice que el archivo puede ser dañino, elige <strong>Descargar de todos modos</strong>. Suele decirlo de las apps que no vienen de Google Play.
         </li>
         <li>
           Al terminar, toca <strong>Abrir</strong>. Si ya no lo ves, busca <strong>Condomia</strong> en las notificaciones del celular.
@@ -23,7 +23,7 @@ export function PasosParaInstalar() {
           <strong>Permitir de esta fuente</strong>.
         </li>
         <li>
-          Regresa y toca <strong>Instalar</strong>. Si Google Play Protect ofrece revisar la app, acepta.
+          Toca <strong>Instalar</strong> (si no regresa sola a esa pantalla, usa el botón atrás). Si Google Play Protect ofrece revisar la app, acepta.
         </li>
         <li>
           Abre Condomia desde su ícono nuevo, entra con tu misma cuenta y toca <strong>Dar permisos</strong>.
