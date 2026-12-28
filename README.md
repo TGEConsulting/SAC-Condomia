@@ -29,6 +29,7 @@ En Windows, si PowerShell bloquea `npx`, usa `npx.cmd`.
 | `SUPABASE_SERVICE_ROLE_KEY` | Solo Vercel | **Sí** | Pagos (webhook) y retención de datos; salta el RLS |
 | `CREDENCIALES_KEY` | Solo Vercel | **Sí** | Llave (32 bytes, base64) que cifra las credenciales de cobro de cada condominio |
 | `RESEND_API_KEY`, `RESEND_FROM` | Solo Vercel | **Sí** | Correos de cobranza |
+| `POSTHOG_TOKEN`, `POSTHOG_API_KEY`, `POSTHOG_PROJECT_ID` | Solo Vercel | `POSTHOG_API_KEY`: **Sí** | Estadísticas de uso para el Presidente ([ESTADISTICAS_DE_USO.md](docs/ESTADISTICAS_DE_USO.md)) |
 | `CRON_SECRET` | Solo Vercel | **Sí** | Autoriza la tarea diaria de retención de datos |
 
 Sin las llaves opcionales la aplicación funciona; el pago en línea, el envío de correos y la retención automática quedan apagados.

@@ -31,6 +31,7 @@ const CLAVES: Record<string, string> = {
   "/admin/documentos": "reglamento archivos subir",
   "/admin/mantenimiento": "órdenes preventivo equipos",
   "/admin/auditoria": "historial cambios quién hizo",
+  "/admin/uso": "estadísticas pantallas visitas posthog celular cuántos usan",
   "/admin/configuracion": "logo datos condominio",
   "/admin/soporte": "ayuda ticket problema",
 };

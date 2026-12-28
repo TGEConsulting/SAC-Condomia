@@ -3,6 +3,7 @@
 import { EnlaceMenu as Link } from "../enlace-menu";
 import { usePathname } from "next/navigation";
 import {
+  Activity,
   LayoutDashboard,
   QrCode,
   Nfc,
@@ -69,6 +70,8 @@ export const ITEMS: { href: string; etiqueta: string; icono: typeof LayoutDashbo
   { href: "/admin/documentos", etiqueta: "Documentos", icono: FolderOpen, grupo: "Administración" },
   { href: "/admin/mantenimiento", etiqueta: "Mantenimiento", icono: Wrench, grupo: "Administración" },
   { href: "/admin/auditoria", etiqueta: "Bitácora", icono: History, grupo: "Administración" },
+  // Solo le sale al Presidente (ver layout.tsx).
+  { href: "/admin/uso", etiqueta: "Uso de la aplicación", icono: Activity, grupo: "Administración" },
   { href: "/admin/configuracion", etiqueta: "Configuración", icono: Settings, grupo: "Administración" },
   { href: "/admin/soporte", etiqueta: "Soporte", icono: LifeBuoy, grupo: "Administración" },
 ];

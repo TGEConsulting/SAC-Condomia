@@ -29,6 +29,8 @@ export const MODULOS: { clave: string; etiqueta: string; rutas: string[]; apagad
   // Hablar con la caseta: aparte de las llamadas con botones, porque la conversación pasa por otro proveedor. Solo cuenta con el interfón encendido.
   { clave: "interfon_voz", etiqueta: "Voz del interfón", rutas: [], apagadoSinDato: true, piloto: true },
   { clave: "mercado", etiqueta: "Mercado vecinal", rutas: ["/admin/mercado", "/residente/mercado"], apagadoSinDato: true },
+  // Manda a PostHog qué pantallas se abren (sin datos personales; ver lib/uso.ts). Se prende por condominio, cuando su aviso de privacidad ya lo dice.
+  { clave: "uso", etiqueta: "Estadísticas de uso (solo las ve el Presidente)", rutas: ["/admin/uso"], apagadoSinDato: true, piloto: true },
 ];
 
 export const CLAVES_MODULOS = MODULOS.map((m) => m.clave);
