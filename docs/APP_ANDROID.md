@@ -58,6 +58,10 @@ Revisado el 27 de diciembre de 2026 en las páginas oficiales:
 - La cuenta gratuita de distribución limitada llega a 50 celulares y pide autorizar cada uno: no alcanza para un condominio de 95 casas.
 - Conviene Google Play Console: cuesta lo mismo y deja publicar después en la tienda, donde las actualizaciones son automáticas. Una cuenta personal nueva necesita antes [12 personas probándola 14 días](https://support.google.com/googleplay/android-developer/answer/14151465). En Play App Signing hay que elegir «usar mi propia firma» y subir esta misma, para que quien la descargó de Condomia no tenga que reinstalar.
 
+## Google Play
+
+La versión para la tienda, su firma y lo que pide Google: [GOOGLE_PLAY.md](GOOGLE_PLAY.md).
+
 ## Probarlo
 
 - `CHROMIUM=<ruta> bash pruebas/app-android/correr.sh`: a quién le sale, qué descarga en cada equipo y que no se publique otro archivo.
