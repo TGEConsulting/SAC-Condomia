@@ -16,6 +16,7 @@ export const CONCEPTOS_INGRESO = [
   "Extraordinarios",
   "Multas",
   "Tags",
+  "Reservación de palapa",
   "Pago no identificado",
   "Cheque devuelto",
   "Préstamo",
