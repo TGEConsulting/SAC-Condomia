@@ -237,7 +237,7 @@ export default async function MercadoResidente({
           ) : (
             <details className="mt-2">
               <summary className="con-flecha flex min-h-11 cursor-pointer touch-manipulation items-center text-sm font-semibold">
-                <span className="underline">Reportar anuncio</span>
+                <span className="underline">Reportar el anuncio o a quien lo publicó</span>
               </summary>
               <form action={reportarAnuncio.bind(null, a.id)} className="space-y-2">
                 <label className="block text-sm font-semibold">

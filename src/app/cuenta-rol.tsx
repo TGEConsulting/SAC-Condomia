@@ -34,6 +34,9 @@ export async function CuentaRol({ supabase, user, condominio, rol }: { supabase:
           <Link href="/terminos" className="flex min-h-11 items-center underline">
             Términos y condiciones
           </Link>
+          <Link href="/eliminar-cuenta" className="flex min-h-11 items-center underline">
+            Eliminar mi cuenta
+          </Link>
         </div>
         <Salir className="mt-2">
           <button className="min-h-11 w-full border-2 border-navy bg-surface font-extrabold">Cerrar sesión</button>
