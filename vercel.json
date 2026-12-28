@@ -33,6 +33,10 @@
       "schedule": "0 15 * * *"
     },
     {
+      "path": "/api/cron/recordatorio-fondo",
+      "schedule": "0 15 * * *"
+    },
+    {
       "path": "/api/cron/onedrive",
       "schedule": "0 10 * * *"
     },

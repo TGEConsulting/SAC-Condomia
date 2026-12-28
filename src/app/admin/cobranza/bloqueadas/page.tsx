@@ -2,7 +2,7 @@
 import { Enlace as Link } from "@/app/enlace";
 import { contextoAdmin } from "@/lib/contexto";
 import { BuscadorTabla } from "../../componentes";
-import { contarRecordatorios, enviarRecordatorioPago, guardarFechasBloqueo } from "../../bloqueo-acciones";
+import { contarRecordatorios, enviarRecordatorioPago, guardarFechasBloqueo, programarRecordatorioFondo } from "../../bloqueo-acciones";
 import { BotonEnvio } from "../../componentes";
 import { CheckConvenio } from "./check-convenio";
 import { Aviso, botonPrimario, campo, celda, Etiqueta, Tabla, Titulo } from "../../ui";
@@ -20,7 +20,7 @@ export default async function UnidadesBloqueadas({ searchParams }: { searchParam
   const { supabase, condominioId } = await contextoAdmin();
   const [{ data }, { data: reglas }, { data: convenios }, { data: marcas }] = await Promise.all([
     supabase.rpc("unidades_bloqueadas", { p_condominio: condominioId }),
-    supabase.from("cobranza_reglas").select("bloqueo_ordinarias_desde, bloqueo_extraordinarias_desde, bloqueo_fondo_desde, bloqueo_fondo_segunda_desde, bloqueo_fondo_umbral, bloqueo_ordinarias_meses, convenio_marca_hasta").eq("condominio_id", condominioId).maybeSingle(),
+    supabase.from("cobranza_reglas").select("bloqueo_ordinarias_desde, bloqueo_extraordinarias_desde, bloqueo_fondo_desde, bloqueo_fondo_segunda_desde, bloqueo_fondo_umbral, bloqueo_ordinarias_meses, convenio_marca_hasta, recordatorio_fondo_el").eq("condominio_id", condominioId).maybeSingle(),
     supabase.rpc("convenios_lista", { p_condominio: condominioId }),
     supabase.from("unidades").select("numero, convenio_pago, convenio_fondo").eq("condominio_id", condominioId),
   ]);
@@ -86,6 +86,28 @@ export default async function UnidadesBloqueadas({ searchParams }: { searchParam
         <BotonEnvio className="min-h-11 border-2 border-navy bg-green px-4 font-extrabold text-tinta-fija" pendiente="Enviando…">
           Enviar recordatorio
         </BotonEnvio>
+      </form>
+      <form action={programarRecordatorioFondo} className="space-y-3 border-t border-line p-4">
+        {reglas?.recordatorio_fondo_el ? (
+          <>
+            <p className="text-sm"><strong>Recordatorio del fondo programado para el {fechaPago(reglas.recordatorio_fondo_el)}</strong>, entre 9 y 10 de la mañana. Llega solo a las casas que deban el fondo ese día.</p>
+            <input type="hidden" name="cancelar" value="1" />
+            <BotonEnvio className="min-h-11 border-2 border-navy bg-surface px-4 font-extrabold" pendiente="Cancelando…">
+              Cancelar envío programado
+            </BotonEnvio>
+          </>
+        ) : (
+          <>
+            <label className="block max-w-xs text-sm font-semibold">
+              Programar solo el del fondo de reserva
+              <input name="dia" type="date" required className={campo} />
+              <span className="mt-1 block text-xs font-normal text-mute">Sale una vez, entre 9 y 10 de la mañana, a las casas que lo deban ese día.</span>
+            </label>
+            <BotonEnvio className="min-h-11 border-2 border-navy bg-surface px-4 font-extrabold" pendiente="Guardando…">
+              Programar envío
+            </BotonEnvio>
+          </>
+        )}
       </form>
       </details>
       <details className="mb-3 max-w-4xl border-2 border-navy bg-surface">
