@@ -15,6 +15,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
 import java.security.GeneralSecurityException;
+import mx.condomia.app.BuildConfig;
 
 /** Lo que condomia.mx puede pedirle a la app (src/app/residente/app-celular.ts). Capacitor solo lo ofrece a las páginas de Condomia. */
 @CapacitorPlugin(name = "Caseta", permissions = @Permission(alias = "avisos", strings = { Manifest.permission.POST_NOTIFICATIONS }))
@@ -23,8 +24,9 @@ public class CasetaPlugin extends Plugin {
     @PluginMethod
     public void estado(PluginCall p) {
         JSObject r = new JSObject().put("avisos", Permisos.avisos(getContext())).put("timbre", Permisos.todos(getContext()));
-        // Para que la página sepa si hay una versión más nueva. La de prueba no lo dice: se instala aparte y no se actualiza con esa.
-        if (!getContext().getPackageName().endsWith(".prueba")) r.put("version", version());
+        // Para que la página sepa si hay una versión más nueva. No lo dicen la de prueba, que se instala aparte, ni la de Google Play,
+        // que se actualiza sola: así Condomia no les ofrece descargar nada.
+        if (!BuildConfig.TIENDA && !getContext().getPackageName().endsWith(".prueba")) r.put("version", version());
         p.resolve(r);
     }
 
@@ -39,6 +41,11 @@ public class CasetaPlugin extends Plugin {
     /** La versión nueva se descarga en el navegador del celular: instalarla desde aquí pediría un permiso que Google Play no acepta. */
     @PluginMethod
     public void actualizar(PluginCall p) {
+        // Constante al compilar: la versión de Google Play ni siquiera lleva la dirección (movil/tienda.sh lo revisa).
+        if (BuildConfig.TIENDA) {
+            p.reject("La actualiza Google Play");
+            return;
+        }
         try {
             getActivity().startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(Servidor.base() + "/app/condomia.apk")));
             p.resolve();

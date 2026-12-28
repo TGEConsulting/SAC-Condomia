@@ -1,0 +1,121 @@
+# Arma la versión de Google Play con una firma de un solo uso y comprueba que entra encima de la que se descarga de Condomia.
+# No sube nada a Google. El paquete de verdad lo arma «Paquete para Google Play».
+name: App para Google Play
+
+on:
+  push:
+    paths:
+      - "movil/**"
+      - ".github/workflows/movil-tienda.yml"
+    branches-ignore:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: movil-tienda-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # En Windows, con los mismos programas que usa el dueño: crear la firma y preparar la copia cifrada para Google.
+  firma:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: powershell -ExecutionPolicy Bypass -File movil\crear-firma.ps1 -Carpeta "$env:RUNNER_TEMP\firma"
+      # La herramienta es la de Google. La clave de encriptación es inventada: la de verdad la da Play Console a cada app.
+      - shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/descargas"
+          curl -fsSL -o "$RUNNER_TEMP/descargas/pepk.jar" https://www.gstatic.com/play-apps-publisher-rapid/signing-tool/prod/pepk.jar
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:4096 -out "$RUNNER_TEMP/llave.pem"
+          openssl pkey -in "$RUNNER_TEMP/llave.pem" -pubout -out "$RUNNER_TEMP/descargas/encryption_public_key.pem"
+      - run: powershell -ExecutionPolicy Bypass -File movil\preparar-firma-google.ps1 -Carpeta "$env:RUNNER_TEMP\firma" -Descargas "$env:RUNNER_TEMP\descargas"
+      - run: |
+          Expand-Archive "$env:RUNNER_TEMP\firma\firma-para-google.zip" "$env:RUNNER_TEMP\dentro"
+          Get-ChildItem "$env:RUNNER_TEMP\dentro" | Format-Table Name, Length
+      - uses: actions/upload-artifact@v5
+        with:
+          name: firma-de-un-solo-uso-tienda
+          path: ${{ runner.temp }}/firma/*.txt
+          retention-days: 1
+
+  compilar:
+    needs: firma
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: movil
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+          cache-dependency-path: movil/android/**/*.gradle
+      - uses: actions/download-artifact@v5
+        with:
+          name: firma-de-un-solo-uso-tienda
+          path: ${{ runner.temp }}/firma
+      - run: npm ci --ignore-scripts
+      - run: npx cap sync android
+      - env:
+          UNO: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          DOS: ${{ secrets.GOOGLE_SERVICES_JSONPRUEBA }}
+        run: bash firebase.sh
+      - name: Armar la de Google Play y la que ya se descarga de Condomia
+        run: |
+          export FIRMA_ANDROID=$(cat "$RUNNER_TEMP/firma/FIRMA_ANDROID.txt") FIRMA_ANDROID_CLAVE=$(cat "$RUNNER_TEMP/firma/FIRMA_ANDROID_CLAVE.txt")
+          echo "::add-mask::$FIRMA_ANDROID_CLAVE"
+          bash tienda.sh "$RUNNER_TEMP/tienda"
+          sed -i -E 's/versionCode [0-9]+/versionCode 7/; s/versionName "[0-9.]+"/versionName "0.5.1"/' android/app/build.gradle
+          (cd android && ./gradlew --no-daemon -q :app:assembleRelease -Pabis=x86_64)
+          bash firmar.sh android/app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/tienda/directa"
+      - uses: actions/upload-artifact@v5
+        with:
+          name: tienda
+          path: |
+            ${{ runner.temp }}/tienda/*.apk
+            ${{ runner.temp }}/tienda/directa/*.apk
+          retention-days: 3
+
+  probar:
+    needs: compilar
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        android: [30, 34, 36]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: tienda
+          path: tienda
+      - name: Permitir la aceleración del emulador
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Pasar de la descarga directa a Google Play en Android ${{ matrix.android }}
+        env:
+          FOTOS: ${{ matrix.android == 36 && '1' || '' }}
+        run: python3 movil/pruebas-tienda.py ${{ matrix.android }} tienda/directa/Condomia-*.apk tienda/Condomia-*-GooglePlay.apk
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: tienda-${{ matrix.android }}
+          path: resultados

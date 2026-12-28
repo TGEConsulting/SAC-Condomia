@@ -1,8 +1,9 @@
 import { createServerClient, DEFAULT_COOKIE_OPTIONS } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { dentroDeLaApp, esPaginaDeVenta } from "@/lib/app-celular-servidor";
 import { DIAS_SESION_RESIDENTE, HORAS_SESION, soloResidente } from "@/lib/sesion";
 
-const PUBLICAS = ["/", "/plataforma", "/robots.txt", "/sitemap.xml", "/opengraph-image", "/login", "/recuperar", "/privacidad", "/terminos", "/registro", "/api/mercadopago/webhook", "/api/stripe/webhook", "/api/cron/retencion", "/api/cron/cobranza", "/api/cron/mensual", "/api/cron/reportes", "/api/cron/respaldo", "/api/cron/servicios", "/api/cron/tags", "/api/cron/comunicados", "/api/cron/convenios", "/api/cron/onedrive", "/api/cron/recordatorio-fondo", "/api/push/despachar", "/api/interfon/suena", "/sw.js"];
+const PUBLICAS = ["/", "/plataforma", "/robots.txt", "/sitemap.xml", "/opengraph-image", "/login", "/recuperar", "/privacidad", "/terminos", "/eliminar-cuenta", "/registro", "/api/mercadopago/webhook", "/api/stripe/webhook", "/api/cron/retencion", "/api/cron/cobranza", "/api/cron/mensual", "/api/cron/reportes", "/api/cron/respaldo", "/api/cron/servicios", "/api/cron/tags", "/api/cron/comunicados", "/api/cron/convenios", "/api/cron/onedrive", "/api/cron/recordatorio-fondo", "/api/push/despachar", "/api/interfon/suena", "/sw.js"];
 
 export async function proxy(request: NextRequest) {
   // La ruta viaja como encabezado para que contextoRol bloquee los módulos apagados.
@@ -60,6 +61,11 @@ export async function proxy(request: NextRequest) {
   if (!user && !PUBLICAS.includes(pathname) && !pathname.startsWith("/pase/") && !pathname.startsWith("/encuesta/") && !pathname.startsWith("/administracion-condominios/") && pathname !== "/prueba") {
     // El login regresa a /invitacion después de entrar; sin esto se perdía el camino para usar el código.
     return NextResponse.redirect(new URL(pathname === "/invitacion" ? "/login?invitacion=1" : "/login", request.url));
+  }
+  if (esPaginaDeVenta(pathname) && dentroDeLaApp(request.headers.get("user-agent"))) {
+    const salida = NextResponse.redirect(new URL(user ? "/panel" : "/login", request.url));
+    response.cookies.getAll().forEach((c) => salida.cookies.set(c));
+    return salida;
   }
   // Safari puede borrar a los 7 días las cookies que escribe el navegador (el inicio de sesión lo hace); al abrir una página,
   // el servidor las vuelve a escribir con los mismos datos para que la sesión del residente llegue a sus 30 días.
