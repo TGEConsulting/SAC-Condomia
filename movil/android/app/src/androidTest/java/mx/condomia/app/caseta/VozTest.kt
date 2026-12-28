@@ -125,6 +125,7 @@ class VozTest {
         assertNotNull("sigue como llamada en curso", aviso(Avisos.HABLANDO))
 
         // Se sale a otra app y vuelve desde el aviso de llamada en curso.
+        Log.i("Pantalla", "sale a Inicio")
         cel.pressHome()
         SystemClock.sleep(1000)
         assertFalse("fuera de la pantalla sigue hablando", sala!!.remoteParticipants.isEmpty())
@@ -132,6 +133,7 @@ class VozTest {
         val enCurso = By.textStartsWith("En llamada con la caseta")
         assertNotNull("el aviso de llamada en curso", cel.wait(Until.findObject(enCurso), 8000))
         SystemClock.sleep(1500) // que termine de bajar
+        Log.i("Pantalla", "toca el aviso de llamada en curso")
         cel.findObject(enCurso).click()
         viendo("al volver") { assertNotNull("al volver sigue autorizada", texto("Entrada autorizada.*Pueden seguir hablando", 8000)) }
         SystemClock.sleep(1000)
