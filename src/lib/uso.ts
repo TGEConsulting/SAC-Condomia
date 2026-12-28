@@ -19,6 +19,7 @@ export const EVENTO_USO = "pantalla_vista";
 /** Dirección de la pantalla (lo variable va como «:x») → nombre para el Presidente. */
 export const PANTALLAS: Record<string, string> = {
   "/residente": "Inicio",
+  "/residente/app": "Descargar la app",
   "/residente/asambleas": "Asambleas",
   "/residente/aviso": "Avisar un pago",
   "/residente/comite": "Reporte financiero",
