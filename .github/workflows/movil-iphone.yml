@@ -70,7 +70,7 @@ jobs:
           xcrun simctl bootstatus "$IPHONE" -b
           xcodebuild -project App.xcodeproj -scheme App -destination "id=$IPHONE" -derivedDataPath "$RUNNER_TEMP/pruebas" -resultBundlePath "$RUNNER_TEMP/pruebas.xcresult" test-without-building 2>&1 | tee ../../../resultados/pruebas.txt | grep -E "FOTO|MICROFONO|error:|Test Case|Executed|TEST " || { tail -80 ../../../resultados/pruebas.txt; exit 1; }
       - if: always()
-        run: tail -30 ../resultados/caseta.txt; grep -E "WARN|ERROR" ../resultados/voz.txt | cut -c 1-300 | tail -20 || true
+        run: tail -30 ../resultados/caseta.txt || true; grep -E "WARN|ERROR" ../resultados/voz.txt | cut -c 1-300 | tail -20 || true
       - if: always()
         run: grep -E "Caseta:|CallKit|Fatal|crash" ../resultados/pruebas.txt | cut -c 1-300 | tail -40 || true
       - uses: actions/upload-artifact@v5
