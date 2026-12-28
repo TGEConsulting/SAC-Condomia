@@ -16,7 +16,7 @@ export function PasosParaInstalar() {
           Si dice que el archivo puede ser dañino, elige <strong>Descargar de todos modos</strong>. Suele decirlo de las apps que no vienen de Google Play.
         </li>
         <li>
-          Al terminar, toca <strong>Abrir</strong>. Si ya no lo ves, busca <strong>Condomia</strong> en las notificaciones del celular.
+          Al terminar, toca <strong>Abrir</strong>. Si ya no lo ves, busca <strong>Condomia</strong> en las notificaciones o en las descargas del celular.
         </li>
         <li>
           La primera vez Android pide un permiso. Toca <strong>Configuración</strong> y enciende el interruptor: dice <strong>Confiar en esta fuente</strong> o{" "}

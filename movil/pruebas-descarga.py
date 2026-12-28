@@ -115,11 +115,12 @@ def abrir(pagina):
 
 def instalar(pagina, quiero):
     abrir(pagina)
-    descargando, permiso, fin = False, False, time.time() + 240
+    descargando, permiso, quieto, fin = False, False, 0, time.time() + 300
     while time.time() < fin:
         if version() == quiero:
             return pantalla()
         nodos = pantalla()
+        quieto += 1
         def con(patron):
             return next((n for n in nodos if re.search(patron, n["dice"], re.I)), None)
         ajustes = nodos and nodos[0]["package"] == "com.android.settings"
@@ -127,16 +128,22 @@ def instalar(pagina, quiero):
             interruptor = next((n for n in nodos if n["checkable"] == "true"), None)
             if interruptor and interruptor["checked"] == "false" and not permiso:
                 tocar(interruptor)
-                permiso = True
+                permiso, quieto = True, 0
             else:
                 adb("input keyevent BACK")
         elif not descargando and con(r"^Descargar la app$"):
             tocar(con(r"^Descargar la app$"))
             descargando = True
         else:
-            for patron in (r"^Descargar de todos modos$|^Descargar de todas formas$|^Conservar$|^Descargar$", r"^Instalar$", r"^Actualizar$", r"^Configuraci[oó]n$|^Ajustes$", r"^Abrir$|^Abrir archivo$", r"^No, gracias$|^Ahora no$|^Usar sin una cuenta$"):
-                if con(patron):
+            # El mensaje con «Abrir» dura poco. Si se quitó, se abre desde las notificaciones, como dicen los pasos.
+            if quieto > 5 and nodos and nodos[0]["package"] == "com.android.chrome":
+                print("     busca la descarga en las notificaciones", flush=True)
+                adb("cmd statusbar expand-notifications")
+                quieto = 0
+            for patron in (r"^Descargar de todos modos$|^Descargar de todas formas$|^Conservar$|^Descargar$", r"^Instalar$", r"^Actualizar$", r"^Configuraci[oó]n$|^Ajustes$", r"^Abrir$|^Abrir archivo$", r"^Continuar$|^Permitir$", r"^Usar sin una cuenta$", r"^Condomia-[0-9.]+apk$|^Descarga completa"):
+                if con(patron) and not (patron.startswith("^Condomia") and nodos[0]["package"] != "com.android.systemui"):
                     tocar(con(patron))
+                    quieto = 0
                     break
         time.sleep(1.5)
     sys.exit(f"No se instaló la versión {quiero}")
