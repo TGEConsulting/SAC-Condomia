@@ -53,7 +53,7 @@ export default async function EliminarCuenta({ searchParams }: { searchParams: P
                 {ERRORES[error]}
               </p>
             )}
-            <BotonEnvio className="min-h-11 w-full border-2 border-red bg-surface px-6 font-extrabold text-red" pendiente="Enviando…">
+            <BotonEnvio className="min-h-11 w-full border-2 border-red bg-surface px-4 py-2.5 font-extrabold text-red" pendiente="Enviando…">
               Pedir que eliminen mi cuenta
             </BotonEnvio>
           </form>
