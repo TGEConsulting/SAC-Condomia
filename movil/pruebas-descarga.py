@@ -18,8 +18,9 @@ nueva = "Condomia-99.0.0.apk"
 primera = next(n for n in os.listdir(carpeta) if n != nueva)
 
 
-def sh(orden, segundos=60):
-    return subprocess.run(orden, shell=True, capture_output=True, text=True, timeout=segundos).stdout
+def sh(orden, segundos=60, todo=False):
+    r = subprocess.run(orden, shell=True, capture_output=True, text=True, timeout=segundos)
+    return r.stdout + (r.stderr if todo else "")
 
 
 adb = lambda orden, segundos=60: sh(f"adb shell {orden}", segundos)
@@ -61,7 +62,7 @@ for _ in range(150):
 else:
     sys.exit("El emulador no encendió")
 time.sleep(10)
-print("Idioma:", adb("getprop persist.sys.locale").strip(), "| Chrome:", re.search(r"versionName=(\S+)", adb("dumpsys package com.android.chrome") or "") or "no está")
+print("Idioma:", adb("getprop persist.sys.locale").strip(), "| Chrome:", (re.search(r"versionName=(\S+)", adb("dumpsys package com.android.chrome")) or ["", "no está"])[1])
 sh(f"adb reverse tcp:{puerto} tcp:{puerto}")
 adb("\"echo 'chrome --disable-fre --no-default-browser-check --no-first-run' > /data/local/tmp/chrome-command-line\"")
 adb("am set-debug-app --persistent com.android.chrome")
@@ -99,8 +100,21 @@ def version():
     return int(m[1]) if m else 0
 
 
+def abrir(pagina):
+    """Chrome recién instalado a veces no abre a la primera."""
+    for _ in range(4):
+        orden = f"adb shell am start -W -a android.intent.action.VIEW -d http://localhost:{puerto}/{pagina} -p com.android.chrome"
+        print("    ", " / ".join(sh(orden, 90, todo=True).split("\n"))[:400], flush=True)
+        for _ in range(8):
+            time.sleep(2)
+            if any(n["package"] == "com.android.chrome" for n in pantalla()):
+                return
+    print(adb("logcat -d -b crash,main | grep -iE 'chrome|AndroidRuntime' | tail -40")[:6000])
+    sys.exit("Chrome no abrió")
+
+
 def instalar(pagina, quiero):
-    adb(f"am start -a android.intent.action.VIEW -d http://localhost:{puerto}/{pagina} com.android.chrome")
+    abrir(pagina)
     descargando, permiso, fin = False, False, time.time() + 240
     while time.time() < fin:
         if version() == quiero:
