@@ -26,7 +26,7 @@ const POR_REGLA = { titulo: "Entró por la regla de tu casa", texto: "Nadie cont
 /** Quién llega y los dos botones de respuesta. `abierta`: todavía se puede responder. Con `voz`, además puede contestar y hablar
  *  antes de decidir; `contestada`: alguien de la casa ya contestó. Hablar no autoriza: eso solo lo hacen los botones.
  *  Autorizar tampoco cuelga: pueden seguir hablando hasta que alguien cuelgue. */
-export function ResponderLlamada({ id, visitante, motivo, estado, abierta, voz = false, contestada = false, porRegla = false, vencida = false, llamable = false, restanteMs, venceEnMs, alResponder, alEnviar, alHablar }: { id: string; visitante: string; motivo: string; estado: EstadoLlamada; abierta: boolean; voz?: boolean; contestada?: boolean; porRegla?: boolean; /** Ya no suena: todavía se puede responder, pero para hablar hay que llamar a la caseta. */ vencida?: boolean; /** Debajo está el botón para llamar a la caseta. */ llamable?: boolean; /** Cuánto falta para que venza, medido en el servidor al dibujar la página. */ restanteMs?: number; /** Cuándo vence, ya en la hora de este celular. */ venceEnMs?: number; alResponder?: () => void; alEnviar?: (enviando: boolean) => void; /** Si sigue hablando, también después de autorizar. */ alHablar?: (habla: boolean) => void }) {
+export function ResponderLlamada({ id, visitante, motivo, estado, abierta, voz = false, contestada = false, porRegla = false, vencida = false, llamable = false, ofreceLlamar = false, restanteMs, venceEnMs, alResponder, alEnviar, alHablar }: { id: string; visitante: string; motivo: string; estado: EstadoLlamada; abierta: boolean; voz?: boolean; contestada?: boolean; porRegla?: boolean; /** Ya no suena: todavía se puede responder, pero para hablar hay que llamar a la caseta. */ vencida?: boolean; /** Debajo está el botón para llamar a la caseta. */ llamable?: boolean; /** Si la caseta cancela, lleva a la pantalla donde se le puede llamar. */ ofreceLlamar?: boolean; /** Cuánto falta para que venza, medido en el servidor al dibujar la página. */ restanteMs?: number; /** Cuándo vence, ya en la hora de este celular. */ venceEnMs?: number; alResponder?: () => void; alEnviar?: (enviando: boolean) => void; /** Si sigue hablando, también después de autorizar. */ alHablar?: (habla: boolean) => void }) {
   const router = useRouter();
   const [final, setFinal] = useState<Exclude<EstadoLlamada, "llamando"> | null>(null);
   const [yaEstaba, setYaEstaba] = useState(false);
@@ -69,7 +69,7 @@ export function ResponderLlamada({ id, visitante, motivo, estado, abierta, voz =
       {f ? (
         <div role="status" className={`rounded-xl border-2 border-navy p-4 ${f.clase}`}>
           <p className="text-xl font-extrabold">{f.titulo}</p>
-          <p className="text-sm">{yaEstaba ? "Otra persona de tu casa respondió antes. " : ""}{llamable && mostrado === "sin_respuesta" ? "Si quieres que pase, llama a la caseta." : f.texto}{mostrado === "autorizada" && habla ? " Pueden seguir hablando." : ""}</p>
+          <p className="text-sm">{yaEstaba ? "Otra persona de tu casa respondió antes. " : ""}{(llamable || ofreceLlamar) && (mostrado === "sin_respuesta" || mostrado === "cancelada") ? "Si quieres que pase, llama a la caseta." : f.texto}{mostrado === "autorizada" && habla ? " Pueden seguir hablando." : ""}</p>
         </div>
       ) : (
         <div>
@@ -77,6 +77,13 @@ export function ResponderLlamada({ id, visitante, motivo, estado, abierta, voz =
           <p className="font-semibold text-mute">{MOTIVOS[motivo] ?? motivo} · espera en la caseta</p>
           {(restanteMs !== undefined || venceEnMs !== undefined) && <CuentaRegresiva key={`${restanteMs}/${venceEnMs}`} restanteMs={restanteMs} venceEnMs={venceEnMs} />}
         </div>
+      )}
+      {/* En la hoja que aparece sola: el botón de verdad está en la pantalla de la llamada. */}
+      {ofreceLlamar && mostrado === "cancelada" && (
+        <Link href={`/residente/interfon/${id}`} className={`${buttonVariants({ variant: "secondary", size: "lg" })} min-h-14 w-full border-2 border-navy text-lg text-navy`}>
+          <Phone aria-hidden size={22} />
+          Llamar a la caseta
+        </Link>
       )}
       {/* En el mismo lugar antes y después de autorizar: si cambiara de sitio, se cortaría la voz. */}
       {voz && habla && (!mostrado || mostrado === "autorizada") && (

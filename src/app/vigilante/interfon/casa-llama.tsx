@@ -175,7 +175,7 @@ export function CasaLlama({ condominioId, ahoraServidor, conPaquetes, conVisitas
           <h2 id="titulo-casa-llama" className="text-2xl font-extrabold">{mia ? `Casa ${e.unidad}` : `Te llama la casa ${e.unidad}`}</h2>
           <div>
             <p className="text-lg font-extrabold [overflow-wrap:anywhere]">{l.visitante} · {MOTIVOS[l.motivo] ?? l.motivo}</p>
-            <p className="text-sm text-mute">Le llamaste a las {hora(l.creado_en)}. {l.no_antes_en ? "Antes había dicho que no." : l.estado === "no_autorizada" ? "Dijo que no." : autorizada ? "" : l.contestada_en ? "Contestó y no decidió." : "Nadie contestó."}</p>
+            <p className="text-sm text-mute">Le llamaste a las {hora(l.creado_en)}. {l.no_antes_en ? "Antes había dicho que no." : l.estado === "no_autorizada" ? "Dijo que no." : autorizada ? "" : l.contestada_en ? "Contestó y no decidió." : l.estado === "cancelada" ? "Cancelaste la llamada." : "Nadie contestó."}</p>
           </div>
 
           {!mia && (

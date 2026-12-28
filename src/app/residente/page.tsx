@@ -55,7 +55,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
   const { count: mensajesCaseta } = on("interfon") && unidad
     ? await supabase.from("interfon_mensajes").select("id", { count: "exact", head: true }).eq("condominio_id", condominioId).eq("unidad", unidad).eq("de", "caseta").is("leido_en", null)
     : { count: 0 };
-  // Hasta 30 minutos después de una llamada que nadie contestó, o a la que dijeron que no, la casa puede llamar a la caseta.
+  // Hasta 30 minutos después de una llamada que nadie contestó, que la caseta canceló, o a la que dijeron que no, la casa puede llamar a la caseta.
   const porDevolver = on("interfon") && unidad && vozActiva(condominio.modulos) && !estaBloqueada(bloqueo) ? await llamadaPorDevolver(supabase, condominioId, unidad) : null;
   const faltanDatos = !!unidad && !((contacto.data ?? []) as { confirmado: boolean }[])[0]?.confirmado;
 

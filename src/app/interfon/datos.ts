@@ -74,8 +74,13 @@ export async function llamadaPorDevolver(supabase: SupabaseClient, condominioId:
     .eq("unidad", unidad)
     .gte("expira_en", new Date(ahora - VENTANA_CASA_MS).toISOString())
     .order("creado_en", { ascending: false })
-    .limit(5);
-  const posibles = ((data ?? []) as Llamada[]).filter((l) => puedeLlamarCaseta(l, ahora));
+    .limit(10);
+  const recientes = (data ?? []) as Llamada[];
+  // La caseta suele cancelar para volver a llamar: esa llamada ya no se ofrece si hubo otra después. Tampoco la de alguien por quien ya
+  // volvieron a llamar. En la pantalla de cada llamada el botón sigue.
+  const quien = (l: Llamada) => l.visitante.trim().toLowerCase();
+  const reemplazada = (l: Llamada, i: number) => recientes.slice(0, i).some((otra) => l.estado === "cancelada" || quien(otra) === quien(l));
+  const posibles = recientes.filter((l, i) => puedeLlamarCaseta(l, ahora) && !reemplazada(l, i));
   if (!posibles.length) return null;
   const hechas = await devolucionesDe(supabase, posibles.map((l) => l.id));
   return posibles.find((l) => hechas.filter((d) => d.llamada_id === l.id).length < MAX_DEVOLUCIONES) ?? null;

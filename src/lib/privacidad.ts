@@ -30,7 +30,7 @@ export function plantillaCambioPrivacidad(o: { nombre: string }) {
       "El interfón <strong>no usa ni muestra tu teléfono</strong>.",
     ])}
     ${seccion("Si tu condominio usa la voz del interfón", [
-      "También puedes llamar tú a la caseta, hasta 30 minutos después de una llamada que nadie contestó en tu casa o en la que dijeron que no.",
+      "También puedes llamar tú a la caseta, hasta 30 minutos después de una llamada que nadie contestó en tu casa, que la caseta canceló o en la que dijeron que no.",
       "En las llamadas usamos tu micrófono solo desde que contestas, o desde que la caseta te contesta, hasta que cuelgas.",
       "<strong>No grabamos ni guardamos lo que se habla.</strong> Guardamos a qué hora se llamó y se contestó, qué cuenta lo hizo y si tu casa cambió su respuesta.",
       "Se suma un proveedor de transmisión de voz. Los servidores de nuestros proveedores pueden estar fuera de México.",
