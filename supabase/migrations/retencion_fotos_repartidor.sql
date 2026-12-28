@@ -5,11 +5,11 @@
 -- Tampoco borraba las que se tomaron y nunca se ligaron a un registro, o cuyo registro ya no existe.
 --
 -- Al aplicarla no se borra nada. La limpieza diaria empieza a borrar las que cumplan el plazo de politica_retencion, clave 'fotos'.
--- Reescribe tres funciones con la misma firma y los mismos permisos: antes de aplicar, comparar su definición viva con la de aquí.
--- Aplicar antes de publicar el aviso que lo promete. No depende de ningún cambio de código.
+-- Reescribe tres funciones con la misma firma y los mismos permisos.
+-- APLICADA en producción el 27 de diciembre de 2026, antes del aviso que lo promete. No depende de ningún cambio de código.
 -- Para deshacer: volver a crear las tres sin las líneas marcadas «Repartidor» y «Sin registro».
 
-set lock_timeout = '5s';
+set local lock_timeout = '5s';
 
 create or replace function public.retencion_fotos_vencidas() returns table (ruta text)
 language sql stable security definer set search_path to '' as $$
@@ -22,9 +22,11 @@ language sql stable security definer set search_path to '' as $$
     union all select r.firma from public.rondas r, plazo where r.iniciada_en < now() - make_interval(days => plazo.dias)
     union all select v.foto_placa from public.visitas v, plazo where v.creado_en < now() - make_interval(days => plazo.dias)
     union all select v.foto_ine from public.visitas v, plazo where v.creado_en < now() - make_interval(days => plazo.dias)
-    -- Repartidor
-    union all select q.foto_placa from public.paquetes q, plazo where q.creado_en < now() - make_interval(days => plazo.dias)
-    union all select q.foto_ine from public.paquetes q, plazo where q.creado_en < now() - make_interval(days => plazo.dias)
+    -- Repartidor: se cuenta desde que se tomó la foto. Una misma foto puede servir a varias casas, y un paquete avisado se registra días
+    -- antes de llegar; con la fecha del registro, la foto se borraría antes de tiempo.
+    union all select f.ruta from public.paquetes q cross join plazo cross join lateral (values (q.foto_placa), (q.foto_ine)) f(ruta)
+      left join storage.objects o on o.bucket_id = 'evidencias' and o.name = f.ruta
+      where f.ruta is not null and coalesce(o.created_at, q.llegada_en, q.creado_en) < now() - make_interval(days => plazo.dias)
     -- Sin registro: se cuenta desde que se subió la foto
     union all select o.name from storage.objects o, plazo
       where o.bucket_id = 'evidencias' and (storage.foldername(o.name))[2] in ('identificaciones', 'placas')
