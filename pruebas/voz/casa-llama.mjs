@@ -72,6 +72,7 @@ try {
   await caseta.locator('main input[name="visitante"]').fill("A medio registrar");
   await hasta("la casa ve el botón para llamar", () => boton(ana, LLAMAR).isVisible());
   ok((await boton(ana, "Autorizar").isVisible()) && !(await boton(ana, "Contestar y hablar").count()), "sigue pudiendo autorizar los primeros minutos, y ya no dice «Contestar»");
+  await ana.waitForTimeout(1200); // los botones ya activos
   await foto(ana, "casa-1-boton");
   await boton(ana, LLAMAR).click();
   await hasta("la casa ve que está llamando", texto(ana, "Llamando a la caseta…"));
