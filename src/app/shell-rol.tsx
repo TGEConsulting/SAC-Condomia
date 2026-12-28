@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Enlace as Link } from "@/app/enlace";
 import { Bell } from "lucide-react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { MarcaSAC } from "./marca";

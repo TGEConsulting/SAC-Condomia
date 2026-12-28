@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Enlace as Link } from "@/app/enlace";
 import { createClient } from "@/lib/supabase/server";
 import { ahoraMs, fechaCorta, fechaHora } from "@/lib/fechas";
 import { PLANES_CONDOMINIO } from "@/lib/modulos";

@@ -1,4 +1,5 @@
-import Link from "next/link";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { Enlace as Link } from "@/app/enlace";
 import { conVenceEfectivo } from "@/lib/cuotas";
 import { contextoRol } from "@/lib/contexto";
 import { fechaCorta } from "@/lib/fechas";
@@ -85,6 +86,7 @@ export default async function Perfil({
         </p>
       </Tarjeta>
 
+      <EnlaceSecretario supabase={supabase} userId={user.id} condominioId={condominioId} />
       {propietario && (
       <Tarjeta titulo="Estado de cuenta">
         {aFavor > 0.009 && (
@@ -272,5 +274,16 @@ export default async function Perfil({
         </form>
       </div>
     </>
+  );
+}
+
+/** Solo lo ve el Secretario: autoriza el convenio de la casa del Presidente. */
+async function EnlaceSecretario({ supabase, userId, condominioId }: { supabase: SupabaseClient; userId: string; condominioId: string }) {
+  const { data } = await supabase.from("inscripciones").select("id").eq("user_id", userId).eq("condominio_id", condominioId).eq("estado", "activo").eq("secretario", true).limit(1);
+  if (!data?.length) return null;
+  return (
+    <Link href="/residente/convenio/secretario" className="flex min-h-11 items-center justify-center border-2 border-navy bg-surface px-4 text-sm font-extrabold">
+      Convenio de la casa del Presidente
+    </Link>
   );
 }

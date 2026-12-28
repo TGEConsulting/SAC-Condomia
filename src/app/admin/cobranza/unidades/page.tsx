@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Enlace as Link } from "@/app/enlace";
 import { BotonConfirmar, BotonEnvio } from "../../componentes";
 import { contextoAdmin } from "@/lib/contexto";
 import { mxn } from "@/lib/finanzas";

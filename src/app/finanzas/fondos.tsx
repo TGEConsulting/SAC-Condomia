@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import Link from "next/link";
+import { Enlace as Link } from "@/app/enlace";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { cargarEstadoFinanciero, MESES, mxn, type Fila } from "@/lib/finanzas";
 import { anclarAlBanco, cargarFondos, cargarProyectos, NOMBRE_FONDO, USO_FONDO, type EstadoFondo } from "@/lib/fondos";

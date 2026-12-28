@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { EnlaceMenu as Link } from "./enlace-menu";
 import { usePathname } from "next/navigation";
 import { tipoPestana, useDeslizarPestanas } from "./deslizar";
 import { ChartColumn, ClipboardList, Flag, Hammer, History, House, Megaphone, QrCode, TriangleAlert, User, Users, BellRing } from "lucide-react";

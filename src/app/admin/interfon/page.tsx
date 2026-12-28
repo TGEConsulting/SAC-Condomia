@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Enlace as Link } from "@/app/enlace";
 import { contextoAdmin } from "@/lib/contexto";
 import { ahoraMs, fechaHora } from "@/lib/fechas";
 import { COLUMNAS_LLAMADA, esReglaCasa, etiquetaLlamada, MOTIVOS, nombreReglaAjena, NOMBRE_LADO, TIPOS_REGLA, type Lado, type Llamada, type Motivo } from "@/lib/interfon";

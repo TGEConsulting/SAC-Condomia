@@ -14,7 +14,7 @@ export default async function Servicios() {
   const desde = new Date(Date.parse(`${hoy}T12:00:00Z`) - 365 * 86400000).toISOString().slice(0, 10);
   const { data } = await supabase
     .from("servicios_programados")
-    .select("id, servicio, titulo, descripcion, fecha, hora_inicio, hora_fin, lugar, proveedor, estado, avisar_residentes, serie_id")
+    .select("id, servicio, titulo, descripcion, fecha, hora_inicio, hora_fin, lugar, proveedor, estado, avisar_residentes, aviso_app, aviso_correo, aviso_mensaje, serie_id")
     .eq("condominio_id", condominioId)
     .gte("fecha", desde)
     .order("fecha");

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { Enlace as Link } from "@/app/enlace";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, CheckCheck, Check, History, Phone, SendHorizontal, ShieldCheck, Smile, WifiOff } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";

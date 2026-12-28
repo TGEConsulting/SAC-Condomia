@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { EnlaceMenu as Link } from "../enlace-menu";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { cerrarSesion } from "../acciones";

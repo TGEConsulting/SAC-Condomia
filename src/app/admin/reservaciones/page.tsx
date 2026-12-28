@@ -1,7 +1,7 @@
 import { contextoAdmin } from "@/lib/contexto";
 import { fechaCorta, fechaHora, hoyISO } from "@/lib/fechas";
 import { mxn } from "@/lib/finanzas";
-import Link from "next/link";
+import { Enlace as Link } from "@/app/enlace";
 import { cuentaDeshabilitada, cuentaPorDefecto } from "@/lib/cuentas";
 import { cancelarReservacion, editarReservacion, mantenerReservacion, registrarDevolucion, resolverCancelacion, resolverEntrega, resolverReservacion } from "../acciones";
 import { BotonConfirmar, BotonEnvio } from "../componentes";

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { EnlaceMenu as Link } from "../enlace-menu";
 import { usePathname } from "next/navigation";
 import { House, QrCode, Megaphone, User, CalendarDays } from "lucide-react";
 import { moduloDeRuta } from "@/lib/modulos";
@@ -23,6 +23,7 @@ const MADRE: [string, string][] = [
   ["/residente/aviso", "/residente/perfil"],
   ["/residente/estados-bancarios", "/residente/perfil"],
   ["/residente/recibo", "/residente/perfil"],
+  ["/residente/convenio", "/residente/perfil"],
   ["/residente/comite", "/residente"],
   ["/residente/interfon", "/residente"],
 ];

@@ -35,6 +35,10 @@ export interface EventoServicio {
   proveedor: string | null;
   estado: "programado" | "realizado" | "cancelado";
   avisar_residentes: boolean;
+  /** Medios del aviso a residentes; si faltan (áreas reservadas) no aplican. */
+  aviso_app?: boolean;
+  aviso_correo?: boolean;
+  aviso_mensaje?: string | null;
   serie_id: string | null;
 }
 

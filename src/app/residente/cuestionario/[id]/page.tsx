@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Enlace as Link } from "@/app/enlace";
 import { contextoRol } from "@/lib/contexto";
 import { hoyISO } from "@/lib/fechas";
 import type { Estructura } from "@/lib/cuestionarios";

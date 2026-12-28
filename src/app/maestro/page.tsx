@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Enlace as Link } from "@/app/enlace";
 import { createClient } from "@/lib/supabase/server";
 import { cambiarEstatus, crearCondominio } from "./acciones";
 import { BotonConfirmar, BotonEnvio } from "@/app/admin/componentes";

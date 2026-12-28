@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { EnlaceMenu as Link } from "../enlace-menu";
 import { Bell } from "lucide-react";
 import { contextoRol } from "@/lib/contexto";
 import { MarcaSAC } from "../marca";

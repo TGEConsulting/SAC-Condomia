@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Enlace as Link } from "@/app/enlace";
 import { contextoAdmin } from "@/lib/contexto";
 import { ahoraMs, fechaCorta, fechaHora, hoyISO } from "@/lib/fechas";
 import { mxn } from "@/lib/finanzas";

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Enlace as Link } from "@/app/enlace";
 import { contextoAdmin } from "@/lib/contexto";
 import { adminClient } from "@/lib/supabase/admin";
 import { cifradoConfigurado, pagosEnLineaHabilitados } from "@/lib/pagos-config";
