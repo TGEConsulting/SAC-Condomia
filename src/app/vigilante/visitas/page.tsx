@@ -2,6 +2,8 @@ import { Enlace as Link } from "@/app/enlace";
 import { ArrowDown } from "lucide-react";
 import { contextoRol } from "@/lib/contexto";
 import { fechaCorta, hoyISO } from "@/lib/fechas";
+import { casasBloqueadas } from "@/app/interfon/datos";
+import { CASA_BLOQUEADA } from "@/lib/interfon";
 import { moduloActivo } from "@/lib/modulos";
 import { BotonEnvio, BuscadorTabla } from "@/app/admin/componentes";
 import { registrarLlegada } from "../acciones";
@@ -25,6 +27,8 @@ export default async function VisitasEsperadas({ searchParams }: { searchParams:
       ? supabase.from("paquetes").select("id, unidad, mensajeria, guia, modo, fecha_estimada", { count: "exact" }).eq("condominio_id", condominioId).eq("estado", "esperado").match(casa ? { unidad: casa } : {}).order("creado_en", { ascending: false }).limit(30)
       : Promise.resolve({ data: [] as never[], count: 0 }),
   ]);
+  // Con el interfón encendido, a una casa bloqueada no se le llama, aunque haya avisado «Llamar cuando llegue».
+  const bloqueadas = conPaquetes && moduloActivo(condominio.modulos, "interfon") ? await casasBloqueadas(supabase, condominioId) : [];
   const MODO: Record<string, string> = { puerta: "Entregar en su puerta", vigilancia: "La atiende en vigilancia: no recibir", llamar: "Llamar a la casa cuando llegue" };
 
   return (
@@ -82,11 +86,12 @@ export default async function VisitasEsperadas({ searchParams }: { searchParams:
                   id={`paquete-${p.id}`}
                   abierto={abierto === p.id || paquetes.length === 1}
                   titulo={`Casa ${p.unidad ?? "—"} · ${p.mensajeria ?? "Entrega"}`}
-                  detalle={MODO[p.modo] ?? ""}
+                  detalle={bloqueadas.includes(p.unidad ?? "") ? "Casa bloqueada: no se le llama" : (MODO[p.modo] ?? "")}
                 >
                   <div className="space-y-2">
                   {p.fecha_estimada && <p className="text-mute">Se espera el {fechaCorta(`${p.fecha_estimada}T12:00:00`)}</p>}
                   {error && abierto === p.id && <p role="alert" className="rounded-lg bg-red-soft p-3 text-sm font-semibold text-red">{error}</p>}
+                  {bloqueadas.includes(p.unidad ?? "") && <p className="rounded-lg bg-red-soft p-2 text-sm font-semibold">{CASA_BLOQUEADA}</p>}
                   {p.modo === "vigilancia" && <p className="rounded-lg bg-amber-soft p-2 text-sm font-semibold text-amber">El residente lo atiende en vigilancia: no recibir el paquete.</p>}
                     <details open={!!error && abierto === p.id}>
                       <summary className="con-flecha flex min-h-12 cursor-pointer touch-manipulation items-center rounded-lg border border-navy bg-green px-4 font-extrabold text-tinta-fija focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue">
