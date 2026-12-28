@@ -42,6 +42,7 @@
             </intent-filter>
         </activity>
 
+        <!-- Con su propia afinidad: si comparte la de Condomia, al llegar una llamada Android quita Condomia de las apps recientes. -->
         <activity
             android:name=".caseta.LlamadaActivity"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|screenLayout"
@@ -49,6 +50,7 @@
             android:exported="false"
             android:label="@string/llaman_de_caseta"
             android:launchMode="singleInstance"
+            android:taskAffinity="mx.condomia.app.llamada"
             android:theme="@style/Pantalla.Llamada" />
 
         <activity

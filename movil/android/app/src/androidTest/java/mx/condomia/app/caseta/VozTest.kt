@@ -118,7 +118,11 @@ class VozTest {
         cel.pressHome()
         SystemClock.sleep(1000)
         assertFalse("fuera de la pantalla sigue hablando", sala!!.remoteParticipants.isEmpty())
-        aviso(Avisos.HABLANDO)!!.contentIntent.send()
+        cel.openNotification()
+        val enCurso = By.textStartsWith("En llamada con la caseta")
+        assertNotNull("el aviso de llamada en curso", cel.wait(Until.findObject(enCurso), 8000))
+        SystemClock.sleep(1500) // que termine de bajar
+        cel.findObject(enCurso).click()
         assertNotNull("al volver sigue autorizada", texto("Entrada autorizada.*Pueden seguir hablando", 8000))
         SystemClock.sleep(1000)
         assertNull("y sin los botones", cel.findObject(By.text("Autorizar")))
@@ -145,13 +149,14 @@ class VozTest {
         espera("que suelte el micrófono", 3000) { aviso(Avisos.HABLANDO) == null }
     }
 
-    /** Quien quita Condomia de las apps recientes cuelga: la caseta no se queda hablando sola. */
+    /** Condomia sigue en las apps recientes durante la llamada, y quien la quita de ahí cuelga: la caseta no se queda hablando sola. */
     @Test
     fun siCierraCondomiaCuelga() {
         abreCondomia()
         autorizaHablando()
-        val tarea = c.getSystemService(ActivityManager::class.java).appTasks.first { it.taskInfo?.baseIntent?.component?.className == MainActivity::class.java.name }
-        tarea.finishAndRemoveTask()
+        val tarea = c.getSystemService(ActivityManager::class.java).appTasks.firstOrNull { it.taskInfo?.baseIntent?.component?.className == MainActivity::class.java.name }
+        assertNotNull("Condomia sigue en las apps recientes", tarea)
+        tarea!!.finishAndRemoveTask()
         espera("que la casa salga", 10000) { sala!!.remoteParticipants.isEmpty() }
         espera("que suelte el micrófono", 3000) { aviso(Avisos.HABLANDO) == null }
     }
