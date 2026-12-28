@@ -18,3 +18,7 @@ LIVEKIT_URL=ws://localhost:7880 LIVEKIT_API_KEY=devkey LIVEKIT_API_SECRET=secret
 FIREBASE_CUENTA_DE_SERVICIO='' npx next start -p 3101 >resultados/condomia-sin-voz.txt 2>&1 &
 for p in 3100 3101; do curl -s --retry 30 --retry-delay 1 --retry-connrefused -o /dev/null "http://localhost:$p/login"; done
 node pruebas/voz/hablar.mjs || { tail -n 20 resultados/puente.txt resultados/condomia.txt; exit 1; }
+# La casa llama a la caseta: base limpia y los mismos servicios.
+bash pruebas/voz/preparar.sh >/dev/null
+node pruebas/voz/aviso-casa.mjs
+node pruebas/voz/casa-llama.mjs || { tail -n 20 resultados/puente.txt resultados/condomia.txt; exit 1; }

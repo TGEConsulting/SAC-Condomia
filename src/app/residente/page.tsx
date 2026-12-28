@@ -3,13 +3,15 @@ import { conVenceEfectivo } from "@/lib/cuotas";
 import { UserRound, Package, CalendarDays, TriangleAlert, HandCoins, ChevronRight, ChartColumn, BellRing } from "lucide-react";
 import { contextoRol } from "@/lib/contexto";
 import { moduloActivo } from "@/lib/modulos";
+import { vozActiva } from "@/lib/voz";
+import { llamadaPorDevolver } from "@/app/interfon/datos";
 import { fechaCorta, haceDias, hoyISO } from "@/lib/fechas";
 import { Etiqueta } from "@/app/admin/ui";
 import { RespuestaEntrega } from "./por-confirmar";
 import { DatosDePago } from "./datos-pago";
 import { BotonPagar } from "./boton-pagar";
 import { Tarjeta } from "./tarjeta";
-import { AvisoBloqueo, cargarBloqueo } from "./bloqueo";
+import { AvisoBloqueo, cargarBloqueo, estaBloqueada } from "./bloqueo";
 import { estadoReserva, mayuscula } from "./estados";
 
 export const metadata = { title: "Inicio · Residente" };
@@ -53,6 +55,8 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
   const { count: mensajesCaseta } = on("interfon") && unidad
     ? await supabase.from("interfon_mensajes").select("id", { count: "exact", head: true }).eq("condominio_id", condominioId).eq("unidad", unidad).eq("de", "caseta").is("leido_en", null)
     : { count: 0 };
+  // Hasta 30 minutos después de una llamada que nadie contestó, o a la que dijeron que no, la casa puede llamar a la caseta.
+  const porDevolver = on("interfon") && unidad && vozActiva(condominio.modulos) && !estaBloqueada(bloqueo) ? await llamadaPorDevolver(supabase, condominioId, unidad) : null;
   const faltanDatos = !!unidad && !((contacto.data ?? []) as { confirmado: boolean }[])[0]?.confirmado;
 
   const a = aviso.data?.[0];
@@ -222,7 +226,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
           <BellRing size={28} aria-hidden className="shrink-0" />
           <span className="flex-1">
             <span className="block font-extrabold">Caseta</span>
-            <span className="block text-sm text-mute">{mensajesCaseta ? `${mensajesCaseta} mensaje${mensajesCaseta === 1 ? "" : "s"} sin leer` : "Llamadas y mensajes con vigilancia"}</span>
+            <span className="block text-sm text-mute">{porDevolver ? `Te llamó por ${porDevolver.visitante}. Toca para hablar con el vigilante` : mensajesCaseta ? `${mensajesCaseta} mensaje${mensajesCaseta === 1 ? "" : "s"} sin leer` : "Llamadas y mensajes con vigilancia"}</span>
           </span>
           <ChevronRight size={20} aria-hidden />
         </Link>

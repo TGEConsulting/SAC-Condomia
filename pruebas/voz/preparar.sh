@@ -15,3 +15,5 @@ psql -qX -f reglas.sql 2>&1 | grep -E 'ok  |FALLA|ERROR' | sed -E 's/^psql:regla
 ! grep -qE 'FALLA|ERROR' /tmp/reglas-sql.txt && [ "$(grep -c '^ok' /tmp/reglas-sql.txt)" -eq 48 ]
 psql -qX -f celulares.sql 2>&1 | grep -E 'ok  |FALLA|ERROR' | sed -E 's/^psql:celulares.sql:[0-9]*: ?NOTICE: +//' | tee /tmp/celulares-sql.txt
 ! grep -qE 'FALLA|ERROR' /tmp/celulares-sql.txt && [ "$(grep -c '^ok' /tmp/celulares-sql.txt)" -eq 21 ]
+psql -qX -f casa-llama.sql 2>&1 | grep -E 'ok  |FALLA|ERROR' | sed -E 's/^psql:casa-llama.sql:[0-9]*: ?NOTICE: +//' | tee /tmp/casa-llama-sql.txt
+! grep -qE 'FALLA|ERROR' /tmp/casa-llama-sql.txt && [ "$(grep -c '^ok' /tmp/casa-llama-sql.txt)" -eq 60 ]

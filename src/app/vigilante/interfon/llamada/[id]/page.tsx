@@ -1,11 +1,11 @@
 import { redirect } from "next/navigation";
 import { contextoRol } from "@/lib/contexto";
-import { ahoraMs } from "@/lib/fechas";
+import { ahoraMs, fechaHora } from "@/lib/fechas";
 import { moduloActivo } from "@/lib/modulos";
-import { COLUMNAS_LLAMADA, instruccionCaseta, MOTIVOS, ordenarAvisadas, type EntregaAvisada, type Llamada } from "@/lib/interfon";
+import { COLUMNAS_LLAMADA, instruccionCaseta, MOTIVOS, nombreDevolucion, ordenarAvisadas, type EntregaAvisada, type Llamada } from "@/lib/interfon";
 import { vozActiva } from "@/lib/voz";
 import { ChatCaseta } from "@/app/interfon/chat";
-import { mensajesDeCasa, reglaDeLlamada } from "@/app/interfon/datos";
+import { devolucionesDe, mensajesDeCasa, reglaDeLlamada } from "@/app/interfon/datos";
 import { EncabezadoInterfon } from "@/app/interfon/encabezado";
 import { enviarAudioDesdeCaseta, enviarDesdeCaseta, leerEnCaseta } from "../../acciones";
 import { EsperaRespuesta } from "./espera";
@@ -47,10 +47,24 @@ export default async function LlamadaCaseta({ params }: { params: Promise<{ id: 
           .order("creado_en", { ascending: false })
           .limit(20)
       : null;
+  // Las veces que esta casa te llamó por esta visita. Quien entra de turno ve aquí las que nadie contestó.
+  const devoluciones = vozActiva(condominio.modulos) ? await devolucionesDe(supabase, [l.id]) : [];
+  const decidida = devoluciones.find((d) => d.respuesta)?.id ?? "";
+  const ahora = ahoraMs();
   return (
     <>
       <EncabezadoInterfon volver="/vigilante/interfon?ver=llamadas" etiquetaVolver="las llamadas" titulo={`Casa ${l.unidad}`} subtitulo={`${l.visitante} · ${MOTIVOS[l.motivo]}`} />
-      <EsperaRespuesta key={l.id} inicial={l} ahoraServidor={ahoraMs()} registro={registro} sinRespuesta={sinRespuesta} bloqueada={vigente.bloqueada} avisadas={ordenarAvisadas((avisadas?.data ?? []) as EntregaAvisada[], l.visitante)} falloAvisadas={!!avisadas?.error} voz={vozActiva(condominio.modulos)} />
+      <EsperaRespuesta key={`${l.id}/${decidida}`} inicial={l} ahoraServidor={ahora} registro={registro} sinRespuesta={sinRespuesta} bloqueada={vigente.bloqueada} avisadas={ordenarAvisadas((avisadas?.data ?? []) as EntregaAvisada[], l.visitante)} falloAvisadas={!!avisadas?.error} voz={vozActiva(condominio.modulos)} />
+      {!!devoluciones.length && (
+        <section aria-label="Llamadas de esta casa a la caseta" className="rounded-2xl border border-line bg-surface p-4 text-sm">
+          <h2 className="mb-1 text-base">La casa te llamó</h2>
+          <ul>
+            {devoluciones.map((d) => (
+              <li key={d.id}>{fechaHora(d.creado_en)} · {nombreDevolucion(d, ahora)}</li>
+            ))}
+          </ul>
+        </section>
+      )}
       <ChatCaseta condominioId={condominioId} unidad={l.unidad} lado="caseta" iniciales={await mensajesDeCasa(supabase, condominioId, l.unidad)} enviar={enviarDesdeCaseta} enviarAudio={enviarAudioDesdeCaseta} leer={leerEnCaseta} />
     </>
   );

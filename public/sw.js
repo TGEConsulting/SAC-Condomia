@@ -11,8 +11,8 @@ const DORMIDA_MS = 3500;
 const sonando = new Map();
 /** Intentos que la persona ya tocó o quitó de la pantalla: no vuelven a sonar. */
 const atendidas = new Set();
-const claveDe = (d) => d && (d.llamada ? `${d.llamada}/${d.intento || 1}` : d.prueba ? "prueba" : null);
-const etiquetaDe = (d) => (d.llamada ? `interfon-${d.llamada}` : "interfon-prueba");
+const claveDe = (d) => d && (d.llamada ? `${d.llamada}/${d.intento || 1}` : d.casa ? `casa/${d.casa}` : d.prueba ? "prueba" : null);
+const etiquetaDe = (d) => (d.llamada ? `interfon-${d.llamada}` : d.casa ? `interfon-casa-${d.casa}` : "interfon-prueba");
 const dormir = (ms) => new Promise((listo) => setTimeout(listo, Math.max(0, ms)));
 /** Solo Android y computadora vuelven a sonar sobre el mismo aviso. En iPhone cada sonido es un envío del servidor. */
 const puedeRepetir = () => typeof Notification !== "undefined" && "renotify" in Notification.prototype;
@@ -22,7 +22,7 @@ self.addEventListener("push", (event) => {
   try {
     d = event.data ? event.data.json() : {};
   } catch {}
-  event.waitUntil(d.llamada || d.prueba ? llamar(d) : mostrar(d));
+  event.waitUntil(d.llamada || d.casa || d.prueba ? llamar(d) : mostrar(d));
 });
 
 function mostrar(d, extra) {
@@ -30,28 +30,28 @@ function mostrar(d, extra) {
     body: d.cuerpo || "",
     icon: "/icon-192.png",
     badge: "/icon-192.png",
-    data: { url: d.url || "/residente", llamada: d.llamada, intento: d.intento, prueba: d.prueba },
+    data: { url: d.url || "/residente", llamada: d.llamada, intento: d.intento, casa: d.casa, prueba: d.prueba },
     ...extra,
   });
 }
 
 // Los botones solo salen donde el navegador los admite (Android); en iPhone se toca el aviso y se responde en la app.
-// La prueba suena igual que una llamada, sin botones: no hay nada que autorizar.
+// La prueba suena igual que una llamada, sin botones: no hay nada que autorizar. Tampoco cuando una casa llama a la caseta (`casa`): se contesta en la app.
 const conBotones = (d) => (d.llamada ? { actions: [{ action: "autorizar", title: "Autorizar" }, { action: "no_autorizar", title: "No autorizar" }] } : {});
 /** Se queda en pantalla, y cada repetición vuelve a sonar sobre el mismo aviso. */
-const sonar = (d) => mostrar(d, { tag: etiquetaDe(d), renotify: true, requireInteraction: !!d.llamada, vibrate: [400, 200, 400, 200, 400], ...conBotones(d) });
+const sonar = (d) => mostrar(d, { tag: etiquetaDe(d), renotify: true, requireInteraction: !!(d.llamada || d.casa), vibrate: [400, 200, 400, 200, 400], ...conBotones(d) });
 const enSilencio = (d, extra) => mostrar(d, { tag: etiquetaDe(d), silent: true, ...conBotones(d), ...extra });
 const visibles = (d) => self.registration.getNotifications({ tag: etiquetaDe(d) });
 
-/** Con Condomia a la vista en la parte del residente, suena el timbre de la app y no hace falta repetir el aviso. */
-const appALaVista = (ws) => ws.some((w) => w.visibilityState === "visible" && new URL(w.url).pathname.startsWith("/residente"));
+/** Con Condomia a la vista en la parte de quien recibe la llamada (residente o caseta), suena el timbre de la app y no hace falta repetir el aviso. */
+const appALaVista = (ws, d) => ws.some((w) => w.visibilityState === "visible" && new URL(w.url).pathname.startsWith(d.casa ? "/vigilante" : "/residente"));
 const ventanas = () => self.clients.matchAll({ type: "window", includeUncontrolled: true });
 
 async function llamar(d) {
   const clave = claveDe(d);
   if (d.prueba) atendidas.delete(clave); // cada prueba empieza de cero
   // Si Condomia está abierta, la pantalla de la llamada aparece sin esperar a la siguiente consulta.
-  if (d.llamada) ventanas().then((ws) => ws.forEach((w) => w.postMessage({ tipo: "interfon" }))).catch(() => null);
+  if (d.llamada || d.casa) ventanas().then((ws) => ws.forEach((w) => w.postMessage({ tipo: "interfon" }))).catch(() => null);
   if (atendidas.has(clave)) {
     // Ya la atendió y el servidor aún no lo sabía. Todo envío debe dejar un aviso a la vista, así que va sin sonido.
     if ((await visibles(d)).length) return;
@@ -84,14 +84,14 @@ async function repetir(d, clave, estado) {
     if (atendidas.has(clave)) return;
     if (Date.now() >= estado.fin) break;
     const inicio = Date.now();
-    const respuesta = d.prueba ? { suena: true } : await preguntar(d.llamada);
+    const respuesta = d.prueba ? { suena: true } : await preguntar(d);
     if (atendidas.has(clave)) return;
     if (respuesta && !respuesta.suena) {
       ultima = respuesta;
       break;
     }
     // Sin red no se sabe si ya contestaron: esa vez no suena, y se vuelve a preguntar.
-    const suena = respuesta && Date.now() < estado.fin && !(d.llamada && appALaVista(await ventanas()));
+    const suena = respuesta && Date.now() < estado.fin && !(!d.prueba && appALaVista(await ventanas(), d));
     estado.ultimo = inicio;
     if (!suena) continue;
     await sonar(d);
@@ -101,16 +101,17 @@ async function repetir(d, clave, estado) {
   // Se deja un aviso sin sonido en lugar del que sonaba. Si ya no está el de este intento, no se pone nada.
   if (!(await visibles(d)).some((n) => claveDe(n.data) === clave) || atendidas.has(clave)) return;
   if (d.prueba) return enSilencio(d);
+  if (d.casa) return enSilencio({ ...d, titulo: ultima && !ultima.perdida ? "Terminó la llamada de una casa" : "Llamada perdida de una casa", cuerpo: "Toca para ver cuál." });
   if (ultima && !ultima.perdida) return enSilencio({ ...d, titulo: "Terminó la llamada de la caseta", cuerpo: "Toca para ver en qué quedó." }, { actions: [] });
   return enSilencio({ ...d, titulo: "Llamada perdida de la caseta" });
 }
 
 /** null: no se pudo saber. No lleva la sesión: basta el identificador de la llamada. */
-async function preguntar(llamada) {
+async function preguntar(d) {
   const corte = new AbortController();
   const reloj = setTimeout(() => corte.abort(), 1500);
   try {
-    const r = await fetch(`/api/interfon/suena?id=${llamada}`, { cache: "no-store", credentials: "omit", redirect: "error", signal: corte.signal });
+    const r = await fetch(`/api/interfon/suena?${d.casa ? "casa" : "id"}=${d.casa || d.llamada}`, { cache: "no-store", credentials: "omit", redirect: "error", signal: corte.signal });
     return r.ok ? await r.json() : null;
   } catch {
     return null;

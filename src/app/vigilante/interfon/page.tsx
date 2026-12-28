@@ -3,7 +3,7 @@ import { PhoneCall, Search } from "lucide-react";
 import { contextoRol } from "@/lib/contexto";
 import { ahoraMs, fechaHora } from "@/lib/fechas";
 import { COLUMNAS_LLAMADA, etiquetaLlamada, MOTIVOS, type AvisoCasa, type Lado, type Llamada } from "@/lib/interfon";
-import { casasBloqueadas } from "@/app/interfon/datos";
+import { casasBloqueadas, devolucionesDe } from "@/app/interfon/datos";
 import { Etiqueta } from "@/app/admin/ui";
 import { cn } from "@/components/tge";
 import { FormularioLlamada } from "./formulario";
@@ -39,6 +39,9 @@ export default async function Interfon({ searchParams }: { searchParams: Promise
   const filtro = String(buscar ?? "").trim().slice(0, 10).toLowerCase();
   const coincide = (u: string) => !filtro || u.toLowerCase().startsWith(filtro);
   const llamadas = ((llamadasR.data ?? []) as Llamada[]).filter((l) => coincide(l.unidad));
+
+  // Llamadas de las casas que nadie contestó, para quien acaba de entrar de turno.
+  const perdidas = new Map(ver === "llamadas" ? (await devolucionesDe(supabase, llamadas.map((l) => l.id))).flatMap((d, i, todas) => (todas.findIndex((x) => x.llamada_id === d.llamada_id) === i && (d.estado === "sin_respuesta" || d.estado === "ocupada") ? [[d.llamada_id, d.creado_en] as const] : [])) : []);
 
   // Un renglón por casa; primero las que tienen algo sin leer y luego las más recientes.
   type Hilo = { unidad: string; texto: string; de: Lado; creado_en: string; sin_leer: number };
@@ -142,7 +145,8 @@ export default async function Interfon({ searchParams }: { searchParams: Promise
                   <span aria-hidden className={avatar}>{l.unidad.slice(0, 4)}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-extrabold">Casa {l.unidad} · {l.visitante}</span>
-                    <span className="block text-sm text-mute">{MOTIVOS[l.motivo]} · {fechaHora(l.creado_en)}{l.regla_usada_en ? " · Entró por regla de la casa" : ""}</span>
+                    <span className="block text-sm text-mute">{MOTIVOS[l.motivo]} · {fechaHora(l.creado_en)}{l.regla_usada_en ? " · Entró por regla de la casa" : ""}{l.no_antes_en ? " · Antes dijo que no" : ""}</span>
+                    {perdidas.has(l.id) && <span className="block text-sm font-semibold text-red">Te llamó y nadie contestó · {fechaHora(perdidas.get(l.id)!)}</span>}
                   </span>
                   <Etiqueta tono={e.tono}>{e.texto}</Etiqueta>
                 </Link>

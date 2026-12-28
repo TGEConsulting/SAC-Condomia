@@ -21,12 +21,12 @@ export function TarjetaPrivacidad({ fecha, correo }: { fecha: string; correo: st
       <p className="mt-1">La versión vigente es del {fecha}. Esto es lo nuevo:</p>
       <ul className="mt-2 list-disc space-y-1 pl-5">
         <li>
-          <strong>Interfón de caseta, si tu condominio lo usa:</strong> guardamos las llamadas de la caseta, los mensajes con tu casa, escritos o de voz, y
+          <strong>Interfón de caseta, si tu condominio lo usa:</strong> guardamos las llamadas y los mensajes entre la caseta y tu casa, escritos o de voz, y
           las reglas que tu casa elige. Los mensajes se conservan 90 días. No usa ni muestra tu teléfono.
         </li>
         <li>
-          <strong>Voz del interfón, si tu condominio la usa:</strong> en las llamadas usamos tu micrófono solo desde que contestas hasta que cuelgas. No
-          grabamos ni guardamos lo que se habla.
+          <strong>Voz del interfón, si tu condominio la usa:</strong> puedes llamar a la caseta hasta 30 minutos después de que te llamó. Usamos tu micrófono
+          solo desde que contestas, o desde que la caseta te contesta, hasta que cuelgas. No grabamos ni guardamos lo que se habla.
         </li>
         <li>
           <strong>App para Android, si la instalas:</strong> tus avisos llegan por Firebase, de Google. Van cifrados y Google no puede leerlos.

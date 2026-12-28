@@ -21,7 +21,7 @@ export function plantillaCambioPrivacidad(o: { nombre: string }) {
     <p>Hola${o.nombre.trim() ? ` ${escapar(o.nombre.trim())}` : ""},</p>
     <p>Actualizamos el aviso de privacidad de SAC Condomia. La versión vigente es del ${FECHA_VERSION}. Esto es lo que cambia.</p>
     ${seccion("Si tu condominio usa el interfón de caseta", [
-      "Guardamos las llamadas de la caseta a tu casa: quién llega, el motivo, la hora, la respuesta y qué cuenta respondió.",
+      "Guardamos las llamadas entre la caseta y tu casa: quién llega, el motivo, la hora, la respuesta y qué cuenta respondió.",
       "Guardamos los mensajes entre la caseta y tu casa, <strong>escritos o de voz</strong>, durante 90 días. Los leen y escuchan la caseta, las cuentas de tu casa y la administración. El comité no.",
       "De un mensaje de voz guardamos el audio y, si tu teléfono lo pudo convertir, el texto. Para convertirlo, algunos navegadores mandan ese audio a su propio servicio de voz.",
       "Guardamos las reglas que tu casa elige para cuando nadie contesta, quién las cambió y cuándo. Las ven las cuentas de tu casa y la administración. La caseta ve solo la regla que aplica a cada llamada.",
@@ -29,8 +29,9 @@ export function plantillaCambioPrivacidad(o: { nombre: string }) {
       "El interfón <strong>no usa ni muestra tu teléfono</strong>.",
     ])}
     ${seccion("Si tu condominio usa la voz del interfón", [
-      "En las llamadas usamos tu micrófono solo desde que contestas hasta que cuelgas.",
-      "<strong>No grabamos ni guardamos lo que se habla.</strong> Guardamos a qué hora se contestó y qué cuenta lo hizo.",
+      "También puedes llamar tú a la caseta, hasta 30 minutos después de que te llamó.",
+      "En las llamadas usamos tu micrófono solo desde que contestas, o desde que la caseta te contesta, hasta que cuelgas.",
+      "<strong>No grabamos ni guardamos lo que se habla.</strong> Guardamos a qué hora se llamó y se contestó, qué cuenta lo hizo y si tu casa cambió su respuesta.",
       "Se suma un proveedor de transmisión de voz. Los servidores de nuestros proveedores pueden estar fuera de México.",
     ])}
     ${seccion("Si instalas la app de Condomia para Android (por ahora está en pruebas)", [

@@ -53,7 +53,7 @@ export async function despacharPush(): Promise<number> {
     const conApp = new Set<string>();
     if (app) {
       const { data: celulares } = await db.from("celulares_app").select("id, registro, p256dh, auth, aparato").eq("user_id", n.user_id);
-      const datos = { titulo: n.titulo, cuerpo: n.cuerpo ?? "", url: n.url ?? "/residente", ...(llamada ? datosDeLlamada(llamada) : {}) };
+      const datos = { titulo: n.titulo, cuerpo: n.cuerpo ?? "", url: n.url ?? "/residente", ...(llamada && !llamada.deCasa ? datosDeLlamada(llamada) : {}) };
       const resultados = await Promise.all((celulares ?? []).map(async (c) => ({ c, r: await aCelular(c, datos, llamada?.segundos ?? 86400) })));
       for (const { c, r } of resultados) {
         contar(`app ${r}`);
@@ -68,7 +68,7 @@ export async function despacharPush(): Promise<number> {
       if (s.aparato && conApp.has(s.aparato)) continue;
       const codigo = await enviar(
         s,
-        { titulo: n.titulo, cuerpo: n.cuerpo, url: n.url ?? "/residente", ...(llamada ? { llamada: llamada.id, intento: llamada.intento, segundos: llamada.segundos } : {}) },
+        { titulo: n.titulo, cuerpo: n.cuerpo, url: n.url ?? "/residente", ...(!llamada ? {} : llamada.deCasa ? { casa: llamada.id, segundos: llamada.segundos } : { llamada: llamada.id, intento: llamada.intento, segundos: llamada.segundos }) },
         // Prioridad alta y caducidad: si el celular no tiene señal, el aviso no llega cuando la visita ya se fue.
         llamada ? { TTL: llamada.segundos, urgency: "high", topic: llamada.id.replace(/-/g, "") } : {},
       );
@@ -166,17 +166,27 @@ export async function revisarCelular(c: Celular): Promise<ResultadoPrueba> {
 export const probarCelular = (c: Celular, segundos: number) => aCelular(c, { prueba: "1", segundos: String(segundos) }, segundos);
 
 const RUTA_LLAMADA = /^\/residente\/interfon\/([0-9a-f-]{36})$/;
+/** Una casa que llama a la caseta (interfon_casa_llama.sql). En la app para celular va como un aviso normal. */
+const RUTA_CASA_LLAMA = /^\/vigilante\/interfon\/llamada\/[0-9a-f-]{36}\?casa=([0-9a-f-]{36})$/;
 
-/** De los avisos pendientes, las llamadas de la caseta que siguen esperando respuesta y cuántos segundos les quedan. */
+/** De los avisos pendientes, las llamadas (de la caseta a una casa, o de una casa a la caseta) que siguen esperando respuesta y cuántos segundos les quedan. */
 async function llamadasVivas(avisos: { url: string | null }[]) {
-  const esLlamada = (url: string | null) => RUTA_LLAMADA.test(url ?? "");
-  const vivas = new Map<string, { id: string; intento: number; segundos: number; voz: boolean }>();
+  const esLlamada = (url: string | null) => RUTA_LLAMADA.test(url ?? "") || RUTA_CASA_LLAMA.test(url ?? "");
+  const vivas = new Map<string, { id: string; intento: number; segundos: number; voz: boolean; deCasa?: boolean }>();
   const ids = [...new Set(avisos.flatMap((a) => RUTA_LLAMADA.exec(a.url ?? "")?.[1] ?? []))];
   if (ids.length) {
     const { data } = await adminClient().from("interfon_llamadas").select("id, intentos, expira_en, condominios(modulos)").in("id", ids).eq("estado", "llamando");
     for (const l of data ?? []) {
       const segundos = Math.ceil((Date.parse(l.expira_en) - Date.now()) / 1000);
       if (segundos > 0) vivas.set(`/residente/interfon/${l.id}`, { id: l.id, intento: l.intentos, segundos, voz: vozActiva((l.condominios as unknown as { modulos: Record<string, boolean> } | null)?.modulos) });
+    }
+  }
+  const deCasa = new Map(avisos.flatMap((a) => (RUTA_CASA_LLAMA.test(a.url ?? "") ? [[RUTA_CASA_LLAMA.exec(a.url!)![1], a.url!] as const] : [])));
+  if (deCasa.size) {
+    const { data } = await adminClient().from("interfon_devoluciones").select("id, expira_en").in("id", [...deCasa.keys()]).eq("estado", "llamando");
+    for (const d of data ?? []) {
+      const segundos = Math.ceil((Date.parse(d.expira_en) - Date.now()) / 1000);
+      if (segundos > 0) vivas.set(deCasa.get(d.id)!, { id: d.id, intento: 1, segundos, voz: true, deCasa: true });
     }
   }
   return { vivas, esLlamada };

@@ -2,6 +2,9 @@ import { Enlace as Link } from "@/app/enlace";
 import { contextoRol } from "@/lib/contexto";
 import { ahoraMs, fechaHora } from "@/lib/fechas";
 import { COLUMNAS_LLAMADA, etiquetaLlamada, MOTIVOS, type Llamada } from "@/lib/interfon";
+import { llamadaPorDevolver } from "@/app/interfon/datos";
+import { vozActiva } from "@/lib/voz";
+import { DevolverLlamada } from "../llamar-caseta";
 import { Etiqueta } from "@/app/admin/ui";
 import { AvisoSinLlamadas, cargarBloqueo, estaBloqueada } from "../../bloqueo";
 import { PushBoton } from "../../push-boton";
@@ -14,7 +17,7 @@ export const metadata = { title: "Llamadas de la caseta · Residente" };
 export const maxDuration = 60;
 
 export default async function LlamadasCaseta() {
-  const { supabase, condominioId, unidad } = await contextoRol(["residente"]);
+  const { supabase, condominio, condominioId, unidad } = await contextoRol(["residente"]);
   if (!unidad) {
     return (
       <>
@@ -25,16 +28,17 @@ export default async function LlamadasCaseta() {
       </>
     );
   }
-  const [{ data }, bloqueo] = await Promise.all([
+  const [{ data }, bloqueo, pendiente] = await Promise.all([
     supabase.from("interfon_llamadas").select(COLUMNAS_LLAMADA).eq("condominio_id", condominioId).eq("unidad", unidad).order("creado_en", { ascending: false }).limit(15),
     cargarBloqueo(supabase, condominioId, unidad),
+    vozActiva(condominio.modulos) ? llamadaPorDevolver(supabase, condominioId, unidad) : null,
   ]);
   const llamadas = (data ?? []) as Llamada[];
   const ahora = ahoraMs();
   return (
     <>
       <EncabezadoInterfon volver="/residente/interfon" etiquetaVolver="los mensajes con la caseta" titulo="Llamadas y avisos" subtitulo={`Casa ${unidad}`} />
-      {estaBloqueada(bloqueo) && <AvisoSinLlamadas />}
+      {estaBloqueada(bloqueo) ? <AvisoSinLlamadas /> : pendiente && <DevolverLlamada key={pendiente.id} ahoraServidor={ahora} llamada={{ id: pendiente.id, visitante: pendiente.visitante, creado_en: pendiente.creado_en, expira_en: pendiente.expira_en, dijoNo: pendiente.estado === "no_autorizada" }} />}
       {/* Sin los avisos encendidos, la llamada solo se ve con la app abierta. Con ellos encendidos queda la prueba con la app cerrada. */}
       <PushBoton soloActivar conPrueba />
       <Link href="/residente/interfon/reglas" className="flex min-h-14 touch-manipulation items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-4 py-2 shadow-[0_1px_3px_rgb(19_44_75/0.12)] active:bg-track">
@@ -54,7 +58,7 @@ export default async function LlamadasCaseta() {
                   <Link href={`/residente/interfon/${l.id}`} className="flex min-h-14 touch-manipulation items-center justify-between gap-3 py-2">
                     <span className="min-w-0">
                       <span className="block truncate font-extrabold">{l.visitante}</span>
-                      <span className="block text-sm text-mute">{MOTIVOS[l.motivo]} · {fechaHora(l.creado_en)}{l.regla_usada_en ? " · Entró por la regla de tu casa" : ""}</span>
+                      <span className="block text-sm text-mute">{MOTIVOS[l.motivo]} · {fechaHora(l.creado_en)}{l.regla_usada_en ? " · Entró por la regla de tu casa" : ""}{l.no_antes_en ? " · Antes tu casa dijo que no" : ""}</span>
                     </span>
                     <Etiqueta tono={e.tono}>{e.texto}</Etiqueta>
                   </Link>
