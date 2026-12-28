@@ -58,6 +58,11 @@ export function EsperaRespuesta({ inicial, ahoraServidor, registro, sinRespuesta
   const llamando = l.estado === "llamando";
   const contestada = llamando && !!l.contestada_en;
   const sinMicrofono = usePrepararVoz(voz && llamando);
+  // El intento en el que esta pantalla empezó a hablar: al autorizar, la conversación sigue hasta que alguien cuelgue.
+  const [habladoEn, setHabladoEn] = useState(0);
+  const [colgadoEn, setColgadoEn] = useState(0);
+  const sigueHablando = voz && habladoEn === l.intentos && colgadoEn !== l.intentos;
+  if (voz && contestada && habladoEn !== l.intentos) setHabladoEn(l.intentos);
   // Se sigue consultando un rato después de la espera, por si la casa contesta tarde.
   const pendiente = !l.regla_usada_en && (llamando || l.estado === "sin_respuesta") && ahora < Date.parse(l.expira_en) + MARGEN_TARDE_MS;
   useEffect(() => {
@@ -125,7 +130,6 @@ export function EsperaRespuesta({ inicial, ahoraServidor, registro, sinRespuesta
         <div className="space-y-3 rounded-2xl bg-green-soft p-4 text-center">
           <p className="text-xl font-extrabold">Contestó la casa {l.unidad}</p>
           {sinMicrofono && <p role="alert" className="rounded-lg bg-amber-soft p-3 text-sm font-semibold">Permite el micrófono en este equipo para que la casa te oiga.</p>}
-          {voz && <Conversacion key={l.intentos} id={id} lado="caseta" />}
           <p className="text-sm">Todavía no autoriza. Espera su respuesta en esta pantalla.<span aria-hidden> Quedan {Math.floor(quedan / 60)}:{String(quedan % 60).padStart(2, "0")}.</span></p>
           <button type="button" disabled={ocupado} onClick={() => void hacer(() => cerrarLlamada(id, true))} className={`${buttonVariants({ variant: "secondary", size: "lg" })} w-full`}>
             Terminar la llamada
@@ -153,14 +157,17 @@ export function EsperaRespuesta({ inicial, ahoraServidor, registro, sinRespuesta
               <p className="text-sm">La casa {l.unidad} autorizó a las {l.respondida_en ? hora(l.respondida_en) : ""}.</p>
             </div>
           </div>
+          {sigueHablando && <p className="text-sm">Pueden seguir hablando. Al registrar la entrada o salir de esta pantalla, se cuelga.</p>}
           {!autorizacionVigente(l, ahora) ? (
             <p role="status" className="rounded-lg bg-track p-3 font-semibold">{l.usada_en ? "Ya se registró con esta autorización. Si llega alguien más, vuelve a llamar." : "Esta autorización ya venció. Vuelve a llamar."}</p>
           ) : (
             registro && <Link href={registro.href} className={`${buttonVariants({ size: "lg" })} w-full`}>{registro.texto}</Link>
           )}
-          {otraVez}
         </>
       )}
+      {/* En el mismo lugar antes y después de autorizar: si cambiara de sitio, se cortaría la voz. */}
+      {voz && habladoEn === l.intentos && (contestada || visible === "autorizada") && <Conversacion key={l.intentos} id={id} lado="caseta" autorizada={visible === "autorizada"} alColgar={() => setColgadoEn(l.intentos)} />}
+      {visible === "autorizada" && otraVez}
       {visible === "no_autorizada" && (
         <>
           <div className="flex items-center gap-4 rounded-2xl bg-red-soft p-4">

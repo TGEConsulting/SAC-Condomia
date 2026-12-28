@@ -33,7 +33,7 @@ export async function paseDeVoz(llamada: string, lado: Lado, segundos: number) {
   return { url: s.url, pase: await pase.toJwt(), segundos };
 }
 
-/** Saca a los dos lados: ya respondieron o la caseta canceló. Si falla no importa, cada pantalla cuelga por su cuenta. */
+/** Saca a los dos lados: no autorizaron o la caseta canceló. Si falla no importa, cada pantalla cuelga por su cuenta. */
 export async function terminarVoz(llamada: string) {
   const s = servicio();
   if (!s) return;

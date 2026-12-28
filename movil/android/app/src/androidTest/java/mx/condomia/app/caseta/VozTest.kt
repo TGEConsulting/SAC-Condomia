@@ -1,6 +1,7 @@
 package mx.condomia.app.caseta
 
 import android.Manifest
+import android.app.ActivityManager
 import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
@@ -82,7 +83,7 @@ class VozTest {
     }
 
     @Test
-    fun hablaConLaCasetaYLuegoAutoriza() {
+    fun autorizaYSiguenHablandoHastaQueLaCasaCuelga() {
         daPase()
         entraLaCaseta()
         contesta()
@@ -104,13 +105,85 @@ class VozTest {
         cel.findObject(By.text("Autorizar")).click()
         assertNotNull(texto("Entrada autorizada", 5000))
         assertEquals(1, caseta.respuestas.size)
+        assertNotNull(texto("Entrada autorizada.*Pueden seguir hablando", 3000))
+        assertNull("ya no ofrece decidir", cel.findObject(By.text("Autorizar")))
+        assertNull(cel.findObject(By.text("No autorizar")))
+        cel.findObject(By.text("Activar micrófono")).click()
+        val antes = recibido.get()
+        SystemClock.sleep(6000) // más de lo que tardaba en quitarse la pantalla
+        espera("que la caseta siga oyendo a la casa", 10000) { recibido.get() > antes + 50 }
+        assertNotNull("sigue como llamada en curso", aviso(Avisos.HABLANDO))
+
+        // Se sale a otra app y vuelve desde el aviso de llamada en curso.
+        cel.pressHome()
+        SystemClock.sleep(1000)
+        assertFalse("fuera de la pantalla sigue hablando", sala!!.remoteParticipants.isEmpty())
+        aviso(Avisos.HABLANDO)!!.contentIntent.send()
+        assertNotNull("al volver sigue autorizada", texto("Entrada autorizada.*Pueden seguir hablando", 8000))
+        SystemClock.sleep(1000)
+        assertNull("y sin los botones", cel.findObject(By.text("Autorizar")))
+
+        cel.findObject(By.text("Colgar")).click()
         espera("que la casa salga de la conversación", 8000) { sala!!.remoteParticipants.isEmpty() }
         espera("que se quite el aviso de llamada en curso", 3000) { aviso(Avisos.HABLANDO) == null }
+        assertNotNull("al colgar sigue en Condomia", condomia(10000))
+        assertEquals("colgar no responde otra vez", 1, caseta.respuestas.size)
+    }
+
+    @Test
+    fun autorizaYLaCasetaCuelga() {
+        autorizaHablando()
+        sala!!.disconnect()
+        espera("que suelte el micrófono", 10000) { aviso(Avisos.HABLANDO) == null }
+        assertNotNull("sigue en Condomia", condomia(10000))
+    }
+
+    @Test
+    fun autorizaYSeAcabaElTiempo() {
+        autorizaHablando(segundos = 14)
+        espera("que la casa salga al acabarse el tiempo", 20000) { sala!!.remoteParticipants.isEmpty() }
+        espera("que suelte el micrófono", 3000) { aviso(Avisos.HABLANDO) == null }
+    }
+
+    /** Quien quita Condomia de las apps recientes cuelga: la caseta no se queda hablando sola. */
+    @Test
+    fun siCierraCondomiaCuelga() {
+        abreCondomia()
+        autorizaHablando()
+        val tarea = c.getSystemService(ActivityManager::class.java).appTasks.first { it.taskInfo.baseIntent.component?.className == MainActivity::class.java.name }
+        tarea.finishAndRemoveTask()
+        espera("que la casa salga", 10000) { sala!!.remoteParticipants.isEmpty() }
+        espera("que suelte el micrófono", 3000) { aviso(Avisos.HABLANDO) == null }
+    }
+
+    /** La caseta nunca entró: tras autorizar no se queda esperándola. */
+    @Test
+    fun autorizaSinQueLaCasetaEntre() {
+        daPase()
+        contesta()
+        assertNotNull(texto("Esperando a la caseta", 20000))
+        cel.findObject(By.text("Autorizar")).click()
+        assertNotNull(texto("Entrada autorizada", 5000))
+        espera("que suelte el micrófono", 12000) { aviso(Avisos.HABLANDO) == null }
+        assertNotNull("sigue en Condomia", condomia(10000))
+    }
+
+    private fun autorizaHablando(segundos: Int = 120) {
+        daPase(segundos)
+        entraLaCaseta()
+        contesta()
+        assertNotNull(texto("Ya puedes hablar|Habla la caseta", 20000))
+        cel.findObject(By.text("Autorizar")).click()
+        assertNotNull(texto("Entrada autorizada.*Pueden seguir hablando", 5000))
+        SystemClock.sleep(4000)
+        assertFalse("siguen hablando", sala!!.remoteParticipants.isEmpty())
+        assertNotNull(aviso(Avisos.HABLANDO))
     }
 
     /**
-     * En producción, al responder, Condomia cierra la conversación en el servicio de voz mientras la app también cuelga
-     * (terminarVoz en src/lib/voz.ts). Si chocan, Android cierra la app entera y esta prueba se corta.
+     * Con la versión anterior de Condomia, al autorizar el servidor cierra la conversación en el servicio de voz mientras la app
+     * también la usa (terminarVoz en src/lib/voz.ts). Al no autorizar sigue siendo así. Si chocan, Android cierra la app entera y
+     * esta prueba se corta.
      */
     @Test
     fun autorizaRapidoConLaAppCerrada() {

@@ -112,7 +112,7 @@ jobs:
   probar:
     needs: compilar
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 55
     strategy:
       fail-fast: false
       matrix:

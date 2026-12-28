@@ -16,7 +16,8 @@ export async function responderLlamada(id: string, autoriza: boolean): Promise<R
   if (typeof autoriza !== "boolean") return { error: "Falta la respuesta." };
   const { data, error } = await supabase.rpc("interfon_responder", { p_llamada: id, p_autoriza: autoriza });
   if (error) return { error: mensajeDeError(error, "No se pudo enviar tu respuesta. Intenta de nuevo.") };
-  after(() => Promise.all([despacharPush().catch(() => 0), terminarVoz(id)]));
+  // Al autorizar no se cuelga: siguen hablando hasta que alguien cuelgue o se acabe el tiempo de la llamada.
+  after(() => Promise.all([despacharPush().catch(() => 0), (data as { estado?: string }).estado === "autorizada" ? null : terminarVoz(id)]));
   return data as Respuesta;
 }
 

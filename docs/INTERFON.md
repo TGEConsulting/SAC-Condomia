@@ -33,6 +33,7 @@ Solo se puede comprobar en celulares reales: si el timbre respeta el modo silenc
 Con la voz encendida, la casa ve además **Contestar y hablar**. El primero que contesta habla con la caseta y los demás celulares de la casa dejan de sonar. Hablar no autoriza: la entrada se decide con los mismos botones, antes o después de colgar.
 
 - **Cuánto dura:** 3 minutos como máximo. Si se acaba sin que nadie toque un botón, la caseta lee «Contestó sin decidir»: no se deja pasar y se puede volver a llamar. La regla de la casa no aplica, porque es para cuando nadie contesta.
+- **Al autorizar no se cuelga:** la caseta ve AUTORIZADO al momento y los dos siguen hablando hasta que alguien toque Colgar, cierre la app o la página, pierda la señal o se acaben los 3 minutos, que cuentan desde que se contestó. Quien sale después de autorizar ya no vuelve a entrar. «No autorizar» y «Terminar la llamada» sí cortan la voz.
 - **Quién oye:** solo quien contestó y la caseta que atiende ese condominio. Otra persona de la casa, otra casa, la administración u otra caseta no reciben pase (`interfon_voz` en la base y `/api/interfon/voz`).
 - **Qué se guarda:** a qué hora se contestó y qué cuenta lo hizo. La conversación no se graba ni pasa por la base. No se usa ningún teléfono.
 - **Si falla la voz,** los botones y los mensajes siguen sirviendo.

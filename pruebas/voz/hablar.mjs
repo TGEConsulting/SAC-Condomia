@@ -201,9 +201,19 @@ try {
 
   await boton(ana, "Autorizar").click();
   await hasta("la caseta ve AUTORIZADO", () => caseta.getByText("AUTORIZADO", { exact: true }).isVisible());
-  await hasta("la conversación se cierra en los dos lados", async () => !(await caseta.locator("[data-voz]").count()) && !(await ana.locator("[data-voz]").count()));
-  await hasta("y en el servicio de voz", async () => !(await salas.listRooms([`interfon-${id}`])).length);
+  await hasta("la casa ve que autorizó y que puede seguir hablando", () => ana.getByText("Pueden seguir hablando.").isVisible());
   await caseta.screenshot({ path: `${FOTOS}/4-caseta-autorizado.png` });
+  await ana.screenshot({ path: `${FOTOS}/4-casa-autorizo.png` });
+  await ana.waitForTimeout(9000); // más de lo que la hoja tarda en quitarse, de lo que se espera a quien no entra y de otra consulta de la llamada
+  ok((await voz(caseta, "hablando")()) && (await voz(ana, "hablando")()), "después de autorizar siguen en línea");
+  await Promise.all([hasta("la caseta sigue oyendo a la casa", async () => (await volumen(caseta)) > 0.01), hasta("la casa sigue oyendo a la caseta", async () => (await volumen(ana)) > 0.01)]);
+  ok(!(await boton(ana, "Autorizar").count()) && !(await boton(ana, "No autorizar").count()), "y ya no se ofrece decidir otra vez");
+  ok((await pedir("02", { llamada: id, contestar: true })).c === 409, "quien salga después de autorizar ya no vuelve a entrar");
+  await boton(ana, "Colgar").click();
+  await hasta("la casa cuelga y la caseta también termina", voz(caseta, "fin"));
+  ok(await caseta.getByText("AUTORIZADO", { exact: true }).isVisible(), "la caseta sigue viendo AUTORIZADO");
+  await hasta("la hoja se quita sola", async () => !(await ana.locator("#titulo-llamada").count()));
+  await hasta("y se cierra en el servicio de voz", async () => !(await salas.listParticipants(`interfon-${id}`).catch(() => [])).length);
 
   await ana.waitForTimeout(4000);
   const dos = await llamar(caseta, CON, "Otra Persona");
@@ -234,6 +244,50 @@ try {
   ok((await suLado(await pedir("03", { llamada: propiaId }, { ins: "01" }))) === 409, "con el perfil de otra persona no entra");
   await boton(propia, "Autorizar").click();
   await hasta("misma cuenta: la caseta ve AUTORIZADO", () => caseta.getByText("AUTORIZADO", { exact: true }).isVisible());
+  await caseta.waitForTimeout(3000);
+  ok(await voz(caseta, "hablando")(), "misma cuenta: siguen hablando");
+  await boton(caseta, "Colgar").click();
+  await hasta("si cuelga la caseta, la casa también termina", async () => !(await propia.locator("[data-voz]").count()));
+  ok(await caseta.getByText("AUTORIZADO", { exact: true }).isVisible(), "colgar no quita la autorización");
+
+  // Desde la pantalla de la llamada, que se actualiza al responder, y luego la casa cierra la página.
+  await propia.waitForTimeout(4000);
+  const otraId = await llamar(caseta, CON, "Desde Su Pantalla", "110");
+  await propia.goto(`${CON}/residente/interfon/${otraId}`);
+  await propia.waitForTimeout(700);
+  await boton(propia, "Contestar y hablar").click();
+  await hasta("en su pantalla: hablan", voz(caseta, "hablando"));
+  await boton(propia, "Autorizar").click();
+  await hasta("en su pantalla: la caseta ve AUTORIZADO", () => caseta.getByText("AUTORIZADO", { exact: true }).isVisible());
+  await propia.waitForTimeout(6000);
+  ok((await voz(caseta, "hablando")()) && (await voz(propia, "hablando")()), "en su pantalla: siguen hablando");
+  await propia.goto("about:blank");
+  await hasta("si la casa cierra la página, la caseta termina", voz(caseta, "fin"), 20);
+
+  // La app 0.3.0 cuelga sola en cuanto autoriza: la caseta no se queda esperándola.
+  await propia.goto(CON + "/residente");
+  await propia.waitForTimeout(4000);
+  const vieja = await llamar(caseta, CON, "App Anterior", "110");
+  await hasta("app anterior: suena", () => boton(propia, "Contestar y hablar").isVisible(), 12);
+  await propia.waitForTimeout(700);
+  await boton(propia, "Contestar y hablar").click();
+  await hasta("app anterior: hablan", voz(caseta, "hablando"));
+  ok((await propia.evaluate(async (llamada) => (await fetch("/api/interfon/responder", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ llamada, autoriza: true }) })).json(), vieja)).estado === "autorizada", "app anterior: autoriza");
+  await propia.goto("about:blank");
+  await hasta("app anterior: la caseta ve AUTORIZADO", () => caseta.getByText("AUTORIZADO", { exact: true }).isVisible());
+  await hasta("app anterior: y su voz termina", voz(caseta, "fin"), 20);
+
+  // No autorizar sigue cortando la voz.
+  await propia.goto(CON + "/residente");
+  await propia.waitForTimeout(4000);
+  const negada = await llamar(caseta, CON, "Sin Permiso", "110");
+  await hasta("no autorizar: suena", () => boton(propia, "Contestar y hablar").isVisible(), 12);
+  await propia.waitForTimeout(700);
+  await boton(propia, "Contestar y hablar").click();
+  await hasta("no autorizar: hablan", voz(caseta, "hablando"));
+  await boton(propia, "No autorizar").click();
+  await hasta("no autorizar: la caseta lo ve y la voz se corta", async () => (await caseta.getByText("NO AUTORIZADO", { exact: true }).isVisible()) && !(await caseta.locator("[data-voz]").count()) && !(await propia.locator("[data-voz]").count()));
+  await hasta("no autorizar: también en el servicio de voz", async () => !(await salas.listRooms([`interfon-${negada}`])).length);
 
   // Hablan, nadie decide y se acaba el tiempo. La regla de esta casa deja registrar si «nadie contesta»: aquí no debe aplicar.
   const base = (sql) => execFileSync("psql", ["-X", "-q", "-v", "ON_ERROR_STOP=1", "-c", sql]);

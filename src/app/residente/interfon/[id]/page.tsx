@@ -32,8 +32,9 @@ export default async function LlamadaResidente({ params }: { params: Promise<{ i
       <EnPantalla key={l.id} id={l.id} intentos={l.intentos} />
       {/* Mientras se puede responder, se revisa seguido: si otra persona de la casa respondió o venció, los botones cambian solos. */}
       <Refrescar activo={abierta} />
+      {/* La clave no lleva el estado: al autorizar, la conversación sigue en la misma pantalla. */}
       <section className="rounded-2xl border border-line bg-surface p-4 shadow-[0_1px_3px_rgb(19_44_75/0.12)]">
-        <ResponderLlamada key={`${l.id}/${l.intentos}/${l.estado}/${l.regla_usada_en ?? ""}`} id={l.id} visitante={l.visitante} motivo={l.motivo} estado={l.estado} abierta={abierta} voz={vozActiva(condominio.modulos)} contestada={!!l.contestada_en} porRegla={!!l.regla_usada_en} restanteMs={sonando ? Math.max(0, Date.parse(l.expira_en) - ahora) : undefined} />
+        <ResponderLlamada key={`${l.id}/${l.intentos}`} id={l.id} visitante={l.visitante} motivo={l.motivo} estado={l.estado} abierta={abierta} voz={vozActiva(condominio.modulos)} contestada={!!l.contestada_en} porRegla={!!l.regla_usada_en} restanteMs={sonando ? Math.max(0, Date.parse(l.expira_en) - ahora) : undefined} />
         {!abierta && <p className="mt-3 text-sm text-mute">{l.visitante}</p>}
       </section>
       <ChatCaseta condominioId={condominioId} unidad={unidad} lado="casa" iniciales={await mensajesDeCasa(supabase, condominioId, unidad)} enviar={enviarDesdeCasa} enviarAudio={enviarAudioDesdeCasa} leer={leerEnCasa} />
