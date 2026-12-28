@@ -7,22 +7,23 @@ import { useEquipo } from "./equipo";
 
 export const BOTON = "inline-flex min-h-11 touch-manipulation items-center justify-center border-2 border-navy text-center font-extrabold";
 
-/** Los nombres entre comillas o en negritas son los que muestra Android en español de México; cambian un poco entre marcas. */
+/** Los nombres en negritas son los que mostró Android en español de México (movil/pruebas-descarga.py); cambian un poco entre marcas. */
 export function PasosParaInstalar() {
   return (
     <>
       <ol className="mt-2 list-decimal space-y-1 pl-5">
         <li>
-          Si el celular pregunta si quieres conservar el archivo, elige <strong>Descargar de todos modos</strong>.
+          Si dice que el archivo puede ser dañino, elige <strong>Descargar de todos modos</strong>. Lo pregunta con cualquier app que no viene de Google Play.
         </li>
         <li>
-          Al terminar, toca <strong>Abrir</strong>. Si ya no lo ves, está en las notificaciones del celular como <strong>Condomia.apk</strong>.
+          Al terminar, toca <strong>Abrir</strong>. Si ya no lo ves, busca <strong>Condomia</strong> en las notificaciones del celular.
         </li>
         <li>
-          La primera vez Android pide un permiso. Toca <strong>Configuración</strong>, enciende <strong>Permitir de esta fuente</strong> y regresa.
+          La primera vez Android pide un permiso. Toca <strong>Configuración</strong> y enciende el interruptor: dice <strong>Confiar en esta fuente</strong> o{" "}
+          <strong>Permitir de esta fuente</strong>.
         </li>
         <li>
-          Toca <strong>Instalar</strong>. Si Google Play Protect ofrece revisar la app, acepta.
+          Regresa y toca <strong>Instalar</strong>. Si Google Play Protect ofrece revisar la app, acepta.
         </li>
         <li>
           Abre Condomia desde su ícono nuevo, entra con tu misma cuenta y toca <strong>Dar permisos</strong>.
@@ -106,12 +107,12 @@ export function Descargar({ descarga }: { descarga: Descarga }) {
   return (
     <div className="space-y-3 text-sm">
       <p>Cuando te llamen de la caseta, tu celular suena como una llamada, aunque esté bloqueado. Necesitas Android 8 o más nuevo.</p>
-      <a href={descarga.ruta} download="Condomia.apk" className={`${BOTON} w-full bg-green text-tinta-fija`}>
+      <a href={descarga.ruta} download className={`${BOTON} w-full bg-green text-tinta-fija`}>
         Descargar ({descarga.megas} MB)
       </a>
       <h2 className="pt-2 text-base font-extrabold">Cómo instalarla</h2>
       <PasosParaInstalar />
-      <p>Después puedes quitar el ícono anterior de Condomia y volver a apagar «Permitir de esta fuente».</p>
+      <p>Después puedes quitar el ícono anterior de Condomia y volver a apagar el permiso del paso 3.</p>
       <p className="border-l-4 border-orange pl-3">
         Descárgala solo desde esta pantalla. Si alguien te manda el archivo por WhatsApp o correo, no lo instales.
       </p>

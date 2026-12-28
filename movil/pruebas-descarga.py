@@ -32,10 +32,10 @@ class Condomia(http.server.BaseHTTPRequestHandler):
         nombre = os.path.basename(self.path)
         if nombre.endswith(".apk"):
             datos = open(os.path.join(carpeta, nombre), "rb").read()
-            cabeceras = {"Content-Type": "application/vnd.android.package-archive", "Content-Disposition": 'attachment; filename="Condomia.apk"'}
+            cabeceras = {"Content-Type": "application/vnd.android.package-archive", "Content-Disposition": "attachment"}
         else:
             archivo = nueva if nombre == "nueva" else primera
-            datos = f'<meta name=viewport content="width=device-width"><h1>Residente</h1><a href="/app/{archivo}" download="Condomia.apk" style="font-size:2em">Descargar la app</a>'.encode()
+            datos = f'<meta name=viewport content="width=device-width"><h1>Residente</h1><a href="/app/{archivo}" download style="font-size:2em">Descargar la app</a>'.encode()
             cabeceras = {"Content-Type": "text/html; charset=utf-8"}
         self.send_response(200)
         for k, v in {**cabeceras, "Content-Length": str(len(datos))}.items():
@@ -56,7 +56,7 @@ sh(f"echo no | avdmanager create avd --force --name vecino --package '{imagen}' 
 emulador = subprocess.Popen("emulator -avd vecino -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -change-locale es-MX".split(), stdout=open("resultados/emulador.txt", "w"), stderr=subprocess.STDOUT)
 sh("adb wait-for-device", 300)
 for _ in range(150):
-    if adb("getprop sys.boot_completed").strip() == "1":
+    if adb("getprop sys.boot_completed").strip() == "1" and "com.android.chrome" in adb("pm list packages"):
         break
     time.sleep(2)
 else:
@@ -134,7 +134,7 @@ def instalar(pagina, quiero):
             tocar(con(r"^Descargar la app$"))
             descargando = True
         else:
-            for patron in (r"de todos modos|de todas formas|^Conservar$", r"^Instalar$", r"^Actualizar$", r"^Configuraci[oó]n$|^Ajustes$", r"^Abrir$|^Abrir archivo$", r"^No, gracias$|^Ahora no$|^Usar sin una cuenta$"):
+            for patron in (r"^Descargar de todos modos$|^Descargar de todas formas$|^Conservar$|^Descargar$", r"^Instalar$", r"^Actualizar$", r"^Configuraci[oó]n$|^Ajustes$", r"^Abrir$|^Abrir archivo$", r"^No, gracias$|^Ahora no$|^Usar sin una cuenta$"):
                 if con(patron):
                     tocar(con(patron))
                     break

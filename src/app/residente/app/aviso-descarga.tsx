@@ -83,7 +83,7 @@ export function AvisoDescarga({ descarga, children }: { descarga: Descarga | nul
               <h2 id="titulo-descarga" className="text-base font-extrabold">Descarga la app de Condomia para Android</h2>
               <p className="mt-1">Cuando te llamen de la caseta, tu celular suena como una llamada, aunque esté bloqueado.</p>
               <div className="mt-3 flex gap-2">
-                <a href={descarga.ruta} download="Condomia.apk" onClick={() => setTimeout(() => setModo("pasos"), 400)} className={`${BOTON} flex-1 bg-green text-tinta-fija`}>
+                <a href={descarga.ruta} download onClick={() => setTimeout(() => setModo("pasos"), 400)} className={`${BOTON} flex-1 bg-green text-tinta-fija`}>
                   Descargar
                 </a>
                 <button type="button" onClick={cerrar} className={`${BOTON} bg-surface px-3`}>
@@ -103,7 +103,7 @@ export function AvisoDescarga({ descarga, children }: { descarga: Descarga | nul
               <h2 id="titulo-descarga" className="text-base font-extrabold">Ya se está descargando. Sigue instalarla</h2>
               <PasosParaInstalar />
               <div className="mt-3 flex gap-2">
-                <a href={descarga.ruta} download="Condomia.apk" className={`${BOTON} flex-1 bg-surface px-3`}>
+                <a href={descarga.ruta} download className={`${BOTON} flex-1 bg-surface px-3`}>
                   Descargar otra vez
                 </a>
                 <button type="button" onClick={cerrar} className={`${BOTON} flex-1 bg-green text-tinta-fija`}>

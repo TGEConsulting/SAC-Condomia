@@ -63,7 +63,7 @@ await conApp({}, async () => {
       const antes = p.url();
       const [d] = await Promise.all([p.waitForEvent("download"), p.getByRole("link", { name: "Descargar", exact: true }).click()]);
       const datos = readFileSync(await d.path());
-      revisar(`Android ${donde}: descarga el archivo completo con su nombre`, createHash("sha256").update(datos).digest("hex") === HUELLA && d.suggestedFilename() === "Condomia.apk");
+      revisar(`Android ${donde}: descarga el archivo completo con su nombre`, createHash("sha256").update(datos).digest("hex") === HUELLA && d.suggestedFilename() === "Condomia-9.9.9.apk");
       await p.getByRole("heading", { name: "Ya se está descargando. Sigue instalarla" }).waitFor();
       revisar(`Android ${donde}: no cambia de página ni abre otra`, p.url() === antes && !paginas.length);
       if (!icono) {
@@ -111,7 +111,7 @@ await conApp({}, async () => {
   const fijo = await fetch(`${SITIO}/app/condomia.apk`, { redirect: "manual" });
   const r = await fetch(`${SITIO}/app/condomia.apk`);
   revisar("el enlace fijo da la última versión, sin sesión", fijo.status === 307 && fijo.headers.get("location") === "/app/Condomia-9.9.9.apk" && createHash("sha256").update(Buffer.from(await r.arrayBuffer())).digest("hex") === HUELLA);
-  revisar("se entrega como instalador de Android", r.headers.get("content-type") === "application/vnd.android.package-archive" && r.headers.get("content-disposition")?.includes("Condomia.apk"));
+  revisar("se entrega como instalador de Android", r.headers.get("content-type") === "application/vnd.android.package-archive" && r.headers.get("content-disposition") === "attachment");
 });
 await nav.close();
 servidor.close();
