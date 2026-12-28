@@ -3,7 +3,7 @@ import { CONTACTO, DATOS_LEGALES } from "../contenido";
 
 export const metadata = { title: "Aviso de privacidad | Condomia", alternates: { canonical: "/privacidad" } };
 
-const ULTIMA_ACTUALIZACION = "28 de diciembre de 2026";
+const ULTIMA_ACTUALIZACION = "27 de diciembre de 2026";
 
 function Seccion({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
