@@ -402,7 +402,7 @@ export function CalendarioServicios({ titulo, eventos, hoy, guardar, eliminar }:
             )}
             <fieldset className="space-y-1 rounded-xl border-2 border-line p-3">
               <legend className="px-1 text-sm font-extrabold">Recordatorio a los residentes</legend>
-              <p className="text-xs text-mute">Se envía un recordatorio el día anterior. Si cancelas el servicio, también se avisa. Sin ningún medio marcado, no se avisa.</p>
+              <p className="text-xs text-mute">Se envía un recordatorio a primera hora del día del servicio. Si cancelas el servicio, también se avisa. Sin ningún medio marcado, no se avisa.</p>
               <label className="flex min-h-11 items-center gap-3 text-sm font-semibold">
                 <input type="checkbox" name="aviso_app" defaultChecked={forma.evento ? forma.evento.avisar_residentes && forma.evento.aviso_app !== false : true} className="size-5 accent-green" />
                 En la aplicación (notificación en el celular)

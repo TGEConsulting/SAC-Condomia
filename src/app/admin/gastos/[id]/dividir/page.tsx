@@ -74,7 +74,7 @@ export default async function DividirGasto({
       </label>
       <label className="block text-sm font-semibold">
         Fondo que lo paga
-        <SelectorFondo name={`fondo_${i}`} proyectos={proyectos} automatico="Automático: fijo → ordinaria, variable → reserva" valor={p ? valorFondo(p) : ""} className={control} />
+        <SelectorFondo name={`fondo_${i}`} proyectos={proyectos} automatico="Automático: fijo → ordinaria, variable → reserva, reembolso de palapa → ordinaria" valor={p ? valorFondo(p) : ""} className={control} />
       </label>
     </li>
   );

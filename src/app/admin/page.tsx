@@ -8,6 +8,8 @@ import { Etiqueta, Titulo } from "./ui";
 import { atenderSOS } from "./sos-acciones";
 import { moduloActivo, moduloDeRuta } from "@/lib/modulos";
 import { TableroResumen } from "./tablero-resumen";
+import { tocaEnMes } from "@/lib/programa";
+import { mxn } from "@/lib/finanzas";
 
 export const metadata = { title: "Resumen · Administración" };
 
@@ -38,6 +40,22 @@ export default async function Resumen({ searchParams }: { searchParams: Promise<
     supabase.from("contactos_unidad").select("id", { count: "exact", head: true }).eq("condominio_id", condominioId).not("invitado_en", "is", null),
     supabase.from("cobranza_reglas").select("auto_generar_cuotas, auto_recargos, envio_estado_cuenta").eq("condominio_id", condominioId).maybeSingle(),
   ]);
+
+  // Pagos del programa de gastos que tocan esta semana (lunes a domingo) y todavía no se pagan.
+  const diaSemana = (new Date(`${hoy}T12:00:00Z`).getUTCDay() + 6) % 7;
+  const semana = Array.from({ length: 7 }, (_, i) => new Date(Date.parse(`${hoy}T12:00:00Z`) + (i - diaSemana) * 86400000).toISOString().slice(0, 10));
+  const ultimoDia = (f: string) => new Date(Date.UTC(Number(f.slice(0, 4)), Number(f.slice(5, 7)), 0)).getUTCDate();
+  const [{ data: programados }, { data: delPrograma }] = await Promise.all([
+    supabase.from("gastos_programados").select("id, concepto, monto, dia, cada_meses, mes_inicio").eq("condominio_id", condominioId).eq("activo", true),
+    supabase.from("gastos").select("programado_id, fecha, pagado_en").eq("condominio_id", condominioId).not("programado_id", "is", null).neq("estado", "rechazado").gte("fecha", `${semana[0].slice(0, 7)}-01`).lte("fecha", `${semana[6].slice(0, 7)}-${ultimoDia(semana[6])}`),
+  ]);
+  const pagadoEnMes = new Set((delPrograma ?? []).filter((g) => g.pagado_en).map((g) => `${g.programado_id}|${String(g.fecha).slice(0, 7)}`));
+  const pagosSemana = semana.flatMap((f) =>
+    ((programados ?? []) as { id: string; concepto: string; monto: number; dia: number; cada_meses: number; mes_inicio: string | null }[])
+      .filter((p) => tocaEnMes(p.cada_meses, p.mes_inicio, f.slice(0, 7)) && Math.min(p.dia, ultimoDia(f)) === Number(f.slice(8)) && !pagadoEnMes.has(`${p.id}|${f.slice(0, 7)}`))
+      .map((p) => ({ ...p, fecha: f })),
+  );
+  const diaLargo = (f: string) => new Date(`${f}T12:00:00Z`).toLocaleDateString("es-MX", { weekday: "long", day: "numeric", timeZone: "UTC" });
 
   // Quién mandó cada alerta SOS: nombre, y su casa o su puesto en el condominio.
   const emisores = [...new Set((sos.data ?? []).map((s) => s.emitida_por as string))];
@@ -75,6 +93,12 @@ export default async function Resumen({ searchParams }: { searchParams: Promise<
     { n: alertas.length, texto: frase(alertas.length, "incidencia de prioridad alta", "incidencias de prioridad alta"), href: "/admin/incidencias", tono: "bg-red" },
     { n: nGastos, texto: presidente ? `Tienes ${frase(nGastos, "gasto por aprobar", "gastos por aprobar")}` : frase(nGastos, "gasto espera la aprobación del Presidente", "gastos esperan la aprobación del Presidente"), href: presidente ? "/admin/gastos#por-aprobar" : "/admin/gastos?estado=pendiente", tono: "bg-orange" },
     { n: nPagar, texto: presidente ? `Tienes ${frase(nPagar, "gasto aprobado por pagar", "gastos aprobados por pagar")}` : frase(nPagar, "gasto aprobado que falta pagar", "gastos aprobados que falta pagar"), href: presidente ? "/admin/gastos#por-pagar" : "/admin/gastos?estado=aprobado", tono: "bg-orange" },
+    ...pagosSemana.map((p) => ({
+      n: 1,
+      texto: `${p.fecha < hoy ? "Pago atrasado" : p.fecha === hoy ? "Pagar hoy" : `Pagar el ${diaLargo(p.fecha)}`}: ${p.concepto} · ${mxn(Number(p.monto))}`,
+      href: `/admin/gastos/programa?mes=${p.fecha.slice(0, 7)}`,
+      tono: p.fecha <= hoy ? "bg-red" : "bg-orange",
+    })),
     { n: nAvisos, texto: frase(nAvisos, "aviso de pago por confirmar", "avisos de pago por confirmar"), href: "/admin/cobranza/avisos", tono: "bg-orange" },
     { n: nReservas, texto: frase(nReservas, "reservación por aprobar", "reservaciones por aprobar"), href: "/admin/reservaciones", tono: "bg-orange" },
     { n: morosas.length, texto: frase(morosas.length, "cuota vencida sin pagar", "cuotas vencidas sin pagar"), href: "/admin/cobranza?estado=vencidas#cuotas", tono: "bg-blue" },
@@ -126,7 +150,7 @@ export default async function Resumen({ searchParams }: { searchParams: Promise<
         {atender.length ? (
           <ul>
             {atender.map((a) => (
-              <li key={a.href} className="border-t border-line">
+              <li key={`${a.href}|${a.texto}`} className="border-t border-line">
                 <Link href={a.href} className="flex min-h-12 touch-manipulation items-center gap-3 px-4 py-2 hover:bg-track active:bg-track">
                   <span aria-hidden="true" className={`size-2.5 shrink-0 rounded-full ${a.tono}`} />
                   <span className="flex-1 font-semibold">{a.texto}</span>

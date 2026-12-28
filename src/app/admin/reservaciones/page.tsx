@@ -3,7 +3,7 @@ import { fechaCorta, fechaHora, hoyISO } from "@/lib/fechas";
 import { mxn } from "@/lib/finanzas";
 import { Enlace as Link } from "@/app/enlace";
 import { cuentaDeshabilitada, cuentaPorDefecto } from "@/lib/cuentas";
-import { cancelarReservacion, editarReservacion, mantenerReservacion, registrarDevolucion, resolverCancelacion, resolverEntrega, resolverReservacion } from "../acciones";
+import { apartarMesaDirectiva, cancelarReservacion, editarReservacion, mantenerReservacion, registrarDevolucion, resolverCancelacion, resolverEntrega, resolverReservacion } from "../acciones";
 import { BotonConfirmar, BotonEnvio } from "../componentes";
 import { CalendarioReservas } from "@/components/CalendarioReservas";
 import { fechasReservadas } from "@/lib/reservas";
@@ -40,6 +40,8 @@ type Reservacion = {
   reglamento_titulo: string | null;
   reglamento_firma: string | null;
   reglamento_firmado_en: string | null;
+  mesa_directiva: boolean;
+  motivo: string | null;
 };
 
 const activa = (r: { estado: string }) => r.estado === "solicitada" || r.estado === "aprobada";
@@ -124,6 +126,15 @@ export default async function Reservaciones({ searchParams }: { searchParams: Pr
     r.reglamento_firmado_en ? (
       <span className="mt-1 block text-xs text-mute [overflow-wrap:anywhere]">
         Firmó de enterado «{r.reglamento_titulo}»: {r.reglamento_firma} · {fechaHora(r.reglamento_firmado_en)}
+      </span>
+    ) : null;
+
+  /** De quién es: la Mesa Directiva (con el motivo y quién lo apartó) o el residente. */
+  const quien = (r: Reservacion) => (r.mesa_directiva ? "Mesa Directiva" : (nombres.get(r.residente_id) ?? "—"));
+  const detalleMesa = (r: Reservacion) =>
+    r.mesa_directiva ? (
+      <span className="mt-1 block text-xs text-mute [overflow-wrap:anywhere]">
+        {r.motivo ? `${r.motivo} · ` : ""}Lo apartó {nombres.get(r.residente_id) ?? "un administrador"} · sin cuota
       </span>
     ) : null;
 
@@ -318,13 +329,17 @@ export default async function Reservaciones({ searchParams }: { searchParams: Pr
               <span>Editar</span>
             </summary>
             <form key={`${r.area}|${r.fecha}|${r.horario}|${r.estado}`} action={editarReservacion.bind(null, r.id)} className="space-y-2 md:min-w-52">
-              <label className="block text-sm font-semibold">
-                Tipo
-                <select key={r.estado} name="estado" defaultValue={r.estado} className={campo}>
-                  <option value="solicitada">Apartado (por aprobar)</option>
-                  <option value="aprobada">Reservación confirmada</option>
-                </select>
-              </label>
+              {r.mesa_directiva ? (
+                <input type="hidden" name="estado" value="aprobada" />
+              ) : (
+                <label className="block text-sm font-semibold">
+                  Tipo
+                  <select key={r.estado} name="estado" defaultValue={r.estado} className={campo}>
+                    <option value="solicitada">Apartado (por aprobar)</option>
+                    <option value="aprobada">Reservación confirmada</option>
+                  </select>
+                </label>
+              )}
               <label className="block text-sm font-semibold">
                 Área
                 <select key={r.area} name="area" defaultValue={r.area} className={campo}>
@@ -360,6 +375,46 @@ export default async function Reservaciones({ searchParams }: { searchParams: Pr
         <CalendarioReservas reservas={ocupadas} hoy={hoy} />
       </div>
 
+      {nombresAreas.length > 0 && (
+        <details className="mb-5 border-2 border-navy bg-surface p-3">
+          <summary className={plegable}>
+            <span>Apartar para la Mesa Directiva</span>
+          </summary>
+          <form action={apartarMesaDirectiva} className="mt-2 grid gap-3 md:grid-cols-2">
+            <p className="text-sm text-mute md:col-span-2">Para juntas y eventos del condominio: sin cuota y sin firmar el reglamento. Queda reservado al guardarlo y ocupa el lugar todo el día. Los vecinos ven la fecha como reservada, con el horario; no se envía ningún aviso.</p>
+            <label className="block text-sm font-semibold">
+              Lugar
+              <select name="area" required className={campo}>
+                {nombresAreas.map((a) => (
+                  <option key={a}>{a}</option>
+                ))}
+              </select>
+            </label>
+            <label className="block text-sm font-semibold">
+              Para qué
+              <input name="motivo" required maxLength={80} placeholder="Ej. Junta informativa" className={campo} />
+            </label>
+            <label className="block text-sm font-semibold">
+              Fecha
+              <input name="fecha" type="date" required min={hoy} className={campo} />
+            </label>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="block text-sm font-semibold">
+                De las
+                <input name="horario_de" type="time" required className={campo} />
+              </label>
+              <label className="block text-sm font-semibold">
+                A las
+                <input name="horario_a" type="time" required className={campo} />
+              </label>
+            </div>
+            <BotonEnvio className={`${btnVerde} md:col-span-2 md:justify-self-start`} pendiente="Apartando…">
+              Apartar sin cuota
+            </BotonEnvio>
+          </form>
+        </details>
+      )}
+
       <nav aria-label="Qué reservaciones ver" className="mb-4 flex gap-2">
         <Link href="/admin/reservaciones" aria-current={!verTodas ? "page" : undefined} className={pestana(!verTodas)}>
           Por atender ({pendientes.length})
@@ -377,18 +432,19 @@ export default async function Reservaciones({ searchParams }: { searchParams: Pr
               <Renglon
                 key={r.id}
                 titulo={r.area}
-                detalle={[fechaCorta(`${r.fecha}T12:00:00`), r.unidad ? `unidad ${r.unidad}` : nombres.get(r.residente_id)].filter(Boolean).join(" · ")}
+                detalle={[fechaCorta(`${r.fecha}T12:00:00`), r.unidad ? `unidad ${r.unidad}` : quien(r)].filter(Boolean).join(" · ")}
                 estado={pideCancelar(r) ? <Etiqueta tono="rojo">Pide cancelar</Etiqueta> : <Etiqueta tono={TONO[r.estado]}>{NOMBRE[r.estado] ?? r.estado}</Etiqueta>}
               >
                 <div className="space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p>
-                      <span className="font-semibold">{nombres.get(r.residente_id) ?? "—"}</span>
+                      <span className="font-semibold">{quien(r)}</span>
                       {r.horario ? <span className="text-mute"> · {r.horario}</span> : ""}
                     </p>
                     {cuotasDe(r)}
                   </div>
                   {pideCancelar(r) && r.cancelacion_motivo && <p className="text-mute">Motivo: {r.cancelacion_motivo}</p>}
+                  {detalleMesa(r)}
                   {firmaDe(r)}
                   {cuotaYReembolso(r)}
                   {acciones(r)}
@@ -408,7 +464,8 @@ export default async function Reservaciones({ searchParams }: { searchParams: Pr
               <td className={`${celda} font-extrabold`}>{r.area}</td>
               <td className={celda}>
                 <div>
-                  <span className="font-semibold">{nombres.get(r.residente_id) ?? "—"}</span>
+                  <span className="font-semibold">{quien(r)}</span>
+                  {detalleMesa(r)}
                   {r.unidad && <span className="block text-xs text-mute">Unidad {r.unidad}</span>}
                   {firmaDe(r)}
                 </div>

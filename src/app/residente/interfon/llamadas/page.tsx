@@ -38,7 +38,7 @@ export default async function LlamadasCaseta() {
   return (
     <>
       <EncabezadoInterfon volver="/residente/interfon" etiquetaVolver="los mensajes con la caseta" titulo="Llamadas y avisos" subtitulo={`Casa ${unidad}`} />
-      {estaBloqueada(bloqueo) ? <AvisoSinLlamadas /> : pendiente && <DevolverLlamada key={pendiente.id} ahoraServidor={ahora} llamada={{ id: pendiente.id, visitante: pendiente.visitante, creado_en: pendiente.creado_en, expira_en: pendiente.expira_en, dijoNo: pendiente.estado === "no_autorizada" }} />}
+      {estaBloqueada(bloqueo) ? <AvisoSinLlamadas /> : pendiente && <DevolverLlamada key={pendiente.id} ahoraServidor={ahora} llamada={{ id: pendiente.id, visitante: pendiente.visitante, creado_en: pendiente.creado_en, expira_en: pendiente.expira_en, estado: pendiente.estado }} />}
       {/* Sin los avisos encendidos, la llamada solo se ve con la app abierta. Con ellos encendidos queda la prueba con la app cerrada. */}
       <PushBoton soloActivar conPrueba />
       <Link href="/residente/interfon/reglas" className="flex min-h-14 touch-manipulation items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-4 py-2 shadow-[0_1px_3px_rgb(19_44_75/0.12)] active:bg-track">

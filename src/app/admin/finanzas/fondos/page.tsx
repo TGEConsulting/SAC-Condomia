@@ -120,7 +120,7 @@ export default async function Fondos({ searchParams }: { searchParams: Promise<{
 
       <h2 className="mb-1 text-xl">Cuotas extraordinarias por proyecto</h2>
       <p className="mb-3 max-w-3xl text-sm text-mute">
-        Cada renglón son las cuotas extraordinarias que comparten un concepto. Asígnalas al proyecto que pagan. Las cuotas de reservación de áreas comunes no aparecen (cuentan en la cuota ordinaria), ni los tags y las multas (van al fondo de reserva). Los gastos se asignan al proyecto al registrarlos o aprobarlos en Gastos.
+        Cada renglón son las cuotas extraordinarias que comparten un concepto. Asígnalas al proyecto que pagan. Las cuotas de reservación de áreas comunes no aparecen (cuentan en la cuota ordinaria; en la palapa, la diferencia entre lo pagado y lo reembolsado pasa sola a la extraordinaria al resolver el reembolso en Reservaciones), ni los tags y las multas (van al fondo de reserva). Los gastos se asignan al proyecto al registrarlos o aprobarlos en Gastos.
       </p>
       <div className="mb-8">
         <Tabla columnas={["Concepto", "Cuotas", "Facturado", "Cobrado", "Proyecto"]} vacio="No hay cuotas extraordinarias.">

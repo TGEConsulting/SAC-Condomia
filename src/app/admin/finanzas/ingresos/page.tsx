@@ -21,6 +21,7 @@ const TIPOS: Record<string, string> = {
   extraordinario: "Cuota extraordinaria (carga global)",
   multa: "Multas",
   tag: "Tags",
+  reservacion_palapa: "Reservación de palapa",
   otro: "Otros ingresos",
 };
 
@@ -37,7 +38,7 @@ export default async function Ingresos({ searchParams }: { searchParams: Promise
   const nombreProyecto = new Map(proyectos.map((p) => [p.id, p.nombre]));
   // Sin fondo elegido, el ingreso cae en el fondo de su tipo; lo demás, en la cuota ordinaria
   const fondoDe = (i: { fondo?: string | null; proyecto_id?: string | null; tipo: string }) =>
-    i.proyecto_id ? `Proyecto: ${nombreProyecto.get(i.proyecto_id) ?? "—"}` : NOMBRE_FONDO[i.fondo && esFondo(i.fondo) ? i.fondo : i.tipo === "fondo_reserva" ? "reserva" : i.tipo === "tag" ? "reserva" : i.tipo === "extraordinario" || i.tipo === "multa" ? "extraordinario" : "ordinario"];
+    i.proyecto_id ? `Proyecto: ${nombreProyecto.get(i.proyecto_id) ?? "—"}` : NOMBRE_FONDO[i.fondo && esFondo(i.fondo) ? i.fondo : i.tipo === "fondo_reserva" ? "reserva" : i.tipo === "tag" ? "reserva" : ["extraordinario", "multa"].includes(i.tipo) ? "extraordinario" : "ordinario"];
   const hoy = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date());
 
   return (

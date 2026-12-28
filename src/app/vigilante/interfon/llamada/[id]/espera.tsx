@@ -237,7 +237,7 @@ export function EsperaRespuesta({ inicial, ahoraServidor, registro, sinRespuesta
       )}
       {visible === "cancelada" && (
         <>
-          <p className="rounded-2xl bg-track p-4 font-semibold">Cancelaste esta llamada.</p>
+          <p className="rounded-2xl bg-track p-4 font-semibold">Cancelaste esta llamada.{voz && !bloqueada ? ` Si la casa ${l.unidad} quiere hablar contigo, te puede llamar en los próximos 30 minutos.` : ""}</p>
           {otraVez}
         </>
       )}

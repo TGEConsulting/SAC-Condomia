@@ -43,7 +43,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
     supabase.from("comunicados").select("titulo, creado_en").eq("condominio_id", condominioId).is("programado_para", null).gte("creado_en", haceDias(30)).order("creado_en", { ascending: false }).limit(1),
     supabase.from("paquetes").select("id, mensajeria, estado, modo, sin_recibir_en").or(`residente_id.eq.${user.id},unidad.eq.${unidad ?? "-"}`).in("estado", ["esperado", "recibido"]).order("creado_en", { ascending: false }).limit(1),
     supabase.from("cuotas").select("id, concepto, monto, recargo, monto_pagado, vence, estado, vence_efectiva").eq("condominio_id", condominioId).eq("unidad", unidad ?? "").not("estado", "in", "(pagada,cancelada)").order("vence").limit(1),
-    supabase.from("reservaciones").select("area, fecha, estado").eq("residente_id", user.id).gte("fecha", hoy).order("fecha").limit(1),
+    supabase.from("reservaciones").select("area, fecha, estado").eq("residente_id", user.id).eq("mesa_directiva", false).gte("fecha", hoy).order("fecha").limit(1),
     supabase.from("incidencias").select("categoria, estado").eq("reportada_por", user.id).not("estado", "in", "(resuelta,cerrada)").order("creado_en", { ascending: false }).limit(1),
     unidad ? supabase.rpc("mi_contacto", { p_condominio: condominioId, p_unidad: unidad }) : Promise.resolve({ data: null }),
     supabase.from("avisos_condominio").select("id").eq("condominio_id", condominioId).eq("vigente", true).maybeSingle(),
@@ -55,7 +55,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
   const { count: mensajesCaseta } = on("interfon") && unidad
     ? await supabase.from("interfon_mensajes").select("id", { count: "exact", head: true }).eq("condominio_id", condominioId).eq("unidad", unidad).eq("de", "caseta").is("leido_en", null)
     : { count: 0 };
-  // Hasta 30 minutos después de una llamada que nadie contestó, o a la que dijeron que no, la casa puede llamar a la caseta.
+  // Hasta 30 minutos después de una llamada que nadie contestó, que la caseta canceló, o a la que dijeron que no, la casa puede llamar a la caseta.
   const porDevolver = on("interfon") && unidad && vozActiva(condominio.modulos) && !estaBloqueada(bloqueo) ? await llamadaPorDevolver(supabase, condominioId, unidad) : null;
   const faltanDatos = !!unidad && !((contacto.data ?? []) as { confirmado: boolean }[])[0]?.confirmado;
 

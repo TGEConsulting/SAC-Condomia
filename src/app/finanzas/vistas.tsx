@@ -220,25 +220,26 @@ function GraficaMorosidad({ filas, inicioMes, escala }: { filas: FilaMor[]; inic
   const tope = escala ?? Math.max(10, Math.ceil(Math.max(0, ...serie.filter((m) => m.periodo <= inicioMes).map((m) => m.porcentaje)) / 5) * 5);
   const color = (p: number) => (p >= 15 ? "var(--red)" : p >= 10 ? "var(--orange)" : "var(--tge-color-success)");
   return (
-    <div className="overflow-x-auto" tabIndex={0} role="group" aria-label="Gráfica de morosidad por mes; se desplaza hacia los lados">
-      <div role="img" aria-label={`Morosidad por mes: ${serie.map((m) => `${MES_CORTO(m.periodo)} ${m.porcentaje} por ciento`).join(", ")}`} className="relative ml-10 h-60" style={{ minWidth: serie.length * 38 }}>
+    // Cabe en el ancho de la pantalla (sin desplazarse de lado): las barras se angostan en celular.
+    <div>
+      <div role="img" aria-label={`Morosidad por mes: ${serie.map((m) => `${MES_CORTO(m.periodo)} ${m.porcentaje} por ciento`).join(", ")}`} className="relative ml-7 h-52 sm:ml-10 sm:h-60">
         {Array.from({ length: tope / 5 + 1 }, (_, i) => i * 5).map((g) => (
           <div key={g} className="absolute inset-x-0 border-t border-line" style={{ bottom: `${(g / tope) * 100}%` }}>
-            <span className="absolute -left-10 w-8 -translate-y-1/2 text-right text-xs text-mute">{g}%</span>
+            <span className="absolute -left-7 w-6 -translate-y-1/2 text-right text-[10px] text-mute sm:-left-10 sm:w-8 sm:text-xs">{g}%</span>
           </div>
         ))}
-        <div className="absolute inset-0 flex items-end gap-1.5 px-1">
+        <div className="absolute inset-0 flex items-end gap-0.5 px-0.5 sm:gap-1.5 sm:px-1">
           {serie.map((m) => (
-            <div key={m.periodo} className="flex h-full flex-1 flex-col justify-end" title={`${MES_CORTO(m.periodo)}: ${m.porcentaje} %`}>
-              <span className="mb-0.5 text-center text-xs font-extrabold leading-none">{m.porcentaje}</span>
+            <div key={m.periodo} className="flex h-full min-w-0 flex-1 flex-col justify-end" title={`${MES_CORTO(m.periodo)}: ${m.porcentaje} %`}>
+              <span className="mb-0.5 text-center text-[9px] font-extrabold leading-none tracking-tighter tabular-nums sm:text-xs sm:tracking-normal">{m.porcentaje}</span>
               <div className="w-full rounded-t-md" style={{ height: `${Math.min(100, (m.porcentaje / tope) * 100)}%`, minHeight: 2, background: m.periodo > inicioMes ? "var(--mute)" : color(m.porcentaje), opacity: m.periodo > inicioMes ? 0.45 : 1 }} />
             </div>
           ))}
         </div>
       </div>
-      <div className="ml-10 mt-1 flex gap-1.5 px-1" style={{ minWidth: serie.length * 38 }}>
+      <div className="ml-7 mt-1 flex gap-0.5 px-0.5 sm:ml-10 sm:gap-1.5 sm:px-1">
         {serie.map((m) => (
-          <span key={m.periodo} className="flex-1 text-center text-xs capitalize leading-tight text-mute">
+          <span key={m.periodo} className="min-w-0 flex-1 text-center text-[10px] capitalize leading-tight text-mute sm:text-xs">
             {MES_CORTO(m.periodo).split("-").map((t) => (<span key={t} className="block">{t}</span>))}
           </span>
         ))}
@@ -637,6 +638,10 @@ export async function PanelFinanzas({
         <h2 className="text-xl">Promedios de morosidad</h2>
         <p className="text-sm text-mute">Porcentaje de la cuota ordinaria que sigue sin cobrarse, con los meses ya empezados: promedio simple y ponderado por monto.</p>
         <PromedioMorosidad filas={vivo} inicioMes={inicioMes} />
+        <h2 className="pt-2 text-xl">Morosidad de la cuota ordinaria por mes</h2>
+        <p className="text-sm text-mute">En verde menos de 10 %, en naranja de 10 a 15 % y en rojo 15 % o más. El mes en curso no se incluye porque todavía no está en mora.</p>
+        {/* El comité ve solo la gráfica del año elegido (sin la del año anterior). */}
+        <GraficasPorAnio filas={vivo.filter((m) => m.periodo.startsWith(String(anio)))} inicioMes={inicioMes} nivel="h3" />
       </section>
     ) : (
       <div className="space-y-5">

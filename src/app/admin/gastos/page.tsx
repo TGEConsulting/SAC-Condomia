@@ -79,7 +79,7 @@ export default async function Gastos({
   }[];
   const porPagar = (porPagarData ?? []) as { id: string; concepto: string; monto: number; fecha: string; proveedor: string | null; referencia: string | null; comprobante: string | null; cuenta_id: string | null }[];
   const proyectos = (proyectosData ?? []) as { id: string; nombre: string }[];
-  const fondoAutomatico = "Automático: fijo → ordinaria, variable → reserva";
+  const fondoAutomatico = "Automático: fijo → ordinaria, variable → reserva, reembolso de palapa → ordinaria";
   const comprobantes = await urlsFirmadas(supabase, [...gastos.map((g) => g.comprobante), ...porAprobar.map((g) => g.comprobante), ...porPagar.map((g) => g.comprobante)]);
   const aprobados = gastos.filter((g) => g.estado === "aprobado").reduce((s, g) => s + Number(g.monto), 0);
   const pendientes = gastos.filter((g) => g.estado === "pendiente").reduce((s, g) => s + Number(g.monto), 0);

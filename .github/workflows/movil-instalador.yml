@@ -1,0 +1,59 @@
+# Arma el instalador de Android para los vecinos, lo firma y lo deja en Releases, que cualquiera puede descargar.
+# Solo corre a mano (Actions › Instalador de Android › Run workflow) y desde main. Condomia no lo ofrece hasta que su versión y su
+# huella se anotan en src/lib/instalador-android.json (docs/APP_ANDROID.md).
+name: Instalador de Android
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: instalador-android
+
+jobs:
+  instalador:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: movil
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci --ignore-scripts
+      - run: npx cap sync android
+      - name: Conectar con Firebase
+        env:
+          UNO: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          DOS: ${{ secrets.GOOGLE_SERVICES_JSONPRUEBA }}
+        run: |
+          bash firebase.sh
+          test -s android/app/google-services.json
+      - name: Compilar
+        working-directory: movil/android
+        run: ./gradlew --no-daemon :app:assembleRelease
+      - name: Firmar y revisar
+        env:
+          FIRMA_ANDROID: ${{ secrets.FIRMA_ANDROID }}
+          FIRMA_ANDROID_CLAVE: ${{ secrets.FIRMA_ANDROID_CLAVE }}
+        run: bash firmar.sh android/app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/listo"
+      # Una versión ya publicada no se cambia: si existe, falla. Para otra hay que subir versionCode y versionName.
+      - name: Dejarlo en Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          archivo=$(ls "$RUNNER_TEMP"/listo/Condomia-*.apk)
+          version=$(basename "$archivo" .apk); version=${version#Condomia-}
+          gh release create "android-$version" "$archivo" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest=false \
+            --title "Condomia para Android $version" --notes "Instalador de la app de Condomia para Android. Se descarga desde Condomia."

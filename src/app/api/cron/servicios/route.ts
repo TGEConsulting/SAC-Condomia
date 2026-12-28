@@ -7,7 +7,7 @@ import { difundirAvisoServicio } from "@/lib/aviso-servicio";
 
 /**
  * Recordatorio automático del calendario de servicios. Vercel Cron la invoca a diario (ver vercel.json)
- * con `Authorization: Bearer $CRON_SECRET`: avisa a los residentes de los servicios de MAÑANA (hora de México),
+ * con `Authorization: Bearer $CRON_SECRET`: avisa a primera hora (7:00, hora de México) a los residentes de los servicios de HOY,
  * por los medios que eligió la administración en cada uno (aplicación y/o correo).
  */
 export const maxDuration = 300;
@@ -27,13 +27,13 @@ export async function GET(request: Request) {
   if (!autorizado(request)) return Response.json({ error: "No autorizado" }, { status: 401 });
 
   const db = adminClient();
-  const manana = new Date(Date.parse(`${hoyISO()}T12:00:00Z`) + 86400000).toISOString().slice(0, 10);
+  const hoy = hoyISO();
 
   // Se reclaman antes de avisar: si el cron corre dos veces, cada servicio avisa una sola vez.
   const { data: servicios, error } = await db
     .from("servicios_programados")
     .update({ aviso_previo_enviado_en: new Date().toISOString() })
-    .eq("fecha", manana)
+    .eq("fecha", hoy)
     .eq("estado", "programado")
     .eq("avisar_residentes", true)
     .is("aviso_previo_enviado_en", null)
@@ -52,8 +52,8 @@ export async function GET(request: Request) {
     let enviadas = 0;
     let porCorreo = 0;
     for (const s of delCondo) {
-      const cuando = ["Mañana", s.hora_inicio ? (s.hora_inicio as string).slice(0, 5) : null, s.lugar].filter(Boolean).join(" · ");
-      const r = await difundirAvisoServicio(db, condo, { titulo: `Mañana: ${s.titulo}`, cuando, mensaje: (s.aviso_mensaje as string | null) ?? null }, { app: s.aviso_app !== false, correo: !!s.aviso_correo });
+      const cuando = ["Hoy", s.hora_inicio ? (s.hora_inicio as string).slice(0, 5) : null, s.lugar].filter(Boolean).join(" · ");
+      const r = await difundirAvisoServicio(db, condo, { titulo: `Hoy: ${s.titulo}`, cuando, mensaje: (s.aviso_mensaje as string | null) ?? null }, { app: s.aviso_app !== false, correo: !!s.aviso_correo });
       enviadas += r.notificaciones;
       porCorreo += r.correos;
     }
@@ -61,7 +61,7 @@ export async function GET(request: Request) {
     correos += porCorreo;
     // Resumen a la administración de cada condominio
     await avisarAdministradores(db, cid, condo.nombre, "Recordatorio de servicios enviado", [
-      `Servicios de mañana: ${delCondo.map((s) => s.titulo).join(", ")}`,
+      `Servicios de hoy: ${delCondo.map((s) => s.titulo).join(", ")}`,
       `Notificaciones a residentes: ${enviadas}`,
       ...(porCorreo ? [`Correos enviados: ${porCorreo}`] : []),
     ], "/admin/servicios");
