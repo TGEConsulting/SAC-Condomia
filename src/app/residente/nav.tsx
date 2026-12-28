@@ -26,6 +26,7 @@ const MADRE: [string, string][] = [
   ["/residente/convenio", "/residente/perfil"],
   ["/residente/comite", "/residente"],
   ["/residente/interfon", "/residente"],
+  ["/residente/app", "/residente"],
 ];
 
 export function NavInferior({ apagados = [] }: { apagados?: string[] }) {

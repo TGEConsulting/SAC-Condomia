@@ -1,8 +1,12 @@
 package mx.condomia.app.caseta;
 
 import android.Manifest;
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.net.Uri;
 import android.os.Build;
+import androidx.core.content.pm.PackageInfoCompat;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -18,7 +22,29 @@ public class CasetaPlugin extends Plugin {
 
     @PluginMethod
     public void estado(PluginCall p) {
-        p.resolve(new JSObject().put("avisos", Permisos.avisos(getContext())).put("timbre", Permisos.todos(getContext())));
+        JSObject r = new JSObject().put("avisos", Permisos.avisos(getContext())).put("timbre", Permisos.todos(getContext()));
+        // Para que la página sepa si hay una versión más nueva. La de prueba no lo dice: se instala aparte y no se actualiza con esa.
+        if (!getContext().getPackageName().endsWith(".prueba")) r.put("version", version());
+        p.resolve(r);
+    }
+
+    private long version() {
+        try {
+            return PackageInfoCompat.getLongVersionCode(getContext().getPackageManager().getPackageInfo(getContext().getPackageName(), 0));
+        } catch (PackageManager.NameNotFoundException e) {
+            return 0;
+        }
+    }
+
+    /** La versión nueva se descarga en el navegador del celular: instalarla desde aquí pediría un permiso que Google Play no acepta. */
+    @PluginMethod
+    public void actualizar(PluginCall p) {
+        try {
+            getActivity().startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(Servidor.base() + "/app/condomia.apk")));
+            p.resolve();
+        } catch (ActivityNotFoundException e) {
+            p.reject("Este celular no tiene navegador");
+        }
     }
 
     /**

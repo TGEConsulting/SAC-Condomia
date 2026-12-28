@@ -47,3 +47,6 @@ next-env.d.ts
 
 # pruebas/voz y movil/pruebas-emulador.sh
 /resultados
+
+# instalador de Android: lo trae scripts/instalador-android.mjs al compilar
+/public/app
