@@ -7,9 +7,10 @@ import { AvisoApp } from "../aviso-app";
 import { AvisoPrivacidad } from "../aviso-privacidad";
 import { NavRol, type ItemNav } from "../nav-rol";
 import { moduloActivo } from "@/lib/modulos";
+import { Uso } from "../uso";
 
 export default async function VigilanteLayout({ children }: { children: React.ReactNode }) {
-  const { supabase, user, condominio } = await contextoRol(["vigilante"]);
+  const { supabase, user, condominio, condominioId } = await contextoRol(["vigilante"]);
   const { count } = await supabase.from("notificaciones").select("id", { count: "exact", head: true }).eq("user_id", user.id).is("leida_en", null);
   const conVisitas = moduloActivo(condominio.modulos, "visitas");
   const items: ItemNav[] = [
@@ -27,6 +28,7 @@ export default async function VigilanteLayout({ children }: { children: React.Re
   return (
     <div className="mx-auto min-h-dvh w-full max-w-[420px] overflow-x-clip bg-bg pb-[calc(6rem+env(safe-area-inset-bottom))]">
       <FondoTemporada />
+      <Uso grupo="vigilancia" condominioId={condominioId} modulos={condominio.modulos} />
       <header style={{ viewTransitionName: "cabecera" }} className="sticky top-0 z-30 flex items-center justify-between rounded-b-2xl border-b border-borde-barra bg-barra shadow-[0_2px_10px_rgb(19_44_75/0.08)] px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] pr-[4.75rem] text-sobre-barra">
         <div className="flex min-w-0 items-center gap-3">
           <MarcaSAC ancho={30} fondo />

@@ -7,10 +7,11 @@ import { BarraSuperior } from "./barra-superior";
 import { BarraInferior } from "./barra-inferior";
 import { TablasCajas } from "./tablas-cajas";
 import { logoNavideno } from "@/lib/temporada";
+import { Uso } from "../uso";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  const { supabaseBase: supabase, user, condominio, presidente } = await contextoAdmin();
-  const apagados = CLAVES_MODULOS.filter((k) => !moduloActivo(condominio.modulos, k));
+  const { supabaseBase: supabase, user, condominio, condominioId, presidente } = await contextoAdmin();
+  const apagados = CLAVES_MODULOS.filter((k) => !moduloActivo(condominio.modulos, k) || (k === "uso" && !presidente));
   const { count: comoAdmin } = await supabase.from("inscripciones").select("id", { count: "exact", head: true }).eq("user_id", user.id).eq("rol", "administrador").eq("estado", "activo");
   const { data: perfil } = await supabase
     .from("perfiles")
@@ -28,6 +29,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         {children}
       </main>
       <TablasCajas />
+      <Uso grupo="administracion" condominioId={condominioId} modulos={condominio.modulos} />
       <BarraInferior presidente={presidente} apagados={apagados} varios={(comoAdmin ?? 0) > 1} />
     </div>
   );
