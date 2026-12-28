@@ -3,7 +3,7 @@
 import { Enlace as Link } from "@/app/enlace";
 import { useEffect, useState } from "react";
 import { BellRing, ChevronRight } from "lucide-react";
-import { appCelular } from "../app-celular";
+import { appCelular, avisosAceptados } from "../app-celular";
 import { admiteAvisos, avisosActivos } from "../push-cliente";
 
 /**
@@ -18,7 +18,8 @@ export function AvisoActivar() {
       const app = appCelular();
       if (app) {
         const estado = await app.estado().catch(() => null);
-        return setApagados(!estado?.avisos);
+        // En la app no basta el permiso: hasta tocar "Activar", el celular no queda registrado.
+        return setApagados(!estado?.avisos || !avisosAceptados());
       }
       if (!admiteAvisos()) return setApagados(false); // este navegador no los admite: no hay nada que activar aquí
       setApagados(!(await avisosActivos().catch(() => true)));

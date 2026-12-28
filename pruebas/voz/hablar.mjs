@@ -311,6 +311,8 @@ try {
   ok((await app.getByRole("region").getByRole("link", { name: "Aviso de privacidad" }).getAttribute("href")) === "/privacidad", "app: y lleva al Aviso de privacidad");
   // En las demás páginas tampoco se registra solo, ni al volver a la app.
   await app.goto(CON + "/residente/interfon");
+  await hasta("app: el chat de la caseta avisa que faltan los avisos", () => app.getByRole("link", { name: /Activa los avisos de llamadas/ }).isVisible());
+  await app.goto(CON + "/residente/interfon/llamadas");
   await hasta("app: donde se prueba el aviso, primero hay que activarlos", () => boton(app, "Activar avisos en este celular").isVisible());
   ok(!(await boton(app, "Probar el aviso de la caseta").count()), "app: sin activarlos no hay nada que probar");
   await app.goto(CON + "/residente");
