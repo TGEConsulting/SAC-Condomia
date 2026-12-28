@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Enlace as Link } from "@/app/enlace";
 import { Mail, Phone } from "lucide-react";
 import { contextoAdmin } from "@/lib/contexto";
 import { actualizarContacto, crearContacto, eliminarContacto } from "../directorio-acciones";

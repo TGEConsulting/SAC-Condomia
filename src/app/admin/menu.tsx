@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { EnlaceMenu as Link } from "../enlace-menu";
 import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,

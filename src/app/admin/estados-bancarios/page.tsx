@@ -1,7 +1,7 @@
 import { contextoAdmin } from "@/lib/contexto";
 import { fechaCorta } from "@/lib/fechas";
 import { alternarExigirCorriente, contarPendientesFirma, eliminarEstadoBancario, enviarEstadoBancario, enviarRecordatorioFirma } from "../estados-bancarios-acciones";
-import Link from "next/link";
+import { Enlace as Link } from "@/app/enlace";
 import { BotonConfirmar, BotonEnvio } from "../componentes";
 import { SubirEstados } from "./subir";
 import { Aviso, botonSecundario, celda, enlaceTactil, Etiqueta, paginar, Paginas, Tabla, Titulo } from "../ui";

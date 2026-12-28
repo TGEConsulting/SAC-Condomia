@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Enlace as Link } from "@/app/enlace";
 import { Renglon, Renglones } from "@/app/renglon";
 
 export type Notificacion = { id: string; titulo: string; cuerpo: string | null; url: string | null; leida_en: string | null; creado_en: string };

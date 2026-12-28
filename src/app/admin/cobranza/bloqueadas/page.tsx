@@ -1,5 +1,5 @@
 /* eslint-disable @next/next/no-html-link-for-pages -- los enlaces a /excel descargan un archivo (route handler) */
-import Link from "next/link";
+import { Enlace as Link } from "@/app/enlace";
 import { contextoAdmin } from "@/lib/contexto";
 import { BuscadorTabla } from "../../componentes";
 import { contarRecordatorios, enviarRecordatorioPago, guardarFechasBloqueo } from "../../bloqueo-acciones";

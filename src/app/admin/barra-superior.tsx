@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { EnlaceMenu as Link } from "../enlace-menu";
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { Bell, CalendarDays, ChevronDown, Settings } from "lucide-react";

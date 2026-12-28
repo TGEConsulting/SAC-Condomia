@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Enlace as Link } from "@/app/enlace";
 import { contextoAdmin } from "@/lib/contexto";
 import { sugerir, type Candidato } from "@/lib/conciliacion";
 import { fechaCorta } from "@/lib/fechas";

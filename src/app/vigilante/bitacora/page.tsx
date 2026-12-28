@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Enlace as Link } from "@/app/enlace";
 import { autorizacionEntrega, cierreEntrega } from "@/lib/entregas";
 import { POR_REGLA } from "@/lib/interfon";
 import { contextoRol } from "@/lib/contexto";

@@ -1,5 +1,5 @@
 import { cuentaDeshabilitada, cuentaPorDefecto } from "@/lib/cuentas";
-import Link from "next/link";
+import { Enlace as Link } from "@/app/enlace";
 import { contextoAdmin } from "@/lib/contexto";
 import { moduloActivo } from "@/lib/modulos";
 import { fechaCorta, hoyISO } from "@/lib/fechas";

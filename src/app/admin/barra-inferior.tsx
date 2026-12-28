@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { EnlaceMenu as Link } from "../enlace-menu";
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { CalendarDays, CreditCard, Ellipsis, Layers, LayoutDashboard, TriangleAlert, Wallet, X } from "lucide-react";

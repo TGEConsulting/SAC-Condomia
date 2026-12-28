@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Enlace as Link } from "@/app/enlace";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { cargarMiConvenio, type MiConvenio } from "@/lib/convenios";
 import { botonPrimario, botonSecundario } from "../admin/ui";

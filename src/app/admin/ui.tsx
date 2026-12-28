@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Enlace as Link } from "@/app/enlace";
 import { Suspense } from "react";
 import { ArrowUpDown, ChevronDown } from "lucide-react";
 import { AvisoEmergente } from "@/app/aviso-emergente";

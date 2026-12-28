@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Enlace as Link } from "@/app/enlace";
 import { conVenceEfectivo } from "@/lib/cuotas";
 import { UserRound, Package, CalendarDays, TriangleAlert, HandCoins, ChevronRight, ChartColumn, BellRing } from "lucide-react";
 import { contextoRol } from "@/lib/contexto";
