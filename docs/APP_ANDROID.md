@@ -30,7 +30,7 @@ Android solo actualiza una app si la versión nueva trae la misma firma. La vers
 
 1. En la carpeta de Condomia, en Windows: `powershell -ExecutionPolicy Bypass -File movil\crear-firma.ps1`. Crea la carpeta `Documentos\Firma de Condomia`.
 2. En GitHub › Settings › Secrets and variables › Actions, crear `FIRMA_ANDROID` y `FIRMA_ANDROID_CLAVE` con el contenido de los dos archivos de texto del mismo nombre.
-3. Guardar una copia privada de la carpeta. No se manda por chat ni por correo. Si se pierde, los vecinos tendrían que quitar la app para instalar otra versión.
+3. Guardar una copia privada de la carpeta fuera de esa computadora, en una USB o en una nube propia. No se manda por chat ni por correo. Si se pierde, los vecinos tendrían que quitar la app para instalar otra versión.
 
 ## Orden para encenderlo
 

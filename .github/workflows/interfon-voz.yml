@@ -12,6 +12,8 @@ on:
       - "src/app/residente/*push*"
       - "src/app/residente/app-celular.ts"
       - "src/app/aviso-app.tsx"
+      - "src/app/aviso-privacidad-tarjeta.tsx" # la prueba reconoce pantallas por sus textos, y esta tarjeta sale encima
+      - "src/app/residente/layout.tsx"
       - "src/app/salir.tsx"
       - "src/app/api/cron/retencion/route.ts"
       - "supabase/migrations/celulares_app*.sql"
