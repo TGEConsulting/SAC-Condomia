@@ -128,7 +128,7 @@ export async function guardarServicio(formData: FormData): Promise<RespuestaServ
     }
     const { error } = await supabase
       .from("servicios_programados")
-      // Si cambia la fecha se vuelve a avisar el día previo.
+      // Si cambia la fecha se vuelve a recordar ese día.
       .update({ ...base, fecha, estado, actualizado_en: new Date().toISOString(), ...(previo.fecha !== fecha ? { aviso_previo_enviado_en: null } : {}) })
       .eq("id", id)
       .eq("condominio_id", condominioId);
@@ -147,7 +147,7 @@ export async function guardarServicio(formData: FormData): Promise<RespuestaServ
   const serie = veces > 1 ? crypto.randomUUID() : null;
   const { error } = await supabase.from("servicios_programados").insert(fechas.map((f) => ({ ...base, fecha: f, estado: "programado", serie_id: serie, condominio_id: condominioId, creado_por: user.id })));
   if (error) return falla("No se pudo guardar el servicio. Intenta de nuevo.");
-  // No se avisa al guardar: los residentes reciben el recordatorio el día anterior (cron de servicios).
+  // No se avisa al guardar: los residentes reciben el recordatorio a primera hora del día del servicio (cron de servicios).
   revalidatePath("/admin/servicios");
   revalidatePath("/residente/servicios");
   return { ok: true, mensaje: veces > 1 ? `Se programaron ${veces} servicios.` : "Servicio programado." };
