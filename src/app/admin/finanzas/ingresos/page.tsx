@@ -21,6 +21,7 @@ const TIPOS: Record<string, string> = {
   extraordinario: "Cuota extraordinaria (carga global)",
   multa: "Multas",
   tag: "Tags",
+  reservacion_palapa: "Reservación de palapa",
   otro: "Otros ingresos",
 };
 
