@@ -72,7 +72,7 @@ fi
 adb reverse tcp:7880 tcp:7880
 # Recién encendido, Android sigue atendiendo mensajes del arranque. Una vez quitó el aviso de la segunda prueba antes de mostrarlo.
 [ "$api" -lt 34 ] || timeout 120 adb shell am wait-for-broadcast-idle >/dev/null || true
-timeout 840 adb shell am instrument -w -r -e additionalTestOutputDir "$fotos" "$paquete.test/androidx.test.runner.AndroidJUnitRunner" | tee resultados/pruebas.txt || echo "Las pruebas no terminaron a tiempo"
+timeout 840 adb shell am instrument -w -r -e notClass mx.condomia.app.caseta.EstresVozTest -e additionalTestOutputDir "$fotos" "$paquete.test/androidx.test.runner.AndroidJUnitRunner" | tee resultados/pruebas.txt || echo "Las pruebas no terminaron a tiempo"
 # La app se cerró dos veces al terminar de hablar (Android 11 y 14), no siempre: la voz se repite para no dejarlo escapar.
 if grep -qE '^OK \(' resultados/pruebas.txt; then
   for vuelta in 1 2 3; do
