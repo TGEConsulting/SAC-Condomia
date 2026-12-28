@@ -1,4 +1,6 @@
 import { contextoAdmin } from "@/lib/contexto";
+import { descargarExcel } from "@/lib/excel-marca";
+import { cargarMarca } from "@/lib/logo";
 import { plantillaProveedores, type Fis, type Prog, type Prov } from "@/lib/plantilla-proveedores";
 
 /** Plantilla de Excel para dar de alta o completar proveedores; trae ya capturados los del catálogo. */
@@ -10,12 +12,6 @@ export async function GET() {
     supabase.from("gastos_programados").select("proveedor_id, monto, dia, cada_meses, mes_inicio").eq("condominio_id", condominioId).eq("activo", true).not("proveedor_id", "is", null),
   ]);
 
-  const buf = await plantillaProveedores(condominio.nombre, (provs ?? []) as Prov[], (fis ?? []) as Fis[], (prog ?? []) as Prog[]);
-  return new Response(buf, {
-    headers: {
-      "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      "Content-Disposition": `attachment; filename="Plantilla_Proveedores_Condomia.xlsx"`,
-      "Cache-Control": "no-store",
-    },
-  });
+  const buf = await plantillaProveedores(await cargarMarca(condominio), (provs ?? []) as Prov[], (fis ?? []) as Fis[], (prog ?? []) as Prog[]);
+  return descargarExcel(buf, "Plantilla_Proveedores_Condomia.xlsx");
 }

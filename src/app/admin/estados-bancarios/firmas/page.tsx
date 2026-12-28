@@ -1,6 +1,7 @@
 import { contextoAdmin } from "@/lib/contexto";
 import { fechaHora } from "@/lib/fechas";
 import { AvisoTexto } from "@/app/aviso-texto";
+import { EncabezadoDocumento } from "@/app/encabezado-documento";
 import { BotonImprimir } from "./imprimir";
 
 export const metadata = { title: "Firmas de estados del banco · Administración" };
@@ -42,14 +43,11 @@ export default async function ConstanciasFirmadas({ searchParams }: { searchPara
       {firmas.map((f) => {
         const a = aviso.get(f.aviso_id);
         return (
-          <article key={f.id} className="mb-6 break-after-page border-2 border-navy bg-surface p-6 print:mb-0 print:border-0 print:p-0">
-            <header className="mb-4 border-b border-line pb-3">
-              <p className="font-extrabold">{condominio.nombre}</p>
-              <p className="text-sm text-mute">Constancia de aviso de privacidad firmado</p>
-            </header>
+          <article key={f.id} className="papel mb-6 break-after-page rounded-xl border border-line p-6">
+            <EncabezadoDocumento nivel="h2" condominio={condominio} titulo="Constancia de aviso de privacidad firmado" nota={`Unidad ${f.unidad} · firmado el ${fechaHora(f.firmado_en)}`} />
             {a && (
               <>
-                <h2 className="mb-2 text-base">{a.titulo}</h2>
+                <h3 className="mb-2 text-base">{a.titulo}</h3>
                 <AvisoTexto contenido={a.contenido} />
               </>
             )}
@@ -85,7 +83,7 @@ export default async function ConstanciasFirmadas({ searchParams }: { searchPara
                   </>
                 )}
               </dl>
-              <p className="mt-3 text-xs text-mute">El firmante declaró haber leído y entendido el aviso y otorgó su consentimiento. Generado por SAC Condomia.</p>
+              <p className="mt-3 text-xs text-mute">El firmante declaró haber leído y entendido el aviso y otorgó su consentimiento. Generado por Condomia.</p>
             </section>
           </article>
         );

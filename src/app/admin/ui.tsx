@@ -130,7 +130,7 @@ export function Datos({ datos, className = "sm:grid-cols-2 lg:grid-cols-4", somb
       {datos.map(([etiqueta, valor, tono]) => (
         <div key={etiqueta} className={`flex min-h-14 items-center justify-between gap-3 border-2 border-navy bg-surface px-4 py-2 sm:block sm:p-4 ${sombra ? "shadow-[6px_6px_0_var(--navy)]" : ""}`}>
           <p className="text-sm font-semibold text-mute">{etiqueta}</p>
-          <p className={`text-right text-xl font-extrabold tabular-nums sm:text-left sm:text-2xl ${tono ?? ""}`}>{valor}</p>
+          <p className={`text-right text-xl font-extrabold tabular-nums sm:text-left sm:text-2xl print:text-lg ${tono ?? ""}`}>{valor}</p>
         </div>
       ))}
     </div>
