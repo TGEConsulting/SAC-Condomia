@@ -204,10 +204,11 @@ class VozService : Service() {
             c.startService(l.en(Intent(c, VozService::class.java)).putExtra(URL, p.url).putExtra(PASE, p.pase).putExtra(SEGUNDOS, p.segundos))
         }
 
+        /** Así empieza el nombre que la librería de voz (WebRTC) le pone. Si cambia, VozTest lo dice. */
         private const val HILO_DEL_MICROFONO = "AudioRecordJava"
         private const val SUELTA_MS = 2500L
 
-        internal fun hilosDeMicrofono(): Set<Thread> = Thread.getAllStackTraces().keys.filterTo(HashSet()) { it.name == HILO_DEL_MICROFONO }
+        internal fun hilosDeMicrofono(): Set<Thread> = Thread.getAllStackTraces().keys.filterTo(HashSet()) { it.name.startsWith(HILO_DEL_MICROFONO) }
 
         private fun soltarMicrofono(s: Room) {
             runCatching { s.localParticipant.getTrackPublication(Track.Source.MICROPHONE)?.track?.let { s.localParticipant.unpublishTrack(it) } }
