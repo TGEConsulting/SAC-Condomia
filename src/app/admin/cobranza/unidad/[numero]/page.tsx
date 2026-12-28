@@ -4,9 +4,10 @@ import { contextoAdmin } from "@/lib/contexto";
 import { fechaCorta, hoyISO } from "@/lib/fechas";
 import { mxn } from "@/lib/finanzas";
 import { BotonImprimir } from "../../../estados-bancarios/firmas/imprimir";
-import { Aviso, celda, Datos, Etiqueta, Tabla, Titulo } from "../../../ui";
+import { Aviso, celda, Datos, Etiqueta, Tabla } from "../../../ui";
 import { FormularioPago } from "../../[id]/formulario-pago";
 import { AccionesUnidad } from "./acciones-unidad";
+import { EncabezadoDocumento } from "@/app/encabezado-documento";
 import { FilaCorta } from "@/app/renglon";
 import { Renglon, Renglones } from "@/app/renglon";
 
@@ -101,17 +102,11 @@ export default async function EstadoDeCuenta({
         <BotonImprimir>Imprimir o guardar PDF</BotonImprimir>
       </div>
 
-      {condominio.logo_url && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={condominio.logo_url} alt="" className="mb-2 max-h-16 max-w-[220px] object-contain" />
-      )}
-      <p className="text-sm font-semibold text-orange-dark">{condominio.nombre}</p>
-      <Titulo>Estado de cuenta · Unidad {numero}</Titulo>
-      <p className="mb-4 text-sm text-mute">
-        Al {fechaCorta(`${hoy}T12:00:00`)}
-        {unidad?.propietario ? ` · ${unidad.propietario}` : ""}
-        {unidad ? ` · Cuota mensual ${mxn(Number(unidad.cuota_mensual))}` : ""}
-      </p>
+      <EncabezadoDocumento
+        condominio={condominio}
+        titulo={`Estado de cuenta · Unidad ${numero}`}
+        nota={`Al ${fechaCorta(`${hoy}T12:00:00`)}${unidad?.propietario ? ` · ${unidad.propietario}` : ""}${unidad ? ` · Cuota mensual ${mxn(Number(unidad.cuota_mensual))}` : ""}`}
+      />
       <Aviso ok={ok} error={error} />
       <AccionesUnidad numero={numero} volver={base} hoy={hoy} cuentasPago={cuentasPago ?? []} abierto={!!error} />
 

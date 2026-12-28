@@ -1,7 +1,9 @@
-import ExcelJS from "exceljs";
+import type ExcelJS from "exceljs";
+import { LibroMarca } from "@/lib/excel-marca";
+import type { Marca } from "@/lib/logo";
 import { FRECUENCIAS } from "@/lib/programa";
 
-const NAVY = "FF1F2A44";
+const NAVY = "FF132C4B";
 const AMBAR = "FFFFF4D6";
 const SERVICIOS = ["Energía eléctrica", "Agua", "Gas", "Teléfono e Internet", "Recolección de basura", "Jardinería", "Limpieza", "Mantenimiento alberca", "Mantenimiento general", "Vigilancia", "Fumigación", "Plomería", "Electricidad", "Pintura", "Herrería", "Elevadores", "Portón / control de acceso", "Contabilidad", "Legal", "Otro"];
 const DIAS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
@@ -22,22 +24,21 @@ export type Fis = { proveedor_id: string; razon_social: string | null; rfc: stri
 export type Prog = { proveedor_id: string; monto: number; dia: number; cada_meses: number; mes_inicio: string | null };
 
 /** Arma la plantilla de Excel de proveedores con los del catálogo ya capturados. */
-export async function plantillaProveedores(condominio: string, provs: Prov[], fis: Fis[], prog: Prog[]) {
+export async function plantillaProveedores(marca: Marca, provs: Prov[], fis: Fis[], prog: Prog[]) {
   const fiscales = new Map(fis.map((f) => [f.proveedor_id, f]));
   const programa = new Map(prog.map((p) => [p.proveedor_id, p]));
-  const wb = new ExcelJS.Workbook();
-  wb.creator = "SAC Condomia";
+  const L = new LibroMarca(marca);
+  const wb = L.wb;
 
   // Instrucciones
-  const ins = wb.addWorksheet("Instrucciones", { views: [{ showGridLines: false }] });
+  const ins = L.hoja("Instrucciones", { color: "8CC56F" });
   ins.getColumn(1).width = 3;
   ins.getColumn(2).width = 34;
   ins.getColumn(3).width = 90;
-  ins.getCell("B2").value = `Alta de proveedores de servicios · ${condominio}`;
-  ins.getCell("B2").font = { size: 16, bold: true, color: { argb: NAVY } };
-  ins.getCell("B3").value = "Llena una fila por proveedor en la hoja «Proveedores» y súbela en Condomia → Proveedores → Importar desde Excel. Los campos con * son obligatorios para los proveedores nuevos.";
-  ins.getCell("B3").font = { italic: true, color: { argb: "FF555555" } };
+  L.encabezado(ins, "Alta de proveedores de servicios", "Llena una fila por proveedor. Los campos con * son obligatorios para los nuevos.", 3);
   const ayuda: [string, string | null][] = [
+    ["Cómo se usa", null],
+    ["Llenar y subir", "Llena la hoja «Proveedores», guarda el archivo y súbelo en Condomia → Proveedores → Importar desde Excel."],
     ["Datos del proveedor", null],
     ["Nombre del contacto *", "Persona que atiende o que entra al condominio. Si es una empresa sin contacto fijo, escribe «Empresa». No lo cambies en los proveedores que ya están: con él (y la empresa) se reconocen."],
     ["Empresa", "Nombre comercial (Telmex, CFE…). Vacío si es persona física."],
@@ -57,7 +58,7 @@ export async function plantillaProveedores(condominio: string, provs: Prov[], fi
     ["Proveedores que ya existen", "Solo se completan: una celda vacía no borra lo que ya tenían. Los nuevos se dan de alta autorizados."],
   ];
   ayuda.forEach(([a, b], i) => {
-    const r = ins.getRow(5 + i);
+    const r = ins.getRow(7 + i);
     r.getCell(2).value = a;
     if (b === null) {
       [2, 3].forEach((c) => (r.getCell(c).fill = { type: "pattern", pattern: "solid", fgColor: { argb: NAVY } }));
@@ -70,7 +71,7 @@ export async function plantillaProveedores(condominio: string, provs: Prov[], fi
   });
 
   // Listas (oculta)
-  const li = wb.addWorksheet("Listas", { state: "hidden" });
+  const li = L.hoja("Listas", { oculta: true });
   li.getCell("A1").value = "Servicios";
   li.getCell("B1").value = "Frecuencia";
   li.getCell("C1").value = "Sí/No";
@@ -80,7 +81,10 @@ export async function plantillaProveedores(condominio: string, provs: Prov[], fi
   li.getCell("C3").value = "No";
 
   // Proveedores
-  const ws = wb.addWorksheet("Proveedores", { views: [{ state: "frozen", xSplit: 1, ySplit: 2, zoomScale: 90 }] });
+  const ws = L.hoja("Proveedores", { color: "1D6FA5" });
+  // Los encabezados se quedan en los renglones 1 y 2: con ellos se reconoce la plantilla al importarla.
+  ws.views = [{ state: "frozen", xSplit: 1, ySplit: 2, zoomScale: 90, showGridLines: false }];
+  ws.pageSetup.printTitlesRow = "1:2";
   for (const [t, a, b] of GRUPOS) {
     if (t) ws.mergeCells(1, a, 1, b);
     const c = ws.getCell(1, a);
@@ -95,6 +99,7 @@ export async function plantillaProveedores(condominio: string, provs: Prov[], fi
     const c = enc.getCell(i + 1);
     c.value = h;
     c.font = { bold: true, color: { argb: NAVY } };
+    c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE3EEF6" } };
     c.alignment = { wrapText: true, vertical: "middle", horizontal: "center" };
     ws.getColumn(i + 1).width = w;
   });
@@ -141,5 +146,5 @@ export async function plantillaProveedores(condominio: string, provs: Prov[], fi
   ws.autoFilter = `A2:AC${ultima}`;
   wb.views = [{ x: 0, y: 0, width: 20000, height: 12000, firstSheet: 0, activeTab: 2, visibility: "visible" }];
 
-  return (await wb.xlsx.writeBuffer()) as ArrayBuffer;
+  return L.terminar();
 }

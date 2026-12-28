@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { contextoAdmin } from "@/lib/contexto";
 import { fechaHora } from "@/lib/fechas";
+import { EncabezadoDocumento } from "@/app/encabezado-documento";
 import { BotonImprimir } from "../../../qr";
 
 export const metadata = { title: "Acta de asamblea · Administración" };
@@ -27,28 +28,24 @@ export default async function ActaResumen({ params }: { params: Promise<{ id: st
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 print:hidden">
         <BotonImprimir className="min-h-11 border-2 border-navy bg-surface px-3 text-sm font-extrabold" />
       </div>
-      {condominio.logo_url && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={condominio.logo_url} alt="" className="mb-2 max-h-16 max-w-[220px] object-contain" />
-      )}
-      <p className="text-sm font-semibold text-orange-dark">{condominio.nombre}</p>
-      <h1 className="mb-1 text-3xl">Asamblea {a.tipo}: {a.titulo}</h1>
-      <p className="mb-4 text-sm text-mute">
-        {fechaHora(a.fecha)}
-        {a.lugar ? ` · ${a.lugar}` : ""}
-      </p>
-      <p className="mb-6">
-        Asistieron <strong>{presentes.length}</strong> de <strong>{total}</strong> unidades ({quorum} %); el quórum requerido era de {Number(a.quorum_pct)} %:{" "}
-        <strong>{quorum >= Number(a.quorum_pct) ? "hubo quórum" : "no hubo quórum"}</strong>.
-      </p>
-
+      <article className="papel rounded-xl border border-line p-4 sm:p-8">
+      <EncabezadoDocumento condominio={condominio} titulo={`Asamblea ${a.tipo}: ${a.titulo}`} nota={`${fechaHora(a.fecha)}${a.lugar ? ` · ${a.lugar}` : ""}`} />
+      <dl className="mb-6 grid grid-cols-3 gap-2">
+        {([["Unidades presentes", `${presentes.length} de ${total}`], ["Asistencia", `${quorum} %`], ["Quórum requerido", `${Number(a.quorum_pct)} %`]] as const).map(([k, v]) => (
+          <div key={k} className="rounded-r-lg border border-l-4 border-line border-l-[#1d6fa5] px-3 py-2">
+            <dt className="text-xs font-semibold text-mute">{k}</dt>
+            <dd className="text-lg font-extrabold tabular-nums">{v}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mb-6">{quorum >= Number(a.quorum_pct) ? "Hubo quórum." : "No hubo quórum."}</p>
       <h2 className="mb-2 text-xl">Orden del día y acuerdos</h2>
       <ol className="mb-6 space-y-3">
         {(puntos ?? []).map((p) => {
           const v = (votos ?? []).filter((x) => x.punto_id === p.id);
           const n = (t: string) => v.filter((x) => x.voto === t).length;
           return (
-            <li key={p.id} className="border-b border-line pb-2">
+            <li key={p.id} className="break-inside-avoid border-b border-line pb-2">
               <p className="font-extrabold">
                 {p.orden}. {p.titulo}
               </p>
@@ -65,6 +62,7 @@ export default async function ActaResumen({ params }: { params: Promise<{ id: st
 
       <h2 className="mb-2 text-xl">Unidades presentes</h2>
       <p className="text-sm">{presentes.map((x) => `${x.unidad}${x.asistente ? ` (${x.asistente})` : ""}`).join(" · ") || "Sin asistentes registrados."}</p>
+      </article>
     </div>
   );
 }

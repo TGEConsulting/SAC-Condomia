@@ -2,6 +2,7 @@ import { fechaCorta } from "@/lib/fechas";
 import { mxn } from "@/lib/finanzas";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { BotonImprimir } from "@/app/admin/qr";
+import { EncabezadoDocumento } from "@/app/encabezado-documento";
 
 const METODOS: Record<string, string> = { efectivo: "Efectivo", transferencia: "Transferencia", cheque: "Cheque", tarjeta: "Tarjeta", en_linea: "En línea", otro: "Otro" };
 
@@ -35,27 +36,22 @@ export async function Recibo({
   return (
     <div className="mx-auto max-w-xl">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 print:hidden">
-        <a href={volver.href} className="inline-flex min-h-11 items-center text-sm underline">
+        <a href={volver.href} className="inline-flex min-h-11 print:hidden items-center text-sm underline">
           ← {volver.texto}
         </a>
         <BotonImprimir className="min-h-11 touch-manipulation border-2 border-navy bg-surface px-4 text-sm font-extrabold active:brightness-95" />
       </div>
-      <article className="border-2 border-navy bg-surface p-6">
-        <header className="mb-4 flex items-start justify-between gap-4 border-b border-line pb-4">
-          <div>
-            {condominio.logo_url && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={condominio.logo_url} alt="" className="mb-2 max-h-14 max-w-[200px] object-contain" />
-            )}
-            <p className="font-extrabold">{condominio.nombre}</p>
-          </div>
-          <div className="text-right">
-            <h1 className="text-2xl font-extrabold">
-              <span className="block text-sm font-semibold text-mute">Recibo de pago</span>
-              {abono.folio}
-            </h1>
-          </div>
-        </header>
+      <article className="papel rounded-xl border border-line p-6">
+        <EncabezadoDocumento
+          condominio={condominio}
+          titulo="Recibo de pago"
+          derecha={
+            <>
+              <p className="text-xs font-semibold text-mute">Folio</p>
+              <p className="text-lg font-extrabold">{abono.folio}</p>
+            </>
+          }
+        />
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
           <dt className="font-semibold text-mute">Fecha del pago</dt>
           <dd>{fechaCorta(`${abono.fecha}T12:00:00`)}</dd>
@@ -75,11 +71,14 @@ export async function Recibo({
             {abono.referencia ? ` · ref. ${abono.referencia}` : ""}
           </dd>
         </dl>
-        <p className="mt-5 border-y border-line py-4 text-center text-3xl font-extrabold">{mxn(Number(abono.monto))}</p>
+        <div className="mt-5 rounded-lg bg-track py-4 text-center">
+          <p className="text-sm font-semibold text-mute">Cantidad recibida</p>
+          <p className="text-3xl font-extrabold tabular-nums">{mxn(Number(abono.monto))}</p>
+        </div>
         <p className="mt-3 text-sm text-mute">
           {saldo > 0.009 ? `Saldo pendiente de esta cuota: ${mxn(saldo)}.` : "Con este pago la cuota quedó liquidada."}
         </p>
-        <p className="mt-6 text-xs text-mute">Comprobante generado por SAC Condomia. No es un comprobante fiscal.</p>
+        <p className="mt-6 text-xs text-mute">Comprobante generado por Condomia. No es un comprobante fiscal.</p>
       </article>
     </div>
   );

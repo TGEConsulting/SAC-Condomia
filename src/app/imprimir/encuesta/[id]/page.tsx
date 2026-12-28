@@ -5,6 +5,7 @@ import { ESTRUCTURA_BOSQUE, TITULO_BOSQUE } from "@/lib/cuestionario-bosque";
 import { URL_SITIO } from "@/lib/envio";
 import { numerar, tituloSeccion, type Estructura, type Pregunta } from "@/lib/cuestionarios";
 import { BotonImprimir, QR } from "@/app/admin/qr";
+import { EncabezadoDocumento } from "@/app/encabezado-documento";
 
 export const metadata: Metadata = { title: "Formato impreso de la encuesta", robots: { index: false, follow: false } };
 
@@ -109,27 +110,28 @@ export default async function Imprimir({ params }: { params: Promise<{ id: strin
   const fechaCierre = cierre ? new Date(`${cierre}T12:00:00`).toLocaleDateString("es-MX", { day: "numeric", month: "long", year: "numeric" }) : "____________________";
 
   return (
-    <main className="mx-auto max-w-[800px] bg-white p-6 text-[11px] leading-snug text-black">
-      <style>{`@page { size: A4; margin: 12mm; } @media print { .no-imprimir { display: none !important; } body { background: #fff !important; } }`}</style>
+    <main className="papel mx-auto max-w-[800px] bg-white p-6 text-[11px] leading-snug text-black">
+      <style>{`@page { size: letter; margin: 12mm; } @media print { .no-imprimir { display: none !important; } body { background: #fff !important; } .papel { zoom: 0.88; } }`}</style>
       <div className="no-imprimir mb-4 flex flex-wrap items-center gap-3 rounded border border-gray-400 bg-gray-100 p-3 text-sm">
         <BotonImprimir className="rounded border-2 border-black bg-white px-3 py-2 font-bold" />
         <span>{id === "previa" ? "Vista previa del formato: el código QR aparece al publicar la encuesta." : "Usa «Guardar como PDF» para compartirlo."}</span>
       </div>
 
-      <header className="flex items-start justify-between gap-4 border-b-2 border-black pb-3">
-        <div>
-          <p className="text-xs font-bold uppercase">Condominio {condominio.nombre}</p>
-          <h1 className="text-xl font-extrabold">“{titulo}”</h1>
-          <p className="mt-1">Fecha de cierre: {fechaCierre} · Tiempo estimado: {e.minutos ?? 7} minutos</p>
-          <p className="mt-1">Entregue este formato lleno en: ______________________________</p>
-        </div>
-        {enlace && (
-          <div className="flex shrink-0 flex-col items-center text-center">
-            <QR valor={enlace} tamano={96} />
-            <p className="mt-1 max-w-[130px] text-[9px]">Responda en línea escaneando el QR o en {enlace.replace("https://", "")}</p>
-          </div>
-        )}
-      </header>
+      <EncabezadoDocumento
+        className="!mb-2"
+        condominio={condominio}
+        titulo={`“${titulo}”`}
+        nota={`Fecha de cierre: ${fechaCierre} · Tiempo estimado: ${e.minutos ?? 7} minutos`}
+        derecha={
+          enlace && (
+            <div className="flex flex-col items-center text-center">
+              <QR valor={enlace} tamano={84} />
+              <p className="mt-1 max-w-[130px] break-words text-[9px]">Responda en línea escaneando el QR o en {enlace.replace("https://", "")}</p>
+            </div>
+          )
+        }
+      />
+      <p>Entregue este formato lleno en: ______________________________</p>
 
       <p className="mt-3">{e.introduccion}</p>
       <p className="mt-2 font-semibold">Escala: {e.escala}</p>
@@ -137,7 +139,7 @@ export default async function Imprimir({ params }: { params: Promise<{ id: strin
 
       {e.secciones.map((s, i) => (
         <section key={s.titulo} className="mt-4">
-          <h2 className="bg-black px-2 py-1 text-xs font-bold uppercase text-white">{tituloSeccion(i, s.titulo)}</h2>
+          <h2 className="bg-[#132c4b] px-2 py-1 text-xs font-bold uppercase text-white">{tituloSeccion(i, s.titulo)}</h2>
           {s.instruccion && <p className="mt-1 italic">{s.instruccion}</p>}
           <div className="space-y-3 pt-2">
             {s.preguntas.map((p) => (
