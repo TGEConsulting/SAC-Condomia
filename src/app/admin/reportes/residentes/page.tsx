@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Enlace as Link } from "@/app/enlace";
 import { contextoAdmin } from "@/lib/contexto";
 import { fechaCorta } from "@/lib/fechas";
 import { MESES, mxn } from "@/lib/finanzas";
@@ -183,7 +183,7 @@ export default async function InformeMensual({ searchParams }: { searchParams: P
           )}
         </Seccion>
 
-        <Seccion titulo="Casas bloqueadas" nota="No pueden reservar áreas comunes ni generar pases de visita hasta ponerse al corriente o firmar un convenio de pago.">
+        <Seccion titulo="Casas bloqueadas" nota="No pueden reservar áreas comunes ni generar pases de visita hasta ponerse al corriente o registrar el primer pago de un convenio autorizado.">
           {r.bloqueadas.length === 0 ? (
             <p className="text-sm">Ninguna casa está bloqueada.</p>
           ) : (

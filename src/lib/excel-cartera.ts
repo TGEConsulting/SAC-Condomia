@@ -1,4 +1,5 @@
 import { COLOR, DINERO_CORTO, fechaCelda, HojaDatos, LibroMarca, MILES, Tablero, type Columna } from "@/lib/excel-marca";
+import { etiquetaDe } from "@/lib/convenios";
 import { nombreMesLargo } from "@/lib/informe-residentes";
 import type { Marca } from "@/lib/logo";
 import type { Recuperacion } from "@/lib/recuperacion-cartera";
@@ -72,6 +73,14 @@ export async function libroCartera(r: Recuperacion, marca: Marca): Promise<Buffe
     total: ["Total", `${r.pagos.length} pagos`, null, null, null, null, null, null, r.recuperado],
     vacio: "No hubo pagos de adeudos anteriores.",
   });
+  if (r.convenios.registrados?.length)
+    L.hojaTabla("Convenios", {
+      titulo: "Convenios de pago",
+      nota: `Situación al ${r.hoy.split("-").reverse().join("/")}`,
+      color: COLOR.violeta,
+      columnas: [{ titulo: "Casa", ancho: 10 }, { titulo: "Situación", ancho: 24, tipo: "estado" }, dinero("Acordado"), dinero("Pagado"), dinero("Falta"), dinero("Atraso"), { titulo: "Pagos hechos", ancho: 14, tipo: "entero" }, { titulo: "Pagos acordados", ancho: 16, tipo: "entero" }, { titulo: "Siguiente pago", ancho: 16, tipo: "fecha" }],
+      filas: r.convenios.registrados.map((c) => [c.unidad, etiquetaDe(c).texto, c.adeudo, c.avance, c.falta, c.estado === "autorizado" ? c.atraso : 0, c.pagos_hechos, c.num_pagos, c.estado === "autorizado" ? fechaCelda(c.pagos?.find((p) => !p.pagado)?.vence) : null]),
+    });
   L.hojaTabla("Por mes", {
     titulo: "Evolución de la cartera",
     nota: r.evolucion.length < 6 ? `Hay datos desde ${nombreMesLargo(r.primero)}, el primer mes completo en Condomia` : "Últimos seis meses",
@@ -92,7 +101,7 @@ export async function libroCartera(r: Recuperacion, marca: Marca): Promise<Buffe
       ["Dos o más cuotas", `${casas(r.casasDosOMas)} ${r.casasDosOMas === 1 ? "debe" : "deben"} dos o más cuotas ordinarias, o una extraordinaria.`],
       ["Recuperado", "Pagos del mes a cuotas que ya estaban vencidas al empezarlo. El pago de la cuota del propio mes va aparte."],
       ["Recargos", "Se cuentan junto con su cuota desde que venció, porque Condomia no guarda el día en que se aplicaron."],
-      ["Convenios", `${casas(r.convenios.casas)} con convenio hoy; ${r.convenios.abonaron} con abonos en el mes. Condomia no guarda plazos ni montos pactados, así que no se puede medir su cumplimiento.`],
+      ["Convenios", `${casas(r.convenios.casas)} con convenio de pago hoy; ${r.convenios.abonaron} con abonos en el mes.${r.convenios.registrados === null ? " El plan de pagos de cada convenio lo ve la administración." : r.convenios.sinPlan ? ` ${casas(r.convenios.sinPlan)} con solo la marca anterior, sin plazos ni montos: no se puede medir si cumplen.` : ""}`],
       ["Correcciones", "Si un pago o una cuota de un mes pasado se corrige después, el reporte se recalcula."],
     ],
   });

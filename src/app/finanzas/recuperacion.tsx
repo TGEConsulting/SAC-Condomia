@@ -1,5 +1,6 @@
-import Link from "next/link";
+import { Enlace as Link } from "@/app/enlace";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { etiquetaDe, fechaPago } from "@/lib/convenios";
 import { fechaCorta } from "@/lib/fechas";
 import { mxn } from "@/lib/finanzas";
 import { nombreMesLargo } from "@/lib/informe-residentes";
@@ -16,8 +17,8 @@ const TONO: Partial<Record<EstadoCasa, string>> = { Abonó: "text-blue", "Pagó 
 const casasDe = (n: number) => `${n} ${n === 1 ? "casa" : "casas"}`;
 
 /** Reporte mensual de recuperación de cartera, para administración, Presidente y contador. Lleva adeudos por casa: no es para residentes. */
-export async function RecuperacionVista({ supabase, condominioId, condominio, base, volver, mes: pedido }: { supabase: SupabaseClient; condominioId: string; condominio: { nombre: string; logo_url: string | null }; base: string; volver: { href: string; texto: string }; mes?: string }) {
-  const r = await cargarRecuperacion(supabase, condominioId, pedido);
+export async function RecuperacionVista({ supabase, condominioId, condominio, base, volver, mes: pedido, conConvenios }: { supabase: SupabaseClient; condominioId: string; condominio: { nombre: string; logo_url: string | null }; base: string; volver: { href: string; texto: string }; mes?: string; conConvenios: boolean }) {
+  const r = await cargarRecuperacion(supabase, condominioId, pedido, conConvenios);
   const regreso = <Link href={volver.href} className="inline-flex min-h-11 items-center text-sm underline">← {volver.texto}</Link>;
   if (!r)
     return (
@@ -201,13 +202,45 @@ export async function RecuperacionVista({ supabase, condominioId, condominio, ba
           {conAdeudo.some((c) => c.convenio) && <p className="mt-2 text-xs text-mute">* Hoy tiene convenio de pago.</p>}
         </Seccion>
 
-        <Seccion titulo="Convenios de pago" nota="Casas marcadas hoy con convenio que tuvieron adeudo en el mes">
+        <Seccion titulo="Convenios de pago" nota="Situación de hoy, no la del cierre del mes">
           <p className="text-sm">
             {r.convenios.casas === 0
-              ? "Ninguna."
-              : `${casasDe(r.convenios.casas)}: ${r.convenios.abonaron} ${r.convenios.abonaron === 1 ? "abonó" : "abonaron"} en el mes, por ${mxn(r.convenios.recuperado)}. Entre todas deben ${mxn(r.convenios.cierre)} ${cierreTexto}.`}{" "}
-            Condomia no guarda los plazos ni los montos pactados, así que este reporte no puede decir si el convenio se cumplió.
+              ? "Ninguna casa con adeudo en el mes tiene convenio de pago."
+              : `${casasDe(r.convenios.casas)} con convenio de pago: ${r.convenios.abonaron} ${r.convenios.abonaron === 1 ? "abonó" : "abonaron"} en el mes, por ${mxn(r.convenios.recuperado)}. Entre todas deben ${mxn(r.convenios.cierre)} ${cierreTexto}.`}{" "}
+            {r.convenios.registrados === null && "El plan de pagos de cada convenio lo ve la administración."}
+            {r.convenios.registrados !== null && r.convenios.sinPlan > 0 && `${casasDe(r.convenios.sinPlan)} ${r.convenios.sinPlan === 1 ? "tiene" : "tienen"} solo la marca anterior, sin plazos ni montos, así que no se sabe si ${r.convenios.sinPlan === 1 ? "cumple" : "cumplen"}.`}
           </p>
+          {!!r.convenios.registrados?.length && (
+            <table className="sin-cajas mt-3 w-full text-sm">
+              <thead>
+                <tr className="bg-[#132c4b] text-xs text-white">
+                  <th className="px-2 py-1 text-left">Casa</th>
+                  <th className="px-2 py-1 text-right">Pagos</th>
+                  <th className="px-2 py-1 text-right max-sm:hidden">Acordado</th>
+                  <th className="px-2 py-1 text-right max-sm:hidden">Pagado</th>
+                  <th className="px-2 py-1 text-right">Atraso</th>
+                  <th className="px-2 py-1 text-left max-sm:hidden">Siguiente pago</th>
+                  <th className="px-2 py-1 text-left">Situación</th>
+                </tr>
+              </thead>
+              <tbody>
+                {r.convenios.registrados.map((c) => {
+                  const siguiente = c.estado === "autorizado" ? c.pagos?.find((p) => !p.pagado) : undefined;
+                  return (
+                    <tr key={c.id} className="break-inside-avoid border-b border-line">
+                      <td className="px-2 py-1 font-extrabold">{c.unidad}</td>
+                      <td className="px-2 py-1 !text-right tabular-nums">{c.pagos_hechos} de {c.num_pagos}</td>
+                      <td className="px-2 py-1 !text-right tabular-nums max-sm:hidden!">{mxn(c.adeudo)}</td>
+                      <td className="px-2 py-1 !text-right tabular-nums max-sm:hidden!">{mxn(c.avance)}</td>
+                      <td className="px-2 py-1 !text-right tabular-nums">{c.estado === "autorizado" && c.atraso > 0.009 ? mxn(c.atraso) : ""}</td>
+                      <td className="px-2 py-1 max-sm:hidden!">{siguiente ? fechaPago(siguiente.vence) : ""}</td>
+                      <td className="px-2 py-1 font-semibold">{etiquetaDe(c).texto}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
         </Seccion>
 
         <section className="mt-6 break-inside-avoid border-t border-line pt-3 text-xs text-mute">

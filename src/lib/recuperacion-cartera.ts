@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { ABIERTOS, type Convenio } from "@/lib/convenios";
 import { hoyISO } from "@/lib/fechas";
 import { MESES } from "@/lib/finanzas";
 
@@ -195,16 +196,21 @@ async function todas<T>(pedir: (a: number, b: number) => PromiseLike<{ data: unk
 
 export type Recuperacion = NonNullable<Awaited<ReturnType<typeof cargarRecuperacion>>>;
 
-/** Reporte mensual de recuperación de cartera para administración y contador. Devuelve null si todavía no hay un mes que medir. */
-export async function cargarRecuperacion(supabase: SupabaseClient, condominioId: string, pedido: string | null | undefined) {
+/**
+ * Reporte mensual de recuperación de cartera para administración y contador. Devuelve null si todavía no hay un mes que medir.
+ * `conConvenios`: el detalle de los convenios registrados solo se lo entrega la base a la administración, no al contador.
+ */
+export async function cargarRecuperacion(supabase: SupabaseClient, condominioId: string, pedido: string | null | undefined, conConvenios: boolean) {
   const hoy = hoyISO();
-  const [cuotas, abonos, reglas, unidades] = await Promise.all([
+  const [cuotas, abonos, reglas, unidades, bloqueos, registrados] = await Promise.all([
     todas<CuotaCartera>((a, b) => supabase.from("cuotas").select("id, unidad, concepto, tipo, periodo, vence, monto, recargo, monto_pagado, estado, creado_en, pagada_en, cancelada_en").eq("condominio_id", condominioId).order("id").range(a, b)),
     todas<AbonoCartera>((a, b) => supabase.from("abonos").select("cuota_id, monto, fecha, folio, metodo, sin_ingreso").eq("condominio_id", condominioId).order("id").range(a, b)),
     supabase.from("cobranza_reglas").select("bloqueo_fondo_desde, bloqueo_fondo_segunda_desde, bloqueo_fondo_umbral").eq("condominio_id", condominioId).maybeSingle(),
-    supabase.from("unidades").select("numero, propietario, convenio_pago, convenio_fondo").eq("condominio_id", condominioId),
+    supabase.from("unidades").select("numero, propietario").eq("condominio_id", condominioId),
+    supabase.rpc("unidades_bloqueadas", { p_condominio: condominioId }),
+    conConvenios ? supabase.rpc("convenios_lista", { p_condominio: condominioId }) : null,
   ]);
-  const falla = reglas.error ?? unidades.error;
+  const falla = reglas.error ?? unidades.error ?? bloqueos.error ?? registrados?.error;
   if (falla) throw new Error(`No se pudo leer la cartera: ${falla.message}`);
 
   const actual = hoy.slice(0, 7);
@@ -216,9 +222,12 @@ export async function cargarRecuperacion(supabase: SupabaseClient, condominioId:
   const calcular = (m: string) => calcularCartera(cuotas, abonos, reglas.data as ReglasFondo, m, hoy);
   const r = calcular(mes);
 
-  type U = { numero: string; propietario: string | null; convenio_pago: boolean; convenio_fondo: boolean };
-  const casa = new Map(((unidades.data ?? []) as U[]).map((u) => [u.numero, u]));
-  const casas = r.casas.map((c) => ({ ...c, propietario: casa.get(c.unidad)?.propietario ?? null, convenio: !!casa.get(c.unidad)?.convenio_pago || !!casa.get(c.unidad)?.convenio_fondo }));
+  const propietario = new Map(((unidades.data ?? []) as { numero: string; propietario: string | null }[]).map((u) => [u.numero, u.propietario]));
+  // Convenio vigente hoy: el registrado y autorizado, o la marca manual mientras valga.
+  const lista = (registrados?.data ?? []) as Convenio[];
+  const autorizados = new Set(lista.filter((c) => c.estado === "autorizado").map((c) => c.unidad));
+  const marcadas = new Set(((bloqueos.data ?? []) as { unidad: string; convenio: boolean; convenio_fondo: boolean }[]).filter((b) => b.convenio || b.convenio_fondo).map((b) => b.unidad));
+  const casas = r.casas.map((c) => ({ ...c, propietario: propietario.get(c.unidad) ?? null, convenio: autorizados.has(c.unidad) || marcadas.has(c.unidad) }));
   const conConvenio = casas.filter((c) => c.convenio);
   return {
     ...r,
@@ -227,6 +236,11 @@ export async function cargarRecuperacion(supabase: SupabaseClient, condominioId:
     meses,
     primero,
     convenios: {
+      // Los que siguen su curso y los que se terminaron por incumplimiento en el mes. Null: quien consulta no puede ver el detalle.
+      registrados: registrados
+        ? lista.filter((c) => ABIERTOS.includes(c.estado) || (c.incumplido_en && diaMx(c.incumplido_en) >= `${mes}-01` && diaMx(c.incumplido_en) <= r.corte)).sort((a, b) => porNumero(a.unidad, b.unidad))
+        : null,
+      sinPlan: conConvenio.filter((c) => !autorizados.has(c.unidad)).length,
       casas: conConvenio.length,
       abonaron: conConvenio.filter((c) => c.recuperado > NADA).length,
       recuperado: r2(conConvenio.reduce((s, c) => s + c.recuperado, 0)),
