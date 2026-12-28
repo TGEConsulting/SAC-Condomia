@@ -637,6 +637,9 @@ export async function PanelFinanzas({
         <h2 className="text-xl">Promedios de morosidad</h2>
         <p className="text-sm text-mute">Porcentaje de la cuota ordinaria que sigue sin cobrarse, con los meses ya empezados: promedio simple y ponderado por monto.</p>
         <PromedioMorosidad filas={vivo} inicioMes={inicioMes} />
+        <h2 className="pt-2 text-xl">Morosidad de la cuota ordinaria por mes</h2>
+        <p className="text-sm text-mute">En verde menos de 10 %, en naranja de 10 a 15 % y en rojo 15 % o más. El mes en curso no se incluye porque todavía no está en mora.</p>
+        <GraficasPorAnio filas={vivo} inicioMes={inicioMes} nivel="h3" />
       </section>
     ) : (
       <div className="space-y-5">
