@@ -180,9 +180,9 @@ public class LlamadaTest {
 
     @Test
     public void venceYQuedaComoPerdida() {
-        llega(id, 1, 5);
-        espera("el tono", 4000, this::sonandoTono);
-        espera("que termine a su tiempo", 8000, () -> !hayAviso(Avisos.SONANDO));
+        llega(id, 1, 10);
+        espera("el tono", 8000, this::sonandoTono); // si Android lo calla por varios avisos seguidos, suena al segundo intento, a los 4 segundos
+        espera("que termine a su tiempo", 13000, () -> !hayAviso(Avisos.SONANDO));
         espera("el aviso de perdida", 3000, () -> perdida() != null);
         espera("silencio", 3000, () -> !sonandoTono());
     }

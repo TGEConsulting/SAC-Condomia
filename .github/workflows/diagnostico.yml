@@ -61,17 +61,19 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { android: 34, cual: cifrado }
-          - { android: 34, cual: cifrado, otra: 2 }
-          - { android: 36, cual: pagina }
-          - { android: 36, cual: pagina, otra: 2 }
-          - { android: 36, cual: pagina, otra: 3 }
-          - { android: 36, cual: pagina, otra: 4 }
-          - { android: 36, cual: voz }
+          - { android: 36, cual: voz, otra: 1 }
           - { android: 36, cual: voz, otra: 2 }
           - { android: 36, cual: voz, otra: 3 }
           - { android: 36, cual: voz, otra: 4 }
-          - { android: 34, cual: voz }
+          - { android: 36, cual: voz, otra: 5 }
+          - { android: 34, cual: voz, otra: 1 }
+          - { android: 34, cual: voz, otra: 2 }
+          - { android: 34, cual: voz, otra: 3 }
+          - { android: 34, cual: voz, otra: 4 }
+          - { android: 36, cual: pagina, otra: 1 }
+          - { android: 36, cual: pagina, otra: 2 }
+          - { android: 36, cual: pagina, otra: 3 }
+          - { android: 36, cual: pagina, otra: 4 }
     steps:
       - uses: actions/checkout@v5
         with:
