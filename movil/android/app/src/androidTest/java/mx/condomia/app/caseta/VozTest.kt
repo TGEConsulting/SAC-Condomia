@@ -74,6 +74,7 @@ class VozTest {
 
     @Before
     fun preparar() {
+        LiveKit.loggingLevel = io.livekit.android.util.LoggingLevel.DEBUG
         Servidor.usar(caseta.base())
         ins.uiAutomation.grantRuntimePermission(c.packageName, Manifest.permission.RECORD_AUDIO)
         if (Build.VERSION.SDK_INT >= 33) ins.uiAutomation.grantRuntimePermission(c.packageName, Manifest.permission.POST_NOTIFICATIONS)
@@ -249,7 +250,15 @@ class VozTest {
             cierraLaSala()
         }
         if (bloqueado) contestaEnLaPantalla() else contesta()
-        assertNotNull(texto("Ya puedes hablar|Habla la caseta", 20000))
+        val desde = SystemClock.elapsedRealtime()
+        val oye = texto("Ya puedes hablar|Habla la caseta", 20000)
+        Log.w("Caseta", "DIAG voz en ${(SystemClock.elapsedRealtime() - desde) / 1000} s")
+        if (oye == null) {
+            Log.w("Caseta", "DIAG caseta: ${sala!!.state}, otros: ${sala!!.remoteParticipants.size}, publica: ${sala!!.localParticipant.trackPublications.size}")
+            viendo("sin voz") { assertNotNull(texto("Ya puedes hablar|Habla la caseta", 25000)) }
+            Log.w("Caseta", "DIAG llegó tarde")
+        }
+        assertNotNull("voz a tiempo", oye)
         SystemClock.sleep(4000)
         cel.findObject(By.text("Autorizar")).click()
         assertNotNull(texto("Entrada autorizada", 5000))

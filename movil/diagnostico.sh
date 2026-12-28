@@ -24,14 +24,19 @@ case $cual in
 esac
 fin=$((SECONDS + 1300)); n=0; mal=0
 while [ $SECONDS -lt $fin ]; do
-  n=$((n + 1)); adb logcat -c; adb logcat -b events -c
+  n=$((n + 1)); inicio=$(date -u +%Y-%m-%dT%H:%M:%SZ); adb logcat -c; adb logcat -b events -c
   timeout 200 adb shell am instrument -w -e class "$clases" "${extra[@]}" "$paquete.test/androidx.test.runner.AndroidJUnitRunner" >/tmp/r.txt
-  d=$(adb logcat -d -s Caseta:W | grep DIAG | cut -c 32-160 | sort | uniq -c | tr '\n' ';')
+  d=$(adb logcat -d -s Caseta:W | grep -o "DIAG.*" | cut -c 1-120 | tr '\n' ';')
   if grep -q '^OK (' /tmp/r.txt; then echo "vuelta $n: bien; $d"; else
     mal=$((mal + 1)); echo "vuelta $n: MAL; $d"
     grep -E '^[0-9]+\)|Error|Exception|at mx' /tmp/r.txt | head -8
-    if [ $mal -le 6 ]; then
+    if [ $mal -le 4 ]; then
       adb logcat -d -s DIAG:I MINI:I Caseta:W TestRunner:I NotificationService:I | grep -vE 'TestRunner: +at|	at ' | cut -c 1-3400
+      if [[ $cual = atras* ]]; then
+        pid=$(adb logcat -d -s TestRunner:I | grep -m1 started | awk '{print $3}')
+        echo "--- app"; adb logcat -d --pid="$pid" | grep -vE 'TestRunner: +at|	at |chromium|Choreographer|ViewRoot|InsetsC' | cut -c 1-300 | tail -500
+        echo "--- servicio de voz"; docker logs --since "$inicio" voz 2>&1 | cut -c 1-300 | tail -200
+      fi
       adb logcat -d -b events | grep -E 'notification_(enqueue|cancel|cancel_all|alert).*condomia' | cut -c 1-300 | tail -40
     fi
   fi

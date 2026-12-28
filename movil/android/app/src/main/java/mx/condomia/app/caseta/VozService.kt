@@ -102,6 +102,7 @@ class VozService : Service() {
         sala = s
         val eventos = tareas.launch {
             s.events.collect { e ->
+                if (e !is RoomEvent.ActiveSpeakersChanged) Log.i(TAG, "DIAG pasó ${e::class.simpleName}")
                 when (e) {
                     is RoomEvent.TrackSubscribed -> pasarA(Fase.HABLANDO)
                     is RoomEvent.ParticipantDisconnected, is RoomEvent.Disconnected -> terminar(Fase.TERMINO)
@@ -114,7 +115,9 @@ class VozService : Service() {
             }
         }
         try {
+            Log.i(TAG, "DIAG intento $intento: conectar")
             s.connect(url, pase)
+            Log.i(TAG, "DIAG intento $intento: conectada, ${s.state}, otros: ${s.remoteParticipants.values.map { p -> p.trackPublications.values.map { "${it.source} ${it.subscribed}" } }}")
             if (!sinPermiso) s.localParticipant.setMicrophoneEnabled(!mudo)
             pasarA(Fase.ESPERANDO) // pasa a hablar cuando llega el audio de la caseta
             return true
@@ -135,6 +138,7 @@ class VozService : Service() {
     private fun pasarA(nueva: Fase) {
         if (llamada == null || (fase == Fase.HABLANDO && nueva == Fase.ESPERANDO)) return
         fase = nueva
+        Log.i(TAG, "DIAG fase $nueva")
         avisar()
     }
 
