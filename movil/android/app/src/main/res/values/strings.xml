@@ -20,6 +20,7 @@
     <string name="no_autorizar">No autorizar</string>
     <string name="enviando">Enviando…</string>
     <string name="autorizada">Entrada autorizada. La caseta ya lo sabe.</string>
+    <string name="autorizada_siguen">Entrada autorizada. La caseta ya lo sabe.\nPueden seguir hablando hasta que alguien cuelgue.</string>
     <string name="no_autorizada">Entrada no autorizada. La caseta ya lo sabe.</string>
     <string name="ya_termino">Esta llamada ya terminó. No hace falta responder.</string>
     <string name="fuera_de_tiempo">Se acabó el tiempo de espera. Todavía puedes responder.</string>

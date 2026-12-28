@@ -29,10 +29,12 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import mx.condomia.app.MainActivity
 
 /**
- * La conversación con la caseta. Empieza solo al contestar y termina al colgar, al responder, si la caseta se va o al acabarse
- * el tiempo que dio el servidor. Sigue con la pantalla apagada. No graba nada y no puede autorizar una entrada.
+ * La conversación con la caseta. Empieza solo al contestar y termina al colgar, al no autorizar, si la caseta se va, al cerrar
+ * Condomia o al acabarse el tiempo que dio el servidor. Autorizar no la corta. Sigue con la pantalla apagada. No graba nada y no
+ * puede autorizar una entrada.
  */
 class VozService : Service() {
 
@@ -55,6 +57,8 @@ class VozService : Service() {
     private var seOye = false
     private var mudo = false
     private var sinPermiso = false
+    /** La casa ya autorizó: siguen hablando, y la pantalla ya no ofrece los botones. */
+    private var autorizada = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -176,6 +180,12 @@ class VozService : Service() {
         }
     }
 
+    /** Quien quita Condomia de las apps recientes cierra la app: también cuelga. La pantalla de la llamada no sale en esa lista. */
+    override fun onTaskRemoved(quitada: Intent?) {
+        if (quitada?.component?.className == MainActivity::class.java.name) terminar(Fase.TERMINO)
+        super.onTaskRemoved(quitada)
+    }
+
     override fun onDestroy() {
         llamada = null
         if (servicio === this) servicio = null
@@ -188,6 +198,7 @@ class VozService : Service() {
     companion object {
         const val COLGAR = "colgar"
         private const val INTENTOS = 2
+        private const val ENTRA_MS = 8000L
         private const val URL = "url"
         private const val PASE = "pase"
         private const val SEGUNDOS = "segundos"
@@ -219,7 +230,7 @@ class VozService : Service() {
 
         /**
          * Sale de la conversación sin cerrar la app. El micrófono se suelta y la conversación se corta de inmediato; la librería de voz
-         * se libera después, sin prisa. Al responder, Condomia también saca a la casa desde el servidor, y entonces la librería ya se está
+         * se libera después, sin prisa. Al no autorizar, Condomia también saca a la casa desde el servidor, y entonces la librería ya se está
          * cerrando en otro hilo y no avisa cuándo termina: liberarla a la mitad, o con el micrófono entregando audio, cierra la app entera.
          * Si algo no termina, se queda sin liberar: ocupa un poco de memoria hasta que Android cierre la app, y nadie lo nota.
          */
@@ -234,6 +245,22 @@ class VozService : Service() {
 
         @JvmStatic
         fun activa(l: Llamada): Boolean = servicio?.llamada?.clave() == l.clave()
+
+        /** Si la casa ya autorizó en esta conversación. */
+        @JvmStatic
+        fun autorizada(l: Llamada): Boolean = activa(l) && servicio?.autorizada == true
+
+        /** La casa autorizó mientras hablaba. Si la caseta todavía no había entrado, se le espera solo un momento. */
+        @JvmStatic
+        fun autorizar(l: Llamada) {
+            val s = servicio?.takeIf { activa(l) } ?: return
+            s.autorizada = true
+            s.avisar()
+            if (s.fase != Fase.HABLANDO) s.tareas.launch {
+                delay(ENTRA_MS)
+                if (s.fase != Fase.HABLANDO) s.terminar(Fase.TERMINO)
+            }
+        }
 
         @JvmStatic
         fun colgar() {

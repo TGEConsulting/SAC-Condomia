@@ -8,6 +8,8 @@ import type { Lado } from "@/lib/interfon";
 
 /** Se baja aparte y solo en las pantallas que hablan: el resto de Condomia no carga con ella. */
 const libreria = () => import("livekit-client");
+/** Lo que se espera a que el otro lado termine de entrar si la casa autoriza apenas contesta. */
+const ENTRA_MS = 8000;
 const OTRO: Record<Lado, string> = { caseta: "la casa", casa: "la caseta" };
 
 type Fase = "conectando" | "esperando" | "hablando" | "solo" | "fin";
@@ -39,8 +41,9 @@ export function usePrepararVoz(activo: boolean) {
 /**
  * La conversación de una llamada: entra al aparecer y cuelga al quitarse. En la casa, aparecer es contestar.
  * No autoriza nada ni se graba. Si la voz falla, los botones y los mensajes siguen sirviendo.
+ * `autorizada`: la casa ya autorizó y siguen hablando hasta que alguien cuelgue o se acabe el tiempo. Si la casa se va, ya no se le espera.
  */
-export function Conversacion({ id, lado, alColgar }: { id: string; lado: Lado; alColgar?: (motivo: string | null) => void }) {
+export function Conversacion({ id, lado, autorizada = false, alColgar }: { id: string; lado: Lado; autorizada?: boolean; alColgar?: (motivo: string | null) => void }) {
   const [fase, setFase] = useState<Fase>("conectando");
   const [aviso, setAviso] = useState("");
   const [seOye, setSeOye] = useState(false);
@@ -51,9 +54,17 @@ export function Conversacion({ id, lado, alColgar }: { id: string; lado: Lado; a
   const colgar = useRef(alColgar);
   /** Cuelga en cualquier momento, también mientras conecta: si la conexión se traba, siempre hay salida. */
   const cortar = useRef<(() => void) | null>(null);
+  const decidida = useRef(autorizada);
   useEffect(() => {
     colgar.current = alColgar;
-  }, [alColgar]);
+    decidida.current = autorizada;
+  }, [alColgar, autorizada]);
+  // Autorizaron con la casa ya fuera, o sin que llegara a entrar: no hay a quién esperar.
+  useEffect(() => {
+    if (!autorizada || fase === "hablando" || fase === "fin") return;
+    const reloj = setTimeout(() => cortar.current?.(), fase === "solo" ? 0 : ENTRA_MS);
+    return () => clearTimeout(reloj);
+  }, [autorizada, fase]);
 
   useEffect(() => {
     const bocinas = bocina.current;
@@ -88,7 +99,7 @@ export function Conversacion({ id, lado, alColgar }: { id: string; lado: Lado; a
         .on(RoomEvent.TrackSubscribed, (pista) => bocinas?.replaceChildren(pista.attach()))
         .on(RoomEvent.ParticipantConnected, contar)
         // La caseta espera por si la casa vuelve a entrar; si se va la caseta, ya no hay con quién hablar.
-        .on(RoomEvent.ParticipantDisconnected, () => (lado === "casa" ? terminar("La caseta colgó.") : contar()))
+        .on(RoomEvent.ParticipantDisconnected, () => (lado === "casa" ? terminar("La caseta colgó.") : decidida.current ? terminar("La casa colgó.") : contar()))
         .on(RoomEvent.ActiveSpeakersChanged, (hablan) => vivo && setSeOye(hablan.some((p) => !p.isLocal)))
         .on(RoomEvent.AudioPlaybackStatusChanged, () => vivo && setSinSonido(!room.canPlaybackAudio))
         .on(RoomEvent.Disconnected, () => terminar(null));

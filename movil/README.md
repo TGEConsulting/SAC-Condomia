@@ -7,7 +7,7 @@ Envuelve condomia.mx y agrega lo que la web no puede: que la llamada de la caset
 - Suena y vibra seguido con el tono de llamada del celular, y respeta silencio y No molestar.
 - Con el celular bloqueado, enciende la pantalla y se abre completa, con **Autorizar** y **No autorizar**. Con el celular en uso sale arriba, con **Rechazar** y **Contestar**.
 - **Contestar** calla el timbre y, si la caseta tiene voz, abre la conversación; sin voz, solo abre la pantalla. Nunca autoriza la entrada. **Rechazar** solo calla ese celular: no le responde a la caseta.
-- Al hablar se puede silenciar el micrófono, colgar, y autorizar o no sin colgar antes. Sigue con la pantalla apagada y dura 3 minutos como máximo. No se graba.
+- Al hablar se puede silenciar el micrófono, colgar, y autorizar o no sin colgar antes. Al autorizar siguen hablando hasta que alguien cuelgue; al no autorizar se corta. Sigue con la pantalla apagada y dura 3 minutos como máximo. Quitar Condomia de las apps recientes también cuelga. No se graba.
 - **Autorizar** pide desbloquear el celular si está bloqueado con clave, huella o rostro. **No autorizar** no lo pide.
 - Se calla al contestar, al rechazar, con los botones de volumen, cuando responde otra persona de la casa, cuando la caseta cancela o cuando se acaba el tiempo. Si nadie contestó, queda un aviso de llamada perdida.
 

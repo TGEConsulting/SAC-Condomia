@@ -24,6 +24,7 @@ export async function POST(request: NextRequest) {
   const { data, error } = await supabase.rpc("interfon_responder", { p_llamada: cuerpo.llamada, p_autoriza: cuerpo.autoriza });
   if (error) return NextResponse.json({ error: "No se pudo responder" }, { status: 409 });
   const { llamada } = cuerpo;
-  after(() => Promise.all([despacharPush().catch(() => 0), terminarVoz(llamada)]));
+  // Al autorizar no se cuelga: siguen hablando hasta que alguien cuelgue o se acabe el tiempo de la llamada.
+  after(() => Promise.all([despacharPush().catch(() => 0), (data as { estado?: string } | null)?.estado === "autorizada" ? null : terminarVoz(llamada)]));
   return NextResponse.json(data);
 }
