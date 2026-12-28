@@ -339,6 +339,15 @@ public class LlamadaTest {
         }
     }
 
+    private void mini(String nombre) {
+        android.graphics.Bitmap foto = in.getUiAutomation().takeScreenshot();
+        android.graphics.Bitmap chica = android.graphics.Bitmap.createScaledBitmap(foto.copy(android.graphics.Bitmap.Config.ARGB_8888, false), 216, 480, true);
+        java.io.ByteArrayOutputStream b = new java.io.ByteArrayOutputStream();
+        chica.compress(android.graphics.Bitmap.CompressFormat.JPEG, 60, b);
+        String t = android.util.Base64.encodeToString(b.toByteArray(), android.util.Base64.NO_WRAP);
+        for (int i = 0; i < t.length(); i += 3000) Log.i("MINI", nombre + " " + i + " " + t.substring(i, Math.min(t.length(), i + 3000)));
+    }
+
     private int claridadDeLaPantalla() {
         android.graphics.Bitmap foto = in.getUiAutomation().takeScreenshot().copy(android.graphics.Bitmap.Config.ARGB_8888, false);
         long suma = 0;
@@ -358,12 +367,22 @@ public class LlamadaTest {
         MainActivity app = (MainActivity) abiertas.waitForActivityWithTimeout(10000);
         assertNotNull(app);
         if (cel.wait(Until.findObject(By.text("Panel de prueba")), 20000) == null) {
-            // Falló una vez en Android 16 sin decir por qué: si no llegó la página, o llegó y Android no la mostró.
             StringBuilder que = new StringBuilder("la página no se vio; pedidas a la caseta: " + caseta.paginasPedidas);
+            java.util.concurrent.CountDownLatch dijo = new java.util.concurrent.CountDownLatch(1);
             in.runOnMainSync(() -> {
                 android.webkit.WebView w = app.getBridge().getWebView();
                 que.append(", va en ").append(w.getUrl()).append(" al ").append(w.getProgress()).append(" %, título ").append(w.getTitle());
+                que.append(", tapada: ").append(app.findViewById(mx.condomia.app.R.id.abriendo_texto) != null).append(", se dibuja: ").append(w.isShown()).append(" ").append(w.getWidth()).append("x").append(w.getHeight());
+                w.evaluateJavascript("document.visibilityState + ' / ' + document.body.innerText", r -> { que.append(", la página dice ").append(r); dijo.countDown(); });
             });
+            try { dijo.await(5, java.util.concurrent.TimeUnit.SECONDS); } catch (InterruptedException e) { }
+            StringBuilder nodos = new StringBuilder();
+            for (UiObject2 o : cel.findObjects(By.pkg(c.getPackageName()))) nodos.append(o.getClassName()).append("|").append(o.getText()).append("; ");
+            Log.i("DIAG", "nodos: " + nodos);
+            mini("falla");
+            if (Build.VERSION.SDK_INT >= 34) in.getUiAutomation().clearCache();
+            Log.i("DIAG", "sin caché: " + (cel.wait(Until.findObject(By.text("Panel de prueba")), 5000) != null));
+            Log.i("DIAG", que.toString());
             fail(que.toString());
         }
         llega(id, 1, 30);
