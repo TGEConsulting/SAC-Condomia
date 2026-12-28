@@ -53,6 +53,8 @@ class VozTest {
     private val caseta = CasetaSimulada()
     private val id = UUID.randomUUID().toString()
     private var sala: Room? = null
+    /** Los hilos de micrófono de la caseta simulada, que vive en la misma app que la casa. */
+    private var suyos = emptySet<Thread>()
 
     @Before
     fun preparar() {
@@ -69,8 +71,7 @@ class VozTest {
     fun limpiar() {
         ins.runOnMainSync { VozService.colgar() }
         TimbreService.terminar(id)
-        sala?.disconnect()
-        sala?.release()
+        sala?.let { s -> runBlocking { VozService.cerrar(s, VozService.hilosDeMicrofono() - suyos) } }
         caseta.close()
         SystemClock.sleep(1000)
     }
@@ -214,10 +215,13 @@ class VozTest {
 
     /** El vigilante: entra a la misma conversación y su micrófono emite algo parecido a una voz. */
     private fun entraLaCaseta() = runBlocking {
+        val antes = VozService.hilosDeMicrofono()
         val s = LiveKit.create(c)
         sala = s
         s.connect(SERVIDOR, pase("caseta"))
         s.localParticipant.setMicrophoneEnabled(true)
+        espera("el micrófono de la caseta", 10000) { (VozService.hilosDeMicrofono() - antes).isNotEmpty() }
+        suyos = VozService.hilosDeMicrofono() - antes
         val pista = s.localParticipant.getTrackPublication(Track.Source.MICROPHONE)!!.track as LocalAudioTrack
         pista.setAudioBufferCallback(object : AudioBufferCallback {
             var n = 0L

@@ -15,16 +15,20 @@ import io.livekit.android.events.RoomEvent
 import io.livekit.android.events.collect
 import io.livekit.android.room.Room
 import io.livekit.android.room.participant.RemoteParticipant
+import io.livekit.android.room.track.Track
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * La conversación con la caseta. Empieza solo al contestar y termina al colgar, al responder, si la caseta se va o al acabarse
@@ -44,6 +48,8 @@ class VozService : Service() {
     })
     private var sala: Room? = null
     private var conexion: Job? = null
+    /** Los hilos de micrófono que ya había antes de esta conversación: no son suyos. */
+    private var ajenos = emptySet<Thread>()
     private var llamada: Llamada? = null
     private var fase = Fase.CONECTANDO
     private var seOye = false
@@ -87,6 +93,7 @@ class VozService : Service() {
     }
 
     private suspend fun conectar(url: String, pase: String, intento: Int): Boolean {
+        ajenos = hilosDeMicrofono()
         val s = LiveKit.create(applicationContext)
         sala = s
         val eventos = tareas.launch {
@@ -114,8 +121,7 @@ class VozService : Service() {
             eventos.cancel()
             if (sala === s) {
                 sala = null
-                s.disconnect()
-                s.release()
+                cerrar(s, ajenos)
             }
             return false
         }
@@ -159,12 +165,13 @@ class VozService : Service() {
     private fun cerrarSala() {
         val s = sala ?: return
         sala = null
-        s.disconnect() // suelta el micrófono de inmediato
         // Si todavía se estaba conectando, se espera a que pare antes de liberar la librería: hacerlo a la mitad cierra la app.
         val pendiente = conexion
-        CoroutineScope(Dispatchers.Main).launch {
+        val deOtros = ajenos
+        CoroutineScope(Dispatchers.Main.immediate).launch {
+            soltarMicrofono(s) // de inmediato
             pendiente?.cancelAndJoin()
-            s.release()
+            cerrar(s, deOtros)
         }
     }
 
@@ -195,6 +202,27 @@ class VozService : Service() {
         @JvmStatic
         fun hablar(c: Context, l: Llamada, p: Servidor.Pase) {
             c.startService(l.en(Intent(c, VozService::class.java)).putExtra(URL, p.url).putExtra(PASE, p.pase).putExtra(SEGUNDOS, p.segundos))
+        }
+
+        private const val HILO_DEL_MICROFONO = "AudioRecordJava"
+        private const val SUELTA_MS = 2500L
+
+        internal fun hilosDeMicrofono(): Set<Thread> = Thread.getAllStackTraces().keys.filterTo(HashSet()) { it.name == HILO_DEL_MICROFONO }
+
+        private fun soltarMicrofono(s: Room) {
+            runCatching { s.localParticipant.getTrackPublication(Track.Source.MICROPHONE)?.track?.let { s.localParticipant.unpublishTrack(it) } }
+        }
+
+        /**
+         * Sale de la conversación sin cerrar la app: primero suelta el micrófono y espera a que su hilo termine. Si se libera la
+         * librería mientras ese hilo entrega audio, Android cierra la app entera.
+         */
+        internal suspend fun cerrar(s: Room, ajenos: Set<Thread>) = withContext(NonCancellable) {
+            soltarMicrofono(s)
+            withTimeoutOrNull(SUELTA_MS) { while ((hilosDeMicrofono() - ajenos).isNotEmpty()) delay(20) }
+                ?: Log.w(TAG, "El micrófono no terminó a tiempo")
+            s.disconnect()
+            s.release()
         }
 
         @JvmStatic
