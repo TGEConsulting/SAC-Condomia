@@ -4,6 +4,7 @@ import { adminClient } from "@/lib/supabase/admin";
 import { correoConfigurado, enviarCorreo, plantillaEstadoBancario, plantillaFirmaAviso } from "@/lib/envio";
 import { responderA } from "@/lib/responder-a";
 import { difundirComunicado } from "@/lib/difusion-comunicado";
+import { urlLogo } from "@/lib/correo-marca";
 import { plantillaEstadoCuenta } from "@/lib/estado-cuenta-correo";
 import { prepararEstados } from "@/lib/estados";
 import { hoyISO } from "@/lib/fechas";
@@ -47,7 +48,7 @@ const etiquetaPeriodo = (ym: string) => {
 };
 const pausa = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
 
-type Condo = { id: string; nombre: string };
+type Condo = { id: string; nombre: string; logoUrl?: string | null };
 
 /** Reclama el envío del mes: devuelve false si ya se hizo (la tarea se invocó dos veces). */
 async function reclamar(db: SupabaseClient, condominioId: string, columna: string, inicioMes: string) {
@@ -90,7 +91,7 @@ async function enviarEstadosDeCuenta(db: SupabaseClient, condo: Condo, hoy: stri
     }
     if (!correoConfigurado()) continue;
     for (const d of u.destinatarios) {
-      const { asunto, html } = plantillaEstadoCuenta({ condominio: condo.nombre, unidad: u.unidad, nombre: d.nombre, periodo: etiquetaMes, filas: u.filas, pago });
+      const { asunto, html } = plantillaEstadoCuenta({ condominio: condo.nombre, logoUrl: condo.logoUrl, unidad: u.unidad, nombre: d.nombre, periodo: etiquetaMes, filas: u.filas, pago });
       const res = await enviarCorreo([d.correo], asunto, html, undefined, await responderA(condo.id));
       if (res.ok) c.correos++;
       else c.fallidos++;
@@ -183,15 +184,15 @@ export async function GET(request: Request) {
   const db = adminClient();
   const { data: reglas, error } = await db
     .from("cobranza_reglas")
-    .select("condominio_id, envio_comunicado, comunicado_mensual_id, envio_estado_cuenta, envio_estado_banco, envio_firma_aviso, condominios!inner(nombre, estatus)")
+    .select("condominio_id, envio_comunicado, comunicado_mensual_id, envio_estado_cuenta, envio_estado_banco, envio_firma_aviso, condominios!inner(nombre, estatus, logo_ruta)")
     .eq("activa", true);
   if (error) return Response.json({ error: error.message }, { status: 500 });
 
   const total = { condominios: 0, correos: 0, fallidos: 0 };
   for (const r of reglas ?? []) {
-    const datos = r.condominios as unknown as { nombre: string; estatus: string };
+    const datos = r.condominios as unknown as { nombre: string; estatus: string; logo_ruta: string | null };
     if (datos.estatus !== "activo") continue;
-    const condo: Condo = { id: r.condominio_id as string, nombre: datos.nombre };
+    const condo: Condo = { id: r.condominio_id as string, nombre: datos.nombre, logoUrl: urlLogo(db, datos.logo_ruta) };
     const activa = (t: Tarea) => tareas.includes(t) && (r as unknown as Record<string, unknown>)[CASILLA[t]] === true;
     if (!tareas.some(activa)) continue;
     total.condominios++;

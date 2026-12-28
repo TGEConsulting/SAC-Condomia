@@ -1,4 +1,5 @@
 import { contextoRol } from "@/lib/contexto";
+import { cargarMarca } from "@/lib/logo";
 import { nombreArchivoIncidencias, reporteIncidenciasDocx, REPORTES_INCIDENCIAS, type OrigenIncidencia } from "@/lib/reporte-incidencias";
 
 /** Descarga el reporte mensual de incidencias (Word) de un origen: residente, administracion o comite. */
@@ -8,7 +9,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ orig
   const mes = new URL(request.url).searchParams.get("mes") ?? "";
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(mes)) return new Response("Mes no válido", { status: 400 });
   const { supabase, condominioId, condominio } = await contextoRol(["administrador", "comite"]);
-  const buf = await reporteIncidenciasDocx(supabase, condominioId, condominio.nombre, `${mes}-01`, origen as OrigenIncidencia);
+  const buf = await reporteIncidenciasDocx(supabase, condominioId, await cargarMarca(condominio), `${mes}-01`, origen as OrigenIncidencia);
   const nombre = nombreArchivoIncidencias(origen as OrigenIncidencia, `${mes}-01`);
   return new Response(new Uint8Array(buf), {
     headers: {

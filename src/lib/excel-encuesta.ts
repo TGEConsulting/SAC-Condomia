@@ -1,12 +1,14 @@
 import ExcelJS from "exceljs";
 import { numerar, preguntasDe, tituloSeccion, type Estructura, type Pregunta, type Respuestas } from "@/lib/cuestionarios";
-import { inyectarGraficas, PALETA, type Grafica } from "@/lib/excel-graficas";
+import { PALETA } from "@/lib/excel-graficas";
+import { LibroMarca, letra, Tablero } from "@/lib/excel-marca";
+import type { Marca } from "@/lib/logo";
 
 export type FilaRespuesta = { unidad: string | null; creado_en: string; respuestas: Respuestas; origen: string };
 
 const AZUL = "FF132C4B";
-const GRIS = "FFE1E3E8";
-const VERDE = "FFC8E6C9";
+const GRIS = "FFE1E6EE";
+const VERDE = "FFE4F2DC";
 const CANAL: Record<string, string> = { app: "App", web: "Enlace / QR", impresa: "Formato impreso" };
 const HOJA_DATOS = "Datos de gráficas";
 
@@ -16,7 +18,6 @@ const celdas = (v: unknown) => (v && typeof v === "object" && !Array.isArray(v) 
 const corto = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
 /** Nombre breve de una opción: «Proyecto — descripción» queda como «Proyecto». */
 const etiqueta = (o: string) => (o.includes(" — ") ? o.split(" — ")[0] : corto(o, 48));
-const letra = (n: number) => String.fromCharCode(64 + n);
 const relleno = (argb: string) => ({ type: "pattern" as const, pattern: "solid" as const, fgColor: { argb } });
 
 /** Barra de datos dentro de la celda (ExcelJS la escribe con color aunque su tipo no lo declare). */
@@ -61,7 +62,7 @@ export function fusionarRespuestas(base: FilaRespuesta[], complementos: FilaResp
 
 export async function construirLibroEncuesta(o: {
   titulo: string;
-  condominio: string;
+  marca: Marca;
   estructura: Estructura;
   filas: FilaRespuesta[];
   /** Números de casa activos del condominio (para medir la participación). */
@@ -77,45 +78,13 @@ export async function construirLibroEncuesta(o: {
   const evalQ = preguntas.find((p) => p.id === "p_eval");
   const hayRanking = !!evalQ && ["p5", "p6", "p7", "p8"].every((id) => nums.has(id));
 
-  const wb = new ExcelJS.Workbook();
-  wb.creator = "SAC Condomia";
-  wb.created = new Date();
-  const orden: string[] = [];
-  const hoja = (nombre: string, opts?: Partial<ExcelJS.AddWorksheetOptions>) => {
-    orden.push(nombre);
-    return wb.addWorksheet(nombre, opts);
+  const L = new LibroMarca(o.marca);
+  const graficas = L.graficas;
+  const hoja = (nombre: string, fija?: { ySplit: number; xSplit?: number }, color?: string) => {
+    const ws = L.hoja(nombre, { color });
+    if (fija) ws.views = [{ state: "frozen", showGridLines: false, ...fija }];
+    return ws;
   };
-  // Orden de las hojas en el libro (se llenan después en el orden que convenga).
-  const wsPanel = hoja("Panel", { views: [{ showGridLines: false }], properties: { tabColor: { argb: "FF1D6FA5" } } });
-  const wsProy = hoja("Proyectos", { views: [{ showGridLines: false }], properties: { tabColor: { argb: "FF8CC56F" } } });
-  const wsGraf = hoja("Gráficas por pregunta", { views: [{ showGridLines: false }] });
-  const r = hoja("Resumen", { views: [{ state: "frozen", ySplit: 7 }] });
-  const k = hayRanking ? hoja("Ranking de proyectos", { views: [{ state: "frozen", ySplit: 4, xSplit: 2 }] }) : null;
-  const wsPart = hoja("Participación por casa", { views: [{ state: "frozen", ySplit: 4 }] });
-  const h = hoja("Respuestas", { views: [{ state: "frozen", ySplit: 1, xSplit: 3 }] });
-  const m = hoja("Comentarios", { views: [{ state: "frozen", ySplit: 1 }] });
-  const wsDatos = hoja(HOJA_DATOS);
-  const graficas: Grafica[] = [];
-
-  // ---------- Hoja de datos para las gráficas ----------
-  let filaDatos = 1;
-  function tabla(titulo: string, cab: string[], datos: (string | number | null)[][]) {
-    wsDatos.getCell(filaDatos, 1).value = titulo;
-    wsDatos.getCell(filaDatos, 1).font = { bold: true, color: { argb: AZUL } };
-    filaDatos++;
-    encabezado(wsDatos.addRow(cab));
-    filaDatos++;
-    const ini = filaDatos;
-    datos.forEach((d) => wsDatos.addRow(d));
-    filaDatos += datos.length;
-    const fin = Math.max(ini, filaDatos - 1);
-    filaDatos += 1;
-    wsDatos.addRow([]);
-    const ref = (col: number) => `'${HOJA_DATOS}'!$${letra(col)}$${ini}:$${letra(col)}$${fin}`;
-    return { ref, nombre: (col: number) => cab[col - 1] };
-  }
-  wsDatos.getColumn(1).width = 52;
-  for (let i = 2; i <= 8; i++) wsDatos.getColumn(i).width = 16;
 
   // ---------- Indicadores generales ----------
   type Indicador = { etiqueta: string; promedio: number; n: number; seccion: number };
@@ -142,84 +111,88 @@ export async function construirLibroEncuesta(o: {
   const total = o.unidades.length;
   const sinResponder = Math.max(total - [...casas].filter((c) => o.unidades.includes(c)).length, 0);
 
-  // ---------- Panel ----------
-  const P = wsPanel;
-  for (let i = 1; i <= 16; i++) P.getColumn(i).width = 11.5;
-  P.mergeCells("A2:P2");
-  P.getCell("A2").value = `${o.condominio.toUpperCase()} · ${o.titulo}`;
-  P.getCell("A2").font = { bold: true, size: 20, color: { argb: "FFFFFFFF" } };
-  P.getCell("A2").fill = relleno(AZUL);
-  P.getCell("A2").alignment = { vertical: "middle", indent: 1 };
-  P.getRow(2).height = 44;
-  P.mergeCells("A3:P3");
-  P.getCell("A3").value = `Panel de resultados · generado el ${new Date().toLocaleDateString("es-MX", { timeZone: "America/Mexico_City", day: "numeric", month: "long", year: "numeric" })}${o.complementos?.length ? ` · incluye las respuestas de: ${o.complementos.join("; ")}` : ""}`;
-  P.getCell("A3").font = { italic: true, color: { argb: "FF3B4660" } };
-  P.getCell("A3").alignment = { indent: 1 };
-
   const principal = [...porCanal].sort((a, b) => b[1] - a[1])[0];
-  const tarjetas: { rotulo: string; valor: string | number; nota: string; color: string; formato?: string }[] = [
-    { rotulo: "RESPUESTAS", valor: filas.length, nota: `de ${casas.size} casas distintas`, color: "FF1D6FA5" },
-    { rotulo: "PARTICIPACIÓN", valor: total ? casas.size / total : 0, nota: total ? `${casas.size} de ${total} casas` : "sin lista de casas", color: "FF2E8B57", formato: "0%" },
-    { rotulo: "CALIFICACIÓN PROMEDIO", valor: promedioGlobal ?? 0, nota: "en las preguntas de 1 a 5", color: "FFFF8A1F", formato: "0.00" },
-    { rotulo: "CANAL PRINCIPAL", valor: principal && principal[1] ? principal[0] : "—", nota: principal && filas.length ? `${Math.round((principal[1] / filas.length) * 100)}% de las respuestas` : "", color: "FF7B61C9" },
-  ];
-  tarjetas.forEach((t, i) => {
-    const c0 = 1 + i * 4;
-    const rango = (f: number) => `${letra(c0)}${f}:${letra(c0 + 3)}${f}`;
-    [5, 6, 7].forEach((f) => P.mergeCells(rango(f)));
-    const a = P.getCell(`${letra(c0)}5`);
-    a.value = t.rotulo;
-    a.font = { bold: true, size: 10, color: { argb: "FFFFFFFF" } };
-    const b = P.getCell(`${letra(c0)}6`);
-    b.value = t.valor;
-    b.font = { bold: true, size: 30, color: { argb: "FFFFFFFF" } };
-    if (t.formato) b.numFmt = t.formato;
-    const c = P.getCell(`${letra(c0)}7`);
-    c.value = t.nota;
-    c.font = { size: 10, color: { argb: "FFFFFFFF" } };
-    for (const f of [5, 6, 7]) {
-      const cel = P.getCell(`${letra(c0)}${f}`);
-      cel.fill = relleno(t.color);
-      cel.alignment = { horizontal: "center", vertical: "middle" };
-    }
+  const T = new Tablero(L, "Panel", {
+    titulo: o.titulo,
+    nota: `Resultados al ${new Date().toLocaleDateString("es-MX", { timeZone: "America/Mexico_City", day: "numeric", month: "long", year: "numeric" })}${o.complementos?.length ? ` · incluye las respuestas de: ${o.complementos.join("; ")}` : ""}`,
+    tarjetas: [
+      { rotulo: "Respuestas", valor: filas.length, nota: `de ${casas.size} casas distintas`, color: "1D6FA5" },
+      { rotulo: "Participación", valor: total ? casas.size / total : 0, nota: total ? `${casas.size} de ${total} casas` : "sin lista de casas", color: "8CC56F", formato: "0%" },
+      { rotulo: "Calificación promedio", valor: promedioGlobal ?? "—", nota: "en las preguntas de 1 a 5", color: "F08A3C", formato: "0.00" },
+      { rotulo: "Canal principal", valor: principal && principal[1] ? principal[0] : "—", nota: principal && filas.length ? `${Math.round((principal[1] / filas.length) * 100)} % de las respuestas` : undefined, color: "7B61C9" },
+    ],
   });
-  P.getRow(6).height = 46;
+  // Orden de las hojas en el libro (se llenan después en el orden que convenga).
+  const wsProy = hoja("Proyectos", undefined, "8CC56F");
+  const wsGraf = hoja("Gráficas por pregunta", undefined, "1D6FA5");
+  const r = hoja("Resumen", { ySplit: 7 });
+  const k = hayRanking ? hoja("Ranking de proyectos", { ySplit: 7, xSplit: 2 }) : null;
+  const wsPart = hoja("Participación por casa", { ySplit: 7 });
+  const h = hoja("Respuestas", { ySplit: 7, xSplit: 3 });
+  const m = hoja("Comentarios", { ySplit: 7 });
+  const wsDatos = hoja(HOJA_DATOS);
 
-  const dCanal = tabla("Respuestas por canal", ["Canal", "Respuestas"], porCanal);
-  graficas.push({ hoja: "Panel", tipo: "dona", titulo: "Respuestas por canal", cat: dCanal.ref(1), series: [{ nombre: "Respuestas", ref: dCanal.ref(2), color: PALETA[0] }], ancla: [0, 8, 8, 25], colores: ["1D6FA5", "8CC56F", "FF8A1F"] });
-  if (total) {
-    const dPart = tabla("Participación de casas", ["Estado", "Casas"], [["Respondieron", total - sinResponder], ["Sin responder", sinResponder]]);
-    graficas.push({ hoja: "Panel", tipo: "dona", titulo: "Participación de casas", cat: dPart.ref(1), series: [{ nombre: "Casas", ref: dPart.ref(2), color: PALETA[1] }], ancla: [8, 8, 16, 25], colores: ["2E8B57", "D9DEE7"] });
+  // ---------- Hoja de datos para las gráficas ----------
+  let filaDatos = 7;
+  function tabla(titulo: string, cab: string[], datos: (string | number | null)[][]) {
+    wsDatos.getCell(filaDatos, 1).value = titulo;
+    wsDatos.getCell(filaDatos, 1).font = { bold: true, color: { argb: AZUL } };
+    filaDatos++;
+    encabezado(wsDatos.addRow(cab));
+    filaDatos++;
+    const ini = filaDatos;
+    datos.forEach((d) => wsDatos.addRow(d));
+    filaDatos += datos.length;
+    const fin = Math.max(ini, filaDatos - 1);
+    filaDatos += 1;
+    wsDatos.addRow([]);
+    const ref = (col: number) => `'${HOJA_DATOS}'!$${letra(col)}$${ini}:$${letra(col)}$${fin}`;
+    return { ref, nombre: (col: number) => cab[col - 1] };
   }
-  let filaPanel = 26;
+  wsDatos.getColumn(1).width = 52;
+  for (let i = 2; i <= 8; i++) wsDatos.getColumn(i).width = 16;
+  L.encabezado(wsDatos, "Datos de las gráficas", "Si cambias una cifra aquí, la gráfica se actualiza.", 8);
+
+  // ---------- Panel ----------
+  const dCanal = tabla("Respuestas por canal", ["Canal", "Respuestas"], porCanal);
+  const dPart = total ? tabla("Participación de casas", ["Estado", "Casas"], [["Respondieron", total - sinResponder], ["Sin responder", sinResponder]]) : null;
+  T.renglon(16, [
+    { desde: 0, hasta: dPart ? 2 : 4, tipo: "dona", titulo: "Respuestas por canal", cat: dCanal.ref(1), series: [{ nombre: "Respuestas", ref: dCanal.ref(2), color: PALETA[0] }], colores: ["1D6FA5", "8CC56F", "F08A3C"] },
+    ...(dPart ? [{ desde: 2, hasta: 4, tipo: "dona" as const, titulo: "Participación de casas", cat: dPart.ref(1), series: [{ nombre: "Casas", ref: dPart.ref(2), color: PALETA[1] }], colores: ["1D6FA5", "C5CDD9"] }] : []),
+  ]);
   if (ordenados.length) {
     const d = tabla("Calificación promedio por indicador (1 a 5)", ["Indicador", "Promedio", "Respuestas"], ordenados.map((i) => [i.etiqueta, i.promedio, i.n]));
-    const alto = Math.max(16, Math.ceil(ordenados.length * 1.25) + 4);
-    graficas.push({ hoja: "Panel", tipo: "barras", titulo: "Calificación promedio por indicador (1 = peor, 5 = mejor)", cat: d.ref(1), series: [{ nombre: "Promedio", ref: d.ref(2), color: PALETA[0] }], ancla: [0, filaPanel, 16, filaPanel + alto], maximo: 5 });
-    filaPanel += alto + 2;
+    if (ordenados.length <= 16) {
+      T.renglon(Math.max(16, Math.ceil(ordenados.length * 1.25) + 4), [{ desde: 0, hasta: 4, tipo: "barras", titulo: "Calificación promedio por indicador (1 = peor, 5 = mejor)", cat: d.ref(1), series: [{ nombre: "Promedio", ref: d.ref(2), color: PALETA[0] }], maximo: 5 }]);
+    } else {
+      // Con muchos indicadores una sola gráfica no se lee: van los 8 mejores y los 8 peores; la lista completa queda en los datos.
+      const parte = (titulo: string, filas: typeof ordenados) => tabla(titulo, ["Indicador", "Promedio"], filas.map((i) => [corto(i.etiqueta, 52), i.promedio]));
+      const alto = parte("Lo mejor calificado", ordenados.slice(0, 8));
+      const bajo = parte("Lo que más hay que mejorar", ordenados.slice(-8).reverse());
+      T.renglon(20, [
+        { desde: 0, hasta: 2, tipo: "barras", titulo: "Lo mejor calificado (1 a 5)", cat: alto.ref(1), series: [{ nombre: "Promedio", ref: alto.ref(2), color: "1D6FA5" }], maximo: 5 },
+        { desde: 2, hasta: 4, tipo: "barras", titulo: "Lo que más hay que mejorar (1 a 5)", cat: bajo.ref(1), series: [{ nombre: "Promedio", ref: bajo.ref(2), color: "F08A3C" }], maximo: 5 },
+      ]);
+    }
   }
 
   // ---------- Resumen por pregunta ----------
-  r.addRow([o.condominio.toUpperCase()]).font = { bold: true, size: 14 };
-  r.addRow([o.titulo]).font = { bold: true };
-  r.addRow([`Generado el ${new Date().toLocaleDateString("es-MX", { timeZone: "America/Mexico_City", day: "2-digit", month: "2-digit", year: "numeric" })}`]);
-  r.addRow(["Respuestas recibidas", filas.length]).font = { bold: true };
-  r.addRow(["Casas participantes", casas.size]).font = { bold: true };
-  r.addRow([`Por canal: ${porCanal.map(([n, v]) => `${n} ${v}`).join(" · ")}`]);
-  encabezado(r.addRow(["PREGUNTA / OPCIÓN", "RESPUESTAS", "% DE QUIENES RESPONDIERON", "PROMEDIO"]));
   r.getColumn(1).width = 78;
   [2, 3, 4].forEach((i) => (r.getColumn(i).width = 18));
+  L.encabezado(r, "Resumen por pregunta", `${filas.length} respuestas de ${casas.size} casas · ${porCanal.map(([n, v]) => `${n} ${v}`).join(" · ")}`, 4);
+  encabezado(r.addRow(["Pregunta u opción", "Respuestas", "% de quienes respondieron", "Promedio"]));
   r.getColumn(1).alignment = { wrapText: true, vertical: "top" };
 
   // Gráfica de cada pregunta de opciones o escala (hoja «Gráficas por pregunta»)
   let nGraf = 0;
   const anclaGrafica = (): [number, number, number, number] => {
     const col = (nGraf % 2) * 9;
-    const fila = 1 + Math.floor(nGraf / 2) * 19;
+    const fila = 6 + Math.floor(nGraf / 2) * 19;
     nGraf++;
     return [col, fila, col + 9, fila + 18];
   };
   for (let i = 1; i <= 18; i++) wsGraf.getColumn(i).width = 11.5;
+  L.encabezado(wsGraf, "Gráficas por pregunta", o.titulo, 18);
 
   for (const [i, s] of e.secciones.entries()) {
     sombrear(r.addRow([tituloSeccion(i, s.titulo).toUpperCase()]), VERDE);
@@ -279,10 +252,11 @@ export async function construirLibroEncuesta(o: {
   if (k && evalQ) {
     const proyectos = evalQ.filas ?? [];
     const criterios = evalQ.columnas ?? [];
-    k.addRow([`RANKING DE PROYECTOS · ${o.titulo}`]).font = { bold: true, size: 13 };
-    k.addRow([`${filas.length} respuestas · votos = número de residentes que eligieron el proyecto · calificaciones de 1 a 5`]);
-    k.addRow([]);
-    encabezado(k.addRow(["#", "PROYECTO", `TOP 3 (P${nums.get("p5")})`, `MÁS VALOR A LA CASA (P${nums.get("p6")})`, `MEJORA EL DÍA A DÍA (P${nums.get("p7")})`, `MÁS URGENTE (P${nums.get("p8")})`, "TOTAL DE VOTOS", ...criterios.map((x) => x.toUpperCase()), "PROMEDIO GENERAL"]));
+    k.getColumn(1).width = 5;
+    k.getColumn(2).width = 62;
+    for (let i = 3; i <= 7 + criterios.length + 1; i++) k.getColumn(i).width = 17;
+    L.encabezado(k, "Ranking de proyectos", `${filas.length} respuestas · votos = residentes que eligieron el proyecto · calificaciones de 1 a 5`, 8 + criterios.length);
+    encabezado(k.addRow(["#", "Proyecto", `Top 3 (P${nums.get("p5")})`, `Más valor a la casa (P${nums.get("p6")})`, `Mejora el día a día (P${nums.get("p7")})`, `Más urgente (P${nums.get("p8")})`, "Total de votos", ...criterios, "Promedio general"]));
     const votos = (pid: string, proyecto: string) => filas.filter((f) => comoLista(f.respuestas[pid]).includes(proyecto)).length;
     const lineas: Linea[] = proyectos.map((pr) => {
       const v = ["p5", "p6", "p7", "p8"].map((pid) => votos(pid, pr));
@@ -294,41 +268,23 @@ export async function construirLibroEncuesta(o: {
       k.addRow([i + 1, l.pr, ...l.v, l.total, ...l.medias, l.general]);
       lineasPorProyecto.set(l.pr, { ...l, posicion: i + 1 });
     });
-    k.getColumn(1).width = 5;
-    k.getColumn(2).width = 62;
-    for (let i = 3; i <= 7 + criterios.length + 1; i++) k.getColumn(i).width = 17;
     k.getColumn(2).alignment = { wrapText: true, vertical: "top" };
-    const fin = 4 + lineas.length;
-    k.addConditionalFormatting({ ref: `G5:G${fin}`, rules: [barraDatos("FF1D6FA5", [{ type: "min" }, { type: "max" }])] });
-    k.addConditionalFormatting({ ref: `H5:${letra(8 + criterios.length)}${fin}`, rules: [{ type: "colorScale", priority: 2, cfvo: [{ type: "num", value: 1 }, { type: "num", value: 3 }, { type: "num", value: 5 }], color: [{ argb: "FFF8696B" }, { argb: "FFFFEB84" }, { argb: "FF63BE7B" }] }] });
+    const fin = 7 + lineas.length;
+    k.addConditionalFormatting({ ref: `G8:G${fin}`, rules: [barraDatos("FF1D6FA5", [{ type: "min" }, { type: "max" }])] });
+    k.addConditionalFormatting({ ref: `H8:${letra(8 + criterios.length)}${fin}`, rules: [{ type: "colorScale", priority: 2, cfvo: [{ type: "num", value: 1 }, { type: "num", value: 3 }, { type: "num", value: 5 }], color: [{ argb: "FFF8696B" }, { argb: "FFFFEB84" }, { argb: "FF63BE7B" }] }] });
 
     const d = tabla("Votos por proyecto", ["Proyecto", "Top 3", "Más valor a la casa", "Mejora el día a día", "Más urgente"], lineas.map((l) => [etiqueta(l.pr), ...l.v]));
-    graficas.push({
-      hoja: "Panel",
-      tipo: "apiladas",
-      titulo: "Votos por proyecto (suma de las 4 preguntas de prioridad)",
-      cat: d.ref(1),
-      series: [2, 3, 4, 5].map((c, i) => ({ nombre: d.nombre(c), ref: d.ref(c), color: PALETA[i] })),
-      ancla: [0, filaPanel, 16, filaPanel + 26],
-    });
-    filaPanel += 28;
+    T.renglon(26, [{ desde: 0, hasta: 4, tipo: "apiladas", titulo: "Votos por proyecto (suma de las 4 preguntas de prioridad)", cat: d.ref(1), series: [2, 3, 4, 5].map((c, i) => ({ nombre: d.nombre(c), ref: d.ref(c), color: PALETA[i] })) }]);
     const d2 = tabla("Calificación promedio de cada proyecto", ["Proyecto", "Promedio general (1 a 5)"], lineas.map((l) => [etiqueta(l.pr), l.general]));
-    graficas.push({ hoja: "Panel", tipo: "barras", titulo: "Calificación promedio de cada proyecto (1 a 5)", cat: d2.ref(1), series: [{ nombre: "Promedio", ref: d2.ref(2), color: PALETA[1] }], ancla: [0, filaPanel, 16, filaPanel + 22], maximo: 5 });
-    filaPanel += 24;
+    T.renglon(22, [{ desde: 0, hasta: 4, tipo: "barras", titulo: "Calificación promedio de cada proyecto (1 a 5)", cat: d2.ref(1), series: [{ nombre: "Promedio", ref: d2.ref(2), color: PALETA[1] }], maximo: 5 }]);
   }
-  P.getCell(`A${filaPanel}`).value = "Hojas del libro: Proyectos (indicadores y gráficas de cada proyecto) · Gráficas por pregunta · Resumen · Ranking de proyectos · Participación por casa · Respuestas · Comentarios · Datos de gráficas (fuente de todas las gráficas; si editas un dato, la gráfica se actualiza).";
-  P.getCell(`A${filaPanel}`).font = { italic: true, size: 10, color: { argb: "FF3B4660" } };
+  T.cerrar("El detalle está en las hojas siguientes. «Datos de gráficas» es la fuente de todas las gráficas: si editas un dato ahí, la gráfica se actualiza.");
 
   // ---------- Hoja «Proyectos»: indicadores y gráficas por proyecto ----------
   for (let i = 1; i <= 16; i++) wsProy.getColumn(i).width = 12;
   wsProy.getColumn(1).width = 46;
-  wsProy.mergeCells("A1:P1");
-  wsProy.getCell("A1").value = `INDICADORES POR PROYECTO · ${o.titulo}`;
-  wsProy.getCell("A1").font = { bold: true, size: 18, color: { argb: "FFFFFFFF" } };
-  wsProy.getCell("A1").fill = relleno(AZUL);
-  wsProy.getCell("A1").alignment = { vertical: "middle", indent: 1 };
-  wsProy.getRow(1).height = 36;
-  let filaP = 3;
+  L.encabezado(wsProy, "Indicadores por proyecto", o.titulo, 16);
+  let filaP = 7;
   const seccionesProyecto = e.secciones.map((s, si) => ({ s, si })).filter(({ s }) => s.titulo.startsWith("Proyecto: "));
   for (const { s, si } of seccionesProyecto) {
     const nombre = s.titulo.replace("Proyecto: ", "");
@@ -365,12 +321,12 @@ export async function construirLibroEncuesta(o: {
     }
     const medProyecto = prom(medSeccion.map((x) => x.promedio));
     const cards: [string, string | number | null, string][] = [
-      ["TOP 3 (votos)", linea ? linea.v[0] : "—", "FF1D6FA5"],
-      ["MÁS VALOR A LA CASA", linea ? linea.v[1] : "—", "FF2E8B57"],
-      ["MEJORA EL DÍA A DÍA", linea ? linea.v[2] : "—", "FFFF8A1F"],
-      ["MÁS URGENTE", linea ? linea.v[3] : "—", "FFE4572E"],
-      ["EVALUACIÓN DEL PROYECTO", linea?.general ?? "—", "FF7B61C9"],
-      ["PROMEDIO EN SU SECCIÓN", medProyecto ?? "—", "FF132C4B"],
+      ["Top 3 (votos)", linea ? linea.v[0] : "—", "FF1D6FA5"],
+      ["Más valor a la casa", linea ? linea.v[1] : "—", "FF2E8B57"],
+      ["Mejora el día a día", linea ? linea.v[2] : "—", "FFFF8A1F"],
+      ["Más urgente", linea ? linea.v[3] : "—", "FFE4572E"],
+      ["Evaluación del proyecto", linea?.general ?? "—", "FF7B61C9"],
+      ["Promedio en su sección", medProyecto ?? "—", "FF132C4B"],
     ];
     const filaCards = ini + 3;
     // Seis tarjetas de ancho similar: A, y luego pares de columnas B-C, D-E, F-G, H-I, J-K
@@ -380,16 +336,19 @@ export async function construirLibroEncuesta(o: {
       for (const f of [filaCards, filaCards + 1]) {
         if (a !== b) wsProy.mergeCells(`${letra(a)}${f}:${letra(b)}${f}`);
         const cel = wsProy.getCell(`${letra(a)}${f}`);
-        cel.fill = relleno(color);
-        cel.alignment = { horizontal: "center", vertical: "middle" };
-        if (a !== b) for (let c = a; c <= b; c++) wsProy.getCell(`${letra(c)}${f}`).fill = relleno(color);
+        cel.alignment = { horizontal: "left", vertical: "middle", indent: 1 };
+        for (let c = a; c <= b; c++) {
+          const x = wsProy.getCell(`${letra(c)}${f}`);
+          x.fill = relleno("FFEEF1F6");
+          x.border = { left: { style: "thick", color: { argb: color } } };
+        }
       }
       const t = wsProy.getCell(`${letra(a)}${filaCards}`);
       t.value = rotulo;
-      t.font = { bold: true, size: 9, color: { argb: "FFFFFFFF" } };
+      t.font = { bold: true, size: 9, color: { argb: "FF3B4660" } };
       const v = wsProy.getCell(`${letra(a)}${filaCards + 1}`);
       v.value = valor;
-      v.font = { bold: true, size: 22, color: { argb: "FFFFFFFF" } };
+      v.font = { bold: true, size: 20, color: { argb: AZUL } };
       if (typeof valor === "number" && i >= 4) v.numFmt = "0.00";
     });
     wsProy.getRow(filaCards + 1).height = 36;
@@ -402,7 +361,7 @@ export async function construirLibroEncuesta(o: {
     let usada = filaTabla;
     if (indic.length) {
       const encRow = wsProy.getRow(filaTabla);
-      ["INDICADOR (1 a 5)", "PROMEDIO", "RESPUESTAS"].forEach((t, i) => (encRow.getCell(i + 1).value = t));
+      ["Indicador (1 a 5)", "Promedio", "Respuestas"].forEach((t, i) => (encRow.getCell(i + 1).value = t));
       encabezado(encRow);
       indic.forEach((x, i) => {
         const row = wsProy.getRow(filaTabla + 1 + i);
@@ -434,14 +393,13 @@ export async function construirLibroEncuesta(o: {
     filaP = Math.max(usada, filaTabla - 1 + Math.max(14, indic.length + 4)) + 3;
   }
   if (!seccionesProyecto.length) {
-    wsProy.getCell("A3").value = "Esta encuesta no tiene secciones de proyecto («Proyecto: …»).";
+    wsProy.getCell("A7").value = "Esta encuesta no tiene secciones de proyecto («Proyecto: …»).";
   }
 
   // ---------- Participación por casa ----------
-  wsPart.addRow([`PARTICIPACIÓN POR CASA · ${o.titulo}`]).font = { bold: true, size: 13 };
-  wsPart.addRow([`${casas.size} casas respondieron${total ? ` de ${total}` : ""}. Máximo permitido por casa: 2 respuestas.`]);
-  wsPart.addRow([]);
-  encabezado(wsPart.addRow(["CASA", "RESPUESTAS", "CANALES", "ÚLTIMA RESPUESTA", "ESTADO"]));
+  [10, 14, 34, 24, 18].forEach((w, i) => (wsPart.getColumn(i + 1).width = w));
+  L.encabezado(wsPart, "Participación por casa", `${casas.size} casas respondieron${total ? ` de ${total}` : ""}. Máximo permitido por casa: 2 respuestas.`, 5);
+  encabezado(wsPart.addRow(["Casa", "Respuestas", "Canales", "Última respuesta", "Estado"]));
   const todas = [...new Set([...o.unidades, ...casas])].sort((a, b) => a.localeCompare(b, "es", { numeric: true }));
   for (const casa of todas) {
     const suyas = filas.filter((f) => f.unidad === casa);
@@ -453,9 +411,8 @@ export async function construirLibroEncuesta(o: {
       ultima ? new Date(ultima).toLocaleString("es-MX", { timeZone: "America/Mexico_City", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }) : "",
       suyas.length ? "Respondió" : "Sin responder",
     ]);
-    fila.getCell(5).fill = relleno(suyas.length ? "FFC8E6C9" : "FFFADBD8");
+    fila.getCell(5).fill = relleno(suyas.length ? VERDE : "FFFDE9C8");
   }
-  [10, 14, 34, 24, 18].forEach((w, i) => (wsPart.getColumn(i + 1).width = w));
 
   // ---------- Respuestas (una fila por respuesta) ----------
   const cols: { titulo: string; valor: (f: FilaRespuesta) => string | number | null }[] = [
@@ -480,16 +437,18 @@ export async function construirLibroEncuesta(o: {
       });
     }
   }
-  encabezado(h.addRow(cols.map((x) => x.titulo)));
-  h.getRow(1).height = 90;
-  filas.forEach((f) => h.addRow(cols.map((x) => x.valor(f))));
   cols.forEach((_, i) => (h.getColumn(i + 1).width = i < 3 ? 18 : 24));
+  L.encabezado(h, "Respuestas", "Un renglón por respuesta", Math.min(cols.length, 12));
+  encabezado(h.addRow(cols.map((x) => x.titulo)));
+  h.getRow(7).height = 90;
+  filas.forEach((f) => h.addRow(cols.map((x) => x.valor(f))));
 
   // ---------- Comentarios y respuestas «Otro» ----------
-  encabezado(m.addRow(["CASA", "PREGUNTA", "COMENTARIO"]));
   m.getColumn(1).width = 10;
   m.getColumn(2).width = 60;
   m.getColumn(3).width = 90;
+  L.encabezado(m, "Comentarios", "Respuestas de texto y opciones «Otro»", 3);
+  encabezado(m.addRow(["Casa", "Pregunta", "Comentario"]));
   m.getColumn(2).alignment = { wrapText: true, vertical: "top" };
   m.getColumn(3).alignment = { wrapText: true, vertical: "top" };
   for (const p of preguntas)
@@ -499,6 +458,6 @@ export async function construirLibroEncuesta(o: {
       else if (p.tipo === "unica" || p.tipo === "multiple") for (const op of comoLista(v)) if (op.startsWith("Otro:")) m.addRow([f.unidad, `${num(p)}${p.texto}`, op.slice(5).trim()]);
     }
 
-  const base = Buffer.from((await wb.xlsx.writeBuffer()) as ArrayBuffer);
-  return inyectarGraficas(base, orden, graficas);
+  for (const ws of [r, k, wsPart, h, m]) if (ws) L.lineas(ws, 8);
+  return L.terminar();
 }
