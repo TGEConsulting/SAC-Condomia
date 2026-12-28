@@ -135,7 +135,7 @@ jobs:
       - name: Probar en Android ${{ matrix.android }}
         run: bash movil/pruebas-emulador.sh ${{ matrix.android }} app
       - if: failure()
-        run: docker logs voz 2>&1 | grep -E 'INFO|WARN|ERROR|connection state' | cut -c 1-400 | tail -120
+        run: docker logs voz 2>&1 | grep -E 'INFO|WARN|ERROR|connection state' | cut -c 1-400 | tail -1500
       - uses: actions/upload-artifact@v5
         if: always()
         with:

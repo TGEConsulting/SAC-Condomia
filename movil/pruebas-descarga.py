@@ -146,8 +146,9 @@ def instalar(pagina, quiero):
                 print("     busca la descarga en las notificaciones", flush=True)
                 adb("cmd statusbar expand-notifications")
                 quieto = 0
+            # Chrome también tiene su «Configuración», en su lista de descargas: ahí se toca el archivo.
             for patron in (r"^Descargar de todos modos$|^Descargar de todas formas$|^Conservar$|^Descargar$", r"^Instalar$", r"^Actualizar$", r"^Configuraci[oó]n$|^Ajustes$", r"^Abrir$|^Abrir archivo$", r"^Continuar$|^Permitir$", r"^Usar sin una cuenta$", r"^Condomia-[0-9.]+apk$|^Descarga completa"):
-                if con(patron) and not (patron.startswith("^Condomia") and nodos[0]["package"] != "com.android.systemui"):
+                if con(patron) and not (patron.startswith("^Configuraci") and nodos[0]["package"] == "com.android.chrome"):
                     tocar(con(patron))
                     quieto = 0
                     # El instalador tarda en salir; un segundo toque caería en otra pantalla.
@@ -158,6 +159,7 @@ def instalar(pagina, quiero):
                                 break
                     break
         time.sleep(1.5)
+    print(adb("logcat -d | grep -iE 'PackageInstaller|InstallStart|ActivityTaskManager: START|FileUriExposed|cr_Download' | tail -40")[:8000], flush=True)
     sys.exit(f"No se instaló la versión {quiero}")
 
 

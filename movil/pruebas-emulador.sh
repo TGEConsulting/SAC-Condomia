@@ -70,6 +70,8 @@ if [ "$api" -lt 31 ]; then
 fi
 # El servicio de voz corre en esta computadora; el emulador lo ve como si fuera suyo.
 adb reverse tcp:7880 tcp:7880
+# Recién encendido, Android sigue atendiendo mensajes del arranque. Una vez quitó el aviso de la segunda prueba antes de mostrarlo.
+[ "$api" -lt 34 ] || timeout 120 adb shell am wait-for-broadcast-idle >/dev/null || true
 timeout 840 adb shell am instrument -w -r -e additionalTestOutputDir "$fotos" "$paquete.test/androidx.test.runner.AndroidJUnitRunner" | tee resultados/pruebas.txt || echo "Las pruebas no terminaron a tiempo"
 # La app se cerró dos veces al terminar de hablar (Android 11 y 14), no siempre: la voz se repite para no dejarlo escapar.
 if grep -qE '^OK \(' resultados/pruebas.txt; then
@@ -83,8 +85,8 @@ fi
 adb logcat -d >resultados/registro.txt || true
 adb pull "$fotos" resultados/ || true
 adb logcat -d -s Pantalla:I | cut -c 32- || true
-# Por qué Android hizo sonar o calló cada aviso (Android 15 en adelante dice el motivo en el último número).
-adb logcat -d -b events | grep -E 'notification_alert.*condomia' | cut -c 1-200 | tail -80 || true
+# Por qué Android quitó, hizo sonar o calló cada aviso (Android 15 en adelante dice el motivo en el último número).
+adb logcat -d -b events | grep -E 'notification_(alert|cancel).*condomia' | cut -c 1-200 | tail -200 || true
 # Toda la corrida, sin las líneas de cada error: el fallo puede estar al principio.
 adb logcat -d -s Caseta WebRtcAudioRecordExternal:W TestRunner:I NotificationService RingtonePlayer Ringtone:W MediaPlayer:W MediaPlayerNative:W | grep -vE 'TestRunner: +at |granting content' | cut -c 1-200 | tail -600 || true
 if ! grep -qE '^OK \(' resultados/pruebas.txt; then

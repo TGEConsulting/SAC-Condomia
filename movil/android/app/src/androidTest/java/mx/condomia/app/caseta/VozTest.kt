@@ -97,7 +97,7 @@ class VozTest {
         daPase()
         entraLaCaseta()
         contesta()
-        assertNotNull("conecta", texto("Ya puedes hablar|Habla la caseta", 20000))
+        conVoz()
         assertNull("deja de sonar", aviso(Avisos.SONANDO))
         assertNotNull("sigue como llamada en curso", aviso(Avisos.HABLANDO))
         assertTrue("no autoriza al contestar", caseta.respuestas.isEmpty())
@@ -189,7 +189,7 @@ class VozTest {
         daPase(segundos)
         entraLaCaseta()
         contesta()
-        assertNotNull(texto("Ya puedes hablar|Habla la caseta", 20000))
+        conVoz()
         cel.findObject(By.text("Autorizar")).click()
         assertNotNull(texto("Entrada autorizada.*Pueden seguir hablando", 5000))
         SystemClock.sleep(4000)
@@ -231,6 +231,8 @@ class VozTest {
         assertNull("la pantalla de la llamada se quita", texto("Entrada autorizada", 0))
     }
 
+    private fun conVoz() = viendo("sin voz") { assertNotNull("se puede hablar", texto("Ya puedes hablar|Habla la caseta", 20000)) }
+
     private fun abreCondomia() {
         caseta.pagina = "<!doctype html><html><head><title>Condomia</title></head><p>Panel de prueba</p>"
         c.startActivity(Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
@@ -249,7 +251,7 @@ class VozTest {
             cierraLaSala()
         }
         if (bloqueado) contestaEnLaPantalla() else contesta()
-        assertNotNull(texto("Ya puedes hablar|Habla la caseta", 20000))
+        conVoz()
         SystemClock.sleep(4000)
         cel.findObject(By.text("Autorizar")).click()
         assertNotNull(texto("Entrada autorizada", 5000))
@@ -274,7 +276,7 @@ class VozTest {
         daPase()
         entraLaCaseta()
         contesta()
-        assertNotNull(texto("Ya puedes hablar|Habla la caseta", 20000))
+        conVoz()
         cel.sleep()
         SystemClock.sleep(6000)
         assertFalse("la casa sigue en la conversación", sala!!.remoteParticipants.isEmpty())
@@ -294,7 +296,7 @@ class VozTest {
         daPase()
         entraLaCaseta()
         contesta()
-        assertNotNull(texto("Ya puedes hablar|Habla la caseta", 20000))
+        conVoz()
         sala!!.disconnect()
         assertNotNull(texto("La conversación terminó", 10000))
         espera("que suelte el micrófono", 3000) { aviso(Avisos.HABLANDO) == null }
@@ -355,6 +357,23 @@ class VozTest {
         }
     }
 
+    /** Conectada, pero la voz de la casa no sale: entra otra vez y entonces la caseta sí la oye. */
+    @Test
+    fun siLaVozDeLaCasaNoSaleEntraOtraVez() {
+        daPase()
+        entraLaCaseta()
+        VozService.vozSale = { VozService.intentos > 1 && VozService.esperarVoz(it) }
+        try {
+            contesta()
+            espera("el segundo intento", 20000) { VozService.intentos == 2 }
+            conVoz()
+            val recibido = oirALaCasa()
+            espera("que la caseta oiga a la casa", 15000) { recibido.get() > 50 }
+        } finally {
+            VozService.vozSale = VozService::esperarVoz
+        }
+    }
+
     private fun llevarALiveKit(app: Socket) {
         val livekit = Socket("127.0.0.1", 7880)
         thread {
@@ -394,6 +413,7 @@ class VozTest {
     private fun entraLaCaseta() = runBlocking {
         val antes = VozService.hilosDeMicrofono()
         val s = LiveKit.create(c)
+        s.enableMetrics = false // la caseta de verdad es un navegador, que no tiene la falla que se explica en VozService
         sala = s
         s.connect(SERVIDOR, pase("caseta"))
         s.localParticipant.setMicrophoneEnabled(true)

@@ -79,7 +79,7 @@ jobs:
           export FIRMA_ANDROID=$(cat "$RUNNER_TEMP/firma/FIRMA_ANDROID.txt") FIRMA_ANDROID_CLAVE=$(cat "$RUNNER_TEMP/firma/FIRMA_ANDROID_CLAVE.txt")
           echo "::add-mask::$FIRMA_ANDROID_CLAVE"
           bash tienda.sh "$RUNNER_TEMP/tienda"
-          sed -i -E 's/versionCode [0-9]+/versionCode 6/; s/versionName "[0-9.]+"/versionName "0.5.0"/' android/app/build.gradle
+          sed -i -E 's/versionCode [0-9]+/versionCode 7/; s/versionName "[0-9.]+"/versionName "0.5.1"/' android/app/build.gradle
           (cd android && ./gradlew --no-daemon -q :app:assembleRelease -Pabis=x86_64)
           bash firmar.sh android/app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/tienda/directa"
       - uses: actions/upload-artifact@v5

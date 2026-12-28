@@ -9,6 +9,7 @@ import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 import android.util.Log
+import androidx.annotation.VisibleForTesting
 import androidx.core.app.ServiceCompat
 import io.livekit.android.LiveKit
 import io.livekit.android.events.RoomEvent
@@ -16,6 +17,8 @@ import io.livekit.android.events.collect
 import io.livekit.android.room.Room
 import io.livekit.android.room.participant.RemoteParticipant
 import io.livekit.android.room.track.Track
+import java.io.IOException
+import kotlin.coroutines.resume
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -27,6 +30,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import mx.condomia.app.MainActivity
@@ -99,6 +103,9 @@ class VozService : Service() {
     private suspend fun conectar(url: String, pase: String, intento: Int): Boolean {
         ajenos = hilosDeMicrofono()
         val s = LiveKit.create(applicationContext)
+        // Las estadísticas que la librería manda a cada segundo pueden cancelar el envío del micrófono justo cuando empieza, y entonces la
+        // caseta nunca oye a la casa (github.com/livekit/client-sdk-android/issues/1088). Nadie las usa.
+        s.enableMetrics = false
         sala = s
         val eventos = tareas.launch {
             s.events.collect { e ->
@@ -117,6 +124,13 @@ class VozService : Service() {
             s.connect(url, pase)
             if (!sinPermiso) s.localParticipant.setMicrophoneEnabled(!mudo)
             pasarA(Fase.ESPERANDO) // pasa a hablar cuando llega el audio de la caseta
+            // Conectada no quiere decir que la voz de la casa salga. Si no sale, se entra otra vez: la caseta espera. Ya autorizada, la
+            // caseta colgaría; y en el último intento es mejor oír sin ser oído que nada.
+            if (!sinPermiso && intento < INTENTOS && !vozSale(s) && !autorizada) {
+                fase = Fase.CONECTANDO
+                avisar()
+                throw IOException("La voz de la casa no salió")
+            }
             return true
         } catch (e: CancellationException) {
             throw e
@@ -199,6 +213,8 @@ class VozService : Service() {
         const val COLGAR = "colgar"
         private const val INTENTOS = 2
         private const val ENTRA_MS = 8000L
+        /** Lo que se espera a que empiece a salir la voz de la casa. Lo normal es menos de 2 segundos. */
+        private const val SALE_MS = 6000L
         private const val URL = "url"
         private const val PASE = "pase"
         private const val SEGUNDOS = "segundos"
@@ -207,8 +223,16 @@ class VozService : Service() {
         /** Cuántas veces ha intentado conectar la conversación de ahora. */
         @Volatile internal var intentos = 0
             private set
+        /** Si la voz de la casa ya puede llegar al servicio de voz. Las pruebas lo cambian para fingir que no. */
+        @VisibleForTesting
+        internal var vozSale: suspend (Room) -> Boolean = ::esperarVoz
         private var servicio: VozService? = null
         private var oyente: Oyente? = null
+
+        internal suspend fun esperarVoz(s: Room): Boolean = withTimeoutOrNull(SALE_MS) {
+            while (!suspendCancellableCoroutine { k -> s.getPublisherRTCStats { r -> k.resume(r.statsMap.values.any { it.members["dtlsState"] == "connected" }) } }) delay(250)
+            true
+        } ?: false
 
         /** Se llama con la pantalla de la llamada abierta: Android solo presta el micrófono si la persona está viendo la app. */
         @JvmStatic

@@ -51,7 +51,7 @@ Si llegan varias, conviene hacer una función que lo haga completo y dejarlo en 
 
 ## Al publicarla
 
-- Cambiar el aviso «Descarga la app para Android» y `/app/condomia.apk` para que lleven a Google Play. Quien tiene la 0.5.0 descargada recibe la siguiente al entrar una vez a la tienda.
+- Cambiar el aviso «Descarga la app para Android» y `/app/condomia.apk` para que lleven a Google Play. Quien ya la descargó recibe la siguiente al entrar una vez a la tienda.
 - Revisar que el aviso de privacidad y las respuestas de «Seguridad de los datos» sigan diciendo lo mismo cada vez que cambie qué se guarda.
 
 ## Probar la parte web
