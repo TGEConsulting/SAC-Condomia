@@ -362,7 +362,7 @@ class VozTest {
     fun siLaVozDeLaCasaNoSaleEntraOtraVez() {
         daPase()
         entraLaCaseta()
-        VozService.vozSale = { VozService.intentos > 1 && VozService.esperarVoz(it) }
+        VozService.vozSale = { VozService.esperarVoz(it) && VozService.intentos > 1 }
         try {
             contesta()
             espera("el segundo intento", 20000) { VozService.intentos == 2 }

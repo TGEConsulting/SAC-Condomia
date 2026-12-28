@@ -140,7 +140,10 @@ class VozService : Service() {
             if (sala === s) {
                 sala = null
                 val deOtros = ajenos
-                CoroutineScope(Dispatchers.Main).launch { cerrar(s, deOtros) } // aparte: el siguiente intento no espera
+                // Primero sale y luego entra otra vez: si las dos entradas se cruzan, la casa puede quedarse en «Esperando a la caseta» con la
+                // caseta adentro. Liberar la librería sí va aparte, para que el siguiente intento no espere.
+                salir(s)
+                CoroutineScope(Dispatchers.Main).launch { liberar(s, deOtros) }
             }
             return false
         }
@@ -258,9 +261,17 @@ class VozService : Service() {
          * cerrando en otro hilo y no avisa cuándo termina: liberarla a la mitad, o con el micrófono entregando audio, cierra la app entera.
          * Si algo no termina, se queda sin liberar: ocupa un poco de memoria hasta que Android cierre la app, y nadie lo nota.
          */
-        internal suspend fun cerrar(s: Room, ajenos: Set<Thread>) = withContext(NonCancellable) {
+        internal suspend fun cerrar(s: Room, ajenos: Set<Thread>) {
+            salir(s)
+            liberar(s, ajenos)
+        }
+
+        private fun salir(s: Room) {
             soltarMicrofono(s)
             runCatching { s.disconnect() }.onFailure { Log.w(TAG, "No se pudo salir de la conversación", it) }
+        }
+
+        private suspend fun liberar(s: Room, ajenos: Set<Thread>) = withContext(NonCancellable) {
             delay(REPOSO_MS)
             val termino = withTimeoutOrNull(SUELTA_MS) { while ((hilosDeMicrofono() - ajenos).isNotEmpty()) delay(50) }
             if (termino == null) Log.w(TAG, "El micrófono no terminó a tiempo; la voz se queda sin liberar")
