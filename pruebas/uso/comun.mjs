@@ -20,6 +20,10 @@ export const PERSONAS = {
 const uid = (p) => `00000000-0000-4000-8000-${String(Object.keys(PERSONAS).indexOf(p) + 1).padStart(12, "0")}`;
 export let modulos = { uso: true };
 export const ponerModulos = (m) => { modulos = m; };
+/** Celulares con la app, para pruebas/app-android. Solo los lee la llave de servicio. */
+export let celulares = [];
+export const ponerCelulares = (c) => { celulares = c; };
+export const usuario = (p) => uid(p);
 
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
 export function galletas(p) {
@@ -39,7 +43,7 @@ export const supabase = () => new Promise((listo) => {
     const persona = PERSONAS[Object.keys(PERSONAS).find((p) => uid(p) === sub)];
     if (u.pathname === "/auth/v1/user") return persona ? fin(200, { id: sub, aud: "authenticated", role: "authenticated", email: "persona@ejemplo.test", last_sign_in_at: new Date(Date.now() - 3600e3).toISOString(), app_metadata: {}, user_metadata: {}, created_at: "2026-01-01T00:00:00Z" }) : fin(401, { message: "no" });
     const tabla = u.pathname.split("/").pop();
-    const filas = !persona ? [] : tabla === "inscripciones" ? [{ id: sub, ...persona, estado: "activo", condominios: { nombre: "Condominio Demo", estatus: "activo", modulos, logo_ruta: null } }]
+    const filas = tabla === "celulares_app" ? (q.headers.apikey === "servicio" ? celulares : []) : !persona ? [] : tabla === "inscripciones" ? [{ id: sub, ...persona, estado: "activo", condominios: { nombre: "Condominio Demo", estatus: "activo", modulos, logo_ruta: null } }]
       : tabla === "perfiles" ? [{ id: sub, nombre: "Persona de Prueba", es_superadmin: !!persona.superadmin, creado_en: new Date().toISOString() }] : [];
     if (uno) return filas.length ? fin(200, filas[0]) : fin(406, { code: "PGRST116", message: "0 filas", details: "0 rows" });
     fin(200, filas);

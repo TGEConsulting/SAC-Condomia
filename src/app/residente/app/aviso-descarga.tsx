@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ChevronRight, Smartphone } from "lucide-react";
 import { Enlace as Link } from "@/app/enlace";
@@ -28,6 +29,7 @@ const guardado = () => {
  */
 export function AvisoDescarga({ descarga, children }: { descarga: Descarga | null; children: React.ReactNode }) {
   const equipo = useEquipo();
+  const enSuPantalla = usePathname() === "/residente/app"; // ahí ya están el botón y los pasos
   const [modo, setModo] = useState<"nada" | "descargar" | "pasos" | "actualizar">("nada");
 
   useEffect(() => {
@@ -59,59 +61,60 @@ export function AvisoDescarga({ descarga, children }: { descarga: Descarga | nul
   }
 
   if (!descarga) return children;
+  const visible = modo !== "nada" && !enSuPantalla;
   return (
     <>
-      {modo !== "nada" && (
-      <section aria-labelledby="titulo-descarga" className="border-2 border-navy bg-green-soft p-4 text-sm">
-        {modo === "actualizar" && (
-          <>
-            <h2 id="titulo-descarga" className="text-base font-extrabold">Hay una versión nueva de la app</h2>
-            <p className="mt-1">Descárgala e instálala encima de la que tienes. No pierdes nada.</p>
-            <div className="mt-3 flex gap-2">
-              <BotonActualizar className="flex-1" />
-              <button type="button" onClick={cerrar} className={`${BOTON} bg-surface px-3`}>
-                Ahora no
-              </button>
-            </div>
-          </>
-        )}
-        {modo === "descargar" && (
-          <>
-            <h2 id="titulo-descarga" className="text-base font-extrabold">Descarga la app de Condomia para Android</h2>
-            <p className="mt-1">Cuando te llamen de la caseta, tu celular suena como una llamada, aunque esté bloqueado.</p>
-            <div className="mt-3 flex gap-2">
-              <a href={descarga.ruta} download="Condomia.apk" onClick={() => setTimeout(() => setModo("pasos"), 400)} className={`${BOTON} flex-1 bg-green text-tinta-fija`}>
-                Descargar
-              </a>
-              <button type="button" onClick={cerrar} className={`${BOTON} bg-surface px-3`}>
-                Ahora no
-              </button>
-            </div>
-            <p className="mt-2 text-xs text-mute">
-              Pesa {descarga.megas} MB.{" "}
-              <Link href="/residente/app" className="font-semibold underline">
-                Ver los pasos
-              </Link>
-            </p>
-          </>
-        )}
-        {modo === "pasos" && (
-          <>
-            <h2 id="titulo-descarga" className="text-base font-extrabold">Ya se está descargando. Sigue instalarla</h2>
-            <PasosParaInstalar />
-            <div className="mt-3 flex gap-2">
-              <a href={descarga.ruta} download="Condomia.apk" className={`${BOTON} flex-1 bg-surface px-3`}>
-                Descargar otra vez
-              </a>
-              <button type="button" onClick={cerrar} className={`${BOTON} flex-1 bg-green text-tinta-fija`}>
-                Listo
-              </button>
-            </div>
-          </>
-        )}
-      </section>
+      {visible && (
+        <section aria-labelledby="titulo-descarga" className="border-2 border-navy bg-green-soft p-4 text-sm">
+          {modo === "actualizar" && (
+            <>
+              <h2 id="titulo-descarga" className="text-base font-extrabold">Hay una versión nueva de la app</h2>
+              <p className="mt-1">Descárgala e instálala encima de la que tienes. No pierdes nada.</p>
+              <div className="mt-3 flex gap-2">
+                <BotonActualizar className="flex-1" />
+                <button type="button" onClick={cerrar} className={`${BOTON} bg-surface px-3`}>
+                  Ahora no
+                </button>
+              </div>
+            </>
+          )}
+          {modo === "descargar" && (
+            <>
+              <h2 id="titulo-descarga" className="text-base font-extrabold">Descarga la app de Condomia para Android</h2>
+              <p className="mt-1">Cuando te llamen de la caseta, tu celular suena como una llamada, aunque esté bloqueado.</p>
+              <div className="mt-3 flex gap-2">
+                <a href={descarga.ruta} download="Condomia.apk" onClick={() => setTimeout(() => setModo("pasos"), 400)} className={`${BOTON} flex-1 bg-green text-tinta-fija`}>
+                  Descargar
+                </a>
+                <button type="button" onClick={cerrar} className={`${BOTON} bg-surface px-3`}>
+                  Ahora no
+                </button>
+              </div>
+              <p className="mt-2 text-xs text-mute">
+                Pesa {descarga.megas} MB.{" "}
+                <Link href="/residente/app" className="font-semibold underline">
+                  Ver los pasos
+                </Link>
+              </p>
+            </>
+          )}
+          {modo === "pasos" && (
+            <>
+              <h2 id="titulo-descarga" className="text-base font-extrabold">Ya se está descargando. Sigue instalarla</h2>
+              <PasosParaInstalar />
+              <div className="mt-3 flex gap-2">
+                <a href={descarga.ruta} download="Condomia.apk" className={`${BOTON} flex-1 bg-surface px-3`}>
+                  Descargar otra vez
+                </a>
+                <button type="button" onClick={cerrar} className={`${BOTON} flex-1 bg-green text-tinta-fija`}>
+                  Listo
+                </button>
+              </div>
+            </>
+          )}
+        </section>
       )}
-      <div hidden={modo === "descargar" || modo === "pasos"} className="empty:hidden">
+      <div hidden={enSuPantalla || modo === "descargar" || modo === "pasos"} className="empty:hidden">
         {children}
       </div>
     </>

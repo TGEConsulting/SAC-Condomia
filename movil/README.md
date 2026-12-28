@@ -82,6 +82,10 @@ Todos los avisos (llamadas, cobranza, multas, paquetes, comunicados) salen cifra
 
 Para apagarlo basta con quitar la variable de Vercel y volver a publicar: los avisos web siguen como siempre.
 
+## Repartirla
+
+El aviso en Condomia, la firma y las versiones: [docs/APP_ANDROID.md](../docs/APP_ANDROID.md).
+
 El identificador `mx.condomia.app` ya no se puede cambiar después de publicar en Google Play.
 
 ## Antes de las tiendas
