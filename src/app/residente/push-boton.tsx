@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { aceptarAvisos, alCambiarAvisos, appCelular, avisosAceptados, registrarCelular } from "./app-celular";
+import { aceptarAvisos, alCambiarAvisos, appCelular, avisosAceptados, enIphone, registrarCelular } from "./app-celular";
 import { probarAviso, probarTimbreDeApp, quitarSuscripcion } from "./push-acciones";
 import { admiteAvisos, avisosActivos, quitarRegistroLocal, registrarAvisos } from "./push-cliente";
 
@@ -23,7 +23,7 @@ const sinCambios = () => () => {};
 /** Lo que hay que saber antes de activar los avisos de la app para celular. */
 export const AvisosPorGoogle = () => (
   <p className="mt-2 text-xs text-mute">
-    Tus avisos pasan cifrados por Google, que no puede leerlos.{" "}
+    Tus avisos pasan cifrados por {enIphone() ? "Apple" : "Google"}, que no puede leerlos.{" "}
     <Link href="/privacidad" className="font-semibold underline">
       Aviso de privacidad
     </Link>

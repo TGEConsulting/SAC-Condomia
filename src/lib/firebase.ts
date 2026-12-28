@@ -56,9 +56,9 @@ const TAMANO = 2048;
 
 /**
  * Cierra el aviso con las claves del celular, igual que los del navegador (RFC 8291): solo la app lo abre (Cifrado.java). Es la única
- * forma de mandar algo por Firebase. Si no se puede cifrar falla, y el aviso no sale por aquí.
+ * forma de mandar algo por Firebase o por Apple (lib/apns.ts). Si no se puede cifrar falla, y el aviso no sale por ahí.
  */
-function cifrar(datos: DatosDeAviso, c: Destino): string {
+export function cifrar(datos: DatosDeAviso, c: { p256dh: string; auth: string }): string {
   let texto = JSON.stringify(datos);
   for (let cuerpo = datos.cuerpo ?? ""; cuerpo && Buffer.byteLength(texto) > TAMANO; texto = JSON.stringify({ ...datos, cuerpo: `${cuerpo}…` })) {
     cuerpo = cuerpo.slice(0, Math.floor(cuerpo.length * 0.8)); // muy largo: completo está en Condomia

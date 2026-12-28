@@ -1,12 +1,14 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import webpush from "web-push";
+import { esIphone, iphoneConfigurado, mandarAIphone } from "@/lib/apns";
 import { appConfigurada, borrarRegistro, mandarACelular, type DatosDeAviso, type Entrega } from "@/lib/firebase";
 import { adminClient } from "@/lib/supabase/admin";
 import { vozActiva } from "@/lib/voz";
 
 /**
- * Notificaciones push al teléfono: al navegador (Web Push) y a la app de Condomia para celular (lib/firebase.ts).
+ * Notificaciones push al teléfono: al navegador (Web Push) y a la app de Condomia para celular (lib/firebase.ts en Android
+ * y lib/apns.ts en iPhone).
  * Las del navegador se activan solo si existen las llaves VAPID: NEXT_PUBLIC_VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY
  * (y opcionalmente VAPID_SUBJECT).
  * Las notificaciones dentro de la aplicación funcionan siempre, con o sin push.
@@ -27,7 +29,7 @@ function configurar() {
 /** Entrega por push las notificaciones recientes que aún no se han enviado. Devuelve cuántas se entregaron. */
 export async function despacharPush(): Promise<number> {
   const navegador = configurar();
-  const app = appConfigurada() && !!process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const app = (appConfigurada() || iphoneConfigurado()) && !!process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!navegador && !app) return 0;
   const db = adminClient();
   const desde = new Date(Date.now() - 3 * 86400000).toISOString();
@@ -81,13 +83,14 @@ export async function despacharPush(): Promise<number> {
   return entregadas;
 }
 
-/** Los datos de la llamada como los espera la app (movil/android, Llamada.java): todos los valores son texto. */
+/** Los datos de la llamada como los espera la app (movil/android, Llamada.java; movil/ios, Llamada.swift): todos los valores son texto. */
 const datosDeLlamada = (l: { id: string; intento: number; segundos: number; voz: boolean }) => ({ llamada: l.id, intento: String(l.intento), segundos: String(l.segundos), voz: l.voz ? "1" : "0" });
 
 type Celular = { id: string; registro: string; p256dh: string; auth: string };
 
 async function aCelular(c: Celular, datos: DatosDeAviso, segundos: number, soloRevisar = false): Promise<Entrega> {
-  const r = await mandarACelular(c, datos, segundos, soloRevisar);
+  // Apple no tiene cómo revisar sin mandar: si ese iPhone ya no recibe, se sabe con el siguiente aviso.
+  const r = !esIphone(c.registro) ? await mandarACelular(c, datos, segundos, soloRevisar) : soloRevisar ? (iphoneConfigurado() ? "aceptado" : "error") : await mandarAIphone(c, datos, segundos);
   if (r === "sin_registro") await adminClient().from("celulares_app").delete().eq("id", c.id);
   return r;
 }
@@ -98,14 +101,15 @@ async function aCelular(c: Celular, datos: DatosDeAviso, segundos: number, soloR
  */
 export async function olvidarCelulares(): Promise<{ borrados: number; pendientes: number }> {
   const cuentas = { borrados: 0, pendientes: 0 };
-  if (!appConfigurada()) return cuentas;
+  if (!appConfigurada() && !iphoneConfigurado()) return cuentas;
   const db = adminClient();
   const { data, error } = await db.from("celulares_app_por_olvidar").select("registro").order("pedido_en").limit(200);
   if (error) throw new Error(error.message);
   for (let i = 0; i < (data ?? []).length; i += 10) {
     await Promise.all(
       data!.slice(i, i + 10).map(async ({ registro }) => {
-        const listo = (await borrarRegistro(registro)) && !(await db.from("celulares_app_por_olvidar").delete().eq("registro", registro)).error;
+        // Apple no guarda nada que borrar: la app deja de usar sus direcciones al cerrar la sesión.
+        const listo = (esIphone(registro) || (await borrarRegistro(registro))) && !(await db.from("celulares_app_por_olvidar").delete().eq("registro", registro)).error;
         cuentas[listo ? "borrados" : "pendientes"]++;
       }),
     );
@@ -156,7 +160,7 @@ export async function enviarPrueba(s: Suscripcion, segundos = 0): Promise<Result
   return codigo >= 400 && codigo < 429 ? "caducado" : "error";
 }
 
-/** ¿El celular sigue registrado en Firebase? Lo revisa sin mandarle nada. */
+/** ¿El celular sigue registrado? Lo revisa sin mandarle nada. */
 export async function revisarCelular(c: Celular): Promise<ResultadoPrueba> {
   const r = await aCelular(c, { prueba: "1" }, 60, true);
   return r === "aceptado" ? "enviado" : r === "sin_registro" ? "caducado" : "error";

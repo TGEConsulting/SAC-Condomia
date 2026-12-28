@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { after } from "next/server";
 import { contextoRol, type Rol } from "@/lib/contexto";
+import { anterioresDelIphone } from "@/lib/apns";
 import { enviarPrueba, huellaDeAparato, probarCelular, revisarCelular, type ResultadoPrueba } from "@/lib/push";
 import { COOKIE_CELULAR, opcionesCelular } from "@/lib/sesion";
 import { adminClient } from "@/lib/supabase/admin";
@@ -54,6 +55,7 @@ export async function guardarCelular({ registro, modelo, p256dh, auth }: Celular
   if (![registro, p256dh, auth].every((v) => typeof v === "string" && v)) return false;
   const { error } = await supabase.rpc("registrar_celular", { p_registro: registro, p_p256dh: p256dh, p_auth: auth, p_aparato: huellaDeAparato(user.id, modelo) });
   if (error) return false;
+  for (const parecido of anterioresDelIphone(registro)) await adminClient().from("celulares_app").delete().like("registro", parecido).neq("registro", registro);
   // Para dejar de avisarle al cerrar la sesión (app/acciones.ts), aunque la app ya no conteste.
   (await cookies()).set(COOKIE_CELULAR, registro, opcionesCelular);
   return true;

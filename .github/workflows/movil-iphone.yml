@@ -1,0 +1,80 @@
+# Compila la app de iPhone y prueba la llamada de la caseta en un iPhone simulado. No firma ni publica nada, y no usa ninguna cuenta.
+name: App de iPhone
+
+on:
+  push:
+    paths:
+      - "movil/ios/**"
+      - "movil/package*.json"
+      - "movil/capacitor.config.json"
+      - "movil/www/**"
+      - ".github/workflows/movil-iphone.yml"
+    branches-ignore:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: movil-iphone-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  probar:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: movil
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - run: npx cap sync ios
+      - name: Lo que generó Capacitor ya está guardado
+        run: git diff --exit-code -- ios
+      - name: Compilar la versión de tienda, sin firmar
+        working-directory: movil/ios/App
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/tienda" -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO build 2>&1 | tee "$RUNNER_TEMP/tienda.txt" | grep -E "error:|warning: .*(movil/ios|App/)|BUILD" || { tail -60 "$RUNNER_TEMP/tienda.txt"; exit 1; }
+      - name: Compilar para el iPhone simulado
+        working-directory: movil/ios/App
+        run: |
+          set -o pipefail
+          # Solo aquí: la app publicada únicamente habla con condomia.mx, por https.
+          plutil -insert NSAppTransportSecurity -json '{"NSAllowsLocalNetworking":true}' App/Info.plist
+          xcrun simctl list devices available | grep -E "^--|iPhone" | head -30
+          id=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | test("iOS")) | .key as $k | .value[] | select(.name | test("^iPhone")) | {udid, name, v: $k}] | sort_by(.v) | last | .udid')
+          echo "IPHONE=$id" >> "$GITHUB_ENV"
+          xcodebuild -project App.xcodeproj -scheme App -configuration Debug -destination "id=$id" -derivedDataPath "$RUNNER_TEMP/pruebas" -skipPackagePluginValidation build-for-testing 2>&1 | tee "$RUNNER_TEMP/pruebas.txt" | grep -E "error:|BUILD|TEST BUILD" || { tail -60 "$RUNNER_TEMP/pruebas.txt"; exit 1; }
+      # Un servicio de voz local, con sus llaves públicas de prueba, y una Condomia en miniatura.
+      - name: Encender la caseta de prueba
+        run: |
+          brew install livekit
+          mkdir -p ../resultados
+          livekit-server --dev --bind 127.0.0.1 --node-ip 127.0.0.1 > ../resultados/voz.txt 2>&1 &
+          cd ios/pruebas
+          npm install --no-save --no-package-lock --ignore-scripts @livekit/rtc-node@1.2.4 livekit-server-sdk@2.21.0 web-push@3.6.7
+          node caseta.mjs > ../../../resultados/caseta.txt 2>&1 &
+          curl -s --retry 20 --retry-delay 1 --retry-connrefused http://127.0.0.1:8787/panel | head -c 100
+      - name: Probar en el iPhone simulado
+        working-directory: movil/ios/App
+        run: |
+          set -o pipefail
+          xcrun simctl bootstatus "$IPHONE" -b
+          xcodebuild -project App.xcodeproj -scheme App -destination "id=$IPHONE" -derivedDataPath "$RUNNER_TEMP/pruebas" -resultBundlePath "$RUNNER_TEMP/pruebas.xcresult" test-without-building 2>&1 | tee ../../../resultados/pruebas.txt | grep -E "FOTO|MICROFONO|error:|Test Case|Executed|TEST " || { tail -80 ../../../resultados/pruebas.txt; exit 1; }
+      - if: always()
+        run: tail -30 ../resultados/caseta.txt; grep -E "WARN|ERROR" ../resultados/voz.txt | cut -c 1-300 | tail -20 || true
+      - if: always()
+        run: grep -E "Caseta:|CallKit|Fatal|crash" ../resultados/pruebas.txt | cut -c 1-300 | tail -40 || true
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: pruebas-iphone
+          path: resultados
