@@ -155,7 +155,16 @@ try:
     instalar("", codigo)
     alta = re.search(r"firstInstallTime=(.+)", adb(f"dumpsys package {paquete}"))[1].strip()
     print("ok  se instaló la versión", codigo)
-    adb(f"am start -n {paquete}/.MainActivity")
+    # Como lo haría la persona: con el «Abrir» que muestra Android al terminar. Si la app se abriera por fuera antes de
+    # que saliera ese mensaje, quedaría tapada por él.
+    for _ in range(15):
+        boton = next((n for n in pantalla() if n["package"].endswith("packageinstaller") and n["dice"] == "Abrir"), None)
+        if boton:
+            tocar(boton)
+            break
+        time.sleep(1)
+    else:
+        sys.exit("Android no ofreció abrir la app al terminar de instalarla")
     for _ in range(20):
         time.sleep(2)
         if any(re.search(r"contraseña", n["dice"], re.I) for n in pantalla()):
