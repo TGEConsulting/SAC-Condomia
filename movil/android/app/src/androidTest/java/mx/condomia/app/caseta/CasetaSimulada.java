@@ -32,29 +32,15 @@ final class CasetaSimulada implements AutoCloseable {
     volatile int paginasPedidas = 0;
     final List<String> resultados = new CopyOnWriteArrayList<>();
     volatile String porCallar = "";
-    static final boolean DE_UNA_EN_UNA = "1".equals(androidx.test.platform.app.InstrumentationRegistry.getArguments().getString("unaPorUna"));
-    static final ThreadLocal<String> ultima = ThreadLocal.withInitial(() -> "");
     final ServerSocket puerta = new ServerSocket(0, 20, InetAddress.getByName("127.0.0.1"));
 
     CasetaSimulada() throws IOException {
         Thread hilo = new Thread(() -> {
             while (!puerta.isClosed()) {
-                try {
-                    Socket s = puerta.accept();
-                    Runnable t = () -> {
-                        long desde = android.os.SystemClock.elapsedRealtime();
-                        try (Socket uno = s) {
-                            atender(uno);
-                        } catch (IOException e) {
-                            // colgó
-                        }
-                        long ms = android.os.SystemClock.elapsedRealtime() - desde;
-                        if (ms > 1000) android.util.Log.w("Caseta", "DIAG conexión ocupada " + ms + " ms: " + ultima.get());
-                    };
-                    if (DE_UNA_EN_UNA) t.run();
-                    else new Thread(t).start();
+                try (Socket s = puerta.accept()) {
+                    atender(s);
                 } catch (IOException e) {
-                    // Se cerró la puerta.
+                    // Se cerró la puerta o el celular colgó: sigue con la siguiente.
                 }
             }
         });
@@ -74,7 +60,6 @@ final class CasetaSimulada implements AutoCloseable {
             peticion.append(linea).append('\n');
             if (linea.toLowerCase().startsWith("content-length:")) largo = Integer.parseInt(linea.substring(15).trim());
         }
-        ultima.set(peticion.length() == 0 ? "no pidió nada" : peticion.substring(0, peticion.indexOf("\n")));
         for (int i = 0; i < largo; i++) peticion.append((char) in.read());
         boolean responder = peticion.indexOf("POST /api/interfon/responder") == 0;
         if (responder) respuestas.add(peticion.toString());

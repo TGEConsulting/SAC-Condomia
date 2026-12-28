@@ -23,6 +23,7 @@ import android.os.SystemClock;
 import android.service.notification.StatusBarNotification;
 import android.util.Log;
 import android.webkit.CookieManager;
+import android.webkit.WebView;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.uiautomator.By;
@@ -36,9 +37,12 @@ import java.io.FileInputStream;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 import java.util.regex.Pattern;
 import mx.condomia.app.MainActivity;
+import mx.condomia.app.R;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -339,15 +343,6 @@ public class LlamadaTest {
         }
     }
 
-    private void mini(String nombre) {
-        android.graphics.Bitmap foto = in.getUiAutomation().takeScreenshot();
-        android.graphics.Bitmap chica = android.graphics.Bitmap.createScaledBitmap(foto.copy(android.graphics.Bitmap.Config.ARGB_8888, false), 216, 480, true);
-        java.io.ByteArrayOutputStream b = new java.io.ByteArrayOutputStream();
-        chica.compress(android.graphics.Bitmap.CompressFormat.JPEG, 60, b);
-        String t = android.util.Base64.encodeToString(b.toByteArray(), android.util.Base64.NO_WRAP);
-        for (int i = 0; i < t.length(); i += 3000) Log.i("MINI", nombre + " " + i + " " + t.substring(i, Math.min(t.length(), i + 3000)));
-    }
-
     private int claridadDeLaPantalla() {
         android.graphics.Bitmap foto = in.getUiAutomation().takeScreenshot().copy(android.graphics.Bitmap.Config.ARGB_8888, false);
         long suma = 0;
@@ -360,29 +355,26 @@ public class LlamadaTest {
 
     /** Android cierra el motor de la página cuando le falta memoria: la llamada no se puede cortar por eso. */
     @Test
-    public void siSeCierraElMotorDeLaPaginaLaLlamadaSigue() {
+    public void siSeCierraElMotorDeLaPaginaLaLlamadaSigue() throws Exception {
         caseta.pagina = "<!doctype html><html><head><title>Condomia</title></head><p>Panel de prueba</p>";
         Instrumentation.ActivityMonitor abiertas = in.addMonitor(MainActivity.class.getName(), null, false);
         c.startActivity(new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         MainActivity app = (MainActivity) abiertas.waitForActivityWithTimeout(10000);
         assertNotNull(app);
         if (cel.wait(Until.findObject(By.text("Panel de prueba")), 20000) == null) {
+            // Ha fallado dos veces en Android 16 con la página ya cargada, y en 175 repeticiones no volvió a pasar. Esto distingue si la app
+            // la dejó tapada (falla de la app) o si la prueba no la leyó de la pantalla (falla del simulador).
+            foto("falla-pagina");
             StringBuilder que = new StringBuilder("la página no se vio; pedidas a la caseta: " + caseta.paginasPedidas);
-            java.util.concurrent.CountDownLatch dijo = new java.util.concurrent.CountDownLatch(1);
+            CountDownLatch dijo = new CountDownLatch(1);
             in.runOnMainSync(() -> {
-                android.webkit.WebView w = app.getBridge().getWebView();
-                que.append(", va en ").append(w.getUrl()).append(" al ").append(w.getProgress()).append(" %, título ").append(w.getTitle());
-                que.append(", tapada: ").append(app.findViewById(mx.condomia.app.R.id.abriendo_texto) != null).append(", se dibuja: ").append(w.isShown()).append(" ").append(w.getWidth()).append("x").append(w.getHeight());
+                WebView w = app.getBridge().getWebView();
+                que.append(", va en ").append(w.getUrl()).append(" al ").append(w.getProgress()).append(" %, tapada: ").append(app.findViewById(R.id.abriendo_texto) != null).append(", se dibuja: ").append(w.isShown());
                 w.evaluateJavascript("document.visibilityState + ' / ' + document.body.innerText", r -> { que.append(", la página dice ").append(r); dijo.countDown(); });
             });
-            try { dijo.await(5, java.util.concurrent.TimeUnit.SECONDS); } catch (InterruptedException e) { }
-            StringBuilder nodos = new StringBuilder();
-            for (UiObject2 o : cel.findObjects(By.pkg(c.getPackageName()))) nodos.append(o.getClassName()).append("|").append(o.getText()).append("; ");
-            Log.i("DIAG", "nodos: " + nodos);
-            mini("falla");
+            dijo.await(5, TimeUnit.SECONDS);
             if (Build.VERSION.SDK_INT >= 34) in.getUiAutomation().clearCache();
-            Log.i("DIAG", "sin caché: " + (cel.wait(Until.findObject(By.text("Panel de prueba")), 5000) != null));
-            Log.i("DIAG", que.toString());
+            que.append(", al leer otra vez la pantalla se ve: ").append(cel.hasObject(By.text("Panel de prueba")));
             fail(que.toString());
         }
         llega(id, 1, 30);
