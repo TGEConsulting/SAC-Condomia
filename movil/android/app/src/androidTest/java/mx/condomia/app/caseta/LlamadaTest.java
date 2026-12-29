@@ -517,7 +517,8 @@ public class LlamadaTest {
     /** Los Excel de Condomia se bajan con la sesión de la app, con su nombre, a las descargas del celular. */
     @Test
     public void losArchivosDeCondomiaSeDescargan() throws Exception {
-        CookieManager.getInstance().setCookie(caseta.base(), "sb-prueba-auth-token=vieja");
+        // Con vigencia, como la de Condomia: al cerrarse una pantalla anterior, Capacitor borra las que no la tienen.
+        CookieManager.getInstance().setCookie(caseta.base(), "sb-prueba-auth-token=vieja; Max-Age=3600");
         caseta.pagina = "<!doctype html><html><head><title>Condomia</title><meta name='viewport' content='width=device-width, initial-scale=1'></head><p>Reportes</p><a style='display:block;font-size:40px;padding:120px 20px' href='/archivo'>Bajar Excel</a><script>document.querySelector('a').addEventListener('click', () => navigator.sendBeacon('/resultado', 'clic'))</script>";
         c.startActivity(new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         UiObject2 enlace = cel.wait(Until.findObject(By.text("Bajar Excel")), 20000);

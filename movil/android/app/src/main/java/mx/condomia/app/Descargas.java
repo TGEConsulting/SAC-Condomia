@@ -14,10 +14,14 @@ import android.provider.MediaStore;
 import android.util.Log;
 import android.webkit.CookieManager;
 import android.webkit.URLUtil;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
 import android.widget.Toast;
 import androidx.annotation.VisibleForTesting;
 import androidx.core.content.FileProvider;
+import com.getcapacitor.Bridge;
+import com.getcapacitor.BridgeWebViewClient;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -65,14 +69,45 @@ final class Descargas {
         });
     }
 
-    private static Uri bajar(Activity a, String url, String agente) throws IOException {
+    /**
+     * En un motor de páginas viejo (el de fábrica de Android 11) Capacitor pide él cada página para meterle lo de la app, y entrega también
+     * los archivos como si fueran texto. Aquí se le devuelven al motor, que los trata como descarga. En los nuevos no hace nada.
+     */
+    static BridgeWebViewClient cliente(Bridge puente) {
+        return new BridgeWebViewClient(puente) {
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView pagina, WebResourceRequest pide) {
+                WebResourceResponse r = super.shouldInterceptRequest(pagina, pide);
+                String url = pide.getUrl().toString();
+                if (r == null || !pide.isForMainFrame() || !url.startsWith(Servidor.base() + "/")) return r;
+                try {
+                    HttpURLConnection c = conectar(url, pide.getRequestHeaders().get("User-Agent"));
+                    c.setRequestMethod("HEAD");
+                    boolean archivo = c.getResponseCode() == 200 && (String.valueOf(c.getHeaderField("Content-Disposition")).startsWith("attachment") || "application/pdf".equals(c.getContentType()));
+                    c.disconnect();
+                    if (!archivo) return r;
+                    if (r.getData() != null) r.getData().close();
+                    return null;
+                } catch (IOException e) {
+                    return r;
+                }
+            }
+        };
+    }
+
+    private static HttpURLConnection conectar(String url, String agente) throws IOException {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
         c.setInstanceFollowRedirects(false); // una redirección sería iniciar sesión: no es el archivo
         c.setConnectTimeout(15_000);
         c.setReadTimeout(60_000);
-        c.setRequestProperty("User-Agent", agente);
+        if (agente != null) c.setRequestProperty("User-Agent", agente);
         String sesion = CookieManager.getInstance().getCookie(Servidor.base());
         if (sesion != null) c.setRequestProperty("Cookie", sesion);
+        return c;
+    }
+
+    private static Uri bajar(Activity a, String url, String agente) throws IOException {
+        HttpURLConnection c = conectar(url, agente);
         try {
             if (c.getResponseCode() != 200) throw new IOException("Respuesta " + c.getResponseCode());
             String disposicion = c.getHeaderField("Content-Disposition");

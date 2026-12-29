@@ -38,6 +38,7 @@ public class MainActivity extends BridgeActivity {
         if (getBridge() != null) {
             getBridge().addWebViewListener(siSeCaeLaPagina);
             abrir();
+            getBridge().setWebViewClient(Descargas.cliente(getBridge()));
             Descargas.atender(this, getBridge().getWebView());
         }
         if (savedInstanceState == null) abrirRuta(getIntent());

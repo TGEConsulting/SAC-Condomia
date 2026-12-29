@@ -87,13 +87,14 @@ final class CasetaSimulada implements AutoCloseable {
             tardaPagina = 0;
             android.os.SystemClock.sleep(espera);
         }
-        boolean archivo = peticion.indexOf("GET /archivo") == 0;
+        boolean preguntan = peticion.indexOf("HEAD /archivo") == 0;
+        boolean archivo = preguntan || peticion.indexOf("GET /archivo") == 0;
         if (archivo) {
             archivos.add(peticion.toString());
             boolean conSesion = peticion.indexOf("sb-prueba-auth-token=vieja") > 0;
             byte[] datos = "PK de mentira".getBytes(StandardCharsets.UTF_8);
             s.getOutputStream().write(((conSesion ? "HTTP/1.1 200 OK" : "HTTP/1.1 307 Temporary Redirect\r\nLocation: /login") + "\r\nContent-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\r\nContent-Disposition: attachment; filename=\"a.xlsx\"; filename*=UTF-8''Cobranza%20de%20diciembre%20n%C3%BAm.%201.xlsx\r\nConnection: close\r\nContent-Length: " + datos.length + "\r\n\r\n").getBytes(StandardCharsets.UTF_8));
-            s.getOutputStream().write(datos);
+            if (!preguntan) s.getOutputStream().write(datos);
             return;
         }
         if (peticion.indexOf("GET /api/interfon/suena") == 0) preguntas.add(peticion.substring(0, peticion.indexOf("\n")));
