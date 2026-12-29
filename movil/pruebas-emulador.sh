@@ -5,7 +5,6 @@ api=$1
 apks=$2
 sdk=${ANDROID_HOME:?Falta el SDK de Android}
 bin=$sdk/cmdline-tools/latest/bin
-imagen="system-images;android-$api;google_apis;x86_64"
 paquete=mx.condomia.app.prueba
 export PATH="$sdk/platform-tools:$sdk/emulator:$bin:$PATH"
 export ANDROID_AVD_HOME=$HOME/.android/avd # sin esto, avdmanager y emulator pueden usar carpetas distintas
@@ -21,6 +20,10 @@ estado_del_sonido() {
 }
 
 yes | sdkmanager --licenses >/dev/null || true
+# Desde Android 17 la imagen se llama distinto (37.0) y viene con páginas de memoria de 16 KB.
+imagen=$(sdkmanager --list 2>/dev/null | grep -oE "system-images;android-$api(\.0)?;google_apis(_ps16k)?;x86_64" | sort -u | head -1 || true)
+[ -n "$imagen" ] || { echo "No hay imagen de Android $api"; sdkmanager --list 2>/dev/null | grep -oE "system-images;android-3[6-9][^ ]*" | sort -u; exit 1; }
+echo "Imagen: $imagen"
 sdkmanager --install emulator platform-tools "$imagen" >/dev/null
 echo no | avdmanager create avd --force --name caseta --package "$imagen" --device pixel_6 >/dev/null
 emulator -avd caseta -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none >resultados/emulador.txt 2>&1 &

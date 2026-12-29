@@ -121,6 +121,8 @@ public class LlamadaTest {
         espera("que se encienda la pantalla", 8000, () -> c.getSystemService(PowerManager.class).isInteractive());
         assertNotNull("la pantalla de la llamada", cel.wait(Until.findObject(By.text("Autorizar").enabled(true)), 8000));
         espera("el tono con la pantalla abierta", 8000, this::sonandoTono); // puede empezar un momento después que la pantalla
+        SystemClock.sleep(6000);
+        assertTrue("sigue sonando sobre el bloqueo", sonandoTono());
         foto("2-bloqueado");
         CookieManager.getInstance().setCookie(caseta.base(), "sb-prueba-auth-token=vieja");
         cel.findObject(By.text("Autorizar")).click();
@@ -142,6 +144,9 @@ public class LlamadaTest {
         llega(id, 1, 30);
         UiObject2 si = cel.wait(Until.findObject(By.text("Autorizar").enabled(true)), 10000);
         assertNotNull("la llamada se ve sobre el bloqueo con clave", si);
+        espera("el tono sobre el bloqueo con clave", 8000, this::sonandoTono);
+        SystemClock.sleep(6000);
+        assertTrue("sigue sonando", sonandoTono());
         si.click();
         SystemClock.sleep(3000);
         foto("4-pide-desbloquear");
@@ -395,13 +400,71 @@ public class LlamadaTest {
             llega(id, 1, 30);
             espera("el aviso", 5000, () -> hayAviso(Avisos.SONANDO));
             SystemClock.sleep(1000);
-            assertFalse("todavía sin tono", sonandoTono());
+            if (Tono.loPoneLaApp()) assertTrue("suena desde el principio, aunque Android calle los avisos", sonandoTono() && TimbreService.tonoPropio());
+            else assertFalse("todavía sin tono", sonandoTono());
         } finally {
             orden("cmd statusbar send-disable-flag none");
         }
-        espera("el tono en el segundo intento", 8000, this::sonandoTono);
+        espera("el tono, a más tardar en el segundo intento", 8000, this::sonandoTono);
         SystemClock.sleep(4000);
         assertTrue("sigue sonando", sonandoTono());
+    }
+
+    /** Android nunca pone el tono, con el celular bloqueado: lo pone la app, y se calla igual que siempre. */
+    @Test
+    public void siAndroidNuncaPoneElTonoLoPoneLaApp() throws Exception {
+        apagar();
+        orden("cmd statusbar send-disable-flag notification-alerts");
+        try {
+            llega(id, 1, 30);
+            assertNotNull("la pantalla de la llamada", cel.wait(Until.findObject(By.text("Autorizar").enabled(true)), 10000));
+            espera("el tono que pone la app", 10000, this::sonandoTono);
+            assertTrue("lo puso la app", TimbreService.tonoPropio());
+            SystemClock.sleep(6000);
+            assertTrue("sigue sonando", sonandoTono());
+            TimbreService.terminar(id);
+            calladoYa();
+        } finally {
+            orden("cmd statusbar send-disable-flag none");
+        }
+    }
+
+    /** En No molestar no suena, tampoco por cuenta de la app, y la pantalla dice por qué. */
+    @Test
+    public void enNoMolestarNoSuenaYDicePorQue() throws Exception {
+        orden("cmd notification set_dnd on");
+        try {
+            espera("No molestar", 5000, () -> Tono.motivo(c) == Tono.Motivo.NO_MOLESTAR);
+            apagar();
+            llega(id, 1, 30);
+            espera("el aviso", 5000, () -> hayAviso(Avisos.SONANDO));
+            SystemClock.sleep(7000);
+            assertFalse("respeta No molestar", sonandoTono());
+            assertFalse(TimbreService.tonoPropio());
+            assertTrue("lo recuerda para «Timbre de la caseta»", String.valueOf(Tono.ultima(c)).contains("No molestar"));
+        } finally {
+            orden("cmd notification set_dnd off");
+        }
+        espera("que termine No molestar", 5000, () -> Tono.motivo(c) == null);
+    }
+
+    /** Lo que ve quien abre «Timbre de la caseta»: el volumen, qué pasó la última vez, y por qué no sonaría. */
+    @Test
+    public void losAjustesDicenSiVaASonar() {
+        c.startActivity(new Intent(c, AjustesTimbreActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        assertNotNull(cel.wait(Until.findObject(By.textContains("de volumen")), 8000));
+        foto("8-timbre");
+        cel.pressHome();
+        orden("cmd notification set_dnd on");
+        try {
+            espera("No molestar", 5000, () -> Tono.motivo(c) == Tono.Motivo.NO_MOLESTAR);
+            c.startActivity(new Intent(c, AjustesTimbreActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+            assertNotNull(cel.wait(Until.findObject(By.textContains("No molestar")), 8000));
+            assertNotNull(cel.findObject(By.text("Revisar el sonido")));
+            foto("9-timbre-no-molestar");
+        } finally {
+            orden("cmd notification set_dnd off");
+        }
     }
 
     private void llega(String llamada, int intento, int segundos) {

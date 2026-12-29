@@ -4,7 +4,7 @@ Envuelve condomia.mx y agrega lo que la web no puede: que la llamada de la caset
 
 ## Qué hace la llamada en Android
 
-- Suena y vibra seguido con el tono de llamada del celular, y respeta silencio y No molestar.
+- Suena y vibra seguido con el tono de Condomia (`res/raw/timbre.ogg`, el mismo de la página), y respeta silencio y No molestar.
 - Con el celular bloqueado, enciende la pantalla y se abre completa, con **Autorizar** y **No autorizar**. Con el celular en uso sale arriba, con **Rechazar** y **Contestar**.
 - **Contestar** calla el timbre y, si la caseta tiene voz, abre la conversación; sin voz, solo abre la pantalla. Nunca autoriza la entrada. **Rechazar** solo calla ese celular: no le responde a la caseta.
 - Al hablar se puede silenciar el micrófono, colgar, y autorizar o no sin colgar antes. Al autorizar siguen hablando hasta que alguien cuelgue; al no autorizar se corta. Sigue con la pantalla apagada y dura 3 minutos como máximo. Quitar Condomia de las apps recientes también cuelga. No se graba.
@@ -24,6 +24,7 @@ Capacitor 9 abre `https://condomia.mx/panel`; la llamada es código propio de An
 | `Permisos` | Qué permisos hay y cuáles faltan |
 | `TimbreService` | Hace sonar la llamada y la calla. Vive lo que dura la llamada |
 | `Avisos` | La notificación de llamada y su sonido |
+| `Tono` | Comprueba que el tono se oiga, dice por qué no y lo pone si Android lo calló |
 | `LlamadaActivity` | La pantalla para responder |
 | `VozService` | La conversación, con la librería de LiveKit. Usa el micrófono desde que se contesta hasta que se cuelga |
 | `Servidor` | Las rutas de Condomia: `/api/interfon/suena`, `/api/interfon/responder` y `/api/interfon/voz` |
@@ -31,11 +32,11 @@ Capacitor 9 abre `https://condomia.mx/panel`; la llamada es código propio de An
 
 La documentación de Capacitor dice que `server.url` no está pensado para producción. Se usa porque las pantallas de Condomia se arman en el servidor y no se pueden empacar dentro de la app; es el riesgo principal en la revisión de Apple.
 
-El tono lo pone la notificación, no un reproductor: desde Android 17 una app no puede reproducir audio por su cuenta en segundo plano sin más permisos.
+El tono lo pone la notificación. `Tono` comprueba cada 3 segundos si se oye; si Android lo calló y el celular no está en silencio, lo pone la app. Desde Android 17 una app solo puede hacerlo con su pantalla a la vista, que es el caso con el celular bloqueado. «Timbre de la caseta» dice el volumen, por qué no sonaría y qué pasó en la última llamada; eso se guarda solo en el celular.
 
 ## Compilar y probar
 
-`.github/workflows/movil-android.yml` compila en cada cambio de esta carpeta y corre las pruebas en emuladores de Android 11, 14 y 16: `LlamadaTest`, contra una caseta simulada dentro del propio aparato, y `VozTest`, con una conversación real contra un LiveKit de prueba. `movil/pruebas-emulador.sh` explica un ajuste que necesita el emulador de Android 11. En una computadora con Android Studio y Node 24:
+`.github/workflows/movil-android.yml` compila en cada cambio de esta carpeta y corre las pruebas en emuladores de Android 11, 14, 16 y 17: `LlamadaTest`, contra una caseta simulada dentro del propio aparato, y `VozTest`, con una conversación real contra un LiveKit de prueba. `movil/pruebas-emulador.sh` explica un ajuste que necesita el emulador de Android 11. En una computadora con Android Studio y Node 24:
 
 ```bash
 cd movil

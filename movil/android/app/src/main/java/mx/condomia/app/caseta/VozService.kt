@@ -190,10 +190,15 @@ class VozService : Service() {
         // Si todavía se estaba conectando, se espera a que pare antes de cerrar.
         val pendiente = conexion
         val deOtros = ajenos
+        val c = applicationContext
         CoroutineScope(Dispatchers.Main.immediate).launch {
             soltarMicrofono(s) // de inmediato
             pendiente?.cancelAndJoin()
-            cerrar(s, deOtros)
+            salir(s)
+            delay(1000) // la librería regresa el sonido a lo normal en otro hilo
+            Tono.soltarLlamada(c)
+            liberar(s, deOtros)
+            Tono.soltarLlamada(c)
         }
     }
 
@@ -280,6 +285,9 @@ class VozService : Service() {
 
         @JvmStatic
         fun activa(l: Llamada): Boolean = servicio?.llamada?.clave() == l.clave()
+
+        @JvmStatic
+        fun hablando(): Boolean = servicio != null
 
         /** Si la casa ya autorizó en esta conversación. */
         @JvmStatic

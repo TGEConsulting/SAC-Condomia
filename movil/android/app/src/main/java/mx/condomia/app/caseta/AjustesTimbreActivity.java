@@ -15,6 +15,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+import mx.condomia.app.BuildConfig;
 import mx.condomia.app.R;
 
 /** Revisa los permisos que necesita la llamada y deja oírla con la app cerrada, sin que nadie llame de la caseta. */
@@ -39,6 +40,7 @@ public class AjustesTimbreActivity extends AppCompatActivity {
     protected void onCreate(Bundle guardado) {
         super.onCreate(guardado);
         setContentView(R.layout.ajustes_timbre);
+        Avisos.crearCanales(this); // para que su sonido ya aparezca en los ajustes de Android
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.raiz), (v, todo) -> {
             Insets i = todo.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
             int m = getResources().getDimensionPixelSize(R.dimen.margen);
@@ -63,6 +65,19 @@ public class AjustesTimbreActivity extends AppCompatActivity {
         findViewById(R.id.activar_pantalla).setVisibility(Permisos.pantallaCompleta(this) ? View.GONE : View.VISIBLE);
         findViewById(R.id.probar).setEnabled(avisos);
         ((TextView) findViewById(R.id.permisos)).setText(Permisos.todos(this) ? R.string.permisos_listos : R.string.permisos_faltan);
+        sonido();
+    }
+
+    /** Qué tan fuerte sonaría ahora, o por qué no. Y qué pasó la última vez. */
+    private void sonido() {
+        Tono.Motivo motivo = Tono.motivo(this);
+        ((TextView) findViewById(R.id.sonido)).setText(motivo == null ? getString(R.string.volumen_del_timbre, Tono.volumen(this)) : getString(motivo.texto));
+        View revisar = findViewById(R.id.revisar_sonido);
+        revisar.setVisibility(motivo == null || motivo == Tono.Motivo.OTRA_LLAMADA ? View.GONE : View.VISIBLE);
+        if (motivo != null) revisar.setOnClickListener(v -> startActivity(Tono.ajustes(this, motivo)));
+        String ultima = Tono.ultima(this);
+        ((TextView) findViewById(R.id.ultima)).setText(ultima == null ? "" : ultima);
+        ((TextView) findViewById(R.id.version)).setText(getString(R.string.version, BuildConfig.VERSION_NAME, Build.MODEL, Build.VERSION.RELEASE));
     }
 
     private void pedirAvisos() {

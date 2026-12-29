@@ -102,7 +102,8 @@ public class LlamadaActivity extends AppCompatActivity implements TimbreService.
             hablar.setText(R.string.contestar_y_hablar);
             ((TextView) findViewById(R.id.titulo)).setText(llamada.titulo);
             ((TextView) findViewById(R.id.cuerpo)).setText(llamada.cuerpo);
-            estado.setText("");
+            Tono.Motivo motivo = Tono.motivo(this);
+            estado.setText(motivo == null ? "" : getString(motivo.texto)); // si no suena, que se sepa por qué
             botones(false);
             reloj.postDelayed(() -> { if (!respondiendo) botones(true); }, ANTES_DE_TOCAR_MS);
         }
@@ -259,6 +260,11 @@ public class LlamadaActivity extends AppCompatActivity implements TimbreService.
     }
 
     @Override
+    public boolean seVe() {
+        return getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED);
+    }
+
+    @Override
     public void termino(Llamada l, TimbreService.Fin fin) {
         if (llamada == null || !l.clave().equals(llamada.clave()) || respondiendo || contestando) return;
         switch (fin) {
@@ -280,8 +286,7 @@ public class LlamadaActivity extends AppCompatActivity implements TimbreService.
     private void terminarCon(Llamada esta, int texto) {
         mostrarFinal(getString(texto));
         reloj.postDelayed(() -> {
-            boolean seVe = getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED);
-            if (!seVe || getSystemService(KeyguardManager.class).isKeyguardLocked()) finish();
+            if (!seVe() || getSystemService(KeyguardManager.class).isKeyguardLocked()) finish();
             else abrirCondomia(esta);
         }, PARA_LEER_MS);
     }
