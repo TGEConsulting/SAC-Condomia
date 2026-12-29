@@ -116,7 +116,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        android: [30, 34, 36]
+        android: [30, 34, 36, 37]
     steps:
       - uses: actions/checkout@v5
         with:

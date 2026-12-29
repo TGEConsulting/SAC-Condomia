@@ -1,14 +1,9 @@
 package mx.condomia.app.caseta;
 
-import android.app.NotificationChannel;
-import android.app.NotificationManager;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
-import android.media.AudioAttributes;
-import android.media.AudioManager;
-import android.media.RingtoneManager;
 import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
@@ -39,11 +34,15 @@ public class TimbreService extends Service {
 
     interface Oyente {
         void termino(Llamada llamada, Fin fin);
+
+        /** La pantalla de la llamada está a la vista. */
+        boolean seVe();
     }
 
     private static final long CADA_MS = 2000;
     /** Lo que tarda el tono en empezar, con margen: Android 16 lo retrasa 0.7 segundos a propósito. */
     private static final long REVISAR_TONO_MS = 3000;
+    private static final int REVISIONES = 3;
     private static final String TAG = "Caseta";
 
     /** Solo se tocan desde el hilo principal. */
@@ -58,6 +57,7 @@ public class TimbreService extends Service {
     private PowerManager.WakeLock despierto;
     /** La persona ya la está viendo: no hay que volver a poner el tono. */
     private boolean callada;
+    private final Tono tono = new Tono();
 
     /** Hace sonar una llamada recién llegada. Desde un aviso urgente, Android lo permite aunque la app esté cerrada. */
     static void sonar(Context c, Llamada l) {
@@ -106,6 +106,7 @@ public class TimbreService extends Service {
     static void callar(Llamada l) {
         if (servicio == null || !activa(l)) return;
         servicio.callada = true;
+        servicio.tono.quitar();
         servicio.enPrimerPlano(false);
     }
 
@@ -160,13 +161,14 @@ public class TimbreService extends Service {
         }
         actual = l;
         callada = false;
+        tono.quitar();
         reloj.removeCallbacksAndMessages(null);
         despierto.acquire(Math.max(1, l.venceEn - ahora()) + 5000);
         int espera = intent.getIntExtra(ESPERA, 0);
-        if (espera == 0) timbrar(l, 3);
+        if (espera == 0) timbrar(l);
         else {
             enPrimerPlano(false);
-            reloj.postDelayed(() -> timbrar(l, 3), espera * 1000L);
+            reloj.postDelayed(() -> timbrar(l), espera * 1000L);
         }
         reloj.postDelayed(() -> acabar(Fin.PERDIDA), Math.max(0, l.venceEn - ahora()));
         if (!l.prueba) preguntar(l);
@@ -174,38 +176,36 @@ public class TimbreService extends Service {
     }
 
     /**
-     * Pone el tono y comprueba que de verdad se oiga. Desde Android 15, si una app avisó varias veces en poco tiempo, el sistema
-     * calla la siguiente aunque sea una llamada (enfriamiento de notificaciones), y recién terminada otra llamada solo da un
-     * pitido. Entonces se publica otra vez el mismo aviso, sin quitarlo, para que los botones no se muevan
-     * cuando la persona va a tocarlos. Si el tono apenas venía en camino, publicarlo de nuevo no lo interrumpe.
+     * Pone el tono y comprueba que de verdad se oiga, varias veces: también si empezó y algo lo cortó. Desde Android 15, si una app avisó
+     * varias veces en poco tiempo, el sistema calla la siguiente aunque sea una llamada (enfriamiento de notificaciones). Si no se oye y
+     * el celular no está en silencio, el tono lo pone la app. Donde Android no la deja (17, con la pantalla de la llamada cerrada), se
+     * publica otra vez el mismo aviso, sin quitarlo, para que los botones no se muevan cuando la persona va a tocarlos.
      */
-    private void timbrar(Llamada l, int reintentos) {
+    private void timbrar(Llamada l) {
         if (!activa(l) || callada) return;
         enPrimerPlano(true);
-        if (reintentos == 0) return;
-        reloj.postDelayed(() -> {
-            if (!activa(l) || callada || !debeOirse() || seOye()) return;
-            Log.w(TAG, "El tono no empezó; se intenta otra vez");
-            timbrar(l, reintentos - 1);
-        }, REVISAR_TONO_MS);
+        reloj.postDelayed(() -> revisarTono(l, REVISIONES), REVISAR_TONO_MS);
     }
 
-    /** No, si la persona tiene el celular en silencio o en No molestar, o quitó el tono: ahí callar es lo correcto. */
-    private boolean debeOirse() {
-        AudioManager audio = getSystemService(AudioManager.class);
-        NotificationManager nm = getSystemService(NotificationManager.class);
-        NotificationChannel canal = nm.getNotificationChannel(Avisos.CANAL_LLAMADA);
-        return audio.getMode() == AudioManager.MODE_NORMAL // en una llamada telefónica Android solo da un aviso corto
-            && audio.getRingerMode() == AudioManager.RINGER_MODE_NORMAL
-            && audio.getStreamVolume(AudioManager.STREAM_RING) > 0
-            && nm.getCurrentInterruptionFilter() == NotificationManager.INTERRUPTION_FILTER_ALL
-            && canal != null && canal.getImportance() >= NotificationManager.IMPORTANCE_DEFAULT && canal.getSound() != null
-            && RingtoneManager.getActualDefaultRingtoneUri(this, RingtoneManager.TYPE_RINGTONE) != null;
+    private void revisarTono(Llamada l, int quedan) {
+        if (!activa(l) || callada || quedan == 0) return;
+        Tono.Motivo motivo = Tono.motivo(this);
+        if (Tono.seOye(this)) {
+            Tono.anotar(this, tono.puesto() ? R.string.sono_por_la_app : R.string.sono);
+        } else if (motivo != null) {
+            Tono.anotar(this, motivo.texto); // callar es lo que la persona pidió
+        } else {
+            Log.w(TAG, "No se oye el tono; se pone otra vez");
+            Tono.anotar(this, R.string.no_se_oyo);
+            if (Build.VERSION.SDK_INT < 37 || (oyente != null && oyente.seVe())) tono.poner(this);
+            else enPrimerPlano(true);
+        }
+        reloj.postDelayed(() -> revisarTono(l, quedan - 1), REVISAR_TONO_MS);
     }
 
-    private boolean seOye() {
-        return getSystemService(AudioManager.class).getActivePlaybackConfigurations().stream()
-            .anyMatch((p) -> p.getAudioAttributes().getUsage() == AudioAttributes.USAGE_NOTIFICATION_RINGTONE);
+    /** La app tuvo que poner el tono. Para las pruebas. */
+    static boolean tonoPropio() {
+        return servicio != null && servicio.tono.puesto();
     }
 
     /** Cambia entre el aviso que suena y el que no. Android quita el anterior al cambiar de identificador. */
@@ -245,6 +245,7 @@ public class TimbreService extends Service {
         actual = null;
         atender(l);
         reloj.removeCallbacksAndMessages(null);
+        tono.quitar();
         stopForeground(STOP_FOREGROUND_REMOVE);
         if (fin == Fin.PERDIDA && !l.prueba) Avisos.avisarPerdida(this, l);
         avisar(l, fin);
@@ -274,6 +275,7 @@ public class TimbreService extends Service {
     @Override
     public void onDestroy() {
         reloj.removeCallbacksAndMessages(null);
+        tono.quitar();
         red.shutdownNow();
         if (despierto.isHeld()) despierto.release();
         if (servicio == this) {

@@ -6,6 +6,7 @@ import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
+import android.media.AudioManager
 import android.os.Build
 import android.os.SystemClock
 import android.util.Base64
@@ -300,6 +301,27 @@ class VozTest {
         sala!!.disconnect()
         assertNotNull(texto("La conversación terminó", 10000))
         espera("que suelte el micrófono", 3000) { aviso(Avisos.HABLANDO) == null }
+    }
+
+    /** Recién terminada una conversación, la siguiente visita también suena, con el celular bloqueado. */
+    @Test
+    fun despuesDeHablarLaSiguienteLlamadaSuena() {
+        autorizaHablando()
+        sala!!.disconnect()
+        espera("que suelte el micrófono", 10000) { aviso(Avisos.HABLANDO) == null }
+        val audio = c.getSystemService(AudioManager::class.java)
+        espera("que Android deje de estar en llamada", 10000) { audio.mode == AudioManager.MODE_NORMAL }
+        cel.sleep()
+        SystemClock.sleep(3000)
+        val otra = UUID.randomUUID().toString()
+        AvisosService.atender(c, mapOf("llamada" to otra, "intento" to "1", "segundos" to "40", "titulo" to "Llaman de la caseta", "cuerpo" to "Otra visita", "voz" to "1"))
+        try {
+            espera("el tono de la segunda llamada", 10000) { Tono.seOye(c) }
+            SystemClock.sleep(6000)
+            assertTrue("sigue sonando", Tono.seOye(c))
+        } finally {
+            TimbreService.terminar(otra)
+        }
     }
 
     @Test
