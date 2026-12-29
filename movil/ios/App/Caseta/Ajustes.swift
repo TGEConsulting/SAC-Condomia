@@ -38,8 +38,8 @@ struct Ajustes: View {
     }
 
     private func revisar() async {
-        avisos = await Avisador.permitidos()
         microfono = AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
+        avisos = await Avisador.permitidos() // esta respuesta puede tardar
     }
 
     private func probar() {

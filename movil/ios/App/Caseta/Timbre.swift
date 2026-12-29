@@ -372,8 +372,13 @@ extension Timbre: CXProviderDelegate {
     }
 
     nonisolated func provider(_: CXProvider, perform a: CXEndCallAction) {
-        MainActor.assumeIsolated { seColgo(a.callUUID) }
         a.fulfill()
+        #if targetEnvironment(simulator)
+        // El iPhone simulado no tiene pantalla de llamadas: cuelga cada una apenas la acepta, sin que nadie toque nada.
+        MainActor.assumeIsolated { anotar("el simulador colgó") }
+        #else
+        MainActor.assumeIsolated { seColgo(a.callUUID) }
+        #endif
     }
 
     nonisolated func provider(_: CXProvider, perform a: CXSetMutedCallAction) {

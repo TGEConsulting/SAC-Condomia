@@ -90,7 +90,8 @@ final class LlamadaPruebas: XCTestCase {
         timbre.sonar(l) { listo.fulfill() }
         await fulfillment(of: [listo], timeout: 10)
         try await Task.sleep(for: .seconds(1))
-        XCTAssertEqual(timbre.suenan, [l], "sigue sonando: CallKit no la rechazó")
+        XCTAssertEqual(timbre.rastro.first { $0.hasPrefix("CallKit") }, "CallKit: suena")
+        XCTAssertEqual(timbre.suenan, [l])
     }
 
     func testUnAvisoCifradoSuenaUnaSolaVez() async throws {
@@ -207,7 +208,10 @@ final class LlamadaPruebas: XCTestCase {
 
 extension Galletas {
     static func poner(_ nombre: String, _ valor: String) async {
+        let almacen = WKWebsiteDataStore.default().httpCookieStore
+        // La que puso el servidor en otra prueba es HttpOnly: no se deja cambiar por una que no lo es.
+        for g in await almacen.allCookies() where g.name == nombre { await almacen.deleteCookie(g) }
         let g = HTTPCookie(properties: [.name: nombre, .value: valor, .domain: "127.0.0.1", .path: "/", .expires: Date(timeIntervalSinceNow: 3600)])!
-        await WKWebsiteDataStore.default().httpCookieStore.setCookie(g)
+        await almacen.setCookie(g)
     }
 }

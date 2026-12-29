@@ -24,16 +24,22 @@ final class PaginaPruebas: XCTestCase {
     }
 
     func testLaPaginaReconoceLaApp() async throws {
+        let empezo = Date()
+        let va = { (que: String) in print("RASTRO página \(que) \(Int(Date().timeIntervalSince(empezo))) s, estado \(UIApplication.shared.applicationState.rawValue)") }
         let nombre = try await correr("return window.Capacitor.getPlatform()") as? String
         XCTAssertEqual(nombre, "ios")
+        va("plataforma")
         let e = try await correr("return await window.Capacitor.Plugins.Caseta.estado()") as? [String: Any]
+        va("estado")
         XCTAssertNotNil(e?["avisos"] as? Bool)
         XCTAssertNotNil(e?["timbre"] as? Bool)
         XCTAssertEqual(e?["suena"] as? Bool, false, "sin registrarse no puede sonar")
         XCTAssertNil(e?["version"], "la App Store la actualiza")
         let agente = try await correr("return navigator.userAgent") as? String
         XCTAssertTrue(agente?.contains("CondomiaApp/1") == true)
+        va("agente")
         foto("pagina")
+        va("foto")
     }
 
     /// Capacitor abriría en Safari todo lo que no empiece con /panel.
