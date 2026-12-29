@@ -21,7 +21,7 @@ estado_del_sonido() {
 
 yes | sdkmanager --licenses >/dev/null || true
 # Desde Android 17 la imagen se llama distinto (37.0) y viene con páginas de memoria de 16 KB.
-imagen=$(sdkmanager --list 2>/dev/null | grep -oE "system-images;android-$api(\.0)?;google_apis(_ps16k)?;x86_64" | sort -u | head -1)
+imagen=$(sdkmanager --list 2>/dev/null | grep -oE "system-images;android-$api(\.0)?;google_apis(_ps16k)?;x86_64" | sort -u | head -1 || true)
 [ -n "$imagen" ] || { echo "No hay imagen de Android $api"; sdkmanager --list 2>/dev/null | grep -oE "system-images;android-3[6-9][^ ]*" | sort -u; exit 1; }
 echo "Imagen: $imagen"
 sdkmanager --install emulator platform-tools "$imagen" >/dev/null
