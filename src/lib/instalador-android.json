@@ -1,7 +1,7 @@
 {
-  "para": "residentes",
-  "version": "0.6.1",
-  "codigo": 9,
-  "sha256": "cad58d7d9b20f30e501b7f38ff910c3c0ed2ea81970311dd709c402284b23581",
+  "para": "todos",
+  "version": "0.7.0",
+  "codigo": 10,
+  "sha256": "c4d7d25cc7935dac84053bef7cc9e7b07723d893a46fdf9f95a99304d7f43240",
   "bytes": 26093378
 }
