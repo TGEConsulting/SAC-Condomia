@@ -51,7 +51,18 @@ Si llegan varias, conviene hacer una función que lo haga completo y dejarlo en 
 
 ## Al publicarla
 
-- Cambiar el aviso «Descarga la app para Android» y `/app/condomia.apk` para que lleven a Google Play. Quien ya la descargó recibe la siguiente al entrar una vez a la tienda.
+Sin preparar todavía; se hace cuando la app ya esté publicada en la tienda, con el visto bueno del dueño.
+
+**Ofrecerla como actualización a quien la descargó de Condomia.** Conserva la sesión y los permisos porque es la misma app (`mx.condomia.app`), con la misma firma y un número de versión mayor: 0.5.1 es el 7 y la de la tienda empieza en el 8. Antes de encenderlo, comprobar en Play Console que la clave de firma de la app tenga la huella SHA-256 `0e6c6b6ff2af4b3e125ff2b60fb9d70faccc05e58adafb79370ecfa0bdbe71ff`. Si Google generó otra, Android no deja instalarla encima y habría que quitar la app.
+
+1. En `next.config.ts`, que `/app/condomia.apk` lleve a la página de Condomia en Google Play. El botón «Actualizar» de la app descargada abre justo esa dirección, así que no necesita otra versión.
+2. En `src/lib/instalador-android.json`, que `codigo` sea el de la tienda. Con eso, a quien tenga la 0.5.1 le sale «Hay una versión nueva de la app»; al tocar «Actualizar» se abre la tienda y ahí confirma. No hay que mandar avisos con sonido.
+3. Cambiar los textos: quien no la tiene ve «Descárgala en Google Play», sin los pasos para instalar archivos, y quien ya la tiene, «Actualízala desde Google Play. No pierdes tu sesión». Hoy dicen que se instale el archivo descargado.
+4. Dejar de entregar el archivo, para que nadie quede fuera de las actualizaciones automáticas, y adaptar `scripts/instalador-android.mjs` y `pruebas/app-android`.
+5. Probarlo en un celular real que tenga la 0.5.1 con la sesión abierta: actualizar desde la tienda, ver que siga la sesión y recibir una llamada.
+
+La versión de la tienda ya no muestra «Actualizar»: desde ahí la actualiza Google Play.
+
 - Revisar que el aviso de privacidad y las respuestas de «Seguridad de los datos» sigan diciendo lo mismo cada vez que cambie qué se guarda.
 
 ## Probar la parte web
