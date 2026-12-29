@@ -6,7 +6,7 @@ Nada de esto se publica solo: el paquete se arma a mano, y subirlo, enviarlo a r
 
 ## En qué se distingue de la que se descarga de Condomia
 
-Es el mismo código, la misma versión y la misma firma. Con `-Ptienda` cambia una cosa: no trae la descarga desde Condomia ni dice su versión a la página, así que ahí nunca sale «Actualizar». Google [no permite](https://support.google.com/googleplay/android-developer/answer/16559646) que una app de la tienda se actualice por otro lado.
+Es el mismo código y la misma firma. Con `-Ptienda` cambian dos cosas. No trae la descarga desde Condomia ni dice su versión a la página, así que ahí nunca sale «Actualizar». Y a su `versionCode` se le suman 1000: la 0.8.0 es la 11 si se descarga de Condomia y la 1011 en la tienda. Así la de la tienda siempre es mayor y llega como actualización, aunque después salgan otras para descargar. Google [no permite](https://support.google.com/googleplay/android-developer/answer/16559646) que una app de la tienda se actualice por otro lado.
 
 Quien ya la descargó de Condomia no tiene que quitarla. Google Play la actualiza encima [si tiene la misma firma y un número de versión mayor](https://developer.android.com/google/play/app-updates). Por eso Google debe recibir la firma actual, antes de la primera publicación.
 
@@ -53,13 +53,13 @@ Si llegan varias, conviene hacer una función que lo haga completo y dejarlo en 
 
 Sin preparar todavía; se hace cuando la app ya esté publicada en la tienda, con el visto bueno del dueño.
 
-**Ofrecerla como actualización a quien la descargó de Condomia.** Conserva la sesión y los permisos porque es la misma app (`mx.condomia.app`), con la misma firma y un número de versión mayor: 0.5.1 es el 7 y la de la tienda empieza en el 8. Antes de encenderlo, comprobar en Play Console que la clave de firma de la app tenga la huella SHA-256 `0e6c6b6ff2af4b3e125ff2b60fb9d70faccc05e58adafb79370ecfa0bdbe71ff`. Si Google generó otra, Android no deja instalarla encima y habría que quitar la app.
+**Ofrecerla como actualización a quien la descargó de Condomia.** Conserva la sesión y los permisos porque es la misma app (`mx.condomia.app`), con la misma firma y un número de versión mayor: el de la tienda lleva 1000 más que la que se descarga. Antes de encenderlo, comprobar en Play Console que la clave de firma de la app tenga la huella SHA-256 `0e6c6b6ff2af4b3e125ff2b60fb9d70faccc05e58adafb79370ecfa0bdbe71ff`. Si Google generó otra, Android no deja instalarla encima y habría que quitar la app.
 
 1. En `next.config.ts`, que `/app/condomia.apk` lleve a la página de Condomia en Google Play. El botón «Actualizar» de la app descargada abre justo esa dirección, así que no necesita otra versión.
-2. En `src/lib/instalador-android.json`, que `codigo` sea el de la tienda. Con eso, a quien tenga la 0.5.1 le sale «Hay una versión nueva de la app»; al tocar «Actualizar» se abre la tienda y ahí confirma. No hay que mandar avisos con sonido.
+2. En `src/lib/instalador-android.json`, que `codigo` sea el de la tienda. Con eso, a quien la descargó de Condomia le sale «Hay una versión nueva de la app»; al tocar «Actualizar» se abre la tienda y ahí confirma. No hay que mandar avisos con sonido.
 3. Cambiar los textos: quien no la tiene ve «Descárgala en Google Play», sin los pasos para instalar archivos, y quien ya la tiene, «Actualízala desde Google Play. No pierdes tu sesión». Hoy dicen que se instale el archivo descargado.
 4. Dejar de entregar el archivo, para que nadie quede fuera de las actualizaciones automáticas, y adaptar `scripts/instalador-android.mjs` y `pruebas/app-android`.
-5. Probarlo en un celular real que tenga la 0.5.1 con la sesión abierta: actualizar desde la tienda, ver que siga la sesión y recibir una llamada.
+5. Probarlo en un celular real que tenga la descargada con la sesión abierta: actualizar desde la tienda, ver que siga la sesión y recibir una llamada.
 
 La versión de la tienda ya no muestra «Actualizar»: desde ahí la actualiza Google Play.
 
