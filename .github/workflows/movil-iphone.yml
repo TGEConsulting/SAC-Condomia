@@ -51,10 +51,9 @@ jobs:
       # Un servicio de voz local, con sus llaves públicas de prueba, y una Condomia en miniatura.
       - name: Encender la caseta de prueba
         run: |
+          brew install livekit
           # Esta Mac no tiene micrófono: uno de mentira, que devuelve lo que suena en ella.
           brew install --cask blackhole-2ch && sudo killall coreaudiod || echo "sin micrófono de mentira"
-          xcrun simctl boot "$IPHONE" # tarda en arrancar: que vaya avanzando
-          brew install livekit
           mkdir -p ../resultados
           livekit-server --dev --bind 127.0.0.1 --node-ip 127.0.0.1 > ../resultados/voz.txt 2>&1 &
           cd ios/pruebas
