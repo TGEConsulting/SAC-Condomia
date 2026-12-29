@@ -28,6 +28,7 @@ final class VozPruebas: XCTestCase {
         // La primera conexión en la Mac de las pruebas tarda mucho más que en un iPhone.
         await hasta("se conecta", segundos: 60) { v.fase != .conectando }
         XCTAssertEqual(v.fase, .esperando)
+        try? AVAudioSession.sharedInstance().setActive(true) // en un iPhone lo hace la pantalla de llamadas
         timbre.sonidoEnPrueba()
         _ = try await Caseta.pedir("entra", ["llamada": id])
         await hasta("llega el sonido de la caseta", segundos: 40) { v.fase == .hablando }
@@ -39,7 +40,8 @@ final class VozPruebas: XCTestCase {
         await hasta("se nota cuando habla la caseta", segundos: 15) { v.seOye }
         foto("hablando")
         try await Task.sleep(for: .seconds(5))
-        print("MICROFONO fallo=\(v.falloDelMicrofono ?? "ninguno") permiso=\(AVCaptureDevice.authorizationStatus(for: .audio).rawValue) caseta=\(try await Caseta.pedir("oye", ["llamada": id]))")
+        let hay = AVAudioSession.sharedInstance().isInputAvailable
+        print("MICROFONO hay=\(hay) fallo=\(v.falloDelMicrofono ?? "ninguno") permiso=\(AVCaptureDevice.authorizationStatus(for: .audio).rawValue) caseta=\(try await Caseta.pedir("oye", ["llamada": id]))")
         timbre.responder(p, autoriza: true)
         await hasta("autoriza") { p.decidida }
         try await Task.sleep(for: .seconds(9))
@@ -71,9 +73,9 @@ final class VozPruebas: XCTestCase {
     }
 
     func testSeAcabaElTiempo() async throws {
-        try await Caseta.poner(id, ["voz": 200, "segundos": 6])
+        try await Caseta.poner(id, ["voz": 200, "segundos": 20])
         let (_, v) = try await hablar()
-        await hasta("termina sola", segundos: 12) { v.fase == .termino }
+        await hasta("termina sola", segundos: 30) { v.fase == .termino }
     }
 
     func testSinServicioDeVozQuedanLosBotones() async throws {
