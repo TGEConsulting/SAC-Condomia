@@ -169,6 +169,7 @@ def instalar(pagina, quiero):
 
 def registro():
     print(adb("logcat -d | grep -E 'ActivityTaskManager: START|FATAL EXCEPTION|has died|Displayed' | tail -40")[:8000], flush=True)
+    print(adb(f"logcat -d -b events | grep -E 'am_(kill|proc_start|proc_died|crash|anr)' | grep {paquete} | tail -20")[:4000], flush=True)
 
 
 codigo = int(re.search(r"versionCode='(\d+)'", sh(f"$(ls -d {sdk}/build-tools/*/ | sort -V | tail -1)/aapt2 dump badging {carpeta}/{primera}"))[1])
