@@ -120,6 +120,10 @@ def instalar(pagina, quiero):
         if version() == quiero:
             return pantalla()
         nodos = pantalla()
+        # Ya se instaló: ese «Abrir» se toca después, cuando el mensaje deja de moverse. Tocado antes, a veces solo lo cierra.
+        if any(n["package"].endswith("packageinstaller") and n["dice"] == "Abrir" for n in nodos):
+            time.sleep(0.5)
+            continue
         quieto += 1
         def con(patron):
             return next((n for n in nodos if re.search(patron, n["dice"], re.I)), None)
@@ -163,6 +167,10 @@ def instalar(pagina, quiero):
     sys.exit(f"No se instaló la versión {quiero}")
 
 
+def registro():
+    print(adb("logcat -d | grep -E 'ActivityTaskManager: START|FATAL EXCEPTION|has died|Displayed' | tail -40")[:8000], flush=True)
+
+
 codigo = int(re.search(r"versionCode='(\d+)'", sh(f"$(ls -d {sdk}/build-tools/*/ | sort -V | tail -1)/aapt2 dump badging {carpeta}/{primera}"))[1])
 try:
     print("== Instalar por primera vez", flush=True)
@@ -184,6 +192,7 @@ try:
         lugar = boton
         time.sleep(0.3 if boton else 1)
     else:
+        registro()
         sys.exit("Android no ofreció abrir la app al terminar de instalarla")
     for _ in range(20):
         time.sleep(2)
@@ -191,7 +200,7 @@ try:
             print("ok  abre y llega a la pantalla para entrar")
             break
     else:
-        print(adb("logcat -d | grep -E 'ActivityTaskManager: START|FATAL EXCEPTION|has died|Displayed' | tail -40")[:8000], flush=True)
+        registro()
         sys.exit("La app no llegó a la pantalla para entrar")
     print("== Instalar la siguiente encima", flush=True)
     instalar("nueva", 9999)
