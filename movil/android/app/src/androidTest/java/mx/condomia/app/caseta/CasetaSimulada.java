@@ -37,6 +37,8 @@ final class CasetaSimulada implements AutoCloseable {
     final List<String> archivos = new CopyOnWriteArrayList<>();
     final List<String> preguntas = new CopyOnWriteArrayList<>();
     volatile String porCallar = "";
+    /** La página ya sabe cuál callar: si después sigue sonando, la falla es de la app. */
+    volatile boolean pidioCallar;
     final ServerSocket puerta = new ServerSocket(0, 20, InetAddress.getByName("127.0.0.1"));
 
     CasetaSimulada() throws IOException {
@@ -106,6 +108,7 @@ final class CasetaSimulada implements AutoCloseable {
         String cuerpo = responder ? cuerpoRespuesta : contestar ? cuerpoVoz : panel ? pagina : callar ? porCallar : suena;
         String inicio = responder ? respuesta : contestar ? "HTTP/1.1 " + codigoVoz + "\r\n" : "HTTP/1.1 200 OK\r\n";
         s.getOutputStream().write((inicio + "Content-Type: " + (panel ? "text/html" : "application/json") + "\r\nConnection: close\r\nContent-Length: " + cuerpo.length() + "\r\n\r\n" + cuerpo).getBytes(StandardCharsets.UTF_8));
+        if (callar && !cuerpo.isEmpty()) pidioCallar = true;
         if (responder) new Thread(alResponder).start();
     }
 
