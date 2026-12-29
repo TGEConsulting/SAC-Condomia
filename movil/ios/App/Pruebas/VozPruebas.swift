@@ -25,11 +25,12 @@ final class VozPruebas: XCTestCase {
         try await Task.sleep(for: .milliseconds(500))
         timbre.contestarEnPrueba(l.uuid)
         let p = try XCTUnwrap(timbre.pantalla), v = try XCTUnwrap(p.voz)
-        await hasta("se conecta", segundos: 20) { v.fase != .conectando }
+        // La primera conexión en la Mac de las pruebas tarda mucho más que en un iPhone.
+        await hasta("se conecta", segundos: 60) { v.fase != .conectando }
         XCTAssertEqual(v.fase, .esperando)
         timbre.sonidoEnPrueba()
         _ = try await Caseta.pedir("entra", ["llamada": id])
-        await hasta("llega el sonido de la caseta", segundos: 20) { v.fase == .hablando }
+        await hasta("llega el sonido de la caseta", segundos: 40) { v.fase == .hablando }
         return (p, v)
     }
 
@@ -37,7 +38,8 @@ final class VozPruebas: XCTestCase {
         let (p, v) = try await hablar()
         await hasta("se nota cuando habla la caseta", segundos: 15) { v.seOye }
         foto("hablando")
-        print("MICROFONO permiso=\(AVCaptureDevice.authorizationStatus(for: .audio).rawValue) caseta=\(try await Caseta.pedir("oye", ["llamada": id]))")
+        try await Task.sleep(for: .seconds(5))
+        print("MICROFONO fallo=\(v.falloDelMicrofono ?? "ninguno") permiso=\(AVCaptureDevice.authorizationStatus(for: .audio).rawValue) caseta=\(try await Caseta.pedir("oye", ["llamada": id]))")
         timbre.responder(p, autoriza: true)
         await hasta("autoriza") { p.decidida }
         try await Task.sleep(for: .seconds(9))

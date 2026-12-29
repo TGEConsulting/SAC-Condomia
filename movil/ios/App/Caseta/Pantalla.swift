@@ -99,6 +99,8 @@ private struct EstadoDeVoz: View {
         Estado(texto: p.enviando || p.fallo || p.decidida || p.termino ? p.aviso : enQueVa)
         if voz.sinPermiso {
             Text("Escuchas a la caseta, pero no te oyen: falta el permiso del micrófono.").font(.subheadline)
+        } else if voz.sinMicrofono {
+            Text("Escuchas a la caseta, pero no te oyen: no se pudo abrir el micrófono.").font(.subheadline)
         }
     }
 

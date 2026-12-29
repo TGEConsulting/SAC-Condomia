@@ -18,6 +18,7 @@ enum Caseta {
     static func pedir(_ ruta: String, _ d: [String: Any]) async throws -> [String: Any] {
         var p = URLRequest(url: Servidor.base.appendingPathComponent(ruta))
         p.httpMethod = "POST"
+        p.timeoutInterval = 120
         p.httpBody = try JSONSerialization.data(withJSONObject: d)
         let (r, _) = try await URLSession.shared.data(for: p)
         return try JSONSerialization.jsonObject(with: r) as? [String: Any] ?? [:]

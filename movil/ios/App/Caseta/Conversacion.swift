@@ -15,6 +15,8 @@ final class Conversacion: ObservableObject {
     @Published private(set) var seOye = false
     @Published private(set) var mudo = false
     @Published private(set) var sinPermiso = false
+    /// El micrófono no abrió: oye a la caseta, pero no lo oyen.
+    @Published private(set) var sinMicrofono = false
     @Published private(set) var bocina = false
     /// La casa ya autorizó: siguen hablando, y la pantalla ya no ofrece los botones.
     @Published private(set) var autorizada = false
@@ -26,12 +28,16 @@ final class Conversacion: ObservableObject {
 
     private static let intentos = 2
     private static let entra: Duration = .seconds(8)
+    private static let intentosDeMicrofono = 3
 
     private var sala: Room?
     private var oyente: Oyente?
     private var limite: Task<Void, Never>?
     private var conSonido = false
     private var publicado = false
+    #if DEBUG
+    private(set) var falloDelMicrofono: String?
+    #endif
     private var cambioDeSalida: NSObjectProtocol?
 
     /// Al abrir la app, antes de cualquier llamada: la librería no toca el sonido del iPhone hasta que CallKit lo entregue.
@@ -91,11 +97,21 @@ final class Conversacion: ObservableObject {
     private func abrirMicrofono() async {
         guard conSonido, !sinPermiso, !publicado, let s = sala, s.connectionState == .connected else { return }
         publicado = true
-        do {
-            try await s.localParticipant.setMicrophone(enabled: !mudo)
-        } catch {
-            publicado = false
+        for _ in 0..<Self.intentosDeMicrofono {
+            do {
+                try await s.localParticipant.setMicrophone(enabled: !mudo)
+                return
+            } catch {
+                NSLog("Caseta: no abrió el micrófono (%@)", String(describing: error))
+                #if DEBUG
+                falloDelMicrofono = String(describing: error)
+                #endif
+                try? await Task.sleep(for: .seconds(1))
+                guard viva, sala === s else { return }
+            }
         }
+        publicado = false
+        sinMicrofono = true
     }
 
     func silenciar(_ callado: Bool) {

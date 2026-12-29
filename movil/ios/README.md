@@ -39,7 +39,9 @@ Condomia los manda directo a Apple (`src/lib/apns.ts`); Google no participa. Sal
 - `.github/workflows/movil-iphone.yml`, en una Mac de GitHub con un iPhone simulado: cifrado, timbre, responder con la sesión de la página, hablar contra un LiveKit de prueba, y la página dentro de la app.
 - `pruebas/voz/iphone.mjs`: lo que Condomia le manda a Apple, contra un Apple simulado.
 
-**Solo se puede probar en un iPhone real:** que la llamada llegue con la app cerrada, que suene bloqueado, y que se oigan los dos lados con su micrófono y su bocina.
+El iPhone simulado no tiene pantalla de llamadas: acepta cada llamada y la cuelga solo, así que las pruebas contestan y cuelgan sin ella.
+
+**Solo se puede probar en un iPhone real:** esa pantalla, que la llamada llegue con la app cerrada, que suene bloqueado, y que se oigan los dos lados con su micrófono y su bocina.
 
 ## Para probarla en un iPhone
 
