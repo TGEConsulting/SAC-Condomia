@@ -9,6 +9,7 @@ Envuelve condomia.mx y agrega lo que la web no puede: que la llamada de la caset
 - **Contestar** calla el timbre y, si la caseta tiene voz, abre la conversación; sin voz, solo abre la pantalla. Nunca autoriza la entrada. **Rechazar** solo calla ese celular: no le responde a la caseta.
 - Al hablar se puede silenciar el micrófono, colgar, y autorizar o no sin colgar antes. Al autorizar siguen hablando hasta que alguien cuelgue; al no autorizar se corta. Sigue con la pantalla apagada y dura 3 minutos como máximo. Quitar Condomia de las apps recientes también cuelga. No se graba.
 - **Autorizar** pide desbloquear el celular si está bloqueado con clave, huella o rostro. **No autorizar** no lo pide.
+- En el celular de la caseta suena también cuando una casa le llama. **Contestar** abre esa llamada en Condomia, donde se habla; **Callar este celular** no le responde nada a la casa.
 - Se calla al contestar, al rechazar, con los botones de volumen, cuando responde otra persona de la casa, cuando la caseta cancela o cuando se acaba el tiempo. Si nadie contestó, queda un aviso de llamada perdida.
 
 ## Cómo está hecha
@@ -27,6 +28,7 @@ Capacitor 9 abre `https://condomia.mx/panel`; la llamada es código propio de An
 | `Tono` | Comprueba que el tono se oiga, dice por qué no y lo pone si Android lo calló |
 | `LlamadaActivity` | La pantalla para responder |
 | `VozService` | La conversación, con la librería de LiveKit. Usa el micrófono desde que se contesta hasta que se cuelga |
+| `Descargas` (paquete principal) | Baja los Excel y PDF de Condomia con la sesión abierta y los deja en las descargas |
 | `Servidor` | Las rutas de Condomia: `/api/interfon/suena`, `/api/interfon/responder` y `/api/interfon/voz` |
 | `AjustesTimbreActivity` | Revisa los permisos y deja probar el timbre |
 

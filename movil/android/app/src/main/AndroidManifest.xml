@@ -13,8 +13,9 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
-    <!-- La librería de voz también sabe de video; Condomia no lo usa. -->
-    <uses-permission android:name="android.permission.CAMERA" tools:node="remove" />
+    <!-- La cámara: la caseta lee el QR de los pases y toma las fotos que ya pide Condomia. Android pregunta la primera vez que se usa. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <!-- La librería de voz también sabe compartir pantalla; Condomia no lo usa. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" tools:node="remove" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />

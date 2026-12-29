@@ -4,7 +4,9 @@ import { guardarCelular, type Celular } from "./push-acciones";
 type Caseta = {
   /** `avisos`: Android la deja avisar. `timbre`: además tiene pantalla completa y micrófono. */
   /** `version`: el número de esta versión de la app. No lo dicen la app de prueba ni las anteriores a la 0.5.0. */
-  estado(): Promise<{ avisos: boolean; timbre: boolean; version?: number }>;
+  /** `casa`: esta versión suena también cuando una casa llama a la caseta. */
+  /** `callado`: por qué las llamadas no se van a oír en este celular (silencio, volumen en cero…). Solo viene si no se van a oír. */
+  estado(): Promise<{ avisos: boolean; timbre: boolean; version?: number; casa?: boolean; callado?: string }>;
   /** El registro de este celular en Firebase, o vacío si esta versión de la app no lo tiene, y las claves para cifrarle los avisos. */
   registrar(): Promise<Celular>;
   pedirAvisos(): Promise<{ avisos: boolean }>;
@@ -87,10 +89,10 @@ export function registrarCelular(): Promise<string> {
   return registro;
 }
 
-/** ¿La llamada suena por su cuenta en la app? Entonces la página no pone otro timbre encima. */
-export async function suenaEnLaApp(): Promise<boolean> {
+/** ¿La llamada suena por su cuenta en la app? Entonces la página no pone otro timbre encima. `deCasa`: la de una casa a la caseta. */
+export async function suenaEnLaApp(deCasa = false): Promise<boolean> {
   const app = appCelular();
   if (!app) return false;
   const [estado, r] = await Promise.all([app.estado().catch(() => null), registrarCelular()]);
-  return !!estado?.avisos && !!r;
+  return !!estado?.avisos && !!r && (!deCasa || !!estado.casa);
 }

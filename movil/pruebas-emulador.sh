@@ -99,7 +99,7 @@ adb logcat -d -s Pantalla:I | cut -c 32- || true
 # Por qué Android quitó, hizo sonar o calló cada aviso (Android 15 en adelante dice el motivo en el último número).
 adb logcat -d -b events | grep -E 'notification_(alert|cancel).*condomia' | cut -c 1-200 | tail -200 || true
 # Toda la corrida, sin las líneas de cada error: el fallo puede estar al principio.
-adb logcat -d -s Caseta WebRtcAudioRecordExternal:W TestRunner:I NotificationService RingtonePlayer Ringtone:W MediaPlayer:W MediaPlayerNative:W | grep -vE 'TestRunner: +at |granting content' | cut -c 1-200 | tail -600 || true
+adb logcat -d -s Caseta chromium:W Capacitor:D WebRtcAudioRecordExternal:W TestRunner:I NotificationService RingtonePlayer Ringtone:W MediaPlayer:W MediaPlayerNative:W | grep -vE 'TestRunner: +at |granting content' | cut -c 1-200 | tail -600 || true
 if ! grep -qE '^OK \(' resultados/pruebas.txt; then
   echo '== Qué pantallas se abrieron y se cerraron'
   adb logcat -d -b events -v time | grep -E 'wm_(create|finish|destroy|new_intent|task_removed|task_to_front|set_resumed|stop|on_top)[a-z_]*' | grep -E 'condomia|wm_task' | cut -c 1-220 | tail -400 || true

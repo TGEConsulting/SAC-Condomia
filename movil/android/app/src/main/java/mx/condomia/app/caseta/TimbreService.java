@@ -110,6 +110,12 @@ public class TimbreService extends Service {
         servicio.enPrimerPlano(false);
     }
 
+    /** Solo calla este celular. */
+    static void rechazar(Llamada l) {
+        atender(l);
+        if (servicio != null && activa(l)) servicio.acabar(Fin.RECHAZADA);
+    }
+
     static void respondida(Llamada l) {
         atender(l);
         if (servicio != null && activa(l)) servicio.acabar(Fin.RESPONDIDA);
@@ -227,7 +233,7 @@ public class TimbreService extends Service {
         red.execute(() -> {
             Servidor.Estado estado = null;
             try {
-                estado = Servidor.preguntar(l.id);
+                estado = Servidor.preguntar(l);
             } catch (IOException e) {
                 Log.i(TAG, "No se pudo consultar la llamada");
             }

@@ -7,8 +7,18 @@ import { admiteAvisos, avisosActivos } from "@/app/residente/push-cliente";
 
 type EventoInstalar = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
 const DESCARTE = "app:aviso-descartado";
+const DESCARTE_CALLADO = "app:callado-descartado";
 const SIETE_DIAS = 7 * 86400000;
 const ESPERA_MANUAL_MS = 4000;
+
+/** ¿Tocó «Ahora no» en esta tarjeta hace menos de siete días? */
+function descartada(clave: string): boolean {
+  try {
+    return Date.now() - Number(localStorage.getItem(clave) ?? 0) < SIETE_DIAS;
+  } catch {
+    return false; // sin almacenamiento: se muestra siempre
+  }
+}
 
 /**
  * Invita a instalar la aplicación y, ya instalada, a activar los avisos en el teléfono.
@@ -16,10 +26,12 @@ const ESPERA_MANUAL_MS = 4000;
  * porque Safari no permite instalar desde un botón, y porque en iPhone los avisos solo funcionan con la app instalada.
  * Dentro de la app de Condomia para celular no hay nada que instalar: explica por dónde pasan los avisos y pide los permisos que
  * falten. El celular se registra en Firebase hasta que la persona toca el botón de esa tarjeta, no antes.
- * `timbre`: a esta persona la puede llamar la caseta.
+ * Con todo permitido, avisa si el celular está en silencio o sin volumen: la app respeta eso y la llamada no se oiría.
+ * `timbre`: a esta persona la puede llamar la caseta o, si es la caseta, una casa.
  */
-export function AvisoApp({ timbre = false }: { timbre?: boolean }) {
-  const [modo, setModo] = useState<"nada" | "android" | "ios" | "avisos" | "manual" | "celular">("nada");
+export function AvisoApp({ timbre = false, caseta = false }: { timbre?: boolean; caseta?: boolean }) {
+  const [modo, setModo] = useState<"nada" | "android" | "ios" | "avisos" | "manual" | "celular" | "callado">("nada");
+  const [callado, setCallado] = useState("");
   const evento = useRef<EventoInstalar | null>(null);
 
   useEffect(() => {
@@ -31,23 +43,24 @@ export function AvisoApp({ timbre = false }: { timbre?: boolean }) {
     // Además repone en la base el registro de este teléfono si se perdió: sin él no llega ningún aviso.
     else if (admiteAvisos()) avisosActivos().catch(() => null);
     else if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => null);
-    let descartado = 0;
-    try {
-      descartado = Number(localStorage.getItem(DESCARTE) ?? 0);
-    } catch {
-      /* sin almacenamiento: se muestra siempre */
-    }
-    if (Date.now() - descartado < SIETE_DIAS) return;
-
     if (app) {
       // También al volver de los ajustes del celular: si ya aceptó y dio los permisos, la tarjeta se quita.
       const revisar = () => {
         if (document.visibilityState !== "visible") return;
-        app.estado().then((e) => setModo(avisosAceptados() && (timbre ? e.timbre : e.avisos) ? "nada" : "celular")).catch(() => null);
+        app
+          .estado()
+          .then((e) => {
+            const listo = avisosAceptados() && (timbre ? e.timbre : e.avisos);
+            const mudo = timbre && avisosAceptados() && e.avisos && e.callado;
+            setCallado(mudo || "");
+            setModo(!listo && !descartada(DESCARTE) ? "celular" : mudo && !descartada(DESCARTE_CALLADO) ? "callado" : "nada");
+          })
+          .catch(() => null);
       };
       revisar();
       return alCambiarEnApp(revisar);
     }
+    if (descartada(DESCARTE)) return;
     if (standalone) {
       // Instalada: si el teléfono admite avisos y aún no se activan, se invita a activarlos.
       if (admiteAvisos() && Notification.permission === "default") mostrar("avisos");
@@ -85,7 +98,7 @@ export function AvisoApp({ timbre = false }: { timbre?: boolean }) {
 
   function descartar() {
     try {
-      localStorage.setItem(DESCARTE, String(Date.now()));
+      localStorage.setItem(modo === "callado" ? DESCARTE_CALLADO : DESCARTE, String(Date.now()));
     } catch {
       /* se ignora */
     }
@@ -174,12 +187,26 @@ export function AvisoApp({ timbre = false }: { timbre?: boolean }) {
       )}
       {modo === "celular" && (
         <>
-          <p className="font-extrabold">{timbre ? "Que suene cuando llamen de la caseta" : "Activa los avisos"}</p>
+          <p className="font-extrabold">{timbre ? (caseta ? "Que suene cuando llame una casa" : "Que suene cuando llamen de la caseta") : "Activa los avisos"}</p>
           <p className="mt-1">{timbre ? "Dale a Condomia los permisos para sonar como una llamada, aunque la app esté cerrada, y para que puedas hablar." : "Entérate al instante aunque la app esté cerrada."}</p>
           <AvisosPorGoogle />
           <div className="mt-3 flex gap-2">
             <button type="button" onClick={permitirEnCelular} className="min-h-11 flex-1 border-2 border-navy bg-green font-extrabold text-tinta-fija">
               {timbre ? "Dar permisos" : "Activar avisos"}
+            </button>
+            <button type="button" onClick={descartar} className="min-h-11 border-2 border-navy bg-surface px-3 font-extrabold">
+              Ahora no
+            </button>
+          </div>
+        </>
+      )}
+      {modo === "callado" && (
+        <>
+          <p className="font-extrabold">{caseta ? "No vas a oír cuando llame una casa" : "No vas a oír cuando llame la caseta"}</p>
+          <p className="mt-1">{callado}</p>
+          <div className="mt-3 flex gap-2">
+            <button type="button" onClick={() => void appCelular()?.ajustes().catch(() => null)} className="min-h-11 flex-1 border-2 border-navy bg-green font-extrabold text-tinta-fija">
+              Revisar el sonido
             </button>
             <button type="button" onClick={descartar} className="min-h-11 border-2 border-navy bg-surface px-3 font-extrabold">
               Ahora no

@@ -4,6 +4,8 @@ import { contextoRol } from "@/lib/contexto";
 import { MarcaSAC } from "../marca";
 import { FondoTemporada } from "../fondo-temporada";
 import { AvisoApp } from "../aviso-app";
+import { AvisoDescarga } from "../residente/app/aviso-descarga";
+import { descargaAndroid } from "@/lib/app-android";
 import { AvisoPrivacidad } from "../aviso-privacidad";
 import { NavRol, type ItemNav } from "../nav-rol";
 import { moduloActivo } from "@/lib/modulos";
@@ -15,6 +17,7 @@ import { CasaLlama } from "./interfon/casa-llama";
 export default async function VigilanteLayout({ children }: { children: React.ReactNode }) {
   const { supabase, user, condominio, condominioId } = await contextoRol(["vigilante"]);
   const { count } = await supabase.from("notificaciones").select("id", { count: "exact", head: true }).eq("user_id", user.id).is("leida_en", null);
+  const descarga = await descargaAndroid(supabase, user.id, condominio.modulos, "vigilante");
   const conVisitas = moduloActivo(condominio.modulos, "visitas");
   const items: ItemNav[] = [
     { href: "/vigilante", etiqueta: "Inicio", icono: "inicio" },
@@ -50,7 +53,9 @@ export default async function VigilanteLayout({ children }: { children: React.Re
       {vozActiva(condominio.modulos) && <CasaLlama condominioId={condominioId} ahoraServidor={ahoraMs()} conPaquetes={moduloActivo(condominio.modulos, "paqueteria")} conVisitas={conVisitas} />}
       <main className="space-y-4 p-4">
         <AvisoPrivacidad supabase={supabase} userId={user.id} />
-        <AvisoApp />
+        <AvisoDescarga descarga={descarga} para="caseta">
+          <AvisoApp caseta timbre={vozActiva(condominio.modulos)} />
+        </AvisoDescarga>
         {children}
       </main>
       <NavRol items={items} />

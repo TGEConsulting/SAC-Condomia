@@ -31,16 +31,31 @@ final class CasetaSimulada implements AutoCloseable {
     volatile long tardaPagina = 0;
     volatile int paginasPedidas = 0;
     final List<String> resultados = new CopyOnWriteArrayList<>();
+    /** Las pantallas de la caseta que abrió la app, y lo que preguntó mientras sonaba. */
+    final List<String> abiertas = new CopyOnWriteArrayList<>();
+    /** Cada vez que la página o la app pidieron el archivo. */
+    final List<String> archivos = new CopyOnWriteArrayList<>();
+    final List<String> preguntas = new CopyOnWriteArrayList<>();
     volatile String porCallar = "";
     final ServerSocket puerta = new ServerSocket(0, 20, InetAddress.getByName("127.0.0.1"));
 
     CasetaSimulada() throws IOException {
         Thread hilo = new Thread(() -> {
             while (!puerta.isClosed()) {
-                try (Socket s = puerta.accept()) {
-                    atender(s);
+                try {
+                    Socket s = puerta.accept();
+                    // Cada quien en su hilo: la página deja conexiones abiertas sin pedir nada y, con uno solo, la app se quedaba esperando.
+                    Thread uno = new Thread(() -> {
+                        try (s) {
+                            atender(s);
+                        } catch (IOException e) {
+                            // El celular colgó.
+                        }
+                    });
+                    uno.setDaemon(true);
+                    uno.start();
                 } catch (IOException e) {
-                    // Se cerró la puerta o el celular colgó: sigue con la siguiente.
+                    // Se cerró la puerta.
                 }
             }
         });
@@ -72,6 +87,19 @@ final class CasetaSimulada implements AutoCloseable {
             tardaPagina = 0;
             android.os.SystemClock.sleep(espera);
         }
+        boolean archivo = peticion.indexOf("GET /archivo") == 0;
+        if (archivo) {
+            archivos.add(peticion.toString());
+            boolean conSesion = peticion.indexOf("sb-prueba-auth-token=vieja") > 0;
+            byte[] datos = "PK de mentira".getBytes(StandardCharsets.UTF_8);
+            s.getOutputStream().write(((conSesion ? "HTTP/1.1 200 OK" : "HTTP/1.1 307 Temporary Redirect\r\nLocation: /login") + "\r\nContent-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\r\nContent-Disposition: attachment; filename=\"a.xlsx\"; filename*=UTF-8''Cobranza%20de%20diciembre%20n%C3%BAm.%201.xlsx\r\nConnection: close\r\nContent-Length: " + datos.length + "\r\n\r\n").getBytes(StandardCharsets.UTF_8));
+            s.getOutputStream().write(datos);
+            return;
+        }
+        if (peticion.indexOf("GET /api/interfon/suena") == 0) preguntas.add(peticion.substring(0, peticion.indexOf("\n")));
+        boolean abierta = peticion.indexOf("GET /vigilante/") == 0;
+        if (abierta) abiertas.add(peticion.substring(4, peticion.indexOf(" HTTP")));
+        panel |= abierta;
         boolean callar = peticion.indexOf("GET /callar") == 0;
         if (peticion.indexOf("POST /resultado") == 0) resultados.add(peticion.substring(peticion.length() - largo));
         String cuerpo = responder ? cuerpoRespuesta : contestar ? cuerpoVoz : panel ? pagina : callar ? porCallar : suena;

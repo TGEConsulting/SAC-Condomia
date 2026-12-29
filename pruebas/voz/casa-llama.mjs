@@ -1,7 +1,10 @@
 // La casa llama a la caseta, en navegadores de verdad y contra un LiveKit local. Necesita lo mismo que hablar.mjs; ver correr.sh.
 import { chromium } from "playwright-core";
 import { execFileSync } from "node:child_process";
+import { createECDH, randomBytes } from "node:crypto";
 import { existsSync, mkdirSync } from "node:fs";
+import http from "node:http";
+import ece from "http_ece";
 
 const CON = "http://localhost:3100", FOTOS = process.env.FOTOS ?? "resultados", C = "a0000000-0000-0000-0000-000000000001", VOZ = "/tmp/voz-simulada.wav";
 mkdirSync(FOTOS, { recursive: true });
@@ -60,6 +63,16 @@ function llamada(quien, { casa = "104", min = 2, motivo = "visita", estado = "si
 }
 const ultima = (l) => base(`select id from public.interfon_devoluciones where llamada_id = '${l}' order by creado_en desc limit 1`);
 const pedir = async (n, id, ins = n) => (await fetch(CON + "/api/interfon/voz", { method: "POST", redirect: "manual", headers: { "content-type": "application/json", origin: CON, cookie: cookies(n, ins).map((c) => `${c.name}=${c.value}`).join("; ") }, body: JSON.stringify({ casaLlama: id }) })).status;
+// Hace de Google, como en hablar.mjs: guarda lo que leería la app de Condomia en el celular de la caseta.
+const celular = createECDH("prime256v1"), avisos = [];
+const llaves = { p256dh: celular.generateKeys("base64url"), auth: randomBytes(16).toString("base64url") };
+const google = http.createServer(async (q, r) => {
+  let cuerpo = "";
+  for await (const c of q) cuerpo += c;
+  if (q.url.endsWith("/messages:send")) avisos.push(JSON.parse(ece.decrypt(Buffer.from(JSON.parse(cuerpo).message.data.cifrado, "base64url"), { version: "aes128gcm", privateKey: celular, authSecret: llaves.auth }).toString()));
+  r.writeHead(200, { "content-type": "application/json" });
+  r.end(JSON.stringify({ access_token: "permiso", expires_in: 3600, name: "ok" }));
+}).listen(54322, "127.0.0.1");
 const LLAMAR = "Llamar a la caseta";
 
 try {
@@ -228,10 +241,42 @@ try {
   await luis.goto(CON + "/residente/interfon");
   await hasta("vuelve a llamar: se ve el chat", texto(luis, "La administración del condominio también puede leer"));
   ok(!(await boton(luis, LLAMAR).count()), "vuelve a llamar: si la segunda se autorizó, ya no se ofrece la primera");
+
+  // La caseta dentro de la app de Android: el timbre lo pone el celular, y al contestar en la página se calla.
+  await Promise.all([caseta.goto("about:blank"), turno2.goto("about:blank")]);
+  for (const nueva of [true, false]) {
+    const que = nueva ? "app de la caseta" : "app anterior de la caseta";
+    const app = await persona("06", "16");
+    await app.context().addInitScript(({ llaves, nueva }) => {
+      window.calladas = [];
+      if (location.host) localStorage.setItem("app:avisos-por-google", "1");
+      window.Capacitor = { Plugins: { Caseta: {
+        estado: async () => ({ avisos: true, timbre: true, ...(nueva ? { casa: true } : {}) }),
+        registrar: async () => ({ registro: "registro-de-la-caseta", modelo: "Modelo X", ...llaves }),
+        callar: async ({ llamada }) => void window.calladas.push(llamada),
+      } } };
+    }, { llaves, nueva });
+    await app.goto(CON + "/vigilante");
+    await hasta(`${que}: el celular queda registrado`, async () => base("select count(*) from public.celulares_app where registro = 'registro-de-la-caseta'") === "1");
+    const l = llamada(`Novena ${nueva ? "Nueva" : "Anterior"}`, { min: 3 });
+    await ana.goto(`${CON}/residente/interfon/${l}`);
+    await boton(ana, LLAMAR).click();
+    await hasta(`${que}: la llamada sale hacia el celular`, async () => avisos.some((a) => a.casa && a.casa === ultima(l)));
+    const a = avisos.find((x) => x.casa === ultima(l)) ?? {};
+    ok(a.url === `/vigilante/interfon/llamada/${l}?casa=${a.casa}` && Number(a.segundos) > 5 && Number(a.segundos) <= 60 && !a.llamada, `${que}: con los datos que espera`, JSON.stringify(a));
+    await hasta(`${que}: también sale en la página`, () => boton(app, "No puedo contestar").isEnabled());
+    await app.waitForTimeout(1500);
+    const timbres = await app.evaluate(() => window.timbres);
+    ok(nueva ? timbres === 0 : timbres > 0, nueva ? `${que}: la página no pone otro timbre encima` : `${que}: como no suena sola, suena la página`, timbres);
+    await boton(app, "No puedo contestar").click();
+    await hasta(`${que}: al atenderla se calla el celular`, () => app.evaluate((id) => window.calladas.includes(id), a.casa));
+    await app.goto("about:blank");
+  }
 } catch (e) {
   mal++;
   console.log("FALLA", e);
 } finally {
+  google.close();
   await Promise.all(navegadores.map((n) => n.close().catch(() => null)));
 }
 console.log(`${bien} bien, ${mal} mal`);

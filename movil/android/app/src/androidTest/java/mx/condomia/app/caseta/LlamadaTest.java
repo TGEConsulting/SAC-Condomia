@@ -59,6 +59,12 @@ public class LlamadaTest {
     private CasetaSimulada caseta;
     private String id;
 
+    /**
+     * La app pone el tono enseguida. Desde Android 17 lo pone el aviso, y estas pruebas avisan tan seguido que a veces Android calla el
+     * primero y el segundo («enfriamiento»): el tercer intento es a los 9 segundos.
+     */
+    private static final long TONO_MS = Tono.loPoneLaApp() ? 5000 : 12000;
+
     @Before
     public void preparar() throws Exception {
         caseta = new CasetaSimulada();
@@ -87,7 +93,7 @@ public class LlamadaTest {
         assertEquals(Notification.CATEGORY_CALL, n.category);
         assertTrue("repite el tono hasta que se quite", (n.flags & Notification.FLAG_INSISTENT) != 0);
         assertNotNull("abre la pantalla completa", n.fullScreenIntent);
-        espera("el tono de llamada", 5000, this::sonandoTono);
+        espera("el tono de llamada", TONO_MS, this::sonandoTono);
         SystemClock.sleep(6000);
         assertTrue("sigue sonando sin que nadie toque nada", sonandoTono());
         foto("1-en-uso");
@@ -96,7 +102,7 @@ public class LlamadaTest {
     @Test
     public void contestarAbreLaPantallaYNoAutorizaNada() {
         llega(id, 1, 30);
-        espera("el tono", 8000, this::sonandoTono);
+        espera("el tono", TONO_MS, this::sonandoTono);
         tocarEnElAviso("Answer|Contestar|Responder");
         assertNotNull(cel.wait(Until.findObject(By.text("Autorizar").enabled(true)), 5000));
         espera("que deje de sonar al contestar", 3000, () -> !sonandoTono());
@@ -120,7 +126,7 @@ public class LlamadaTest {
         llega(id, 1, 30);
         espera("que se encienda la pantalla", 8000, () -> c.getSystemService(PowerManager.class).isInteractive());
         assertNotNull("la pantalla de la llamada", cel.wait(Until.findObject(By.text("Autorizar").enabled(true)), 8000));
-        espera("el tono con la pantalla abierta", 8000, this::sonandoTono); // puede empezar un momento después que la pantalla
+        espera("el tono con la pantalla abierta", TONO_MS, this::sonandoTono); // puede empezar un momento después que la pantalla
         SystemClock.sleep(6000);
         assertTrue("sigue sonando sobre el bloqueo", sonandoTono());
         foto("2-bloqueado");
@@ -144,7 +150,7 @@ public class LlamadaTest {
         llega(id, 1, 30);
         UiObject2 si = cel.wait(Until.findObject(By.text("Autorizar").enabled(true)), 10000);
         assertNotNull("la llamada se ve sobre el bloqueo con clave", si);
-        espera("el tono sobre el bloqueo con clave", 8000, this::sonandoTono);
+        espera("el tono sobre el bloqueo con clave", TONO_MS, this::sonandoTono);
         SystemClock.sleep(6000);
         assertTrue("sigue sonando", sonandoTono());
         si.click();
@@ -170,7 +176,7 @@ public class LlamadaTest {
     @Test
     public void seCallaSiRespondeOtraPersonaDeLaCasa() {
         llega(id, 1, 30);
-        espera("el tono", 8000, this::sonandoTono);
+        espera("el tono", TONO_MS, this::sonandoTono);
         caseta.suena = "{\"suena\":false,\"perdida\":false}";
         calladoYa();
         assertNull(perdida());
@@ -179,7 +185,7 @@ public class LlamadaTest {
     @Test
     public void seCallaSiLaCasetaCancela() {
         llega(id, 1, 30);
-        espera("el tono", 8000, this::sonandoTono);
+        espera("el tono", TONO_MS, this::sonandoTono);
         Map<String, String> fin = new HashMap<>();
         fin.put("tipo", "fin");
         fin.put("llamada", id);
@@ -190,7 +196,7 @@ public class LlamadaTest {
     @Test
     public void venceYQuedaComoPerdida() {
         llega(id, 1, 10);
-        espera("el tono", 8000, this::sonandoTono); // si Android lo calla por varios avisos seguidos, suena al segundo intento, a los 4 segundos
+        espera("el tono", TONO_MS, this::sonandoTono);
         espera("que termine a su tiempo", 13000, () -> !hayAviso(Avisos.SONANDO));
         espera("el aviso de perdida", 3000, () -> perdida() != null);
         espera("silencio", 3000, () -> !sonandoTono());
@@ -199,7 +205,7 @@ public class LlamadaTest {
     @Test
     public void elAvisoRepetidoNoVuelveASonarPeroOtroIntentoSi() {
         llega(id, 1, 30);
-        espera("el tono", 8000, this::sonandoTono);
+        espera("el tono", TONO_MS, this::sonandoTono);
         AvisosService.atender(c, fin());
         calladoYa();
         llega(id, 1, 30);
@@ -266,7 +272,7 @@ public class LlamadaTest {
         d.put("prueba", "1");
         d.put("segundos", "30");
         AvisosService.atender(c, d);
-        espera("el tono", 8000, this::sonandoTono);
+        espera("el tono", TONO_MS, this::sonandoTono);
         SystemClock.sleep(3000);
         assertTrue("sigue sonando", sonandoTono());
         TimbreService.terminar("prueba");
@@ -295,7 +301,7 @@ public class LlamadaTest {
         assertTrue(dijo, dijo.contains("\"registro\":\"") && dijo.contains("\"modelo\":\"" + Build.MODEL + "\""));
         assertTrue(dijo, dijo.contains("\"p256dh\":\"B") && dijo.contains("\"auth\":\"") && !dijo.contains("privada"));
         llega(id, 1, 30);
-        espera("el tono con la app abierta", 8000, this::sonandoTono);
+        espera("el tono con la app abierta", TONO_MS, this::sonandoTono);
         foto("7-app-abierta");
         caseta.porCallar = id;
         calladoYa();
@@ -383,7 +389,7 @@ public class LlamadaTest {
             fail(que.toString());
         }
         llega(id, 1, 30);
-        espera("el tono", 8000, this::sonandoTono);
+        espera("el tono", TONO_MS, this::sonandoTono);
         in.runOnMainSync(() -> app.getBridge().getWebView().loadUrl("chrome://crash"));
         espera("que se quite la página caída", 10000, app::isDestroyed);
         assertNotNull("y se abra otra", abiertas.waitForActivityWithTimeout(10000));
@@ -405,7 +411,7 @@ public class LlamadaTest {
         } finally {
             orden("cmd statusbar send-disable-flag none");
         }
-        espera("el tono, a más tardar en el segundo intento", 8000, this::sonandoTono);
+        espera("el tono al intentarlo de nuevo", TONO_MS, this::sonandoTono);
         SystemClock.sleep(4000);
         assertTrue("sigue sonando", sonandoTono());
     }
@@ -465,6 +471,72 @@ public class LlamadaTest {
         } finally {
             orden("cmd notification set_dnd off");
         }
+    }
+
+    /** En el celular de la caseta: una casa llama con la app cerrada y el celular bloqueado. Suena, y «Contestar» abre esa llamada. */
+    @Test
+    public void siUnaCasaLlamaALaCasetaSuenaYAbreEsaLlamada() throws Exception {
+        caseta.pagina = "<!doctype html><html><head><title>Condomia</title></head><p>Te llama la casa 12</p>";
+        String ruta = "/vigilante/interfon/llamada/" + UUID.randomUUID() + "?casa=" + id;
+        apagar();
+        llamaUnaCasa(ruta);
+        UiObject2 si = cel.wait(Until.findObject(By.text("Contestar").enabled(true)), 10000);
+        assertNotNull("la llamada sobre el bloqueo", si);
+        assertNull("no ofrece autorizar", cel.findObject(By.text("Autorizar")));
+        espera("el tono", TONO_MS, this::sonandoTono);
+        foto("10-llama-una-casa");
+        espera("que pregunte por la casa", 5000, () -> !caseta.preguntas.isEmpty());
+        assertTrue(caseta.preguntas.get(0), caseta.preguntas.get(0).contains("suena?casa=" + id));
+        si.click();
+        espera("que abra esa llamada", 20000, () -> caseta.abiertas.contains(ruta));
+        calladoYa();
+        assertTrue("no le responde nada a la casa por su cuenta", caseta.respuestas.isEmpty());
+    }
+
+    @Test
+    public void laCasetaPuedeCallarSuCelularYSiNadieContestaQuedaPerdida() {
+        String ruta = "/vigilante/interfon/llamada/" + UUID.randomUUID() + "?casa=" + id;
+        llamaUnaCasa(ruta);
+        espera("el tono", TONO_MS, this::sonandoTono);
+        caseta.suena = "{\"suena\":false,\"perdida\":true}";
+        calladoYa();
+        espera("el aviso de perdida", 3000, () -> perdida() != null);
+        assertEquals("Llamada perdida de una casa", String.valueOf(perdida().getNotification().extras.getCharSequence(Notification.EXTRA_TITLE)));
+    }
+
+    private void llamaUnaCasa(String ruta) {
+        Map<String, String> d = new HashMap<>();
+        d.put("casa", id);
+        d.put("url", ruta);
+        d.put("segundos", "30");
+        d.put("titulo", "Te llama la casa 12");
+        d.put("cuerpo", "Persona de Prueba");
+        AvisosService.atender(c, d);
+    }
+
+    /** Los Excel de Condomia se bajan con la sesión de la app, con su nombre, a las descargas del celular. */
+    @Test
+    public void losArchivosDeCondomiaSeDescargan() throws Exception {
+        CookieManager.getInstance().setCookie(caseta.base(), "sb-prueba-auth-token=vieja");
+        caseta.pagina = "<!doctype html><html><head><title>Condomia</title><meta name='viewport' content='width=device-width, initial-scale=1'></head><p>Reportes</p><a style='display:block;font-size:40px;padding:120px 20px' href='/archivo'>Bajar Excel</a><script>document.querySelector('a').addEventListener('click', () => navigator.sendBeacon('/resultado', 'clic'))</script>";
+        c.startActivity(new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        UiObject2 enlace = cel.wait(Until.findObject(By.text("Bajar Excel")), 20000);
+        assertNotNull(enlace);
+        SystemClock.sleep(1000);
+        foto("10-reportes");
+        enlace.click();
+        espera("que la página reciba el toque", 5000, () -> caseta.resultados.contains("clic"));
+        espera("que la página pida el archivo", 5000, () -> !caseta.archivos.isEmpty());
+        assertTrue("lo pide con la sesión: " + caseta.archivos, caseta.archivos.get(0).contains("sb-prueba-auth-token=vieja"));
+        espera("que se descargue; lo pidieron " + caseta.archivos.size() + " veces", 15000, () -> mx.condomia.app.DescargasPrueba.ultima() != null);
+        android.net.Uri u = mx.condomia.app.DescargasPrueba.ultima();
+        try (java.io.InputStream f = c.getContentResolver().openInputStream(u); android.database.Cursor q = c.getContentResolver().query(u, new String[] { "_display_name" }, null, null, null)) {
+            byte[] b = new byte[64];
+            assertEquals("PK de mentira", new String(b, 0, f.read(b), "UTF-8"));
+            assertTrue(q.moveToFirst());
+            assertTrue(q.getString(0), q.getString(0).startsWith("Cobranza de diciembre núm. 1") && q.getString(0).endsWith(".xlsx"));
+        }
+        foto("11-descarga");
     }
 
     private void llega(String llamada, int intento, int segundos) {

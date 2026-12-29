@@ -68,8 +68,8 @@ public final class Servidor {
     }
 
     /** ¿La llamada sigue sonando? No pide sesión: el celular tiene que callarse aunque la suya haya vencido. */
-    static Estado preguntar(String llamada) throws IOException {
-        HttpURLConnection c = abrir("/api/interfon/suena?id=" + llamada, 2000);
+    static Estado preguntar(Llamada l) throws IOException {
+        HttpURLConnection c = abrir("/api/interfon/suena?" + (l.deCasa() ? "casa=" : "id=") + l.id, 2000);
         try {
             if (c.getResponseCode() != 200) throw new IOException("Sin respuesta: " + c.getResponseCode());
             JSONObject d = new JSONObject(leer(c));

@@ -65,8 +65,13 @@ final class Tono {
         if (audio.getRingerMode() == AudioManager.RINGER_MODE_VIBRATE) return Motivo.VIBRAR;
         if (audio.getStreamVolume(AudioManager.STREAM_RING) <= 0) return Motivo.VOLUMEN;
         if (canal != null && (canal.getImportance() < NotificationManager.IMPORTANCE_DEFAULT || (!loPoneLaApp() && canal.getSound() == null))) return Motivo.AVISO_CALLADO;
-        if (audio.getMode() != AudioManager.MODE_NORMAL) return Motivo.OTRA_LLAMADA; // hablando por otro lado, Android solo da un aviso corto
-        return null;
+        return hablandoPorOtroLado(audio) ? Motivo.OTRA_LLAMADA : null; // Android solo da un aviso corto
+    }
+
+    /** Una app puede dejar el celular «en llamada» sin que nadie hable: si nadie usa el micrófono, el timbre sí suena. */
+    private static boolean hablandoPorOtroLado(AudioManager audio) {
+        int modo = audio.getMode();
+        return modo != AudioManager.MODE_NORMAL && (modo != AudioManager.MODE_IN_COMMUNICATION || !audio.getActiveRecordingConfigurations().isEmpty());
     }
 
     /**

@@ -49,7 +49,7 @@ public class AvisosService extends FirebaseMessagingService {
             if (id != null) TimbreService.terminar(id);
             return;
         }
-        boolean llamada = datos.containsKey("llamada") || datos.containsKey("prueba");
+        boolean llamada = datos.containsKey("llamada") || datos.containsKey("casa") || datos.containsKey("prueba");
         Llamada l = Llamada.deAviso(datos);
         if (l != null) TimbreService.sonar(c.getApplicationContext(), l);
         else if (!llamada && datos.get("titulo") != null) Avisos.general(c, datos.get("titulo"), datos.get("cuerpo"), datos.get("url"));

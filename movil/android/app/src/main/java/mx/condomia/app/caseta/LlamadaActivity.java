@@ -67,8 +67,15 @@ public class LlamadaActivity extends AppCompatActivity implements TimbreService.
         estado = findViewById(R.id.estado);
         si = findViewById(R.id.autorizar);
         no = findViewById(R.id.no_autorizar);
-        si.setOnClickListener(v -> autorizar());
-        no.setOnClickListener(v -> responder(false));
+        si.setOnClickListener(v -> {
+            if (llamada.deCasa()) atenderEnCondomia();
+            else autorizar();
+        });
+        no.setOnClickListener(v -> {
+            if (!llamada.deCasa()) responder(false);
+            else if (TimbreService.activa(llamada)) TimbreService.rechazar(llamada);
+            else finish();
+        });
         hablar = findViewById(R.id.hablar);
         controles = findViewById(R.id.controles);
         micro = findViewById(R.id.micro);
@@ -102,6 +109,9 @@ public class LlamadaActivity extends AppCompatActivity implements TimbreService.
             hablar.setText(R.string.contestar_y_hablar);
             ((TextView) findViewById(R.id.titulo)).setText(llamada.titulo);
             ((TextView) findViewById(R.id.cuerpo)).setText(llamada.cuerpo);
+            // Una casa que llama a la caseta no pide permiso de nada: se contesta en Condomia, o solo se calla este celular.
+            si.setText(llamada.deCasa() ? R.string.contestar : R.string.autorizar);
+            no.setText(llamada.deCasa() ? R.string.callar : R.string.no_autorizar);
             Tono.Motivo motivo = Tono.motivo(this);
             estado.setText(motivo == null ? "" : getString(motivo.texto)); // si no suena, que se sepa por qué
             botones(false);
@@ -116,6 +126,10 @@ public class LlamadaActivity extends AppCompatActivity implements TimbreService.
 
     /** Contestar calla el timbre y, si la caseta tiene voz, abre la conversación. Nunca autoriza la entrada. */
     private void contestar() {
+        if (llamada.deCasa()) {
+            atenderEnCondomia();
+            return;
+        }
         TimbreService.callar(llamada);
         if (!hayVoz || contestando || respondiendo || VozService.activa(llamada)) return;
         contestando = true;
@@ -190,6 +204,29 @@ public class LlamadaActivity extends AppCompatActivity implements TimbreService.
             case TERMINO -> R.string.voz_termino;
             case FALLO -> R.string.voz_fallo;
         });
+    }
+
+    /** La voz con la casa vive en la página de la caseta. Con el celular bloqueado, antes hay que desbloquearlo. */
+    private void atenderEnCondomia() {
+        Llamada esta = llamada;
+        TimbreService.callar(esta);
+        KeyguardManager candado = getSystemService(KeyguardManager.class);
+        if (!candado.isKeyguardLocked()) {
+            entrar(esta);
+            return;
+        }
+        candado.requestDismissKeyguard(this, new KeyguardManager.KeyguardDismissCallback() {
+            @Override
+            public void onDismissSucceeded() {
+                if (esta == llamada) entrar(esta);
+            }
+        });
+    }
+
+    private void entrar(Llamada esta) {
+        respondiendo = true;
+        TimbreService.respondida(esta);
+        abrirCondomia(esta);
     }
 
     private void abrirCondomia(Llamada esta) {

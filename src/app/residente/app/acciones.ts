@@ -9,7 +9,7 @@ import { adminClient } from "@/lib/supabase/admin";
  * veces. Si el navegador no dice su modelo, basta con que la cuenta tenga la app en algún celular.
  */
 export async function appEnEsteCelular(modelo?: string): Promise<boolean> {
-  const { user } = await contextoRol(["residente"]);
+  const { user } = await contextoRol(["residente", "administrador", "vigilante", "comite", "proveedor", "contador"]);
   const { data } = await adminClient().from("celulares_app").select("aparato").eq("user_id", user.id);
   if (!data?.length) return false;
   const huella = huellaDeAparato(user.id, modelo);
