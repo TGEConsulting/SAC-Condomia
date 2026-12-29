@@ -70,16 +70,18 @@ as $function$
   select coalesce((select a.fecha from public.avisos_pago a where a.id = s.aviso_id), (s.creado_en at time zone 'America/Mexico_City')::date)
 $function$;
 
--- Cuentas del pago anual de una casa con el descuento de enero (1) o de febrero (2). `motivo` nulo: procede
+-- Cuentas del pago anual de una casa con el descuento de enero (1) o de febrero (2). `motivo` nulo: procede.
+-- `clave` dice qué falta: 'enero' (pagar enero antes), 'saldo' (completar el dinero) u 'otro' (no procede)
 create or replace function private.anual_calculo(cid uuid, u text, p_anio int, p_mes int)
  returns table(cuota numeric, descuento numeric, total numeric, pagado numeric, mensual numeric, mes_ajuste int, ajuste numeric,
-               necesario numeric, disponible numeric, fecha_pago date, motivo text)
+               necesario numeric, disponible numeric, fecha_pago date, motivo text, clave text)
  language plpgsql stable security definer set search_path to ''
 as $function$
 declare
   corte date := (make_date(p_anio, p_mes, 1) + interval '1 month')::date - 1;
   cerradas int; suma_cerradas numeric; suma_abiertas numeric; mayor_abierta numeric; restan int; meses int[]; tarde boolean; conv boolean;
 begin
+  clave := 'otro';
   select un.cuota_mensual into cuota from public.unidades un where un.condominio_id = cid and un.numero = u and un.activa;
   select case p_mes when 1 then r.anual_desc_enero else r.anual_desc_febrero end into descuento from public.cobranza_reglas r where r.condominio_id = cid;
   descuento := coalesce(descuento, 0);
@@ -113,6 +115,12 @@ begin
   ajuste := total - suma_cerradas - mensual * (restan - 1);
   necesario := total - pagado;
 
+  clave := case
+    when conv or tarde then 'otro'
+    when p_mes = 2 and 1 = any(meses) then 'enero'
+    when mayor_abierta > least(mensual, ajuste) + 0.009 then 'otro'
+    when disponible + 0.009 < necesario then 'saldo'
+  end;
   motivo := case
     when conv then 'Una cuota de ese año está en un convenio de pago.'
     when tarde then 'Hay cuotas de ese año pagadas después del plazo del descuento.'
@@ -120,6 +128,30 @@ begin
     when mayor_abierta > least(mensual, ajuste) + 0.009 then 'Una cuota abierta ya tiene abonado más que la cuota con descuento. Termina de cobrarla primero.'
     when disponible + 0.009 < necesario then 'El saldo a favor no alcanza: faltan $' || to_char(necesario - disponible, 'FM999,999,990.00') || '.'
   end;
+  return next;
+end $function$;
+
+-- Lo que le falta a una casa para pagar el año. Con el descuento de febrero, enero se paga antes, completo y con su recargo.
+-- Sin fila si no procede. `falta` ya descuenta su saldo a favor
+create or replace function private.anual_falta(cid uuid, u text, p_anio int, p_mes int)
+ returns table(cuota numeric, descuento numeric, total numeric, pagado numeric, enero_id uuid, enero_falta numeric, resto numeric,
+               disponible numeric, falta numeric, limite date, clave text)
+ language plpgsql stable security definer set search_path to ''
+as $function$
+declare k record; e record;
+begin
+  select * into k from private.anual_calculo(cid, u, p_anio, p_mes);
+  if k.clave = 'otro' then return; end if;
+  cuota := k.cuota; descuento := k.descuento; total := k.total; pagado := k.pagado; disponible := k.disponible; clave := k.clave;
+  limite := (make_date(p_anio, p_mes, 1) + interval '1 month')::date - 1;
+  enero_falta := 0; resto := k.necesario;
+  if k.clave = 'enero' then
+    select c.id, c.monto, c.monto_pagado, c.monto + c.recargo - c.monto_pagado as saldo into e from public.cuotas c
+      where c.condominio_id = cid and c.unidad = u and c.tipo = 'ordinaria' and c.estado not in ('pagada', 'cancelada') and c.periodo = make_date(p_anio, 1, 1) limit 1;
+    enero_id := e.id; enero_falta := coalesce(e.saldo, k.cuota);
+    resto := k.total - coalesce(e.monto, k.cuota) - (k.pagado - coalesce(e.monto_pagado, 0));
+  end if;
+  falta := greatest(enero_falta + resto - disponible, 0);
   return next;
 end $function$;
 
@@ -188,6 +220,44 @@ begin
   order by un.numero, k.descuento desc, m;
 end $function$;
 
+-- Casas que van a pagar el año (su saldo a favor ya cubre la mitad) y todavía no se pueden registrar
+create or replace function public.pago_anual_pendientes(p_condominio uuid, p_anio int)
+ returns table(unidad text, propietario text, mes int, descuento numeric, total numeric, enero_id uuid, enero_falta numeric, resto numeric,
+               disponible numeric, falta numeric, limite date)
+ language plpgsql stable security definer set search_path to ''
+as $function$
+begin
+  if not (select private.tiene_rol(p_condominio, array['administrador']::public.rol_tge[])) then raise exception 'Sin permiso'; end if;
+  return query
+  select distinct on (x.numero) x.numero, x.propietario, x.m, x.descuento, x.total, x.enero_id, x.enero_falta, x.resto, x.disponible, x.falta, x.limite
+  from (
+    select un.numero, un.propietario, m, f.*, bool_or(f.clave is null) over (partition by un.numero) as lista
+    from public.unidades un cross join generate_series(1, 2) m cross join lateral private.anual_falta(p_condominio, un.numero, p_anio, m) f
+    where un.condominio_id = p_condominio and un.activa
+      and exists (select 1 from public.saldos_favor s where s.condominio_id = p_condominio and s.unidad = un.numero and s.monto - s.aplicado > 0.009)
+  ) x
+  where not x.lista and x.disponible * 2 >= x.enero_falta + x.resto and (x.limite >= private.hoy_mx() or x.falta = 0)
+  order by x.numero, x.descuento desc, x.m;
+end $function$;
+
+-- Lo que ve el propietario: cuánto pagaría por el año en enero y en febrero. Solo de diciembre a febrero, con la regla encendida
+create or replace function public.pago_anual_opciones(p_condominio uuid, p_unidad text)
+ returns table(anio int, mes int, cuota numeric, descuento numeric, total numeric, pagado numeric, enero_falta numeric, resto numeric,
+               disponible numeric, falta numeric, limite date)
+ language plpgsql stable security definer set search_path to ''
+as $function$
+declare hoy date := private.hoy_mx(); a int;
+begin
+  if not (select private.es_propietario_de_unidad(p_condominio, p_unidad)) then raise exception 'Sin permiso'; end if;
+  a := case extract(month from hoy) when 12 then extract(year from hoy) + 1 when 1 then extract(year from hoy) when 2 then extract(year from hoy) end;
+  if a is null then return; end if;
+  return query
+  select a, m, f.cuota, f.descuento, f.total, f.pagado, f.enero_falta, f.resto, f.disponible, f.falta, f.limite
+  from generate_series(1, 2) m cross join lateral private.anual_falta(p_condominio, p_unidad, a, m) f
+  where f.limite >= hoy or f.falta = 0
+  order by m;
+end $function$;
+
 create or replace function public.registrar_pago_anual(p_condominio uuid, p_unidad text, p_anio int, p_mes int)
  returns uuid language plpgsql security definer set search_path to ''
 as $function$
@@ -249,11 +319,11 @@ drop trigger if exists aud_pagos_anuales on public.pagos_anuales;
 create trigger aud_pagos_anuales after insert or update on public.pagos_anuales for each row execute function private.auditar('pago_anual', 'estado,motivo');
 
 do $$ declare f text; begin
-  foreach f in array array['public.pago_anual_candidatas(uuid,int)', 'public.registrar_pago_anual(uuid,text,int,int)', 'public.cancelar_pago_anual(uuid,text)'] loop
+  foreach f in array array['public.pago_anual_candidatas(uuid,int)', 'public.pago_anual_pendientes(uuid,int)', 'public.pago_anual_opciones(uuid,text)', 'public.registrar_pago_anual(uuid,text,int,int)', 'public.cancelar_pago_anual(uuid,text)'] loop
     execute format('revoke all on function %s from public, anon', f);
     execute format('grant execute on function %s to authenticated, service_role', f);
   end loop;
-  foreach f in array array['private.anual_monto(uuid,text,date)', 'private.saldo_favor_fecha(public.saldos_favor)', 'private.anual_calculo(uuid,text,int,int)', 'private.anual_cubrir(uuid)', 'private.anual_cubrir_condominio(uuid)'] loop
+  foreach f in array array['private.anual_monto(uuid,text,date)', 'private.saldo_favor_fecha(public.saldos_favor)', 'private.anual_calculo(uuid,text,int,int)', 'private.anual_falta(uuid,text,int,int)', 'private.anual_cubrir(uuid)', 'private.anual_cubrir_condominio(uuid)'] loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
   end loop;
 end $$;

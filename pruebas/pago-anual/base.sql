@@ -149,4 +149,23 @@ begin
   end if;
   return null;
 end $function$;
+CREATE FUNCTION public.aplicar_saldo_favor(p_cuota uuid) RETURNS numeric LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $function$
+declare c public.cuotas; saldo numeric; total numeric := 0; s record; toma numeric; f text;
+begin
+  select * into c from public.cuotas where id = p_cuota for update;
+  if not found then raise exception 'Cuota no encontrada'; end if;
+  if not (select private.tiene_rol(c.condominio_id, array['administrador']::public.rol_tge[])) then raise exception 'Sin permiso'; end if;
+  saldo := c.monto + c.recargo - c.monto_pagado;
+  if c.estado = 'cancelada' or saldo <= 0.009 then raise exception 'La cuota no tiene saldo por pagar.'; end if;
+  for s in select * from public.saldos_favor where condominio_id = c.condominio_id and unidad = c.unidad and monto - aplicado > 0.009 order by creado_en for update loop
+    exit when saldo <= 0.009;
+    toma := least(s.monto - s.aplicado, saldo);
+    f := private.aplicar_abono(p_cuota, toma, 'otro', s.origen_folio, private.hoy_mx(), null, 'Saldo a favor' || coalesce(' (excedente del folio ' || s.origen_folio || ')', ''), (select auth.uid()));
+    if s.ingreso_registrado then update public.abonos set sin_ingreso = true where condominio_id = c.condominio_id and folio = f; end if;
+    update public.saldos_favor set aplicado = aplicado + toma where id = s.id;
+    saldo := saldo - toma; total := total + toma;
+  end loop;
+  if total <= 0 then raise exception 'La unidad no tiene saldo a favor.'; end if;
+  return total;
+end $function$;
 create trigger cuotas_avisar after insert or update on public.cuotas for each row execute function private.cuotas_avisar();

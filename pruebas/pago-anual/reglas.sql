@@ -11,6 +11,9 @@ create or replace function registra(u text, mes int, uid int default 1) returns 
 create or replace function cuota(u text, m int) returns text language sql as $$ select string_agg(monto || ' ' || recargo || ' ' || estado, ', ') from public.cuotas where unidad = u and tipo = 'ordinaria' and periodo = make_date(2027, m, 1) $$;
 create or replace function candidatas() returns text language sql as $$ select intenta(1, $q$select string_agg(unidad || ':' || mes || ':' || necesario, ', ' order by unidad) from public.pago_anual_candidatas('00000000-0000-0000-0000-0000000000c1', 2027)$q$) $$;
 
+create or replace function pendientes() returns text language sql as $$ select intenta(1, $q$select string_agg(unidad || ':' || mes || ':' || enero_falta || '+' || resto || ':faltan ' || falta, ', ' order by unidad) from public.pago_anual_pendientes('00000000-0000-0000-0000-0000000000c1', 2027)$q$) $$;
+create or replace function opciones(uid int, u text) returns text language sql as $$ select intenta(uid, format($q$select string_agg(anio || '-' || mes || ':' || total || ':' || enero_falta || '+' || resto || ':faltan ' || falta, ', ' order by mes) from public.pago_anual_opciones('00000000-0000-0000-0000-0000000000c1', %L)$q$, u)) $$;
+
 begin;
 insert into auth.users select ('00000000-0000-0000-0000-00000000000' || n)::uuid from generate_series(1, 5) n;
 insert into public.condominios values (:c1, 'Uno'), ('00000000-0000-0000-0000-0000000000c2', 'Dos');
@@ -129,4 +132,38 @@ select di('el dueño ve los de su casa', (select count(*)::text from public.pago
 select di('  y no puede escribirlos', (has_table_privilege('authenticated', 'public.pagos_anuales', 'insert') or has_table_privilege('authenticated', 'public.pagos_anuales', 'update') or has_table_privilege('anon', 'public.pagos_anuales', 'select'))::text, 'false');
 select di('  ni llamar las funciones internas', has_function_privilege('authenticated', 'private.anual_cubrir(uuid)', 'execute')::text, 'false');
 reset role;
+rollback;
+
+-- Opciones del propietario y casas a las que les falta algo
+begin;
+insert into auth.users select ('00000000-0000-0000-0000-00000000000' || n)::uuid from generate_series(1, 5) n;
+insert into public.condominios values (:c1, 'Uno');
+insert into public.inscripciones(user_id, condominio_id, rol, unidad) values ('00000000-0000-0000-0000-000000000001', :c1, 'administrador', null), ('00000000-0000-0000-0000-000000000002', :c1, 'residente', '1'), ('00000000-0000-0000-0000-000000000005', :c1, 'residente', '2');
+insert into public.unidades(condominio_id, numero, cuota_mensual) select :c1, n::text, 1250 from generate_series(1, 6) n;
+insert into public.cobranza_reglas(condominio_id) values (:c1);
+select private.generar_cuotas_mes_core(:c1, '2027-01-01', 10, 'ordinaria', null) \gset
+update private.reloj set hoy = '2026-12-29';
+select di('opciones con la regla apagada: ninguna', opciones(2, '1'), 'nada');
+update public.cobranza_reglas set anual_desc_enero = 10, anual_desc_febrero = 5;
+select di('en diciembre ve las del año que viene', opciones(2, '1'), '2027-1:13500.00:0+13500.00:faltan 13500.00, 2027-2:14250.00:1250+13000.00:faltan 14250.00');
+select di('  no ve las de otra casa', opciones(2, '2'), 'Sin permiso');
+select di('  ni la administración usa esa función', opciones(1, '1'), 'Sin permiso');
+select di('  un vecino no ve a quién le falta', intenta(2, $q$select count(*)::text from public.pago_anual_pendientes('00000000-0000-0000-0000-0000000000c1', 2027)$q$), 'Sin permiso');
+select dia('2027-01-08') \gset
+select private.aplicar_abono((select id from public.cuotas where unidad = '1'), 1250, 'transferencia', null, '2027-01-08', null, null, null) \gset
+select di('con enero pagado, le falta el resto', opciones(2, '1'), '2027-1:13500.00:0+12250.00:faltan 12250.00, 2027-2:14250.00:0+13000.00:faltan 13000.00');
+select saldo('2', 13500, '2027-01-20'), saldo('3', 13000, '2027-01-20'), saldo('4', 500, '2027-01-20') \gset
+select di('si su saldo ya cubre el año, no le falta nada', opciones(5, '2'), '2027-1:13500.00:0+13500.00:faltan 0%');
+select di('a quién le falta: solo la 3, le faltan 500', pendientes(), '3:1:0+13500.00:faltan 500.00');
+select dia('2027-02-10') \gset
+select di('en febrero ya no ofrece el 10 %', opciones(2, '1'), '2027-2:14250.00:0+13000.00:faltan 13000.00');
+select saldo('5', 14250, '2027-02-09'), saldo('6', 14450, '2027-02-09') \gset
+select di('febrero sin pagar enero: 1,450 con recargo más 13,000', pendientes(), '3:2:1450+13000.00:faltan 1450.00, 5:2:1450+13000.00:faltan 200.00, 6:2:1450+13000.00:faltan 0.00');
+select di('  la 6 no se registra todavía', registra('6', 2), 'Para el descuento de febrero%');
+select intenta(1, $q$select public.aplicar_saldo_favor((select id from public.cuotas where unidad = '6' and periodo = '2027-01-01'))::text$q$) \gset
+select di('  aplica su saldo a enero y ya se registra', candidatas() || ' ' || registra('6', 2) || ' ' || cuota('6', 1) || ' ' || cuota('6', 2), '%6:2:13000.00 registrado 1250 200 pagada 1181.81 0 pagada');
+select di('  y su dinero alcanza justo', (select sum(monto - aplicado)::text from public.saldos_favor where unidad = '6'), '0');
+select dia('2027-03-05') \gset
+select di('en marzo no hay opciones', opciones(2, '1'), 'nada');
+select di('  y a quien no completó ya no se le espera', pendientes(), 'nada');
 rollback;

@@ -13,6 +13,10 @@ type Candidata = {
   unidad: string; propietario: string | null; mes: number; cuota: number; descuento: number; total: number; pagado: number;
   mensual: number; ajuste: number; necesario: number; disponible: number; fecha_pago: string;
 };
+type Pendiente = {
+  unidad: string; propietario: string | null; mes: number; descuento: number; total: number; enero_id: string | null; enero_falta: number; resto: number;
+  disponible: number; falta: number; limite: string;
+};
 type Anual = {
   id: string; unidad: string; descuento: number; cuota_normal: number; total: number; mensual: number; por_aplicar: number; por_aplicar_sin_ingreso: number;
   fecha_pago: string; estado: string; motivo: string | null;
@@ -28,15 +32,17 @@ export default async function PagoAnual({ searchParams }: { searchParams: Promis
   const propuesto = mesHoy === 12 ? anioHoy + 1 : anioHoy;
   const pedido = Number(anioTexto);
   const anio = [anioHoy - 1, anioHoy, anioHoy + 1].includes(pedido) ? pedido : propuesto;
-  const [{ data: r }, { data: c, error: errorCasas }, { data: a }] = await Promise.all([
+  const [{ data: r }, { data: c, error: errorCasas }, { data: a }, { data: p, error: errorPendientes }] = await Promise.all([
     supabase.from("cobranza_reglas").select("anual_desc_enero, anual_desc_febrero").eq("condominio_id", condominioId).maybeSingle(),
     supabase.rpc("pago_anual_candidatas", { p_condominio: condominioId, p_anio: anio }),
     supabase.from("pagos_anuales").select("*").eq("condominio_id", condominioId).eq("anio", anio),
+    supabase.rpc("pago_anual_pendientes", { p_condominio: condominioId, p_anio: anio }),
   ]);
   const enero = Number(r?.anual_desc_enero ?? 0);
   const febrero = Number(r?.anual_desc_febrero ?? 0);
   const encendida = enero > 0 || febrero > 0;
   const candidatas = ((c ?? []) as Candidata[]).sort(porCasa);
+  const pendientes = ((p ?? []) as Pendiente[]).sort(porCasa);
   const registrados = ((a ?? []) as Anual[]).sort((x, y) => Number(x.estado !== "activo") - Number(y.estado !== "activo") || porCasa(x, y));
   const activos = registrados.filter((x) => x.estado === "activo");
   const falta = (x: Anual) => Number(x.por_aplicar) + Number(x.por_aplicar_sin_ingreso);
@@ -100,6 +106,41 @@ export default async function PagoAnual({ searchParams }: { searchParams: Promis
           </Tabla>
         )}
       </section>
+
+      {(pendientes.length > 0 || errorPendientes) && (
+        <section className="mb-8" aria-labelledby="les-falta">
+          <h2 id="les-falta" className="mb-1 text-xl">Les falta algo</h2>
+          <p className="mb-3 max-w-3xl text-sm text-mute">Casas cuyo saldo a favor ya cubre al menos la mitad de {anio}, pero todavía no se pueden registrar.</p>
+          {errorPendientes ? (
+            <p role="alert" className="border-2 border-navy bg-red-soft p-3 text-sm font-semibold text-red">No se pudieron revisar estas casas. Vuelve a cargar la página.</p>
+          ) : (
+            <Tabla columnas={["Casa", "Propietario", "Saldo a favor", "Descuento", "Le falta depositar", "Qué sigue"]} vacio="Ninguna por ahora.">
+              {pendientes.map((k) => {
+                const enero = Number(k.enero_falta) > 0.009;
+                return (
+                  <tr key={k.unidad}>
+                    <FilaCorta titulo={`Casa ${k.unidad}`} detalle={k.propietario ?? "Sin propietario"} valor={Number(k.falta) > 0.009 ? `Faltan ${mxn(Number(k.falta))}` : "Completo"} estado={<Etiqueta tono="ambar">{enero ? "Falta pagar enero" : "Falta dinero"}</Etiqueta>} />
+                    <td className={`${celda} font-extrabold`}>{k.unidad}</td>
+                    <td className={celda}>{k.propietario ?? "Sin propietario"}</td>
+                    <td className={`${celda} tabular-nums`}>{mxn(Number(k.disponible))}</td>
+                    <td className={celda}>{Number(k.descuento)} %</td>
+                    <td className={`${celda} tabular-nums`}>{mxn(Number(k.falta))}</td>
+                    <td className={celda}>
+                      {enero && (
+                        <p>
+                          <strong>Falta pagar enero:</strong> {mxn(Number(k.enero_falta))}, y luego {mxn(Number(k.resto))} del resto del año.
+                          {k.enero_id && <Link href={`/admin/cobranza/${k.enero_id}`} className="flex min-h-11 items-center font-semibold underline">Aplicar su saldo a enero</Link>}
+                        </p>
+                      )}
+                      {Number(k.falta) > 0.009 && <p>Puede depositar lo que falta hasta el {fecha(k.limite)}.</p>}
+                    </td>
+                  </tr>
+                );
+              })}
+            </Tabla>
+          )}
+        </section>
+      )}
 
       <section className="mb-8" aria-labelledby="registrados">
         <h2 id="registrados" className="mb-3 text-xl">Con {anio} registrado</h2>

@@ -15,6 +15,7 @@ import { avisarPago, completarMisDatos } from "../avisos-acciones";
 import { BotonEnvio } from "@/app/admin/componentes";
 import { ComprobanteInput } from "../comprobante-input";
 import { Renglon, Renglones } from "@/app/renglon";
+import { OpcionesAnuales, type OpcionAnual } from "./opciones-anuales";
 
 export const metadata = { title: "Cuenta · Residente" };
 
@@ -69,6 +70,8 @@ export default async function Perfil({
     propietario && unidad
       ? await supabase.from("pagos_anuales").select("id, anio, descuento, por_aplicar, por_aplicar_sin_ingreso").eq("condominio_id", condominioId).eq("unidad", unidad).eq("estado", "activo").gte("anio", new Date(Date.now() - 6 * 3600_000).getUTCFullYear()).order("anio")
       : { data: null };
+  // Pagar cada mes o el año completo con descuento: vacío fuera de temporada o si el condominio no da descuento
+  const { data: opciones } = propietario && unidad ? await supabase.rpc("pago_anual_opciones", { p_condominio: condominioId, p_unidad: unidad }) : { data: null };
   const abiertas = cuotas.filter((c) => c.estado !== "pagada");
   // Llega abierta la cuota más antigua por pagar, con su botón de pago a la vista.
   const porPagar = [...abiertas].sort((a, b) => a.vence.localeCompare(b.vence))[0];
@@ -153,6 +156,8 @@ export default async function Perfil({
         )}
       </Tarjeta>
       )}
+
+      <OpcionesAnuales opciones={(opciones ?? []) as OpcionAnual[]} />
 
       {veEstadosBanco && (
         <Tarjeta titulo="Estados de cuenta del banco">
