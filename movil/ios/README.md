@@ -43,23 +43,67 @@ El iPhone simulado no tiene pantalla de llamadas: acepta cada llamada y la cuelg
 
 **Solo se puede probar en un iPhone real:** esa pantalla, que la llamada llegue con la app cerrada, que suene bloqueado, y que se oigan los dos lados con su micrófono y su bocina.
 
-## Para probarla en un iPhone
+## Cuando exista la cuenta de Apple
 
-Lo hace el dueño de la cuenta, en este orden:
+Abrirla, aceptar contratos, contestar declaraciones y pagar lo hace el dueño de la cuenta. Cada publicación necesita su autorización. Nada de esto está hecho.
 
-1. Abrir la cuenta en el programa de desarrolladores de Apple (US$99 al año).
-2. Registrar `mx.condomia.app` con Push Notifications y Keychain Sharing, y `mx.condomia.app.avisos` con Keychain Sharing.
-3. Crear una llave de APNs. Es secreta: va solo en Vercel, ambiente Production, como `APNS_LLAVE` (el archivo `.p8` completo), `APNS_LLAVE_ID` y `APNS_EQUIPO`.
-4. Mencionar a Apple en el Aviso de privacidad y publicar.
-5. Subir la app a TestFlight e instalarla. Sirve desde una Mac con Xcode o desde GitHub, con las llaves de la cuenta como secretos.
+### 1. Llaves, para que suene con la app cerrada
 
-Para apagarla basta con quitar las variables de Vercel y volver a publicar.
+1. Registrar `mx.condomia.app` con Push Notifications y Keychain Sharing, y `mx.condomia.app.avisos` con Keychain Sharing.
+2. Crear una llave de APNs. Es secreta: va solo en Vercel, ambiente Production, como `APNS_LLAVE` (el archivo `.p8` completo), `APNS_LLAVE_ID` y `APNS_EQUIPO`. Nunca en el repositorio ni en un chat.
+3. Decir en el Aviso de privacidad que los avisos del iPhone pasan cifrados por Apple.
+4. Traer `main` a esta rama, repetir las pruebas, unir y publicar Condomia. Sin esto el servidor no sabe mandarle nada a un iPhone. Las llaves encienden el envío a partir de la siguiente publicación; quitarlas y volver a publicar lo apaga.
 
-## Antes de la App Store
+### 2. Prueba con TestFlight, en el iPhone de un vecino
 
-- Eliminar la cuenta desde la app: lo pide Apple.
-- No vender ni enlazar dentro de la app la suscripción del condominio. Las cuotas de mantenimiento sí se pueden cobrar con los medios actuales.
-- Una cuenta de demostración para quien revisa la app, y un video de una llamada.
-- Las respuestas de privacidad y de cifrado de App Store Connect las da el dueño de la cuenta.
+1. Crear la app en App Store Connect y subir una versión firmada. Falta agregar ese paso: puede ser un trabajo de GitHub, con las llaves de la cuenta como secretos, o una Mac con Xcode 27.
+2. El vecino entra como [probador externo](https://developer.apple.com/help/app-store-connect/test-a-beta-version/invite-external-testers). Antes hay que crear un grupo interno, y [Apple revisa la primera versión](https://developer.apple.com/testflight/). No darle un papel en la cuenta de Apple.
+3. Invitarlo con un enlace público, con límite de una persona: así no hay que capturar su correo. Instala TestFlight y después Condomia.
+4. Necesita iOS 16 o posterior, su propia cuenta de residente y un condominio con el interfón y la voz encendidos. Pedirle permiso antes de llamarlo, porque la llamada queda en la bitácora.
+
+Qué probar, en este orden:
+
+- [ ] Tocar la tarjeta que activa las llamadas y aceptar notificaciones y micrófono.
+- [ ] Llamada con la app abierta, con la app cerrada y con el iPhone bloqueado. Las tres suenan.
+- [ ] Se oyen los dos lados, también con la bocina y con audífonos.
+- [ ] Autorizar: la voz sigue hasta que alguien cuelga. No autorizar: se corta.
+- [ ] Rechazar: el iPhone se calla y la caseta sigue llamando.
+- [ ] Con dos celulares en la casa, al contestar en uno se calla el otro.
+- [ ] La caseta cancela: deja de sonar.
+- [ ] Cerrar sesión: ya no suena.
+
+### 3. Qué pide la App Store
+
+| Regla | Cómo está |
+|---|---|
+| [Eliminar la cuenta desde la app](https://developer.apple.com/help/app-review/guideline-reference/5-1-1-account-deletion) | Ya existe: «Eliminar mi cuenta» en Cuenta, con qué se borra, qué se conserva y el plazo. Se atiende a mano (`docs/GOOGLE_PLAY.md`) |
+| [Cuenta de demostración](https://developer.apple.com/app-store/review/guidelines/) para quien revisa | Falta. Una de residente en el condominio Demo, con datos inventados y su casa sin bloqueo, más un video de una llamada completa, porque quien revisa no tiene caseta |
+| [Datos que se declaran](https://developer.apple.com/app-store/app-privacy-details/) | Borrador abajo; lo contesta el dueño de la cuenta |
+| Aviso de privacidad, en la ficha y dentro de la app | Ya existe en `condomia.mx/privacidad`; falta mencionar a Apple |
+| No vender software dentro de la app | `src/proxy.ts` ya no abre ahí los planes ni la prueba gratis: reconoce a `CondomiaApp/`, que esta app también manda |
+| Contenido de usuarios (1.2) | El Mercado vecinal permite reportar. Apple también pide poder bloquear a quien abusa: falta revisarlo si el módulo está encendido |
+| Más que una página web (4.2) | Riesgo principal. La llamada, la voz y los avisos cifrados son lo que la distingue: explicarlo en las notas de revisión |
+| Llamadas en segundo plano (2.5.4) | Solo se usa para la llamada de la caseta |
+| Cifrado | App Store Connect pregunta si la app cifra. Usa cifrado estándar para los avisos y la voz; contesta el dueño de la cuenta |
+
+Borrador de los datos que se declaran, para revisar contra el aviso de privacidad vigente. Todos ligados a la persona, ninguno para rastreo ni publicidad:
+
+| Tipo en App Store Connect | Por qué |
+|---|---|
+| Name, Email Address, Phone Number | La cuenta y el directorio de la casa |
+| Physical Address | El condominio y la casa |
+| Other Financial Info | Cuotas, pagos y adeudos |
+| Photos or Videos | Las que la persona sube, como las de una incidencia |
+| Audio Data | Los mensajes de voz a la caseta: se guardan 90 días |
+| Other User Content | Mensajes a la caseta, incidencias, reservaciones y anuncios |
+| User ID, Device ID | La cuenta y la dirección de Apple para los avisos |
+| Product Interaction | Solo si las estadísticas de uso están encendidas; esas no llevan la cuenta |
+
+Al fijar la lista, copiarla también a `App/App/PrivacyInfo.xcprivacy`, que hoy no declara datos.
+
+La voz de una llamada no se graba: se transmite solo mientras dura, y Apple no cuenta como recolección lo que no se conserva después de atenderla.
+
+### 4. Al publicarla
+
+- Avisar a los vecinos con iPhone desde Condomia, sin mostrarles la descarga de Android.
 - Quien ya tenga Condomia como ícono desde Safari, con avisos activos, recibirá los dos: conviene decirle que quite ese ícono.
-- Riesgo principal en la revisión: Apple puede rechazar apps que solo muestran una página. La llamada, los avisos y los permisos propios son lo que la distingue.
