@@ -17,6 +17,8 @@ android {
         versionName "0.8.0"
         // -Ptienda: la que se sube a Google Play. Ahí solo Google Play puede actualizarla, así que no lleva la descarga desde Condomia.
         buildConfigField "boolean", "TIENDA", project.hasProperty('tienda').toString()
+        // Su número va siempre por encima del que se descarga de Condomia: así llega como actualización a quien ya tiene cualquiera de esas.
+        if (project.hasProperty('tienda')) versionCode = versionCode + 1000
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
