@@ -2,7 +2,7 @@
 
 Los residentes con interfón de caseta ven en Condomia un aviso con el botón **Descargar**. La descarga empieza ahí mismo, sin abrir otra página; instalarla la confirma cada persona, porque Android no permite otra cosa. En iPhone no aplica.
 
-Está **apagado** mientras `src/lib/instalador-android.json` diga `"para": "nadie"`.
+Está **encendido para los residentes** desde el 28 de diciembre de 2026 (`"para": "todos"` en `src/lib/instalador-android.json`). Encenderlo o apagarlo solo cambia lo que se ve en pantalla: no manda avisos ni correos.
 
 ## Qué ve cada quien
 
@@ -40,7 +40,7 @@ Android solo actualiza una app si la versión nueva trae la misma firma. La vers
 4. Instalarla desde ese botón en un celular real, abriendo Condomia desde el ícono. Quitar antes «Condomia (prueba)», o sonarían las dos.
 5. Cambiar a `"para": "todos"` y publicar. Con eso el correo de privacidad deja de decir que la app está en pruebas.
 
-Para apagarlo: `"para": "nadie"` y publicar. Quien ya la instaló la conserva.
+Para apagarlo: `"para": "nadie"` y publicar. Si urge, en Vercel › Deployments, **Instant Rollback** al despliegue anterior a este cambio; tarda segundos, pero también quita lo que se haya publicado después. Quien ya la instaló la conserva.
 
 ## Versiones siguientes
 
