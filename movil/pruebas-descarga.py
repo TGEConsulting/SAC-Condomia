@@ -171,15 +171,18 @@ try:
     print("ok  se instaló la versión", codigo)
     # Como lo haría la persona: con el «Abrir» que muestra Android al terminar. Si la app se abriera por fuera antes de
     # que saliera ese mensaje, quedaría tapada por él.
+    lugar = None
     for _ in range(15):
         nodos = pantalla()
         if any(n["package"] == paquete for n in nodos):
             break  # El toque a «Abrir» ya ocurrió mientras se instalaba.
         boton = next((n for n in nodos if n["package"].endswith("packageinstaller") and n["dice"] == "Abrir"), None)
-        if boton:
+        # El mensaje entra con movimiento: se toca cuando ya se quedó quieto, o el toque cae en otro lado y solo lo cierra.
+        if boton and boton == lugar:
             tocar(boton)
             break
-        time.sleep(1)
+        lugar = boton
+        time.sleep(0.3 if boton else 1)
     else:
         sys.exit("Android no ofreció abrir la app al terminar de instalarla")
     for _ in range(20):
@@ -188,6 +191,7 @@ try:
             print("ok  abre y llega a la pantalla para entrar")
             break
     else:
+        print(adb("logcat -d | grep -E 'ActivityTaskManager: START|FATAL EXCEPTION|has died|Displayed' | tail -40")[:8000], flush=True)
         sys.exit("La app no llegó a la pantalla para entrar")
     print("== Instalar la siguiente encima", flush=True)
     instalar("nueva", 9999)
