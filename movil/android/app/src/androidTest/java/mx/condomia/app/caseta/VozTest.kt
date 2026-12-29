@@ -398,6 +398,24 @@ class VozTest {
         }
     }
 
+    /** Conectada y con la caseta adentro, pero la voz de la caseta no llega: entra otra vez en lugar de quedarse esperándola. */
+    @Test
+    fun siLaVozDeLaCasetaNoLlegaEntraOtraVez() {
+        daPase()
+        entraLaCaseta()
+        VozService.vozLlega = { VozService.llegaVoz(it) && VozService.intentos > 1 }
+        try {
+            contesta()
+            assertNotNull("sin su voz, la espera", texto("Esperando a la caseta.*", 20000))
+            espera("el segundo intento", 25000) { VozService.intentos >= 2 }
+            conVoz(40000)
+            val recibido = oirALaCasa()
+            espera("que la caseta oiga a la casa", 15000) { recibido.get() > 50 }
+        } finally {
+            VozService.vozLlega = VozService::llegaVoz
+        }
+    }
+
     /** La voz no salió y, al volver a entrar, falla la conexión: todavía queda un intento. */
     @Test
     fun siAlVolverAEntrarFallaLaConexionLoIntentaOtraVez() {

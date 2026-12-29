@@ -292,11 +292,12 @@ public class LlamadaTest {
             "const app = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Caseta;" +
             "const contar = (o) => fetch('/resultado', { method: 'POST', body: JSON.stringify(o) });" +
             "if (!app) return contar({ sin: 'app' });" +
+            // Primero, como en Condomia: callar el timbre no espera a que Firebase termine de borrar y dar otro registro.
+            "setInterval(async () => { const id = await (await fetch('/callar')).text(); if (id) app.callar({ llamada: id }); }, 500);" +
             "try { const uno = await app.registrar(); await contar({ ...(await app.estado()), ...uno });" +
             // Al cerrar la sesión se borra en Firebase, y a la siguiente persona le toca otro. Al final se borra también el de esta prueba.
             "await app.olvidar(); const dos = await app.registrar(); await app.olvidar();" +
             "await contar({ hubo: !!uno.registro && !!dos.registro, repetido: !!uno.registro && uno.registro === dos.registro }); } catch (e) { await contar({ error: String(e) }); }" +
-            "setInterval(async () => { const id = await (await fetch('/callar')).text(); if (id) app.callar({ llamada: id }); }, 500);" +
             "})()</script>";
         c.startActivity(new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         espera("que la página conteste", 30000, () -> !caseta.resultados.isEmpty());
@@ -308,6 +309,7 @@ public class LlamadaTest {
         espera("el tono con la app abierta", TONO_MS, this::sonandoTono);
         foto("7-app-abierta");
         caseta.porCallar = id;
+        espera("que la página pida callar el timbre", 15000, () -> caseta.pidioCallar);
         calladoYa();
         assertNull("atendida en la página: no queda como perdida", perdida());
         espera("que la página cierre la sesión", 60000, () -> caseta.resultados.size() > 1);

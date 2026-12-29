@@ -8,6 +8,7 @@ import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.os.SystemClock
 import android.util.Log
 import androidx.annotation.VisibleForTesting
 import androidx.core.app.ServiceCompat
@@ -54,6 +55,8 @@ class VozService : Service() {
     })
     private var sala: Room? = null
     private var conexion: Job? = null
+    /** Lo que se oye de la entrada de ahora: al salir para volver a entrar se deja de atender. */
+    private var eventos: Job? = null
     /** Los hilos de micrófono que ya había antes de esta conversación: no son suyos. */
     private var ajenos = emptySet<Thread>()
     private var llamada: Llamada? = null
@@ -95,32 +98,64 @@ class VozService : Service() {
 
     /**
      * A veces una conexión se queda esperando sin motivo a la vista: se intenta otra vez desde cero antes de darla por perdida. Volver a
-     * entrar porque la voz no salió no gasta ese segundo intento: esa entrada también puede quedarse esperando.
+     * entrar porque la voz no salió, o porque no llegó la de la caseta, no gasta ese segundo intento: esa entrada también puede quedarse
+     * esperando.
      */
     private suspend fun conversar(url: String, pase: String) {
         intentos = 0
         sinVoz = false
+        var sinOir = false
         var fallas = 0
         while (fallas < INTENTOS) {
             intentos++
             val yaSinVoz = sinVoz
-            if (conectar(url, pase, intentos, fallas == 0 && !yaSinVoz) || llamada == null) return // si colgaron mientras tanto, ya no se intenta
-            if (sinVoz == yaSinVoz) fallas++
+            val s = conectar(url, pase, intentos, fallas == 0 && !yaSinVoz)
+            if (llamada == null) return // si colgaron mientras tanto, ya no se intenta
+            if (s != null) {
+                if (sinOir || !seQuedaSinOir(s)) return
+                sinOir = true
+                fallas = 0
+                fase = Fase.CONECTANDO
+                avisar()
+                soltarSala(s)
+            } else if (sinVoz == yaSinVoz) fallas++
         }
         terminar(Fase.FALLO)
     }
 
-    private suspend fun conectar(url: String, pase: String, intento: Int, revisarVoz: Boolean): Boolean {
+    /**
+     * La casa entró y la caseta ya está ahí con su micrófono, pero su voz no llega: la casa se quedaría en «Esperando a la caseta» hasta
+     * colgar. Mientras la caseta no entra solo se espera. Ya autorizada no se vuelve a entrar: la caseta colgaría.
+     */
+    private suspend fun seQuedaSinOir(s: Room): Boolean {
+        var desde = 0L
+        while (llamada != null && fase == Fase.ESPERANDO && !autorizada) {
+            val ahora = SystemClock.elapsedRealtime()
+            when {
+                vozLlega(s) -> pasarA(Fase.HABLANDO)
+                microfonos(s).isEmpty() -> desde = 0L
+                desde == 0L -> desde = ahora
+                ahora - desde > LLEGA_MS -> {
+                    Log.w(TAG, "No llega la voz de la caseta (intento $intentos): ${microfonos(s).map { "${it.sid} silenciada=${it.muted}" }}")
+                    return true
+                }
+            }
+            delay(250)
+        }
+        return false
+    }
+
+    private suspend fun conectar(url: String, pase: String, intento: Int, revisarVoz: Boolean): Room? {
         ajenos = hilosDeMicrofono()
         val s = LiveKit.create(applicationContext)
         // Las estadísticas que la librería manda a cada segundo pueden cancelar el envío del micrófono justo cuando empieza, y entonces la
         // caseta nunca oye a la casa (github.com/livekit/client-sdk-android/issues/1088). Nadie las usa.
         s.enableMetrics = false
         sala = s
-        val eventos = tareas.launch {
+        eventos = tareas.launch {
             s.events.collect { e ->
                 when (e) {
-                    is RoomEvent.TrackSubscribed -> pasarA(Fase.HABLANDO)
+                    is RoomEvent.TrackSubscribed -> if (vozLlega(s)) pasarA(Fase.HABLANDO)
                     is RoomEvent.ParticipantDisconnected, is RoomEvent.Disconnected -> terminar(Fase.TERMINO)
                     is RoomEvent.ActiveSpeakersChanged -> {
                         seOye = e.speakers.any { it is RemoteParticipant }
@@ -142,22 +177,26 @@ class VozService : Service() {
                 avisar()
                 throw IOException("La voz de la casa no salió")
             }
-            return true
+            return s
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Log.w(TAG, "No se pudo conectar la voz (intento $intento)", e)
-            eventos.cancel()
-            if (sala === s) {
-                sala = null
-                val deOtros = ajenos
-                // Primero sale y luego entra otra vez: si las dos entradas se cruzan, la casa puede quedarse en «Esperando a la caseta» con la
-                // caseta adentro. Liberar la librería sí va aparte, para que el siguiente intento no espere.
-                salir(s)
-                CoroutineScope(Dispatchers.Main).launch { liberar(s, deOtros) }
-            }
-            return false
+            soltarSala(s)
+            return null
         }
+    }
+
+    /** Sale para volver a entrar. */
+    private fun soltarSala(s: Room) {
+        eventos?.cancel()
+        if (sala !== s) return
+        sala = null
+        val deOtros = ajenos
+        // Primero sale y luego entra otra vez: si las dos entradas se cruzan, la casa puede quedarse en «Esperando a la caseta» con la
+        // caseta adentro. Liberar la librería sí va aparte, para que el siguiente intento no espere.
+        salir(s)
+        CoroutineScope(Dispatchers.Main).launch { liberar(s, deOtros) }
     }
 
     private fun pasarA(nueva: Fase) {
@@ -234,6 +273,8 @@ class VozService : Service() {
         private const val ENTRA_MS = 8000L
         /** Lo que se espera a que empiece a salir la voz de la casa. Lo normal es menos de 2 segundos. */
         private const val SALE_MS = 6000L
+        /** Lo que se espera a que llegue la voz de la caseta, desde que está adentro con su micrófono. Lo normal es menos de 2 segundos. */
+        private const val LLEGA_MS = 6000L
         private const val URL = "url"
         private const val PASE = "pase"
         private const val SEGUNDOS = "segundos"
@@ -245,8 +286,15 @@ class VozService : Service() {
         /** Si la voz de la casa ya puede llegar al servicio de voz. Las pruebas lo cambian para fingir que no. */
         @VisibleForTesting
         internal var vozSale: suspend (Room) -> Boolean = ::esperarVoz
+        /** Si ya llega la voz de la caseta. Las pruebas lo cambian para fingir que no. */
+        @VisibleForTesting
+        internal var vozLlega: (Room) -> Boolean = ::llegaVoz
         private var servicio: VozService? = null
         private var oyente: Oyente? = null
+
+        private fun microfonos(s: Room) = s.remoteParticipants.values.flatMap { it.trackPublications.values }.filter { it.kind == Track.Kind.AUDIO }
+
+        internal fun llegaVoz(s: Room): Boolean = microfonos(s).any { it.track != null }
 
         internal suspend fun esperarVoz(s: Room): Boolean = withTimeoutOrNull(SALE_MS) {
             while (!suspendCancellableCoroutine { k -> s.getPublisherRTCStats { r -> k.resume(r.statsMap.values.any { it.members["dtlsState"] == "connected" }) } }) delay(250)
