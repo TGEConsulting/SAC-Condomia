@@ -61,6 +61,8 @@ class VozService : Service() {
     private var seOye = false
     private var mudo = false
     private var sinPermiso = false
+    /** La casa se conectó, pero su voz no salió, y por eso entra otra vez. */
+    private var sinVoz = false
     /** La casa ya autorizó: siguen hablando, y la pantalla ya no ofrece los botones. */
     private var autorizada = false
 
@@ -91,16 +93,24 @@ class VozService : Service() {
         return START_NOT_STICKY
     }
 
-    /** A veces la primera conexión se queda esperando sin motivo a la vista: se intenta otra vez desde cero antes de darla por perdida. */
+    /**
+     * A veces una conexión se queda esperando sin motivo a la vista: se intenta otra vez desde cero antes de darla por perdida. Volver a
+     * entrar porque la voz no salió no gasta ese segundo intento: esa entrada también puede quedarse esperando.
+     */
     private suspend fun conversar(url: String, pase: String) {
-        for (intento in 1..INTENTOS) {
-            intentos = intento
-            if (conectar(url, pase, intento) || llamada == null) return // si colgaron mientras tanto, ya no se intenta
+        intentos = 0
+        sinVoz = false
+        var fallas = 0
+        while (fallas < INTENTOS) {
+            intentos++
+            val yaSinVoz = sinVoz
+            if (conectar(url, pase, intentos, fallas == 0 && !yaSinVoz) || llamada == null) return // si colgaron mientras tanto, ya no se intenta
+            if (sinVoz == yaSinVoz) fallas++
         }
         terminar(Fase.FALLO)
     }
 
-    private suspend fun conectar(url: String, pase: String, intento: Int): Boolean {
+    private suspend fun conectar(url: String, pase: String, intento: Int, revisarVoz: Boolean): Boolean {
         ajenos = hilosDeMicrofono()
         val s = LiveKit.create(applicationContext)
         // Las estadísticas que la librería manda a cada segundo pueden cancelar el envío del micrófono justo cuando empieza, y entonces la
@@ -125,8 +135,9 @@ class VozService : Service() {
             if (!sinPermiso) s.localParticipant.setMicrophoneEnabled(!mudo)
             pasarA(Fase.ESPERANDO) // pasa a hablar cuando llega el audio de la caseta
             // Conectada no quiere decir que la voz de la casa salga. Si no sale, se entra otra vez: la caseta espera. Ya autorizada, la
-            // caseta colgaría; y en el último intento es mejor oír sin ser oído que nada.
-            if (!sinPermiso && intento < INTENTOS && !vozSale(s) && !autorizada) {
+            // caseta colgaría; y si ya se entró otra vez es mejor oír sin ser oído que nada.
+            if (!sinPermiso && revisarVoz && !vozSale(s) && !autorizada) {
+                sinVoz = true
                 fase = Fase.CONECTANDO
                 avisar()
                 throw IOException("La voz de la casa no salió")
