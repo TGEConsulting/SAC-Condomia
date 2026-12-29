@@ -176,15 +176,16 @@ public class TimbreService extends Service {
     }
 
     /**
-     * Pone el tono y comprueba que de verdad se oiga, varias veces: también si empezó y algo lo cortó. Desde Android 15, si una app avisó
-     * varias veces en poco tiempo, el sistema calla la siguiente aunque sea una llamada (enfriamiento de notificaciones). Si no se oye y
-     * el celular no está en silencio, el tono lo pone la app. Donde Android no la deja (17, con la pantalla de la llamada cerrada), se
+     * Pone el tono y comprueba que de verdad se oiga, varias veces: también si empezó y algo lo cortó. Lo pone la app. Donde Android no la
+     * deja (17, con la pantalla de la llamada cerrada) lo pone el aviso, y ahí el sistema puede callarlo si la app avisó varias veces en
+     * poco tiempo (enfriamiento de notificaciones): si no se oye y el celular no está en silencio, se
      * publica otra vez el mismo aviso, sin quitarlo, para que los botones no se muevan cuando la persona va a tocarlos.
      */
     private void timbrar(Llamada l) {
         if (!activa(l) || callada) return;
         Tono.soltarLlamada(this);
         enPrimerPlano(true);
+        if (Tono.loPoneLaApp() && Tono.motivo(this) == null) tono.poner(this);
         reloj.postDelayed(() -> revisarTono(l, REVISIONES), REVISAR_TONO_MS);
     }
 
@@ -192,13 +193,13 @@ public class TimbreService extends Service {
         if (!activa(l) || callada || quedan == 0) return;
         Tono.Motivo motivo = Tono.motivo(this);
         if (Tono.seOye(this)) {
-            Tono.anotar(this, tono.puesto() ? R.string.sono_por_la_app : R.string.sono);
+            tono.anotarQueSono(this);
         } else if (motivo != null) {
-            Tono.anotar(this, motivo.texto); // callar es lo que la persona pidió
+            Tono.anotar(this, getString(motivo.texto)); // callar es lo que la persona pidió
         } else {
             Log.w(TAG, "No se oye el tono; se pone otra vez");
-            Tono.anotar(this, R.string.no_se_oyo);
-            if (Build.VERSION.SDK_INT < 37 || (oyente != null && oyente.seVe())) tono.poner(this);
+            Tono.anotar(this, getString(R.string.no_se_oyo));
+            if (Tono.loPoneLaApp() || (oyente != null && oyente.seVe())) tono.poner(this);
             else enPrimerPlano(true);
         }
         reloj.postDelayed(() -> revisarTono(l, quedan - 1), REVISAR_TONO_MS);

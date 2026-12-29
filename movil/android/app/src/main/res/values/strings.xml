@@ -51,12 +51,12 @@
     <string name="motivo_silencio">Sin sonido: este celular está en silencio.</string>
     <string name="motivo_vibrar">Sin sonido: este celular está en vibrar.</string>
     <string name="motivo_volumen">Sin sonido: el volumen del timbre está en cero.</string>
-    <string name="motivo_sin_tono">Sin sonido: este celular no tiene tono de llamada.</string>
     <string name="motivo_aviso_callado">Sin sonido: el aviso de «Llamadas de la caseta» está apagado en los ajustes de Android.</string>
     <string name="motivo_otra_llamada">Hay otra llamada en curso: solo se oirá un aviso corto.</string>
     <string name="revisar_sonido">Revisar el sonido</string>
-    <string name="sono">Sonó.</string>
-    <string name="sono_por_la_app">Android no puso el tono y lo puso Condomia.</string>
+    <string name="sono">Sonó, con el timbre al %1$d %%.</string>
+    <string name="sono_por_la_app">Android no puso el tono y lo puso Condomia, con el timbre al %1$d %%.</string>
+    <string name="sono_en_otro">Salió por «%1$s».</string>
     <string name="no_se_oyo">No se oyó el tono.</string>
     <string name="ultima_vez">Última llamada (%1$s): %2$s</string>
     <string name="version">Condomia %1$s · %2$s · Android %3$s</string>

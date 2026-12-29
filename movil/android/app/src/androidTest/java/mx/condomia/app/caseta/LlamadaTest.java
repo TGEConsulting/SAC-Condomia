@@ -400,11 +400,12 @@ public class LlamadaTest {
             llega(id, 1, 30);
             espera("el aviso", 5000, () -> hayAviso(Avisos.SONANDO));
             SystemClock.sleep(1000);
-            assertFalse("todavía sin tono", sonandoTono());
+            if (Tono.loPoneLaApp()) assertTrue("suena desde el principio, aunque Android calle los avisos", sonandoTono() && TimbreService.tonoPropio());
+            else assertFalse("todavía sin tono", sonandoTono());
         } finally {
             orden("cmd statusbar send-disable-flag none");
         }
-        espera("el tono en el segundo intento", 8000, this::sonandoTono);
+        espera("el tono, a más tardar en el segundo intento", 8000, this::sonandoTono);
         SystemClock.sleep(4000);
         assertTrue("sigue sonando", sonandoTono());
     }

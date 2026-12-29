@@ -6,8 +6,6 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
-import android.media.AudioAttributes;
-import android.media.RingtoneManager;
 import android.os.Bundle;
 import android.os.SystemClock;
 import androidx.annotation.Nullable;
@@ -17,11 +15,11 @@ import java.util.UUID;
 import mx.condomia.app.MainActivity;
 import mx.condomia.app.R;
 
-/** Cómo se ve y se oye la llamada. El sonido lo pone Android con el tono del propio celular, así respeta silencio y No molestar. */
+/** Cómo se ve y se oye la llamada. El sonido lo pone {@link Tono}. */
 final class Avisos {
 
     /** Los ajustes de un canal no se pueden cambiar después de creado: para otro sonido, otro identificador. */
-    static final String CANAL_LLAMADA = "caseta_llamada_1";
+    static final String CANAL_LLAMADA = Tono.loPoneLaApp() ? "caseta_llamada_2" : "caseta_llamada_3";
     static final String CANAL_SILENCIO = "caseta_silencio_1";
     static final String CANAL_GENERAL = "condomia_1";
 
@@ -39,13 +37,12 @@ final class Avisos {
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         NotificationChannel llamada = new NotificationChannel(CANAL_LLAMADA, c.getString(R.string.canal_llamada), NotificationManager.IMPORTANCE_HIGH);
         llamada.setDescription(c.getString(R.string.canal_llamada_detalle));
-        llamada.setSound(
-            RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE),
-            new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
-        );
+        llamada.setSound(Tono.loPoneLaApp() ? null : Tono.uri(c), Tono.ATRIBUTOS); // si lo pone la app, el aviso no lo repite
         llamada.enableVibration(true);
         llamada.setVibrationPattern(new long[] { 0, 1000, 1000 });
         nm.createNotificationChannel(llamada);
+        nm.deleteNotificationChannel("caseta_llamada_1"); // hasta la 0.6.0 sonaba con el tono de llamada del celular
+        if (!Tono.loPoneLaApp()) nm.deleteNotificationChannel("caseta_llamada_2");
         NotificationChannel silencio = new NotificationChannel(CANAL_SILENCIO, c.getString(R.string.canal_silencio), NotificationManager.IMPORTANCE_LOW);
         nm.createNotificationChannel(silencio);
         nm.createNotificationChannel(new NotificationChannel(CANAL_GENERAL, c.getString(R.string.canal_general), NotificationManager.IMPORTANCE_DEFAULT));

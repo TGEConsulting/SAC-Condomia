@@ -2,13 +2,15 @@ package mx.condomia.app.caseta;
 
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
+import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.media.AudioAttributes;
+import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
-import android.media.Ringtone;
-import android.media.RingtoneManager;
+import android.media.MediaPlayer;
+import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
 import android.text.format.DateFormat;
@@ -18,8 +20,8 @@ import java.util.Date;
 import mx.condomia.app.R;
 
 /**
- * El tono de la llamada. Lo pone Android con el aviso; esta clase comprueba si se oye, dice por qué no y, si Android lo calló sin
- * motivo, lo pone ella. Nunca suena por encima de silencio, vibrar o No molestar.
+ * El tono de la llamada. Lo pone la app; desde Android 17 lo pone Android con el aviso, y la app solo si Android lo calló. Hasta la 0.6.0
+ * lo ponía siempre Android, y en un Samsung no se oyó aunque el celular sí tenía sonido. También comprueba si se oye y dice por qué no. Nunca suena por encima de silencio, vibrar o No molestar.
  */
 final class Tono {
 
@@ -29,7 +31,6 @@ final class Tono {
         SILENCIO(R.string.motivo_silencio),
         VIBRAR(R.string.motivo_vibrar),
         VOLUMEN(R.string.motivo_volumen),
-        SIN_TONO(R.string.motivo_sin_tono),
         AVISO_CALLADO(R.string.motivo_aviso_callado),
         OTRA_LLAMADA(R.string.motivo_otra_llamada);
 
@@ -41,7 +42,17 @@ final class Tono {
     }
 
     private static final String TAG = "Caseta";
-    @Nullable private Ringtone propio;
+    /** Suena con el volumen del timbre, y se calla en silencio y en No molestar. */
+    static final AudioAttributes ATRIBUTOS = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
+    @Nullable private MediaPlayer propio;
+
+    /**
+     * El tono de Condomia, el mismo de la página: así no depende de cuál eligió la persona ni de si el celular deja leerlo. Por su
+     * nombre, porque Android la guarda en el canal y el número cambia de una versión a otra.
+     */
+    static Uri uri(Context c) {
+        return Uri.parse(ContentResolver.SCHEME_ANDROID_RESOURCE + "://" + c.getPackageName() + "/raw/timbre");
+    }
 
     /** Null si el celular debería sonar. */
     @Nullable
@@ -53,8 +64,7 @@ final class Tono {
         if (audio.getRingerMode() == AudioManager.RINGER_MODE_SILENT) return Motivo.SILENCIO;
         if (audio.getRingerMode() == AudioManager.RINGER_MODE_VIBRATE) return Motivo.VIBRAR;
         if (audio.getStreamVolume(AudioManager.STREAM_RING) <= 0) return Motivo.VOLUMEN;
-        if (RingtoneManager.getActualDefaultRingtoneUri(c, RingtoneManager.TYPE_RINGTONE) == null) return Motivo.SIN_TONO;
-        if (canal != null && (canal.getImportance() < NotificationManager.IMPORTANCE_DEFAULT || canal.getSound() == null)) return Motivo.AVISO_CALLADO;
+        if (canal != null && (canal.getImportance() < NotificationManager.IMPORTANCE_DEFAULT || (!loPoneLaApp() && canal.getSound() == null))) return Motivo.AVISO_CALLADO;
         if (audio.getMode() != AudioManager.MODE_NORMAL) return Motivo.OTRA_LLAMADA; // hablando por otro lado, Android solo da un aviso corto
         return null;
     }
@@ -87,19 +97,38 @@ final class Tono {
         return new Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, c.getPackageName()).putExtra(Settings.EXTRA_CHANNEL_ID, Avisos.CANAL_LLAMADA);
     }
 
-    /** El mismo tono del celular, con el volumen del timbre. Desde Android 17 solo se oye con la pantalla de la llamada abierta. */
+    /** Desde Android 17 una app solo se oye con su pantalla abierta: ahí el tono lo pone el aviso, y la app solo si Android lo calló. */
+    static boolean loPoneLaApp() {
+        return Build.VERSION.SDK_INT < 37;
+    }
+
+    /** Con el volumen del timbre, una y otra vez hasta que alguien conteste. */
     void poner(Context c) {
-        if (propio == null) {
-            propio = RingtoneManager.getRingtone(c.getApplicationContext(), RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE));
-            if (propio == null) return;
-            propio.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
-            if (Build.VERSION.SDK_INT >= 28) propio.setLooping(true);
-        }
+        quitar();
         try {
-            propio.play();
+            propio = MediaPlayer.create(c.getApplicationContext(), R.raw.timbre, ATRIBUTOS, c.getSystemService(AudioManager.class).generateAudioSessionId());
+            if (propio == null) return;
+            propio.setLooping(true);
+            propio.start();
         } catch (RuntimeException e) {
             Log.w(TAG, "La app no pudo poner el tono", e);
         }
+    }
+
+    /** El aparato por el que sale el tono de la app, si no es el propio celular: unos audífonos o el coche. */
+    @Nullable
+    private String otroAparato() {
+        if (propio == null || Build.VERSION.SDK_INT < 28) return null;
+        AudioDeviceInfo d = propio.getRoutedDevice();
+        if (d == null || d.getType() == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER || d.getType() == AudioDeviceInfo.TYPE_BUILTIN_EARPIECE) return null;
+        return Build.MODEL.contentEquals(d.getProductName()) ? null : d.getProductName().toString();
+    }
+
+    /** Lo que se guarda cuando sí sonó, con lo necesario para saber por qué alguien no lo oyó. */
+    void anotarQueSono(Context c) {
+        String otro = otroAparato();
+        String texto = c.getString(!loPoneLaApp() && puesto() ? R.string.sono_por_la_app : R.string.sono, volumen(c));
+        anotar(c, otro == null ? texto : texto + " " + c.getString(R.string.sono_en_otro, otro));
     }
 
     boolean puesto() {
@@ -107,14 +136,14 @@ final class Tono {
     }
 
     void quitar() {
-        if (propio != null) propio.stop();
+        if (propio != null) propio.release();
         propio = null;
     }
 
     /** Se guarda solo en el celular, para que «Timbre de la caseta» diga qué pasó la última vez. */
-    static void anotar(Context c, int texto) {
-        datos(c).edit().putString("texto", c.getString(texto)).putLong("hora", System.currentTimeMillis()).apply();
-        Log.i(TAG, "Timbre: " + c.getString(texto));
+    static void anotar(Context c, String texto) {
+        datos(c).edit().putString("texto", texto).putLong("hora", System.currentTimeMillis()).apply();
+        Log.i(TAG, "Timbre: " + texto);
     }
 
     @Nullable
