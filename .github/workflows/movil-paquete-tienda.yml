@@ -1,0 +1,46 @@
+# Arma y firma el paquete para subir a Google Play (docs/GOOGLE_PLAY.md). Solo corre a mano y desde main. No lo sube: lo deja en la
+# página de la corrida, y el dueño lo sube en Play Console.
+name: Paquete para Google Play
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  paquete:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: movil
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci --ignore-scripts
+      - run: npx cap sync android
+      - name: Conectar con Firebase
+        env:
+          UNO: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          DOS: ${{ secrets.GOOGLE_SERVICES_JSONPRUEBA }}
+        run: bash firebase.sh
+      - name: Armar, firmar y revisar
+        env:
+          FIRMA_ANDROID: ${{ secrets.FIRMA_ANDROID }}
+          FIRMA_ANDROID_CLAVE: ${{ secrets.FIRMA_ANDROID_CLAVE }}
+        run: bash tienda.sh "$RUNNER_TEMP/tienda"
+      # Sin zip, para subirlo tal cual.
+      - uses: actions/upload-artifact@v7
+        with:
+          path: ${{ runner.temp }}/tienda/*.aab
+          archive: false

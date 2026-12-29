@@ -8,7 +8,8 @@ import { createClient } from "@/lib/supabase/client";
 
 const campo = "mt-1 min-h-11 w-full border-2 border-navy bg-surface px-3";
 
-export function FormularioRegistro({ codigoInicial }: { codigoInicial: string }) {
+/** `conPrueba`: ofrece la prueba gratis a quien administra. Dentro de la app para celular no se puede. */
+export function FormularioRegistro({ codigoInicial, conPrueba }: { codigoInicial: string; conPrueba: boolean }) {
   const router = useRouter();
   const [nombre, setNombre] = useState("");
   const [email, setEmail] = useState("");
@@ -149,12 +150,14 @@ export function FormularioRegistro({ codigoInicial }: { codigoInicial: string })
             Inicia sesión
           </Link>
         </p>
-        <p className="text-sm">
-          ¿Administras un condominio y no tienes código?{" "}
-          <Link href="/prueba" className="inline-flex min-h-11 items-center font-semibold underline">
-            Pruébalo gratis
-          </Link>
-        </p>
+        {conPrueba && (
+          <p className="text-sm">
+            ¿Administras un condominio y no tienes código?{" "}
+            <Link href="/prueba" className="inline-flex min-h-11 items-center font-semibold underline">
+              Pruébalo gratis
+            </Link>
+          </p>
+        )}
         <p className="text-sm text-mute">
           Al crear tu cuenta aceptas los <Link href="/terminos" className="underline">términos y condiciones</Link> y el <Link href="/privacidad" className="underline">aviso de privacidad</Link>.
         </p>

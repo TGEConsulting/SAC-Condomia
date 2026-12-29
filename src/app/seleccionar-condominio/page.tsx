@@ -79,6 +79,9 @@ export default async function Seleccionar({
         <Link href="/invitacion" className="inline-flex min-h-11 items-center underline">
           Tengo un código de invitación
         </Link>
+        <Link href="/eliminar-cuenta" className="inline-flex min-h-11 items-center underline">
+          Eliminar mi cuenta
+        </Link>
         <Salir>
           <BotonEnvio className="inline-flex min-h-11 items-center underline" pendiente="Cerrando…">Cerrar sesión</BotonEnvio>
         </Salir>

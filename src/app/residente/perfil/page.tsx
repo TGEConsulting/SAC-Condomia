@@ -272,6 +272,14 @@ export default async function Perfil({
         <Salir>
           <BotonEnvio className="min-h-11 w-full border-2 border-navy bg-surface font-extrabold" pendiente="Cerrando sesión…">Cerrar sesión</BotonEnvio>
         </Salir>
+        <p className="flex flex-wrap justify-center gap-x-6 text-sm font-semibold">
+          <Link href="/privacidad" className="inline-flex min-h-11 items-center underline">
+            Aviso de privacidad
+          </Link>
+          <Link href="/eliminar-cuenta" className="inline-flex min-h-11 items-center underline">
+            Eliminar mi cuenta
+          </Link>
+        </p>
       </div>
     </>
   );

@@ -193,6 +193,10 @@ export default function Privacidad() {
           <li>Respuestas de encuestas, bitácora de cambios, registro de ingresos y historial de notificaciones: 24 meses.</li>
           <li>Actas de asambleas: hasta que el condominio las requiera.</li>
           <li>Solicitudes de demostración: 24 meses.</li>
+          <li>
+            Estadísticas de uso: 12 meses. PostHog borra las vencidas una vez al mes, así que pueden tardar hasta unos dos meses más
+            en eliminarse.
+          </li>
         </ul>
         <p>Transcurridos los plazos, los datos se eliminan o se anonimizan.</p>
       </Seccion>

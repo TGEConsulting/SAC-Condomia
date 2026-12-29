@@ -112,7 +112,7 @@ jobs:
   probar:
     needs: compilar
     runs-on: ubuntu-latest
-    timeout-minutes: 55
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -135,7 +135,7 @@ jobs:
       - name: Probar en Android ${{ matrix.android }}
         run: bash movil/pruebas-emulador.sh ${{ matrix.android }} app
       - if: failure()
-        run: docker logs voz 2>&1 | grep -E 'INFO|WARN|ERROR|connection state' | cut -c 1-400 | tail -120
+        run: docker logs voz 2>&1 | grep -E 'INFO|WARN|ERROR|connection state' | cut -c 1-400 | tail -1500
       - uses: actions/upload-artifact@v5
         if: always()
         with:

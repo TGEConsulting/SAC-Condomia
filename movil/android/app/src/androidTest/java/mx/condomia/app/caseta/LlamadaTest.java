@@ -23,6 +23,7 @@ import android.os.SystemClock;
 import android.service.notification.StatusBarNotification;
 import android.util.Log;
 import android.webkit.CookieManager;
+import android.webkit.WebView;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.uiautomator.By;
@@ -36,9 +37,12 @@ import java.io.FileInputStream;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 import java.util.regex.Pattern;
 import mx.condomia.app.MainActivity;
+import mx.condomia.app.R;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -180,9 +184,9 @@ public class LlamadaTest {
 
     @Test
     public void venceYQuedaComoPerdida() {
-        llega(id, 1, 5);
-        espera("el tono", 4000, this::sonandoTono);
-        espera("que termine a su tiempo", 8000, () -> !hayAviso(Avisos.SONANDO));
+        llega(id, 1, 10);
+        espera("el tono", 8000, this::sonandoTono); // si Android lo calla por varios avisos seguidos, suena al segundo intento, a los 4 segundos
+        espera("que termine a su tiempo", 13000, () -> !hayAviso(Avisos.SONANDO));
         espera("el aviso de perdida", 3000, () -> perdida() != null);
         espera("silencio", 3000, () -> !sonandoTono());
     }
@@ -351,19 +355,26 @@ public class LlamadaTest {
 
     /** Android cierra el motor de la página cuando le falta memoria: la llamada no se puede cortar por eso. */
     @Test
-    public void siSeCierraElMotorDeLaPaginaLaLlamadaSigue() {
+    public void siSeCierraElMotorDeLaPaginaLaLlamadaSigue() throws Exception {
         caseta.pagina = "<!doctype html><html><head><title>Condomia</title></head><p>Panel de prueba</p>";
         Instrumentation.ActivityMonitor abiertas = in.addMonitor(MainActivity.class.getName(), null, false);
         c.startActivity(new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         MainActivity app = (MainActivity) abiertas.waitForActivityWithTimeout(10000);
         assertNotNull(app);
         if (cel.wait(Until.findObject(By.text("Panel de prueba")), 20000) == null) {
-            // Falló una vez en Android 16 sin decir por qué: si no llegó la página, o llegó y Android no la mostró.
+            // Ha fallado dos veces en Android 16 con la página ya cargada, y en 175 repeticiones no volvió a pasar. Esto distingue si la app
+            // la dejó tapada (falla de la app) o si la prueba no la leyó de la pantalla (falla del simulador).
+            foto("falla-pagina");
             StringBuilder que = new StringBuilder("la página no se vio; pedidas a la caseta: " + caseta.paginasPedidas);
+            CountDownLatch dijo = new CountDownLatch(1);
             in.runOnMainSync(() -> {
-                android.webkit.WebView w = app.getBridge().getWebView();
-                que.append(", va en ").append(w.getUrl()).append(" al ").append(w.getProgress()).append(" %, título ").append(w.getTitle());
+                WebView w = app.getBridge().getWebView();
+                que.append(", va en ").append(w.getUrl()).append(" al ").append(w.getProgress()).append(" %, tapada: ").append(app.findViewById(R.id.abriendo_texto) != null).append(", se dibuja: ").append(w.isShown());
+                w.evaluateJavascript("document.visibilityState + ' / ' + document.body.innerText", r -> { que.append(", la página dice ").append(r); dijo.countDown(); });
             });
+            dijo.await(5, TimeUnit.SECONDS);
+            if (Build.VERSION.SDK_INT >= 34) in.getUiAutomation().clearCache();
+            que.append(", al leer otra vez la pantalla se ve: ").append(cel.hasObject(By.text("Panel de prueba")));
             fail(que.toString());
         }
         llega(id, 1, 30);

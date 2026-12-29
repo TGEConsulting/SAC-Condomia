@@ -88,8 +88,11 @@ El aviso en Condomia, la firma y las versiones: [docs/APP_ANDROID.md](../docs/AP
 
 El identificador `mx.condomia.app` ya no se puede cambiar después de publicar en Google Play.
 
-## Antes de las tiendas
+## Google Play
 
-- Eliminar la cuenta desde la app y desde una página web: lo piden Apple y Google, y hoy Condomia no lo tiene.
+Con `-Ptienda` sale la versión de la tienda; se arma y se revisa con `tienda.sh`. Qué pide Google y en qué orden: [docs/GOOGLE_PLAY.md](../docs/GOOGLE_PLAY.md).
+
+## Antes de la tienda de Apple
+
 - No vender ni enlazar dentro de la app la suscripción del condominio. Las cuotas de mantenimiento sí se pueden cobrar con los medios actuales.
 - Una cuenta de demostración para quien revisa la app.
