@@ -2,7 +2,7 @@
 
 Los residentes con interfón de caseta ven en Condomia un aviso con el botón **Descargar**. La descarga empieza ahí mismo, sin abrir otra página; instalarla la confirma cada persona, porque Android no permite otra cosa. En iPhone no aplica.
 
-Está **encendido para los residentes** desde el 28 de diciembre de 2026 (`"para": "todos"` en `src/lib/instalador-android.json`). Encenderlo o apagarlo solo cambia lo que se ve en pantalla: no manda avisos ni correos.
+Hoy **solo lo ve el superadministrador** (`"para": "prueba"` en `src/lib/instalador-android.json`). El 28 de diciembre de 2026 estuvo encendido un rato para los residentes (`"todos"`) y se regresó porque en un celular real no se oyó el timbre. Encenderlo o apagarlo solo cambia lo que se ve en pantalla: no manda avisos ni correos.
 
 ## Qué ve cada quien
 
