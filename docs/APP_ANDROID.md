@@ -2,7 +2,7 @@
 
 Quienes entran a Condomia desde Android, en condominios con interfón de caseta, ven un aviso con el botón **Descargar**. La descarga empieza ahí mismo, sin abrir otra página; instalarla la confirma cada persona, porque Android no permite otra cosa. En iPhone no aplica.
 
-Hoy **lo ven todos los roles** (`"para": "todos"` en `src/lib/instalador-android.json`), con la 0.7.0, desde el 29 de diciembre de 2026. Las casas lo ven desde el 28, con la 0.6.1, la primera cuyo timbre se oyó en un Samsung real, también bloqueado. La 0.7.0 salió con pruebas en celulares simulados, sin probarse antes en uno real. Encenderlo o apagarlo solo cambia lo que se ve en pantalla: no manda avisos ni correos.
+Hoy **lo ven todos los roles** (`"para": "todos"` en `src/lib/instalador-android.json`), con la 0.8.0, que deja elegir entre seis tonos para las llamadas de la caseta; la app se ofrece a todos los roles desde el 29 de diciembre de 2026. Las casas lo ven desde el 28, con la 0.6.1, la primera cuyo timbre se oyó en un Samsung real, también bloqueado. La 0.7.0 y la 0.8.0 salieron con pruebas en celulares simulados, sin probarse antes en uno real. Encenderlo o apagarlo solo cambia lo que se ve en pantalla: no manda avisos ni correos.
 
 ## Qué ve cada quien
 
