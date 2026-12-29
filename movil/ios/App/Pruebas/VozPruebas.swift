@@ -13,7 +13,10 @@ final class VozPruebas: XCTestCase {
         try await Caseta.poner(id, ["voz": 200])
     }
 
-    override func tearDown() async throws { timbre.limpiarEnPrueba() }
+    override func tearDown() async throws {
+        print("RASTRO \(name) \(timbre.rastro)")
+        timbre.limpiarEnPrueba()
+    }
 
     /// Contesta una llamada y espera a que la caseta esté del otro lado.
     private func hablar() async throws -> (Pantalla, Conversacion) {

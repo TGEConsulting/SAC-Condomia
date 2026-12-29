@@ -29,6 +29,17 @@ final class Timbre: NSObject, ObservableObject {
     private let proveedor: CXProvider
     private let control = CXCallController()
 
+    #if DEBUG
+    /// Qué fue pasando con las llamadas, para entender una prueba que falla.
+    private(set) var rastro: [String] = []
+    #endif
+
+    private func anotar(_ que: String) {
+        #if DEBUG
+        rastro.append(que)
+        #endif
+    }
+
     override private init() {
         let c = CXProviderConfiguration()
         c.supportsVideo = false
@@ -73,8 +84,10 @@ final class Timbre: NSObject, ObservableObject {
         Galletas.preparar()
         proveedor.reportNewIncomingCall(with: l.uuid, update: Self.datos(l.nombre)) { [weak self] error in
             listo()
-            guard let error else { return }
-            Task { @MainActor in self?.noSono(c, error) }
+            Task { @MainActor in
+                self?.anotar("CallKit: \(error.map(String.init(describing:)) ?? "suena")")
+                if let error { self?.noSono(c, error) }
+            }
         }
         vigilar(c)
     }
@@ -149,6 +162,7 @@ final class Timbre: NSObject, ObservableObject {
 
     private func terminar(_ uuid: UUID, _ razon: CXCallEndedReason) {
         guard cursos[uuid] != nil else { return }
+        anotar("terminar \(razon.rawValue)")
         quitar(uuid)
         proveedor.reportCall(with: uuid, endedAt: nil, reason: razon)
     }
@@ -298,6 +312,7 @@ final class Timbre: NSObject, ObservableObject {
 
     private func seColgo(_ uuid: UUID) {
         guard let c = cursos[uuid] else { return }
+        anotar("se colgó")
         quitar(uuid)
         c.voz?.colgar()
         // Rechazar solo calla este iPhone: no le responde a la caseta.
@@ -333,6 +348,7 @@ final class Timbre: NSObject, ObservableObject {
             terminar(uuid, .remoteEnded)
         }
         pantalla = nil
+        rastro = []
     }
     #endif
 }
@@ -343,12 +359,16 @@ final class Timbre: NSObject, ObservableObject {
 extension Timbre: CXProviderDelegate {
     nonisolated func providerDidReset(_: CXProvider) {
         MainActor.assumeIsolated {
+            anotar("CallKit empezó de nuevo")
             for uuid in Array(cursos.keys) { seColgo(uuid) }
         }
     }
 
     nonisolated func provider(_: CXProvider, perform a: CXAnswerCallAction) {
-        MainActor.assumeIsolated { contestar(a.callUUID, a) }
+        MainActor.assumeIsolated {
+            anotar("CallKit contesta")
+            contestar(a.callUUID, a)
+        }
     }
 
     nonisolated func provider(_: CXProvider, perform a: CXEndCallAction) {
@@ -365,6 +385,7 @@ extension Timbre: CXProviderDelegate {
         guard let a = a as? CXAnswerCallAction else { return }
         MainActor.assumeIsolated {
             guard let c = cursos[a.callUUID] else { return }
+            anotar("CallKit no esperó")
             c.voz?.colgar()
             terminar(a.callUUID, .failed)
             if let p = pantalla, p.uuid == a.callUUID { noSePudo(p, nil) }
@@ -372,7 +393,10 @@ extension Timbre: CXProviderDelegate {
     }
 
     nonisolated func provider(_: CXProvider, didActivate _: AVAudioSession) {
-        MainActor.assumeIsolated { cursos.values.first { $0.contestada }?.voz?.sonidoListo() }
+        MainActor.assumeIsolated {
+            anotar("CallKit enciende el sonido")
+            cursos.values.first { $0.contestada }?.voz?.sonidoListo()
+        }
     }
 
     nonisolated func provider(_: CXProvider, didDeactivate _: AVAudioSession) {

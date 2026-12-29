@@ -61,7 +61,10 @@ final class LlamadaPruebas: XCTestCase {
         try await Caseta.poner(id)
     }
 
-    override func tearDown() async throws { timbre.limpiarEnPrueba() }
+    override func tearDown() async throws {
+        print("RASTRO \(name) \(timbre.rastro)")
+        timbre.limpiarEnPrueba()
+    }
 
     private func sonar(_ segundos: Int = 40) throws -> Llamada {
         let l = try XCTUnwrap(Llamada(aviso: aviso(id, segundos: segundos)))
@@ -155,7 +158,7 @@ final class LlamadaPruebas: XCTestCase {
         XCTAssertEqual(r.count, 1)
         XCTAssertEqual(r[0]["autoriza"] as? Bool, true)
         XCTAssertEqual(r[0]["origen"] as? String, "http://127.0.0.1:8787")
-        XCTAssertTrue((r[0]["galletas"] as? String ?? "").contains("sb-prueba-auth-token=vieja"), "va con la sesión de la página")
+        XCTAssertTrue((r[0]["galletas"] as? String ?? "").contains("sb-prueba-auth-token=vieja"), "va con la sesión de la página: \(r[0]["galletas"] ?? "")")
         let galletas = await Galletas.leer()
         XCTAssertEqual(galletas.first { $0.name == "sb-prueba-auth-token" }?.value, "renovada", "guarda la sesión que renovó el servidor")
         await hasta("se quita sola", segundos: 5) { self.timbre.pantalla == nil }

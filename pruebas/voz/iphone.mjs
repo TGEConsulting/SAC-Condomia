@@ -92,8 +92,7 @@ try {
     ok(Object.keys(suena.crudo).sort().join() === "aps,cifrado" && !Object.keys(suena.crudo.aps).length && suena.cuerpo.length < 5120, "Apple solo recibe el aviso cerrado", suena.cuerpo.slice(0, 80));
   }
   await hasta("donde ya la desinstalaron, se borra", async () => !registros().includes(otro));
-  await p.waitForTimeout(3000);
-  ok(await p.getByRole("button", { name: "No autorizar" }).isVisible(), "con Condomia abierta también sale la hoja para responder");
+  await hasta("con Condomia abierta también sale la hoja para responder", () => p.getByRole("button", { name: "No autorizar" }).isVisible());
   como("05", `select public.interfon_responder('${llamada}', false)`);
 
   base(`update public.condominios set modulos = modulos - 'interfon_voz' where id = '${C}'`);

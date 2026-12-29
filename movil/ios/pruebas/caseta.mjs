@@ -27,7 +27,15 @@ async function entra(id) {
       for (const v of f.data) c.oye.mayor = Math.max(c.oye.mayor, Math.abs(v));
     }
   });
-  await sala.connect(VOZ, await pase(id, "caseta", 120), { autoSubscribe: true, dynacast: false });
+  // La Mac de las pruebas a veces va tan lenta que la primera conexión se vence.
+  for (let i = 0; ; i++) {
+    try {
+      await sala.connect(VOZ, await pase(id, "caseta", 120), { autoSubscribe: true, dynacast: false });
+      break;
+    } catch (e) {
+      if (i === 2) throw e;
+    }
+  }
   const hz = 48000, fuente = new AudioSource(hz, 1);
   await sala.localParticipant.publishTrack(LocalAudioTrack.createAudioTrack("voz", fuente), new TrackPublishOptions({ source: TrackSource.SOURCE_MICROPHONE }));
   c.sala = sala;
