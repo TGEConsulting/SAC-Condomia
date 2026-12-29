@@ -38,6 +38,7 @@ jobs:
       - name: Lo que generó Capacitor ya está guardado
         run: git diff --exit-code -- ios
       - name: Compilar para el iPhone simulado
+        timeout-minutes: 12
         working-directory: movil/ios/App
         run: |
           set -o pipefail
@@ -46,11 +47,11 @@ jobs:
           xcrun simctl list devices available | grep -E "^--|iPhone" | head -30
           id=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | test("iOS")) | .key as $k | .value[] | select(.name | test("^iPhone [0-9]+e?$")) | {udid, name, v: $k}] | sort_by(.v, .name) | last | .udid')
           echo "IPHONE=$id" >> "$GITHUB_ENV"
-          xcrun simctl boot "$id" # tarda en arrancar: que vaya avanzando mientras compila
-          xcodebuild -project App.xcodeproj -scheme App -configuration Debug -destination "id=$id" -derivedDataPath "$RUNNER_TEMP/pruebas" -skipPackagePluginValidation build-for-testing 2>&1 | tee "$RUNNER_TEMP/pruebas.txt" | grep -E "error:|BUILD|TEST BUILD" || { tail -60 "$RUNNER_TEMP/pruebas.txt"; exit 1; }
+          xcodebuild -project App.xcodeproj -scheme App -configuration Debug -destination "generic/platform=iOS Simulator" ARCHS=arm64 -derivedDataPath "$RUNNER_TEMP/pruebas" -skipPackagePluginValidation build-for-testing 2>&1 | tee "$RUNNER_TEMP/pruebas.txt" | grep -E "error:|BUILD|TEST BUILD" || { tail -60 "$RUNNER_TEMP/pruebas.txt"; exit 1; }
       # Un servicio de voz local, con sus llaves públicas de prueba, y una Condomia en miniatura.
       - name: Encender la caseta de prueba
         run: |
+          xcrun simctl boot "$IPHONE" # tarda en arrancar: que vaya avanzando
           brew install livekit
           mkdir -p ../resultados
           livekit-server --dev --bind 127.0.0.1 --node-ip 127.0.0.1 > ../resultados/voz.txt 2>&1 &
@@ -82,6 +83,7 @@ jobs:
 
   # Compila lo que se subiría a la App Store, sin firmarlo: la firma necesita la cuenta de Apple.
   tienda:
+    needs: probar # GitHub presta pocas Mac a la vez
     runs-on: xcode-27
     timeout-minutes: 30
     defaults:
