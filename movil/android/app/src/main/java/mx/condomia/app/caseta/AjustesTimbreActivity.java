@@ -8,6 +8,8 @@ import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.view.View;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
 import android.widget.TextView;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
@@ -36,6 +38,9 @@ public class AjustesTimbreActivity extends AppCompatActivity {
         }
     });
 
+    /** Para oír un tono al elegirlo. */
+    private final Tono muestra = new Tono();
+
     @Override
     protected void onCreate(Bundle guardado) {
         super.onCreate(guardado);
@@ -50,7 +55,9 @@ public class AjustesTimbreActivity extends AppCompatActivity {
         findViewById(R.id.activar_avisos).setOnClickListener(v -> pedirAvisos());
         findViewById(R.id.activar_micro).setOnClickListener(v -> microfono.launch(Manifest.permission.RECORD_AUDIO));
         findViewById(R.id.activar_pantalla).setOnClickListener(v -> abrirAjustesDePantalla());
+        tonos();
         findViewById(R.id.probar).setOnClickListener(v -> {
+            muestra.quitar();
             TimbreService.probar(getApplicationContext(), ESPERA_SEG, DURACION_SEG);
             ((TextView) findViewById(R.id.resultado)).setText(R.string.prueba_iniciada);
         });
@@ -66,6 +73,30 @@ public class AjustesTimbreActivity extends AppCompatActivity {
         findViewById(R.id.probar).setEnabled(avisos);
         ((TextView) findViewById(R.id.permisos)).setText(Permisos.todos(this) ? R.string.permisos_listos : R.string.permisos_faltan);
         sonido();
+    }
+
+    /** Al tocar uno se oye y queda elegido. Con el celular en silencio queda elegido, sin sonar: arriba dice por qué. */
+    private void tonos() {
+        RadioGroup lista = findViewById(R.id.tonos);
+        for (Tono.Cual t : Tono.Cual.values()) {
+            RadioButton b = (RadioButton) getLayoutInflater().inflate(R.layout.tono, lista, false);
+            b.setId(View.generateViewId());
+            b.setText(t.nombre);
+            lista.addView(b);
+            b.setChecked(t == Tono.elegido(this));
+            // En cada toque, no solo al cambiar: así se puede volver a oír el que ya está elegido.
+            b.setOnClickListener(v -> {
+                Tono.elegir(this, t);
+                sonido();
+                if (Tono.motivo(this) == null) muestra.poner(this, t, false);
+            });
+        }
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        muestra.quitar();
     }
 
     /** Qué tan fuerte sonaría ahora, o por qué no. Y qué pasó la última vez. */

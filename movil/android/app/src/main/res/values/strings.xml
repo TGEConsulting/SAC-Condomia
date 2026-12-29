@@ -68,6 +68,14 @@
     <string name="no_se_oyo">No se oyó el tono.</string>
     <string name="ultima_vez">Última llamada (%1$s): %2$s</string>
     <string name="version">Condomia %1$s · %2$s · Android %3$s</string>
+    <string name="elige_tono">Elige el tono</string>
+    <string name="elige_tono_detalle">Toca uno para oírlo. Queda elegido solo en este celular.</string>
+    <string name="tono_condomia">Condomia</string>
+    <string name="tono_campana">Campana</string>
+    <string name="tono_marimba">Marimba</string>
+    <string name="tono_telefono">Teléfono</string>
+    <string name="tono_suave">Suave</string>
+    <string name="tono_alerta">Alerta, para lugares con ruido</string>
     <string name="activar_avisos">Permitir avisos</string>
     <string name="activar_micro_permiso">Permitir micrófono</string>
     <string name="activar_pantalla">Permitir pantalla completa</string>

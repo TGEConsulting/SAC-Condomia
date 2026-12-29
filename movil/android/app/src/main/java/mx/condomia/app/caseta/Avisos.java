@@ -19,7 +19,12 @@ import mx.condomia.app.R;
 final class Avisos {
 
     /** Los ajustes de un canal no se pueden cambiar después de creado: para otro sonido, otro identificador. */
-    static final String CANAL_LLAMADA = Tono.loPoneLaApp() ? "caseta_llamada_2" : "caseta_llamada_3";
+    static String canalLlamada(Context c) {
+        if (Tono.loPoneLaApp()) return "caseta_llamada_2";
+        Tono.Cual tono = Tono.elegido(c);
+        return "caseta_llamada_3" + (tono == Tono.Cual.CONDOMIA ? "" : "_" + tono.clave);
+    }
+
     static final String CANAL_SILENCIO = "caseta_silencio_1";
     static final String CANAL_GENERAL = "condomia_1";
 
@@ -35,14 +40,20 @@ final class Avisos {
 
     static void crearCanales(Context c) {
         NotificationManager nm = c.getSystemService(NotificationManager.class);
-        NotificationChannel llamada = new NotificationChannel(CANAL_LLAMADA, c.getString(R.string.canal_llamada), NotificationManager.IMPORTANCE_HIGH);
+        String canal = canalLlamada(c);
+        int importancia = NotificationManager.IMPORTANCE_HIGH;
+        // El del tono anterior se quita. Si la persona lo tenía apagado o callado, el nuevo empieza igual.
+        for (NotificationChannel otro : nm.getNotificationChannels()) {
+            if (!otro.getId().startsWith("caseta_llamada_") || otro.getId().equals(canal)) continue;
+            if (!otro.getId().equals("caseta_llamada_1")) importancia = Math.min(importancia, otro.getImportance());
+            nm.deleteNotificationChannel(otro.getId());
+        }
+        NotificationChannel llamada = new NotificationChannel(canal, c.getString(R.string.canal_llamada), importancia);
         llamada.setDescription(c.getString(R.string.canal_llamada_detalle));
         llamada.setSound(Tono.loPoneLaApp() ? null : Tono.uri(c), Tono.ATRIBUTOS); // si lo pone la app, el aviso no lo repite
         llamada.enableVibration(true);
         llamada.setVibrationPattern(new long[] { 0, 1000, 1000 });
         nm.createNotificationChannel(llamada);
-        nm.deleteNotificationChannel("caseta_llamada_1"); // hasta la 0.6.0 sonaba con el tono de llamada del celular
-        if (!Tono.loPoneLaApp()) nm.deleteNotificationChannel("caseta_llamada_2");
         NotificationChannel silencio = new NotificationChannel(CANAL_SILENCIO, c.getString(R.string.canal_silencio), NotificationManager.IMPORTANCE_LOW);
         nm.createNotificationChannel(silencio);
         nm.createNotificationChannel(new NotificationChannel(CANAL_GENERAL, c.getString(R.string.canal_general), NotificationManager.IMPORTANCE_DEFAULT));
@@ -77,7 +88,7 @@ final class Avisos {
         // Hasta Android 11 el estilo de llamada cambia el texto por «Llamada entrante», salvo que venga también aquí.
         Bundle quien = new Bundle();
         quien.putCharSequence(Notification.EXTRA_TEXT, l.cuerpo);
-        Notification n = basica(c, CANAL_LLAMADA, l)
+        Notification n = basica(c, canalLlamada(c), l)
             .setCategory(NotificationCompat.CATEGORY_CALL)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setOngoing(true)
@@ -116,7 +127,7 @@ final class Avisos {
     /** Respaldo para cuando Android no deja mantener el timbre: un aviso con un solo tono, que se quita al vencer la llamada. */
     static void sonarUnaVez(Context c, Llamada l) {
         crearCanales(c);
-        publicar(c, l, basica(c, CANAL_LLAMADA, l).setPriority(NotificationCompat.PRIORITY_MAX).setTimeoutAfter(Math.max(1, l.venceEn - SystemClock.elapsedRealtime())));
+        publicar(c, l, basica(c, canalLlamada(c), l).setPriority(NotificationCompat.PRIORITY_MAX).setTimeoutAfter(Math.max(1, l.venceEn - SystemClock.elapsedRealtime())));
     }
 
     private static void publicar(Context c, Llamada l, NotificationCompat.Builder b) {

@@ -445,6 +445,32 @@ public class LlamadaTest {
 
     /** Lo que ve quien abre «Timbre de la caseta»: el volumen, qué pasó la última vez, y por qué no sonaría. */
     @Test
+    public void seEligeElTonoYSeOye() {
+        try {
+            c.startActivity(new Intent(c, AjustesTimbreActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+            assertNotNull(cel.wait(Until.findObject(By.text("Elige el tono")), 8000));
+            assertTrue("empieza con el de Condomia", cel.wait(Until.findObject(By.text("Condomia").checkable(true)), 3000).isChecked());
+            UiObject2 marimba = cel.wait(Until.findObject(By.text("Marimba")), 3000);
+            marimba.click();
+            espera("que se oiga al tocarlo", 3000, this::sonandoTono);
+            assertEquals(Tono.Cual.MARIMBA, Tono.elegido(c));
+            foto("12-tonos");
+            espera("que suene una sola vez", 6000, () -> !sonandoTono());
+            cel.findObject(By.text("Campana")).click();
+            espera("que se oiga el otro", 3000, this::sonandoTono);
+            cel.pressHome();
+            espera("que se calle al salir", 3000, () -> !sonandoTono());
+            assertEquals("queda guardado", Tono.Cual.CAMPANA, Tono.elegido(c));
+            if (!Tono.loPoneLaApp()) assertTrue(nm.getNotificationChannel(Avisos.canalLlamada(c)).getSound().toString().endsWith("tono_campana"));
+            assertEquals("una sola categoría de llamadas en los ajustes", 1, nm.getNotificationChannels().stream().filter(k -> k.getId().startsWith("caseta_llamada_")).count());
+            llega(id, 1, 30);
+            espera("la llamada con el tono elegido", TONO_MS, this::sonandoTono);
+        } finally {
+            Tono.elegir(c, Tono.Cual.CONDOMIA);
+        }
+    }
+
+    @Test
     public void losAjustesDicenSiVaASonar() {
         c.startActivity(new Intent(c, AjustesTimbreActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         assertNotNull(cel.wait(Until.findObject(By.textContains("de volumen")), 8000));
