@@ -307,10 +307,12 @@ class VozTest {
     @Test
     fun despuesDeHablarLaSiguienteLlamadaSuena() {
         autorizaHablando()
-        sala!!.disconnect()
+        runBlocking { VozService.cerrar(sala!!, VozService.hilosDeMicrofono() - suyos) }
+        sala = null
         espera("que suelte el micrófono", 10000) { aviso(Avisos.HABLANDO) == null }
         val audio = c.getSystemService(AudioManager::class.java)
-        espera("que Android deje de estar en llamada", 10000) { audio.mode == AudioManager.MODE_NORMAL }
+        // La caseta de la prueba vive en la misma app: al salir primero, la casa regresaba el sonido a «en llamada» y ahí se quedaba.
+        espera("que Android deje de estar en llamada", 15000) { audio.mode == AudioManager.MODE_NORMAL }
         cel.sleep()
         SystemClock.sleep(3000)
         val otra = UUID.randomUUID().toString()

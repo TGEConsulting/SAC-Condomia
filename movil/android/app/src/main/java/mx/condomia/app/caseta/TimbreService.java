@@ -183,6 +183,7 @@ public class TimbreService extends Service {
      */
     private void timbrar(Llamada l) {
         if (!activa(l) || callada) return;
+        Tono.soltarLlamada(this);
         enPrimerPlano(true);
         reloj.postDelayed(() -> revisarTono(l, REVISIONES), REVISAR_TONO_MS);
     }

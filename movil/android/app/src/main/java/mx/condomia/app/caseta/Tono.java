@@ -59,6 +59,18 @@ final class Tono {
         return null;
     }
 
+    /**
+     * Al hablar, la librería de voz pone el celular «en llamada» y al colgar lo regresa. Si se queda así, Android calla los timbres que
+     * siguen y solo da un aviso corto. Esto quita nada más lo que puso Condomia, nunca una llamada de otra app, y no toca nada mientras
+     * alguien usa el micrófono.
+     */
+    static void soltarLlamada(Context c) {
+        AudioManager audio = c.getSystemService(AudioManager.class);
+        if (VozService.hablando() || audio.getMode() != AudioManager.MODE_IN_COMMUNICATION || !audio.getActiveRecordingConfigurations().isEmpty()) return;
+        Log.w(TAG, "El celular seguía en llamada después de hablar");
+        audio.setMode(AudioManager.MODE_NORMAL);
+    }
+
     static int volumen(Context c) {
         AudioManager audio = c.getSystemService(AudioManager.class);
         return Math.round(100f * audio.getStreamVolume(AudioManager.STREAM_RING) / Math.max(1, audio.getStreamMaxVolume(AudioManager.STREAM_RING)));
