@@ -232,7 +232,7 @@ class VozTest {
         assertNull("la pantalla de la llamada se quita", texto("Entrada autorizada", 0))
     }
 
-    private fun conVoz() = viendo("sin voz") { assertNotNull("se puede hablar", texto("Ya puedes hablar|Habla la caseta", 20000)) }
+    private fun conVoz(ms: Long = 20000) = viendo("sin voz") { assertNotNull("se puede hablar", texto("Ya puedes hablar|Habla la caseta", ms)) }
 
     private fun abreCondomia() {
         caseta.pagina = "<!doctype html><html><head><title>Condomia</title></head><p>Panel de prueba</p>"
@@ -390,9 +390,37 @@ class VozTest {
         try {
             contesta()
             espera("el segundo intento", 20000) { VozService.intentos == 2 }
-            conVoz()
+            conVoz(40000) // esta entrada también puede quedarse esperando 10 segundos, y entonces entra a la tercera
             val recibido = oirALaCasa()
             espera("que la caseta oiga a la casa", 15000) { recibido.get() > 50 }
+        } finally {
+            VozService.vozSale = VozService::esperarVoz
+        }
+    }
+
+    /** La voz no salió y, al volver a entrar, falla la conexión: todavía queda un intento. */
+    @Test
+    fun siAlVolverAEntrarFallaLaConexionLoIntentaOtraVez() {
+        daPase()
+        entraLaCaseta()
+        VozService.vozSale = { false }
+        try {
+            ServerSocket(0).use { puerta ->
+                thread {
+                    runCatching {
+                        while (true) {
+                            val app = puerta.accept()
+                            if (VozService.intentos == 2) app.close() else thread { runCatching { llevarALiveKit(app) } }
+                        }
+                    }
+                }
+                caseta.cuerpoVoz = caseta.cuerpoVoz.replace(SERVIDOR, "ws://127.0.0.1:${puerta.localPort}")
+                contesta()
+                espera("el tercer intento", 40000) { VozService.intentos == 3 }
+                conVoz(40000)
+                val recibido = oirALaCasa()
+                espera("que la caseta oiga a la casa", 15000) { recibido.get() > 50 }
+            }
         } finally {
             VozService.vozSale = VozService::esperarVoz
         }

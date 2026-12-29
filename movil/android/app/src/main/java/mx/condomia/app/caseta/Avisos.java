@@ -110,7 +110,7 @@ final class Avisos {
     }
 
     static void avisarPerdida(Context c, Llamada l) {
-        publicar(c, l, basica(c, CANAL_SILENCIO, l).setContentTitle(c.getString(R.string.llamada_perdida)));
+        publicar(c, l, basica(c, CANAL_SILENCIO, l).setContentTitle(c.getString(l.deCasa() ? R.string.casa_perdida : R.string.llamada_perdida)));
     }
 
     /** Respaldo para cuando Android no deja mantener el timbre: un aviso con un solo tono, que se quita al vencer la llamada. */
@@ -132,7 +132,7 @@ final class Avisos {
 
     private static NotificationCompat.Builder basica(Context c, String canal, Llamada l) {
         // Con «ocultar contenido» en la pantalla de bloqueo, el aviso no dice quién llega.
-        Notification publica = new NotificationCompat.Builder(c, canal).setSmallIcon(R.drawable.ic_caseta).setContentTitle(c.getString(R.string.llaman_de_caseta)).build();
+        Notification publica = new NotificationCompat.Builder(c, canal).setSmallIcon(R.drawable.ic_caseta).setContentTitle(c.getString(l.deCasa() ? R.string.llama_una_casa : R.string.llaman_de_caseta)).build();
         return new NotificationCompat.Builder(c, canal)
             .setSmallIcon(R.drawable.ic_caseta)
             .setColor(c.getColor(R.color.azul))

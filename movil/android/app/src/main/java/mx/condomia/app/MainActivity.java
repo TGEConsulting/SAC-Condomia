@@ -38,6 +38,8 @@ public class MainActivity extends BridgeActivity {
         if (getBridge() != null) {
             getBridge().addWebViewListener(siSeCaeLaPagina);
             abrir();
+            getBridge().setWebViewClient(Descargas.cliente(getBridge()));
+            Descargas.atender(this, getBridge().getWebView());
         }
         if (savedInstanceState == null) abrirRuta(getIntent());
     }
@@ -96,7 +98,7 @@ public class MainActivity extends BridgeActivity {
     /** Esta pantalla la puede abrir cualquier app del celular: solo se aceptan pantallas de Condomia, nunca una dirección completa. */
     private void abrirRuta(Intent intent) {
         String ruta = intent.getStringExtra(RUTA);
-        if (ruta != null && ruta.matches("/(residente|admin|vigilante|proveedor)(/[a-z0-9-]+)*(#[a-z0-9-]+)?") && getBridge() != null) {
+        if (ruta != null && ruta.matches("/(residente|admin|vigilante|proveedor|contador)(/[a-z0-9-]+)*(\\?casa=[0-9a-f-]{36})?(#[a-z0-9-]+)?") && getBridge() != null) {
             getBridge().getWebView().loadUrl(Servidor.base() + ruta);
         }
     }

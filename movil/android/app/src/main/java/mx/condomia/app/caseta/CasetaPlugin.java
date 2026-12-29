@@ -23,7 +23,11 @@ public class CasetaPlugin extends Plugin {
 
     @PluginMethod
     public void estado(PluginCall p) {
-        JSObject r = new JSObject().put("avisos", Permisos.avisos(getContext())).put("timbre", Permisos.todos(getContext()));
+        JSObject r = new JSObject().put("avisos", Permisos.avisos(getContext())).put("timbre", Permisos.todos(getContext()))
+            .put("casa", true); // esta versión también suena cuando una casa llama a la caseta
+        // Para avisarlo antes de que llamen, no cuando la llamada ya se perdió. Hablar por otro lado es pasajero: no se avisa.
+        Tono.Motivo motivo = Tono.motivo(getContext());
+        if (motivo != null && motivo != Tono.Motivo.OTRA_LLAMADA) r.put("callado", getContext().getString(motivo.texto));
         // Para que la página sepa si hay una versión más nueva. No lo dicen la de prueba, que se instala aparte, ni la de Google Play,
         // que se actualiza sola: así Condomia no les ofrece descargar nada.
         if (!BuildConfig.TIENDA && !getContext().getPackageName().endsWith(".prueba")) r.put("version", version());

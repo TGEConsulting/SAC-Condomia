@@ -1,18 +1,18 @@
 # La app de Android: descargarla desde Condomia
 
-Los residentes con interfón de caseta ven en Condomia un aviso con el botón **Descargar**. La descarga empieza ahí mismo, sin abrir otra página; instalarla la confirma cada persona, porque Android no permite otra cosa. En iPhone no aplica.
+Quienes entran a Condomia desde Android, en condominios con interfón de caseta, ven un aviso con el botón **Descargar**. La descarga empieza ahí mismo, sin abrir otra página; instalarla la confirma cada persona, porque Android no permite otra cosa. En iPhone no aplica.
 
-Hoy **lo ven los residentes** (`"para": "todos"` en `src/lib/instalador-android.json`), desde el 28 de diciembre de 2026 y con la 0.6.1, la primera cuyo timbre se oyó en un Samsung real, también bloqueado. Encenderlo o apagarlo solo cambia lo que se ve en pantalla: no manda avisos ni correos.
+Hoy **lo ven los residentes** (`"para": "residentes"` en `src/lib/instalador-android.json`), desde el 28 de diciembre de 2026 y con la 0.6.1, la primera cuyo timbre se oyó en un Samsung real, también bloqueado. Encenderlo o apagarlo solo cambia lo que se ve en pantalla: no manda avisos ni correos.
 
 ## Qué ve cada quien
 
 | Equipo | Qué pasa |
 |---|---|
-| Android, en el navegador o desde el ícono de Condomia | Aviso arriba de las pantallas del residente. Al tocar «Descargar» cambia por los pasos para instalar. «Ahora no» y «Listo» lo quitan 7 días; queda en la campana › «Descargar la app para Android» |
+| Android, en el navegador o desde el ícono de Condomia | Aviso arriba de las pantallas de cada rol. Al tocar «Descargar» cambia por los pasos para instalar. «Ahora no» y «Listo» lo quitan 7 días; queda en la campana › «Descargar la app para Android» |
 | Android que ya usa la app | Nada. Se reconoce por la huella del modelo en `celulares_app` |
 | Dentro de la app | Nada, salvo que haya una versión más nueva: «Actualizar» |
 | iPhone y computadora | Nada. Si abren `/residente/app`, una explicación corta |
-| Vigilancia, administración, contador y proveedores | Nada |
+| Vigilancia, administración, contador y proveedores | Lo mismo, con otro texto, solo con `"para": "todos"` |
 
 ## Dónde vive el instalador
 
@@ -21,6 +21,8 @@ Hoy **lo ven los residentes** (`"para": "todos"` en `src/lib/instalador-android.
 3. Al publicar, `scripts/instalador-android.mjs` lo trae, comprueba la huella y lo deja en `condomia.mx/app/Condomia-<versión>.apk`. Si no coincide, la publicación se detiene y Condomia se queda como estaba.
 
 `https://condomia.mx/app/condomia.apk` siempre lleva a la última versión. Cualquiera con ese enlace puede descargarla; sin una cuenta de Condomia no sirve de nada.
+
+Para probar una versión sin cambiarle la suya a los vecinos, se anota aparte, con los mismos cuatro datos, en `"prueba": { "version", "codigo", "sha256", "bytes" }`. Solo la ve el superadministrador, en el navegador, y también está en `https://condomia.mx/app/condomia-prueba.apk`. Dentro de la app no se ofrece, porque «Actualizar» siempre descarga la de todos. Al terminar, esos datos pasan a ser los principales y se quita `prueba`.
 
 Si el repositorio se vuelve privado, la versión ya publicada se sigue tomando de condomia.mx, pero una nueva necesitaría otro lugar para guardarse.
 
@@ -38,7 +40,7 @@ Android solo actualiza una app si la versión nueva trae la misma firma. La vers
 2. Crear la firma y correr **Instalador de Android**. Aquí el archivo queda público.
 3. Anotar lo que imprime en `src/lib/instalador-android.json`, con `"para": "prueba"`, y publicar. Solo lo ve el superadministrador en su cuenta de residente.
 4. Instalarla desde ese botón en un celular real, abriendo Condomia desde el ícono. Quitar antes «Condomia (prueba)», o sonarían las dos.
-5. Cambiar a `"para": "todos"` y publicar. Con eso el correo de privacidad deja de decir que la app está en pruebas.
+5. Cambiar a `"para": "residentes"`, o a `"todos"` para que también salga a los demás roles, y publicar. A los demás roles les sirve desde la 0.7.0: antes no tiene cámara para leer los QR, no descarga los Excel y no suena cuando una casa llama a la caseta. Con eso el correo de privacidad deja de decir que la app está en pruebas.
 
 Para apagarlo: `"para": "nadie"` y publicar. Si urge, en Vercel › Deployments, **Instant Rollback** al despliegue anterior a este cambio; tarda segundos, pero también quita lo que se haya publicado después. Quien ya la instaló la conserva.
 

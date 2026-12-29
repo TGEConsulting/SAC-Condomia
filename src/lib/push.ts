@@ -53,7 +53,7 @@ export async function despacharPush(): Promise<number> {
     const conApp = new Set<string>();
     if (app) {
       const { data: celulares } = await db.from("celulares_app").select("id, registro, p256dh, auth, aparato").eq("user_id", n.user_id);
-      const datos = { titulo: n.titulo, cuerpo: n.cuerpo ?? "", url: n.url ?? "/residente", ...(llamada && !llamada.deCasa ? datosDeLlamada(llamada) : {}) };
+      const datos = { titulo: n.titulo, cuerpo: n.cuerpo ?? "", url: n.url ?? "/residente", ...(!llamada ? {} : llamada.deCasa ? { casa: llamada.id, segundos: String(llamada.segundos) } : datosDeLlamada(llamada)) };
       const resultados = await Promise.all((celulares ?? []).map(async (c) => ({ c, r: await aCelular(c, datos, llamada?.segundos ?? 86400) })));
       for (const { c, r } of resultados) {
         contar(`app ${r}`);
@@ -166,7 +166,7 @@ export async function revisarCelular(c: Celular): Promise<ResultadoPrueba> {
 export const probarCelular = (c: Celular, segundos: number) => aCelular(c, { prueba: "1", segundos: String(segundos) }, segundos);
 
 const RUTA_LLAMADA = /^\/residente\/interfon\/([0-9a-f-]{36})$/;
-/** Una casa que llama a la caseta (interfon_casa_llama.sql). En la app para celular va como un aviso normal. */
+/** Una casa que llama a la caseta (interfon_casa_llama.sql). En la app suena como llamada desde la 0.7.0; antes sale como un aviso común. */
 const RUTA_CASA_LLAMA = /^\/vigilante\/interfon\/llamada\/[0-9a-f-]{36}\?casa=([0-9a-f-]{36})$/;
 
 /** De los avisos pendientes, las llamadas (de la caseta a una casa, o de una casa a la caseta) que siguen esperando respuesta y cuántos segundos les quedan. */

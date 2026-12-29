@@ -11,3 +11,4 @@ android.permission.ACCESS_NETWORK_STATE
 android.permission.BLUETOOTH
 com.google.android.c2dm.permission.RECEIVE
 mx.condomia.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+android.permission.CAMERA

@@ -22,12 +22,19 @@ const guardado = () => {
   }
 };
 
+const PARA_QUE = {
+  casa: "Cuando te llamen de la caseta, tu celular suena como una llamada, aunque esté bloqueado.",
+  caseta: "Cuando una casa te llame, este celular suena como una llamada, aunque esté bloqueado.",
+  otros: "Entra con un toque y recibe tus avisos aunque Condomia esté cerrada.",
+  reportes: "Entra con un toque a los reportes y descarga los Excel en tu celular.",
+};
+
 /**
- * Aviso arriba de las pantallas del residente con el botón para descargar la app de Android. Mientras se ve, guarda lugar al de
+ * Aviso arriba de las pantallas de cada rol con el botón para descargar la app de Android. Mientras se ve, guarda lugar al de
  * instalar Condomia desde el navegador (`children`), que sigue montado porque escucha un evento que solo ocurre una vez.
  * Dentro de la app solo sale si hay una versión más nueva.
  */
-export function AvisoDescarga({ descarga, children }: { descarga: Descarga | null; children: React.ReactNode }) {
+export function AvisoDescarga({ descarga, para = "casa", children }: { descarga: Descarga | null; para?: keyof typeof PARA_QUE; children?: React.ReactNode }) {
   const equipo = useEquipo();
   const enSuPantalla = usePathname() === "/residente/app"; // ahí ya están el botón y los pasos
   const [modo, setModo] = useState<"nada" | "descargar" | "pasos" | "actualizar">("nada");
@@ -81,7 +88,7 @@ export function AvisoDescarga({ descarga, children }: { descarga: Descarga | nul
           {modo === "descargar" && (
             <>
               <h2 id="titulo-descarga" className="text-base font-extrabold">Descarga la app de Condomia para Android</h2>
-              <p className="mt-1">Cuando te llamen de la caseta, tu celular suena como una llamada, aunque esté bloqueado.</p>
+              <p className="mt-1">{PARA_QUE[para]}</p>
               <div className="mt-3 flex gap-2">
                 <a href={descarga.ruta} download onClick={() => setTimeout(() => setModo("pasos"), 400)} className={`${BOTON} flex-1 bg-green text-tinta-fija`}>
                   Descargar
@@ -92,9 +99,11 @@ export function AvisoDescarga({ descarga, children }: { descarga: Descarga | nul
               </div>
               <p className="mt-2 text-xs text-mute">
                 Pesa {descarga.megas} MB.{" "}
-                <Link href="/residente/app" className="font-semibold underline">
-                  Ver los pasos
-                </Link>
+                {para === "casa" && (
+                  <Link href="/residente/app" className="font-semibold underline">
+                    Ver los pasos
+                  </Link>
+                )}
               </p>
             </>
           )}

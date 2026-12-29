@@ -19,16 +19,17 @@ ponerModulos({ interfon: true });
 const nav = await chromium.launch({ executablePath: CHROMIUM, args: ["--no-sandbox", "--headless=new"] });
 
 /** `app`: versión de la app que contiene la página; `icono`: abierta desde la pantalla de inicio. */
-async function abrir({ persona = "residente", equipo = "android", ruta = "/residente", app, icono, modelo = MODELO } = {}, ver) {
+async function abrir({ persona = "residente", equipo = "android", ruta = "/residente", app, callado, icono, modelo = MODELO } = {}, ver) {
   const { ua, ancho } = EQUIPOS[equipo];
   const c = await nav.newContext({ userAgent: ua, viewport: { width: ancho, height: 844 }, deviceScaleFactor: 2, isMobile: equipo !== "computadora", hasTouch: equipo !== "computadora", acceptDownloads: true, locale: "es-MX" });
   await c.addCookies(Object.entries(galletas(persona)).map(([name, value]) => ({ name, value, url: SITIO })));
-  await c.addInitScript(({ app, icono, modelo }) => {
+  await c.addInitScript(({ app, callado, icono, modelo }) => {
     window.__abierto = 0;
+    if (callado) localStorage.setItem("app:avisos-por-google", "1");
     Object.defineProperty(navigator, "userAgentData", { get: () => (modelo ? { getHighEntropyValues: async () => ({ model: modelo }) } : undefined) });
-    if (app !== undefined) window.Capacitor = { Plugins: { Caseta: { estado: async () => ({ avisos: true, timbre: true, ...(app ? { version: app } : {}) }), registrar: async () => ({}), actualizar: async () => { window.__abierto++; } } } };
+    if (app !== undefined) window.Capacitor = { Plugins: { Caseta: { estado: async () => ({ avisos: true, timbre: true, ...(app ? { version: app } : {}), ...(callado ? { callado } : {}) }), ajustes: async () => { window.__abierto++; }, registrar: async () => ({}), actualizar: async () => { window.__abierto++; } } } };
     if (icono) { const real = window.matchMedia.bind(window); window.matchMedia = (q) => (q.includes("standalone") ? { ...real("all"), matches: true } : real(q)); }
-  }, { app, icono, modelo });
+  }, { app, callado, icono, modelo });
   const p = await c.newPage();
   const paginas = [];
   c.on("page", (x) => paginas.push(x));
@@ -37,6 +38,18 @@ async function abrir({ persona = "residente", equipo = "android", ruta = "/resid
   try { await ver(p, paginas); } finally { await c.close(); }
 }
 const aviso = (p) => p.getByRole("heading", { name: "Descarga la app de Condomia para Android" });
+/** Cada rol en su propia pantalla, y para qué le dice que sirve. */
+const ROLES = { vigilante: ["/vigilante", "Cuando una casa te llame"], administrador: ["/admin", "recibe tus avisos"], proveedor: ["/proveedor", "recibe tus avisos"], contador: ["/contador", "a los reportes"] };
+async function otrosRoles(sale) {
+  for (const [persona, [ruta, texto]] of Object.entries(ROLES)) {
+    await abrir({ persona, ruta }, async (p) => {
+      revisar(`${persona}: abre su inicio`, new URL(p.url()).pathname.startsWith(ruta));
+      revisar(`${persona}: ${sale ? "sale, con su texto" : "no sale"}`, sale ? (await aviso(p).count()) === 1 && (await p.getByText(texto).count()) === 1 : !(await aviso(p).count()));
+      if (sale) await foto(p, `8-${persona}`);
+    });
+    if (sale) await abrir({ persona, ruta, equipo: "computadora" }, async (p) => revisar(`${persona} en computadora: no sale`, !(await aviso(p).count())));
+  }
+}
 const foto = async (p, nombre) => PARA === "todos" && p.screenshot({ path: `${CAPTURAS}/${nombre}.png` });
 
 await conApp({}, async () => {
@@ -51,6 +64,24 @@ await conApp({}, async () => {
     ponerCelulares([{ aparato: null }]);
     await abrir({ persona: "residente superadministrador" }, async (p) => revisar("al superadministrador sí, aunque ya tenga otra versión", (await aviso(p).count()) === 1));
     ponerCelulares([]);
+    return;
+  }
+
+  if (PARA === "dos") {
+    const ruta = (p) => p.getByRole("link", { name: "Descargar", exact: true }).getAttribute("href");
+    await abrir({}, async (p) => revisar("a los vecinos, la de todos", (await ruta(p)) === "/app/Condomia-9.9.9.apk"));
+    await abrir({ persona: "residente superadministrador" }, async (p) => revisar("al superadministrador, la de prueba", (await ruta(p)) === "/app/Condomia-10.0.0.apk"));
+    await abrir({ persona: "residente superadministrador", app: 999 }, async (p) => revisar("dentro de la app no se la ofrece: «Actualizar» descarga la de todos", !(await p.locator("#titulo-descarga").count())));
+    for (const [enlace, destino] of [["condomia", "9.9.9"], ["condomia-prueba", "10.0.0"]]) {
+      const r = await fetch(`${SITIO}/app/${enlace}.apk`, { redirect: "manual" });
+      revisar(`${enlace}.apk lleva a la ${destino}`, r.status === 307 && r.headers.get("location") === `/app/Condomia-${destino}.apk`);
+    }
+    return;
+  }
+
+  if (PARA === "residentes") {
+    await abrir({}, async (p) => revisar("a un residente sí le sale", (await aviso(p).count()) === 1));
+    await otrosRoles(false);
     return;
   }
 
@@ -105,7 +136,17 @@ await conApp({}, async () => {
     await foto(p, "7-actualizar");
   });
   for (const app of [999, 0]) await abrir({ app }, async (p) => revisar(app ? "en la app al día no sale nada" : "en la app de prueba no sale nada", !(await p.locator("#titulo-descarga").count())));
-  for (const persona of ["vigilante", "administrador"]) await abrir({ persona, ruta: `/${persona === "vigilante" ? persona : "admin"}` }, async (p) => revisar(`${persona}: no sale`, !(await aviso(p).count())));
+  await abrir({ app: 999, callado: "Sin sonido: este celular está en silencio." }, async (p) => {
+    revisar("con el celular en silencio, lo dice antes de que llamen", (await p.getByText("No vas a oír cuando llame la caseta").count()) === 1 && (await p.getByText("este celular está en silencio").count()) === 1);
+    await foto(p, "9-callado");
+    await p.getByRole("button", { name: "Revisar el sonido" }).click();
+    revisar("revisar el sonido abre la pantalla del timbre", (await p.evaluate(() => window.__abierto)) === 1);
+    await p.getByRole("button", { name: "Ahora no" }).click();
+    await p.reload({ waitUntil: "networkidle" });
+    await p.waitForTimeout(700);
+    revisar("si dice «Ahora no», no insiste", !(await p.getByText("No vas a oír").count()));
+  });
+  await otrosRoles(true);
   ponerModulos({ interfon: false });
   await abrir({}, async (p) => revisar("sin interfón en el condominio no sale", !(await aviso(p).count())));
   const fijo = await fetch(`${SITIO}/app/condomia.apk`, { redirect: "manual" });

@@ -16,6 +16,14 @@
     <string name="llaman_de_caseta">Llaman de la caseta</string>
     <string name="llamada_perdida">Llamada perdida de la caseta</string>
 
+    <string name="llama_una_casa">Te llama una casa</string>
+    <string name="casa_perdida">Llamada perdida de una casa</string>
+    <string name="contestar">Contestar</string>
+    <string name="callar">Callar este celular</string>
+    <string name="descargando">Descargando…</string>
+    <string name="descarga_lista">Quedó en las descargas de tu celular.</string>
+    <string name="descarga_fallo">No se pudo descargar. Revisa tu conexión e intenta de nuevo.</string>
+
     <string name="autorizar">Autorizar</string>
     <string name="no_autorizar">No autorizar</string>
     <string name="enviando">Enviando…</string>

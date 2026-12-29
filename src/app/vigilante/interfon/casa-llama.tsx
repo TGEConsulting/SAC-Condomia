@@ -9,6 +9,7 @@ import { buttonVariants } from "@/components/tge";
 import { COLUMNAS_DEVOLUCION, COLUMNAS_LLAMADA, MOTIVOS, type Devolucion, type Llamada } from "@/lib/interfon";
 import { useVozOcupada } from "@/app/interfon/en-voz";
 import { Conversacion } from "@/app/interfon/voz";
+import { alCambiarAvisos, appCelular, suenaEnLaApp } from "@/app/residente/app-celular";
 import { usePrepararTimbre, useTimbre } from "@/app/residente/interfon/timbre";
 import { colgarACasa, contestarACasa, noAtenderACasa } from "./acciones";
 
@@ -108,7 +109,17 @@ export function CasaLlama({ condominioId, ahoraServidor, conPaquetes, conVisitas
     const reloj = setTimeout(() => setFin(expira ? Date.parse(expira) - desfase.current : null), 0);
     return () => clearTimeout(reloj);
   }, [expira]);
-  const sinSonido = useTimbre(ocupado || !suena ? null : fin);
+  // Dentro de la app el timbre lo pone el celular; al contestar o quitarla aquí, también se calla allá.
+  const [enLaApp, setEnLaApp] = useState(false);
+  useEffect(() => {
+    const revisar = () => void suenaEnLaApp(true).then(setEnLaApp);
+    revisar();
+    return alCambiarAvisos(revisar);
+  }, []);
+  useEffect(() => {
+    if (idSuena) return () => void appCelular()?.callar({ llamada: idSuena }).catch(() => null);
+  }, [idSuena]);
+  const sinSonido = useTimbre(ocupado || !suena || enLaApp ? null : fin);
 
   // La hoja puede aparecer justo donde ya se iba a tocar otra cosa: los botones esperan un instante.
   const [lista600, setLista600] = useState<string | null>(null);

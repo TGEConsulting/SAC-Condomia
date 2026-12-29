@@ -10,7 +10,13 @@ const nextConfig: NextConfig = {
     serverActions: { bodySizeLimit: "5mb" },
   },
   // La app de Android (docs/APP_ANDROID.md). El enlace fijo siempre da la última versión.
-  redirects: async () => (instalador.version && instalador.para !== "nadie" ? [{ source: "/app/condomia.apk", destination: `/app/Condomia-${instalador.version}.apk`, permanent: false }] : []),
+  // «condomia-prueba.apk», la que solo prueba el superadministrador, si hay una.
+  redirects: async () => {
+    const { para, version, prueba } = instalador as typeof instalador & { prueba?: { version: string } };
+    if (!version || para === "nadie") return [];
+    const llevar = (enlace: string, v: string) => ({ source: `/app/${enlace}.apk`, destination: `/app/Condomia-${v}.apk`, permanent: false });
+    return [llevar("condomia", version), ...(prueba ? [llevar("condomia-prueba", prueba.version)] : [])];
+  },
   headers: async () => [
     {
       source: "/app/:archivo(Condomia-.*\\.apk)",
