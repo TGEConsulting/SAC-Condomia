@@ -1,6 +1,6 @@
 # App de Condomia para celular (borrador)
 
-Envuelve condomia.mx y agrega lo que la web no puede: que la llamada de la caseta **suene como una llamada**, con la app cerrada y el celular bloqueado. Por ahora solo Android. Está aparte de la web: nada de esta carpeta se publica en condomia.mx.
+Envuelve condomia.mx y agrega lo que la web no puede: que la llamada de la caseta **suene como una llamada**, con la app cerrada y el celular bloqueado. La de iPhone, en borrador, está en [ios](ios/README.md). Está aparte de la web: nada de esta carpeta se publica en condomia.mx.
 
 ## Qué hace la llamada en Android
 

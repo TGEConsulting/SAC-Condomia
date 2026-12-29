@@ -9,6 +9,7 @@ on:
       - "src/lib/voz.ts"
       - "src/lib/push.ts"
       - "src/lib/firebase.ts"
+      - "src/lib/apns.ts"
       - "src/app/residente/*push*"
       - "src/app/residente/app-celular.ts"
       - "src/app/aviso-app.tsx"

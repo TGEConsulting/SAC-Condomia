@@ -1,11 +1,13 @@
 import { guardarCelular, type Celular } from "./push-acciones";
 
-/** Lo que la app de Condomia para celular le ofrece a la página (movil/android, CasetaPlugin.java). En el navegador no existe. */
+/** Lo que la app de Condomia para celular le ofrece a la página (movil/android, CasetaPlugin.java; movil/ios, CasetaPlugin.swift). En el
+ * navegador no existe. */
 type Caseta = {
-  /** `avisos`: Android la deja avisar. `timbre`: además tiene pantalla completa y micrófono. */
+  /** `avisos`: el celular la deja avisar. `timbre`: además tiene micrófono y, en Android, pantalla completa. */
   /** `version`: el número de esta versión de la app. No lo dicen la app de prueba ni las anteriores a la 0.5.0. */
-  estado(): Promise<{ avisos: boolean; timbre: boolean; version?: number }>;
-  /** El registro de este celular en Firebase, o vacío si esta versión de la app no lo tiene, y las claves para cifrarle los avisos. */
+  /** `suena`: solo en iPhone, donde la llamada suena aunque no haya permiso de avisos. */
+  estado(): Promise<{ avisos: boolean; timbre: boolean; version?: number; suena?: boolean }>;
+  /** El registro de este celular en Firebase o en Apple, o vacío si esta versión de la app no lo tiene, y las claves para cifrarle los avisos. */
   registrar(): Promise<Celular>;
   pedirAvisos(): Promise<{ avisos: boolean }>;
   /** Abre la pantalla de la app para dar los permisos del timbre y probarlo. */
@@ -20,6 +22,9 @@ type Caseta = {
 
 export const appCelular = (): Caseta | null =>
   typeof window === "undefined" ? null : ((window as { Capacitor?: { Plugins?: { Caseta?: Caseta } } }).Capacitor?.Plugins?.Caseta ?? null);
+
+/** La app de iPhone manda sus avisos por Apple; la de Android, por Google. */
+export const enIphone = () => (window as { Capacitor?: { getPlatform?(): string } }).Capacitor?.getPlatform?.() === "ios";
 
 let registro: Promise<string> | null = null;
 
@@ -92,5 +97,5 @@ export async function suenaEnLaApp(): Promise<boolean> {
   const app = appCelular();
   if (!app) return false;
   const [estado, r] = await Promise.all([app.estado().catch(() => null), registrarCelular()]);
-  return !!estado?.avisos && !!r;
+  return !!(estado?.suena ?? estado?.avisos) && !!r;
 }
