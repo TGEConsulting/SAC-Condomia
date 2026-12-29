@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { Enlace as Link } from "@/app/enlace";
 import { conVenceEfectivo } from "@/lib/cuotas";
 import { contextoRol } from "@/lib/contexto";
-import { fechaCorta } from "@/lib/fechas";
+import { fechaCorta, hoyISO } from "@/lib/fechas";
 import { Etiqueta } from "@/app/admin/ui";
 import { Salir } from "@/app/salir";
 import { conciliarPago } from "@/lib/mercadopago";
@@ -15,6 +15,7 @@ import { avisarPago, completarMisDatos } from "../avisos-acciones";
 import { BotonEnvio } from "@/app/admin/componentes";
 import { ComprobanteInput } from "../comprobante-input";
 import { Renglon, Renglones } from "@/app/renglon";
+import { OpcionesAnuales, type OpcionAnual } from "./opciones-anuales";
 
 export const metadata = { title: "Cuenta · Residente" };
 
@@ -64,6 +65,13 @@ export default async function Perfil({
   // Saldo a favor de la unidad: excedentes y pagos anticipados que aún no se aplican a una cuota.
   const { data: favorData } = propietario && unidad ? await supabase.from("saldos_favor").select("monto, aplicado").eq("condominio_id", condominioId).eq("unidad", unidad) : { data: null };
   const aFavor = (favorData ?? []).reduce((t, x) => t + Number(x.monto) - Number(x.aplicado), 0);
+  // Años pagados completos con descuento: sus cuotas se cubren solas cada mes
+  const { data: anuales } =
+    propietario && unidad
+      ? await supabase.from("pagos_anuales").select("id, anio, descuento, por_aplicar, por_aplicar_sin_ingreso").eq("condominio_id", condominioId).eq("unidad", unidad).eq("estado", "activo").gte("anio", Number(hoyISO().slice(0, 4))).order("anio")
+      : { data: null };
+  // Pagar cada mes o el año completo con descuento: vacío fuera de temporada o si el condominio no da descuento
+  const { data: opciones } = propietario && unidad ? await supabase.rpc("pago_anual_opciones", { p_condominio: condominioId, p_unidad: unidad }) : { data: null };
   const abiertas = cuotas.filter((c) => c.estado !== "pagada");
   // Llega abierta la cuota más antigua por pagar, con su botón de pago a la vista.
   const porPagar = [...abiertas].sort((a, b) => a.vence.localeCompare(b.vence))[0];
@@ -89,6 +97,12 @@ export default async function Perfil({
       <EnlaceSecretario supabase={supabase} userId={user.id} condominioId={condominioId} />
       {propietario && (
       <Tarjeta titulo="Estado de cuenta">
+        {(anuales ?? []).map((a) => (
+          <div key={a.id} className="mb-3 rounded-lg border-2 border-navy bg-green-soft p-3">
+            <p className="text-sm font-semibold">Año {a.anio} pagado, con {Number(a.descuento)} % de descuento</p>
+            <p className="text-sm">Tu cuota ordinaria de cada mes se cubre sola; no tienes que pagarla. Falta aplicar {MXN.format(Number(a.por_aplicar) + Number(a.por_aplicar_sin_ingreso))}.</p>
+          </div>
+        ))}
         {aFavor > 0.009 && (
           <div className="mb-3 rounded-lg border-2 border-navy bg-green-soft p-3">
             <p className="text-sm font-semibold">Saldo a favor</p>
@@ -142,6 +156,8 @@ export default async function Perfil({
         )}
       </Tarjeta>
       )}
+
+      <OpcionesAnuales opciones={(opciones ?? []) as OpcionAnual[]} />
 
       {veEstadosBanco && (
         <Tarjeta titulo="Estados de cuenta del banco">

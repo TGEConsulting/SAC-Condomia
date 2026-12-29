@@ -19,6 +19,7 @@ const ENTIDADES: Record<string, string> = {
   contacto: "Directorio",
   periodo: "Cierres de periodo",
   sos: "Alertas SOS",
+  pago_anual: "Pagos anuales",
   sesion: "Ingresos",
 };
 const CAMPOS: Record<string, string> = {
@@ -31,6 +32,7 @@ const CAMPOS: Record<string, string> = {
   dia_generacion: "Día de generación", dia_vencimiento: "Día de vencimiento", auto_recargos: "Recargos automáticos",
   auto_recordatorios: "Recordatorios automáticos", motivo: "Motivo", atendida: "Atendida", rol: "Rol", unidad: "Unidad",
   convenio_max_pagos: "Convenios: pagos como máximo", convenio_dias_espera: "Convenios: días de espera", convenio_cuotas_revision: "Convenios: cuotas para revisión legal",
+  anual_desc_enero: "Pago anual: descuento en enero (%)", anual_desc_febrero: "Pago anual: descuento en febrero (%)",
   convenio_meses_renovar: "Convenios: meses para pedir otro", convenio_marca_hasta: "Convenios: último día de la marca manual",
 };
 const TONO: Record<string, string> = { crear: "verde", editar: "azul", eliminar: "rojo", cerrar: "gris", reabrir: "ambar", ingreso: "azul" };

@@ -15,7 +15,7 @@ export const CARPETA_RAIZ = "Condomia - Respaldo";
 const DIAS_ENTRE_EXCEL = 6;
 
 const MODULOS: Record<string, string[]> = {
-  "Pagos y cobranza": ["cuotas", "pagos", "abonos", "avisos_pago", "saldos_favor", "devoluciones", "cobranza_recordatorios", "envios_estado_cuenta", "morosidad_historica"],
+  "Pagos y cobranza": ["cuotas", "pagos", "abonos", "avisos_pago", "saldos_favor", "pagos_anuales", "devoluciones", "cobranza_recordatorios", "envios_estado_cuenta", "morosidad_historica"],
   Finanzas: ["gastos", "gastos_desglose", "gasto_partidas", "gastos_programados", "categorias_gasto", "ingresos_varios", "cuentas", "movimientos_banco", "traspasos", "fondos_config", "fondos_traspasos", "presupuestos", "periodos_cerrados", "estados_bancarios", "proveedores_fiscales", "activos"],
   Comunicados: ["comunicados", "avisos_condominio", "firmas_aviso", "asambleas", "encuestas", "cuestionarios", "cuestionario_respuestas"],
   Documentos: ["documentos"],

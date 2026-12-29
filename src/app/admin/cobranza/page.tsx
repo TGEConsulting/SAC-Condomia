@@ -144,6 +144,9 @@ export default async function Cobranza({
           <Link href="/admin/cobranza/convenios" className="flex min-h-11 items-center border-2 border-navy bg-surface px-4 font-extrabold">
             Convenios de pago
           </Link>
+          <Link href="/admin/cobranza/anual" className="flex min-h-11 items-center border-2 border-navy bg-surface px-4 font-extrabold">
+            Pago anual
+          </Link>
           <Link href="/admin/cobranza/reporte" className="flex min-h-11 items-center border-2 border-navy bg-surface px-4 font-extrabold">
             Reporte por mes
           </Link>
