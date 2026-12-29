@@ -120,6 +120,10 @@ def instalar(pagina, quiero):
         if version() == quiero:
             return pantalla()
         nodos = pantalla()
+        # Ya se instaló: ese «Abrir» se toca después, cuando el mensaje deja de moverse. Tocado antes, a veces solo lo cierra.
+        if any(n["package"].endswith("packageinstaller") and n["dice"] == "Abrir" for n in nodos):
+            time.sleep(0.5)
+            continue
         quieto += 1
         def con(patron):
             return next((n for n in nodos if re.search(patron, n["dice"], re.I)), None)
@@ -163,6 +167,11 @@ def instalar(pagina, quiero):
     sys.exit(f"No se instaló la versión {quiero}")
 
 
+def registro():
+    print(adb("logcat -d | grep -E 'ActivityTaskManager: START|FATAL EXCEPTION|has died|Displayed' | tail -40")[:8000], flush=True)
+    print(adb(f"logcat -d -b events | grep -E 'am_(kill|proc_start|proc_died|crash|anr)' | grep {paquete} | tail -20")[:4000], flush=True)
+
+
 codigo = int(re.search(r"versionCode='(\d+)'", sh(f"$(ls -d {sdk}/build-tools/*/ | sort -V | tail -1)/aapt2 dump badging {carpeta}/{primera}"))[1])
 try:
     print("== Instalar por primera vez", flush=True)
@@ -171,16 +180,20 @@ try:
     print("ok  se instaló la versión", codigo)
     # Como lo haría la persona: con el «Abrir» que muestra Android al terminar. Si la app se abriera por fuera antes de
     # que saliera ese mensaje, quedaría tapada por él.
+    lugar = None
     for _ in range(15):
         nodos = pantalla()
         if any(n["package"] == paquete for n in nodos):
             break  # El toque a «Abrir» ya ocurrió mientras se instalaba.
         boton = next((n for n in nodos if n["package"].endswith("packageinstaller") and n["dice"] == "Abrir"), None)
-        if boton:
+        # El mensaje entra con movimiento: se toca cuando ya se quedó quieto, o el toque cae en otro lado y solo lo cierra.
+        if boton and boton == lugar:
             tocar(boton)
             break
-        time.sleep(1)
+        lugar = boton
+        time.sleep(0.3 if boton else 1)
     else:
+        registro()
         sys.exit("Android no ofreció abrir la app al terminar de instalarla")
     for _ in range(20):
         time.sleep(2)
@@ -188,6 +201,7 @@ try:
             print("ok  abre y llega a la pantalla para entrar")
             break
     else:
+        registro()
         sys.exit("La app no llegó a la pantalla para entrar")
     print("== Instalar la siguiente encima", flush=True)
     instalar("nueva", 9999)

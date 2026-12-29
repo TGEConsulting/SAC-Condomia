@@ -13,8 +13,8 @@ android {
     defaultConfig {
         applicationId "mx.condomia.app"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 10
-        versionName "0.7.0"
+        versionCode 11
+        versionName "0.8.0"
         // -Ptienda: la que se sube a Google Play. Ahí solo Google Play puede actualizarla, así que no lleva la descarga desde Condomia.
         buildConfigField "boolean", "TIENDA", project.hasProperty('tienda').toString()
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"

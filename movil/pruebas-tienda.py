@@ -93,9 +93,17 @@ try:
     revisar("conserva lo guardado", adb(f"cat /data/data/{paquete}/files/marca").strip() == "sesion")
     revisar("Android anota a Google Play como quien la instaló", "com.android.vending" in dato("installerPackageName"), dato("installerPackageName"))
 
-    adb(f"am start -W -n {paquete}/.MainActivity")
-    time.sleep(12)
-    revisar("abre", viva())
+    for intento in (1, 2):
+        adb("logcat -b events -c")
+        adb(f"am start -W -n {paquete}/.MainActivity")
+        time.sleep(12)
+        porque = "" if viva() else adb(f"logcat -d -b events | grep -E 'am_(kill|proc_start|proc_died|crash|anr)' | grep {paquete}")
+        # En el simulador, los servicios de Google a veces se reinician y Android cierra con ellos a las apps que los estaban usando.
+        # Solo con esa causa escrita por Android se abre otra vez; con cualquier otra, falla.
+        if intento == 2 or not re.search(r"am_kill.*depends on provider com\.google\.android\.gms", porque):
+            break
+        print("     Android cerró la app junto con los servicios de Google; se abre otra vez\n" + porque, flush=True)
+    revisar("abre", viva(), porque)
     foto("1-abre")
 
     # Los permisos que da la persona en «Timbre de la caseta».

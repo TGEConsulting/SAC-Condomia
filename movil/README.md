@@ -4,7 +4,7 @@ Envuelve condomia.mx y agrega lo que la web no puede: que la llamada de la caset
 
 ## Qué hace la llamada en Android
 
-- Suena y vibra seguido con el tono de Condomia (`res/raw/timbre.ogg`, el mismo de la página), y respeta silencio y No molestar.
+- Suena y vibra seguido con un tono de Condomia que cada persona elige en «Timbre de la caseta» (`res/raw`, hechos para Condomia), y respeta silencio y No molestar.
 - Con el celular bloqueado, enciende la pantalla y se abre completa, con **Autorizar** y **No autorizar**. Con el celular en uso sale arriba, con **Rechazar** y **Contestar**.
 - **Contestar** calla el timbre y, si la caseta tiene voz, abre la conversación; sin voz, solo abre la pantalla. Nunca autoriza la entrada. **Rechazar** solo calla ese celular: no le responde a la caseta.
 - Al hablar se puede silenciar el micrófono, colgar, y autorizar o no sin colgar antes. Al autorizar siguen hablando hasta que alguien cuelgue; al no autorizar se corta. Sigue con la pantalla apagada y dura 3 minutos como máximo. Quitar Condomia de las apps recientes también cuelga. No se graba.

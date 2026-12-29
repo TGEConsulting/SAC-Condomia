@@ -41,17 +41,49 @@ final class Tono {
         }
     }
 
+    /** Los que se pueden elegir en «Timbre de la caseta». Todos son de Condomia. `clave` se guarda: no cambia aunque cambie el nombre. */
+    enum Cual {
+        CONDOMIA("timbre", R.raw.timbre, R.string.tono_condomia),
+        CAMPANA("tono_campana", R.raw.tono_campana, R.string.tono_campana),
+        MARIMBA("tono_marimba", R.raw.tono_marimba, R.string.tono_marimba),
+        TELEFONO("tono_telefono", R.raw.tono_telefono, R.string.tono_telefono),
+        SUAVE("tono_suave", R.raw.tono_suave, R.string.tono_suave),
+        ALERTA("tono_alerta", R.raw.tono_alerta, R.string.tono_alerta);
+
+        final String clave;
+        final int sonido;
+        final int nombre;
+
+        Cual(String clave, int sonido, int nombre) {
+            this.clave = clave;
+            this.sonido = sonido;
+            this.nombre = nombre;
+        }
+    }
+
+    /** El que eligió la persona en este celular. */
+    static Cual elegido(Context c) {
+        String clave = datos(c).getString("tono", "");
+        for (Cual t : Cual.values()) if (t.clave.equals(clave)) return t;
+        return Cual.CONDOMIA;
+    }
+
+    static void elegir(Context c, Cual t) {
+        datos(c).edit().putString("tono", t.clave).apply();
+        Avisos.crearCanales(c);
+    }
+
     private static final String TAG = "Caseta";
     /** Suena con el volumen del timbre, y se calla en silencio y en No molestar. */
     static final AudioAttributes ATRIBUTOS = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
     @Nullable private MediaPlayer propio;
 
     /**
-     * El tono de Condomia, el mismo de la página: así no depende de cuál eligió la persona ni de si el celular deja leerlo. Por su
+     * Un tono de Condomia, y no el de llamada del celular: así no depende de si el celular deja leerlo. Por su
      * nombre, porque Android la guarda en el canal y el número cambia de una versión a otra.
      */
     static Uri uri(Context c) {
-        return Uri.parse(ContentResolver.SCHEME_ANDROID_RESOURCE + "://" + c.getPackageName() + "/raw/timbre");
+        return Uri.parse(ContentResolver.SCHEME_ANDROID_RESOURCE + "://" + c.getPackageName() + "/raw/" + elegido(c).clave);
     }
 
     /** Null si el celular debería sonar. */
@@ -59,7 +91,7 @@ final class Tono {
     static Motivo motivo(Context c) {
         AudioManager audio = c.getSystemService(AudioManager.class);
         NotificationManager nm = c.getSystemService(NotificationManager.class);
-        NotificationChannel canal = nm.getNotificationChannel(Avisos.CANAL_LLAMADA);
+        NotificationChannel canal = nm.getNotificationChannel(Avisos.canalLlamada(c));
         if (nm.getCurrentInterruptionFilter() > NotificationManager.INTERRUPTION_FILTER_ALL) return Motivo.NO_MOLESTAR;
         if (audio.getRingerMode() == AudioManager.RINGER_MODE_SILENT) return Motivo.SILENCIO;
         if (audio.getRingerMode() == AudioManager.RINGER_MODE_VIBRATE) return Motivo.VIBRAR;
@@ -99,7 +131,7 @@ final class Tono {
     /** Dónde se arregla: el sonido de este aviso, o el del celular. */
     static Intent ajustes(Context c, Motivo m) {
         if (m != Motivo.AVISO_CALLADO) return new Intent(Settings.ACTION_SOUND_SETTINGS);
-        return new Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, c.getPackageName()).putExtra(Settings.EXTRA_CHANNEL_ID, Avisos.CANAL_LLAMADA);
+        return new Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, c.getPackageName()).putExtra(Settings.EXTRA_CHANNEL_ID, Avisos.canalLlamada(c));
     }
 
     /** Desde Android 17 una app solo se oye con su pantalla abierta: ahí el tono lo pone el aviso, y la app solo si Android lo calló. */
@@ -109,11 +141,16 @@ final class Tono {
 
     /** Con el volumen del timbre, una y otra vez hasta que alguien conteste. */
     void poner(Context c) {
+        poner(c, elegido(c), true);
+    }
+
+    /** `seguido`: false para oírlo una sola vez, al elegirlo. */
+    void poner(Context c, Cual cual, boolean seguido) {
         quitar();
         try {
-            propio = MediaPlayer.create(c.getApplicationContext(), R.raw.timbre, ATRIBUTOS, c.getSystemService(AudioManager.class).generateAudioSessionId());
+            propio = MediaPlayer.create(c.getApplicationContext(), cual.sonido, ATRIBUTOS, c.getSystemService(AudioManager.class).generateAudioSessionId());
             if (propio == null) return;
-            propio.setLooping(true);
+            propio.setLooping(seguido);
             propio.start();
         } catch (RuntimeException e) {
             Log.w(TAG, "La app no pudo poner el tono", e);
