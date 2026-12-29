@@ -46,7 +46,11 @@ final class Avisos {
         for (NotificationChannel otro : nm.getNotificationChannels()) {
             if (!otro.getId().startsWith("caseta_llamada_") || otro.getId().equals(canal)) continue;
             if (!otro.getId().equals("caseta_llamada_1")) importancia = Math.min(importancia, otro.getImportance());
-            nm.deleteNotificationChannel(otro.getId());
+            try {
+                nm.deleteNotificationChannel(otro.getId());
+            } catch (SecurityException e) {
+                // Una llamada está sonando con ese tono y Android no deja quitarlo: se quita la próxima vez.
+            }
         }
         NotificationChannel llamada = new NotificationChannel(canal, c.getString(R.string.canal_llamada), importancia);
         llamada.setDescription(c.getString(R.string.canal_llamada_detalle));

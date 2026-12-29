@@ -473,13 +473,21 @@ class VozTest {
     private fun entraLaCaseta() = runBlocking {
         val antes = VozService.hilosDeMicrofono()
         // La caseta de verdad es un navegador. Esta usa la librería de la app, así que se cuida de sus dos fallas igual que VozService:
-        // sin estadísticas, y otro intento si la conexión se queda esperando (6 de unas 9,900 en las repeticiones del 28 dic 2026).
-        val s = runCatching { casetaConectada() }.getOrElse { e ->
-            Log.w("Caseta", "La caseta de la prueba no se conectó; entra otra vez", e)
-            VozService.cerrar(sala!!, antes)
-            casetaConectada()
+        // sin estadísticas, y otro intento si la conexión se queda esperando (6 de unas 9,900 en las repeticiones del 28 dic 2026) o si se
+        // conecta pero su voz no sale (una vez en Android 17: la casa se quedó en «Esperando a la caseta», como debe ser).
+        var intento = 1
+        while (true) {
+            try {
+                casetaConectada().localParticipant.setMicrophoneEnabled(true)
+                check(VozService.esperarVoz(sala!!)) { "La voz de la caseta de la prueba no salió" }
+                break
+            } catch (e: Exception) {
+                if (intento++ == 3) throw e
+                Log.w("Caseta", "La caseta de la prueba entra otra vez", e)
+                VozService.cerrar(sala!!, antes)
+            }
         }
-        s.localParticipant.setMicrophoneEnabled(true)
+        val s = sala!!
         espera("el micrófono de la caseta", 10000) { (VozService.hilosDeMicrofono() - antes).isNotEmpty() }
         suyos = VozService.hilosDeMicrofono() - antes
         val pista = s.localParticipant.getTrackPublication(Track.Source.MICROPHONE)!!.track as LocalAudioTrack
