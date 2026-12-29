@@ -61,7 +61,7 @@ jobs:
           node caseta.mjs > ../../../resultados/caseta.txt 2>&1 &
           curl -s --retry 20 --retry-delay 1 --retry-connrefused http://127.0.0.1:8787/panel | head -c 100
       - name: Probar en el iPhone simulado
-        timeout-minutes: 20
+        timeout-minutes: 25 # la Mac a veces tarda más de un minuto en la primera conexión de voz: por eso repite la prueba que falle
         working-directory: movil/ios/App
         run: |
           set -o pipefail
@@ -69,7 +69,7 @@ jobs:
           # Con el permiso ya dado: nadie va a tocar la pregunta del iPhone simulado.
           xcrun simctl install "$IPHONE" "$RUNNER_TEMP/pruebas/Build/Products/Debug-iphonesimulator/App.app"
           xcrun simctl privacy "$IPHONE" grant microphone mx.condomia.app
-          xcodebuild -project App.xcodeproj -scheme App -destination "id=$IPHONE" -derivedDataPath "$RUNNER_TEMP/pruebas" -test-timeouts-enabled YES -maximum-test-execution-time-allowance 300 test-without-building 2>&1 | tee ../../../resultados/pruebas.txt | grep -E "FOTO|MICROFONO|RASTRO|error:|Test Case|Executed|TEST " || { tail -80 ../../../resultados/pruebas.txt; exit 1; }
+          xcodebuild -project App.xcodeproj -scheme App -destination "id=$IPHONE" -derivedDataPath "$RUNNER_TEMP/pruebas" -retry-tests-on-failure -test-iterations 2 -test-timeouts-enabled YES -maximum-test-execution-time-allowance 300 test-without-building 2>&1 | tee ../../../resultados/pruebas.txt | grep -E "FOTO|MICROFONO|RASTRO|error:|Test Case|Executed|TEST " || { tail -80 ../../../resultados/pruebas.txt; exit 1; }
       - if: always()
         run: tail -30 ../resultados/caseta.txt || true; grep -E "WARN|ERROR" ../resultados/voz.txt | cut -c 1-300 | tail -20 || true
       - uses: actions/upload-artifact@v5

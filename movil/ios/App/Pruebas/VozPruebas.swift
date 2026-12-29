@@ -40,8 +40,10 @@ final class VozPruebas: XCTestCase {
         await hasta("se nota cuando habla la caseta", segundos: 15) { v.seOye }
         foto("hablando")
         try await Task.sleep(for: .seconds(5))
-        let hay = AVAudioSession.sharedInstance().isInputAvailable
-        print("MICROFONO hay=\(hay) fallo=\(v.falloDelMicrofono ?? "ninguno") permiso=\(AVCaptureDevice.authorizationStatus(for: .audio).rawValue) caseta=\(try await Caseta.pedir("oye", ["llamada": id]))")
+        let oye = try await Caseta.pedir("oye", ["llamada": id])
+        print("MICROFONO fallo=\(v.falloDelMicrofono ?? "ninguno") caseta=\(oye)")
+        // Sin el micrófono de mentira del flujo no hay nada que oír.
+        if AVAudioSession.sharedInstance().isInputAvailable { XCTAssertGreaterThan(oye["muestras"] as? Int ?? 0, 0, "la caseta recibe el micrófono de la casa") }
         timbre.responder(p, autoriza: true)
         await hasta("autoriza") { p.decidida }
         try await Task.sleep(for: .seconds(9))
