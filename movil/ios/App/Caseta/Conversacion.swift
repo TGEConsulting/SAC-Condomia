@@ -67,7 +67,8 @@ final class Conversacion: ObservableObject {
                 return true
             } catch {
                 if sala === s { sala = nil }
-                Task { await s.disconnect() }
+                // Primero sale y luego entra otra vez: si las dos entradas se cruzan, la casa se queda esperando con la caseta adentro.
+                await s.disconnect()
                 guard viva else { return false }
             }
         }
