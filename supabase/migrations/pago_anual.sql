@@ -37,9 +37,9 @@ create table if not exists public.pagos_anuales (
   por_aplicar_sin_ingreso numeric not null default 0 check (por_aplicar_sin_ingreso >= 0),
   fecha_pago date not null,
   estado text not null default 'activo' check (estado in ('activo', 'cancelado')),
-  registrado_por uuid references auth.users(id),
+  registrado_por uuid references auth.users(id) on delete set null,
   creado_en timestamptz not null default now(),
-  cancelado_por uuid references auth.users(id),
+  cancelado_por uuid references auth.users(id) on delete set null,
   cancelado_en timestamptz,
   motivo text
 );

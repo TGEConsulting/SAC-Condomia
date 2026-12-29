@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { Enlace as Link } from "@/app/enlace";
 import { conVenceEfectivo } from "@/lib/cuotas";
 import { contextoRol } from "@/lib/contexto";
-import { fechaCorta } from "@/lib/fechas";
+import { fechaCorta, hoyISO } from "@/lib/fechas";
 import { Etiqueta } from "@/app/admin/ui";
 import { Salir } from "@/app/salir";
 import { conciliarPago } from "@/lib/mercadopago";
@@ -68,7 +68,7 @@ export default async function Perfil({
   // Años pagados completos con descuento: sus cuotas se cubren solas cada mes
   const { data: anuales } =
     propietario && unidad
-      ? await supabase.from("pagos_anuales").select("id, anio, descuento, por_aplicar, por_aplicar_sin_ingreso").eq("condominio_id", condominioId).eq("unidad", unidad).eq("estado", "activo").gte("anio", new Date(Date.now() - 6 * 3600_000).getUTCFullYear()).order("anio")
+      ? await supabase.from("pagos_anuales").select("id, anio, descuento, por_aplicar, por_aplicar_sin_ingreso").eq("condominio_id", condominioId).eq("unidad", unidad).eq("estado", "activo").gte("anio", Number(hoyISO().slice(0, 4))).order("anio")
       : { data: null };
   // Pagar cada mes o el año completo con descuento: vacío fuera de temporada o si el condominio no da descuento
   const { data: opciones } = propietario && unidad ? await supabase.rpc("pago_anual_opciones", { p_condominio: condominioId, p_unidad: unidad }) : { data: null };
