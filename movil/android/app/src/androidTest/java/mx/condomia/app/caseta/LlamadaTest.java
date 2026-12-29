@@ -13,6 +13,9 @@ import android.app.Notification;
 import android.app.NotificationManager;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.graphics.Rect;
 import android.media.AudioAttributes;
 import android.media.AudioManager;
 import android.os.Build;
@@ -39,6 +42,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
 import java.util.regex.Pattern;
 import mx.condomia.app.MainActivity;
@@ -319,14 +323,14 @@ public class LlamadaTest {
         caseta.tardaPagina = 8000;
         orden("cmd uimode night yes");
         try {
-            c.startActivity(new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+            MainActivity app = abreCondomia();
             assertNotNull("dice que está abriendo", cel.wait(Until.findObject(By.text("Abriendo Condomia…")), 6000));
             SystemClock.sleep(500);
             foto("8-abriendo");
             int claro = claridadDeLaPantalla();
             Log.i("Caseta", "Claridad mientras abre, de 0 a 255: " + claro);
             assertTrue("la pantalla está oscura: " + claro, claro > 150);
-            assertNotNull("la página", cel.wait(Until.findObject(By.text("Panel de prueba")), 20000));
+            paginaALaVista(app, "Panel de prueba", 20000);
             assertTrue("se quita sola", cel.wait(Until.gone(By.text("Abriendo Condomia…")), 3000));
         } finally {
             orden("cmd uimode night no");
@@ -341,12 +345,12 @@ public class LlamadaTest {
         long antes = MainActivity.paciencia;
         MainActivity.paciencia = 2000;
         try {
-            c.startActivity(new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+            MainActivity app = abreCondomia();
             UiObject2 boton = cel.wait(Until.findObject(By.text("Volver a intentar")), 9000);
             assertNotNull("ofrece intentar otra vez", boton);
             MainActivity.paciencia = antes;
             boton.click();
-            assertNotNull("la página", cel.wait(Until.findObject(By.text("Panel de prueba")), 25000));
+            paginaALaVista(app, "Panel de prueba", 25000);
             assertTrue("la pidió otra vez", caseta.paginasPedidas > 1);
             assertTrue(cel.wait(Until.gone(By.text("Volver a intentar")), 3000));
         } finally {
@@ -372,22 +376,7 @@ public class LlamadaTest {
         c.startActivity(new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         MainActivity app = (MainActivity) abiertas.waitForActivityWithTimeout(10000);
         assertNotNull(app);
-        if (cel.wait(Until.findObject(By.text("Panel de prueba")), 20000) == null) {
-            // Ha fallado dos veces en Android 16 con la página ya cargada, y en 175 repeticiones no volvió a pasar. Esto distingue si la app
-            // la dejó tapada (falla de la app) o si la prueba no la leyó de la pantalla (falla del simulador).
-            foto("falla-pagina");
-            StringBuilder que = new StringBuilder("la página no se vio; pedidas a la caseta: " + caseta.paginasPedidas);
-            CountDownLatch dijo = new CountDownLatch(1);
-            in.runOnMainSync(() -> {
-                WebView w = app.getBridge().getWebView();
-                que.append(", va en ").append(w.getUrl()).append(" al ").append(w.getProgress()).append(" %, tapada: ").append(app.findViewById(R.id.abriendo_texto) != null).append(", se dibuja: ").append(w.isShown());
-                w.evaluateJavascript("document.visibilityState + ' / ' + document.body.innerText", r -> { que.append(", la página dice ").append(r); dijo.countDown(); });
-            });
-            dijo.await(5, TimeUnit.SECONDS);
-            if (Build.VERSION.SDK_INT >= 34) in.getUiAutomation().clearCache();
-            que.append(", al leer otra vez la pantalla se ve: ").append(cel.hasObject(By.text("Panel de prueba")));
-            fail(que.toString());
-        }
+        paginaALaVista(app, "Panel de prueba", 20000);
         llega(id, 1, 30);
         espera("el tono", TONO_MS, this::sonandoTono);
         in.runOnMainSync(() -> app.getBridge().getWebView().loadUrl("chrome://crash"));
@@ -520,12 +509,10 @@ public class LlamadaTest {
         // Con vigencia, como la de Condomia: al cerrarse una pantalla anterior, Capacitor borra las que no la tienen.
         CookieManager.getInstance().setCookie(caseta.base(), "sb-prueba-auth-token=vieja; Max-Age=3600");
         caseta.pagina = "<!doctype html><html><head><title>Condomia</title><meta name='viewport' content='width=device-width, initial-scale=1'></head><p>Reportes</p><a style='display:block;font-size:40px;padding:120px 20px' href='/archivo'>Bajar Excel</a><script>document.querySelector('a').addEventListener('click', () => navigator.sendBeacon('/resultado', 'clic'))</script>";
-        c.startActivity(new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
-        UiObject2 enlace = cel.wait(Until.findObject(By.text("Bajar Excel")), 20000);
-        assertNotNull(enlace);
+        Rect enlace = paginaALaVista(abreCondomia(), "Bajar Excel", 20000);
         SystemClock.sleep(1000);
         foto("10-reportes");
-        enlace.click();
+        cel.click(enlace.centerX(), enlace.centerY());
         espera("que la página reciba el toque", 5000, () -> caseta.resultados.contains("clic"));
         espera("que la página pida el archivo", 5000, () -> !caseta.archivos.isEmpty());
         assertTrue("lo pide con la sesión: " + caseta.archivos, caseta.archivos.get(0).contains("sb-prueba-auth-token=vieja"));
@@ -634,6 +621,70 @@ public class LlamadaTest {
     private String estado() {
         AudioManager audio = c.getSystemService(AudioManager.class);
         return " [aviso que suena: " + hayAviso(Avisos.SONANDO) + ", aviso en silencio: " + hayAviso(Avisos.EN_SILENCIO) + ", tono: " + sonandoTono() + ", volumen: " + audio.getStreamVolume(AudioManager.STREAM_RING) + ", modo: " + audio.getRingerMode() + "]";
+    }
+
+    private MainActivity abreCondomia() {
+        Instrumentation.ActivityMonitor abiertas = in.addMonitor(MainActivity.class.getName(), null, false);
+        c.startActivity(new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        MainActivity app = (MainActivity) abiertas.waitForActivityWithTimeout(10000);
+        in.removeMonitor(abiertas);
+        assertNotNull("abre Condomia", app);
+        return app;
+    }
+
+    /**
+     * Espera a que la persona vea ese texto de la página, destapado y pintado en la pantalla, y dice dónde quedó. No usa lo que Android
+     * entrega para leer la pantalla: a veces el simulador da la página ya cargada, pero sin su texto (Android 14, 16 y 17).
+     */
+    private Rect paginaALaVista(MainActivity app, String texto, long ms) {
+        String busca = "(() => { const e = [...document.querySelectorAll('p, a')].find(e => e.innerText === '" + texto + "'); if (!e || document.visibilityState !== 'visible') return '';"
+            + " const r = e.getBoundingClientRect(), d = devicePixelRatio * visualViewport.scale; return [r.left, r.top, r.right, r.bottom].map(v => Math.round(v * d)).join() })()";
+        long fin = SystemClock.elapsedRealtime() + ms;
+        while (true) {
+            CountDownLatch dijo = new CountDownLatch(1);
+            AtomicReference<String> lugar = new AtomicReference<>("");
+            int[] desde = new int[2];
+            StringBuilder que = new StringBuilder();
+            in.runOnMainSync(() -> {
+                WebView w = app.getBridge().getWebView();
+                w.getLocationOnScreen(desde);
+                que.append(w.getUrl()).append(" al ").append(w.getProgress()).append(" %, tapada: ").append(app.findViewById(R.id.abriendo_texto) != null);
+                w.evaluateJavascript(busca, r -> { lugar.set(r.replace("\"", "")); dijo.countDown(); });
+            });
+            try {
+                dijo.await(5, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                throw new AssertionError(e);
+            }
+            String[] lados = lugar.get().split(",");
+            int pintados = 0;
+            if (lados.length == 4) {
+                Rect donde = new Rect(Integer.parseInt(lados[0]), Integer.parseInt(lados[1]), Integer.parseInt(lados[2]), Integer.parseInt(lados[3]));
+                donde.offset(desde[0], desde[1]);
+                pintados = puntosDelTexto(donde);
+                if (pintados > 150 && app.findViewById(R.id.abriendo_texto) == null) return donde;
+            }
+            if (SystemClock.elapsedRealtime() > fin) {
+                foto("falla-pagina");
+                fail("la página no se vio; pedidas a la caseta: " + caseta.paginasPedidas + ", va en " + que + ", lugar del texto: " + lugar.get() + ", puntos pintados: " + pintados);
+            }
+            SystemClock.sleep(300);
+        }
+    }
+
+    /** Cuántos puntos de ese lugar de la pantalla se distinguen bien del fondo. */
+    private int puntosDelTexto(Rect donde) {
+        Bitmap b = in.getUiAutomation().takeScreenshot().copy(Bitmap.Config.ARGB_8888, false);
+        if (!donde.intersect(0, 0, b.getWidth(), b.getHeight())) return 0;
+        int fondo = b.getPixel(donde.left, donde.top);
+        int cuantos = 0;
+        for (int y = donde.top; y < donde.bottom; y++) {
+            for (int x = donde.left; x < donde.right; x++) {
+                int p = b.getPixel(x, y);
+                if (Math.abs(Color.red(p) - Color.red(fondo)) + Math.abs(Color.green(p) - Color.green(fondo)) + Math.abs(Color.blue(p) - Color.blue(fondo)) > 300) cuantos++;
+            }
+        }
+        return cuantos;
     }
 
     private void foto(String nombre) {
