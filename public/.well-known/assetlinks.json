@@ -1,0 +1,15 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls",
+      "delegate_permission/common.get_login_creds"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "mx.condomia.app",
+      "sha256_cert_fingerprints": [
+        "0E:6C:6B:6F:F2:AF:4B:3E:12:5F:F2:B6:0F:B9:D7:0F:AC:CC:05:E5:8A:DA:FB:79:37:0E:CF:A0:BD:BE:71:FF"
+      ]
+    }
+  }
+]

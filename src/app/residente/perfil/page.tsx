@@ -11,6 +11,7 @@ import { cargarConfig } from "@/lib/pagos-config";
 import { BotonPagar } from "../boton-pagar";
 import { DatosDePago } from "../datos-pago";
 import { Tarjeta } from "../tarjeta";
+import { TarjetaHuella } from "@/app/huella/tarjeta";
 import { avisarPago, completarMisDatos } from "../avisos-acciones";
 import { BotonEnvio } from "@/app/admin/componentes";
 import { ComprobanteInput } from "../comprobante-input";
@@ -277,6 +278,8 @@ export default async function Perfil({
         )}
       </Tarjeta>
       )}
+
+      <TarjetaHuella supabase={supabase} user={user} />
 
       <div className="flex flex-col gap-3">
         <Link href="/seleccionar-condominio?cambiar=1" className="flex min-h-11 items-center justify-center border-2 border-navy bg-surface font-extrabold">

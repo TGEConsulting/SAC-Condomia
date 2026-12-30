@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { Salir } from "@/app/salir";
 import { PushBoton } from "@/app/residente/push-boton";
 import { Tarjeta } from "@/app/residente/tarjeta";
+import { TarjetaHuella } from "@/app/huella/tarjeta";
 
 /** Pestaña «Cuenta» de la aplicación móvil de un rol: datos de la persona, avisos en el teléfono, cambio de rol y cierre de sesión. */
 export async function CuentaRol({ supabase, user, condominio, rol }: { supabase: SupabaseClient; user: { id: string; email?: string | null }; condominio: string; rol: string }) {
@@ -23,6 +24,7 @@ export async function CuentaRol({ supabase, user, condominio, rol }: { supabase:
           <PushBoton />
         </Tarjeta>
       </div>
+      <TarjetaHuella supabase={supabase} user={user} />
       <Tarjeta>
         <div className="flex flex-col gap-1 text-sm font-semibold">
           <Link href="/seleccionar-condominio?cambiar=1" className="flex min-h-11 items-center underline">

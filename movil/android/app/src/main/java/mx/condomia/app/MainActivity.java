@@ -40,6 +40,7 @@ public class MainActivity extends BridgeActivity {
             abrir();
             getBridge().setWebViewClient(Descargas.cliente(getBridge()));
             Descargas.atender(this, getBridge().getWebView());
+            Huella.permitir(getBridge().getWebView());
         }
         if (savedInstanceState == null) abrirRuta(getIntent());
     }

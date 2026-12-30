@@ -7,6 +7,7 @@ import Link from "next/link";
 import { Eye, EyeOff } from "lucide-react";
 import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
+import { BotonHuella } from "../huella/boton-entrar";
 
 export default function Login() {
   const router = useRouter();
@@ -57,8 +58,18 @@ export default function Login() {
       }
       return;
     }
+    pasar();
+  }
+
+  function pasar() {
     router.push(new URLSearchParams(location.search).has("invitacion") ? "/invitacion" : "/seleccionar-condominio");
     router.refresh();
+  }
+
+  function falloHuella(texto: string) {
+    setAviso("");
+    setSinConfirmar(false);
+    setError(texto);
   }
 
   async function reenviarConfirmacion() {
@@ -115,6 +126,8 @@ export default function Login() {
       <section className="flex items-start justify-center p-6 md:items-center">
         <form onSubmit={entrar} className="w-full max-w-sm space-y-5">
           <h1 className="text-3xl">Iniciar sesión</h1>
+
+          <BotonHuella alEntrar={pasar} alFallar={falloHuella} />
 
           <label className="block">
             <span className="text-sm font-semibold">Correo</span>

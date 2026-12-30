@@ -16,6 +16,7 @@ import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
 import java.security.GeneralSecurityException;
 import mx.condomia.app.BuildConfig;
+import mx.condomia.app.Huella;
 
 /** Lo que condomia.mx puede pedirle a la app (src/app/residente/app-celular.ts). Capacitor solo lo ofrece a las páginas de Condomia. */
 @CapacitorPlugin(name = "Caseta", permissions = @Permission(alias = "avisos", strings = { Manifest.permission.POST_NOTIFICATIONS }))
@@ -31,7 +32,8 @@ public class CasetaPlugin extends Plugin {
         // Para que la página sepa si hay una versión más nueva. No lo dicen la de prueba, que se instala aparte, ni la de Google Play,
         // que se actualiza sola: así Condomia no les ofrece descargar nada.
         if (!BuildConfig.TIENDA && !getContext().getPackageName().endsWith(".prueba")) r.put("version", version());
-        p.resolve(r);
+        // Los ajustes de la página solo se leen en el hilo de la pantalla; lo demás ya está listo.
+        getActivity().runOnUiThread(() -> p.resolve(r.put("huella", Huella.lista(getBridge().getWebView()))));
     }
 
     private long version() {

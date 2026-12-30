@@ -303,6 +303,8 @@ public class LlamadaTest {
         espera("que la página conteste", 30000, () -> !caseta.resultados.isEmpty());
         String dijo = caseta.resultados.get(0);
         assertTrue(dijo, dijo.contains("\"avisos\":true") && dijo.contains("\"timbre\":true"));
+        // Con un motor al día Android presta la llave que se abre con la huella; con el de fábrica de Android 11 dice que no y se entra con contraseña.
+        assertTrue(dijo, dijo.contains("\"huella\":" + (Build.VERSION.SDK_INT >= 34)));
         assertTrue(dijo, dijo.contains("\"registro\":\"") && dijo.contains("\"modelo\":\"" + Build.MODEL + "\""));
         assertTrue(dijo, dijo.contains("\"p256dh\":\"B") && dijo.contains("\"auth\":\"") && !dijo.contains("privada"));
         llega(id, 1, 30);
