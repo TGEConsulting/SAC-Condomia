@@ -35,6 +35,8 @@ import androidx.test.uiautomator.StaleObjectException;
 import androidx.test.uiautomator.UiDevice;
 import androidx.test.uiautomator.UiObject2;
 import androidx.test.uiautomator.Until;
+import androidx.webkit.WebViewCompat;
+import androidx.webkit.WebViewFeature;
 import java.io.File;
 import java.io.FileInputStream;
 import java.util.HashMap;
@@ -303,8 +305,11 @@ public class LlamadaTest {
         espera("que la página conteste", 30000, () -> !caseta.resultados.isEmpty());
         String dijo = caseta.resultados.get(0);
         assertTrue(dijo, dijo.contains("\"avisos\":true") && dijo.contains("\"timbre\":true"));
-        // Con un motor al día Android presta la llave que se abre con la huella; con el de fábrica de Android 11 dice que no y se entra con contraseña.
-        assertTrue(dijo, dijo.contains("\"huella\":" + (Build.VERSION.SDK_INT >= 34)));
+        // La huella depende del motor de páginas, no de Android: con uno viejo la app dice que no y se entra con contraseña.
+        String motor = WebViewCompat.getCurrentWebViewPackage(c).versionName;
+        boolean puede = WebViewFeature.isFeatureSupported(WebViewFeature.WEB_AUTHENTICATION);
+        Log.i("Caseta", "Huella: motor " + motor + ", puede: " + puede);
+        assertTrue("motor " + motor + ": " + dijo, dijo.contains("\"huella\":" + puede));
         assertTrue(dijo, dijo.contains("\"registro\":\"") && dijo.contains("\"modelo\":\"" + Build.MODEL + "\""));
         assertTrue(dijo, dijo.contains("\"p256dh\":\"B") && dijo.contains("\"auth\":\"") && !dijo.contains("privada"));
         llega(id, 1, 30);

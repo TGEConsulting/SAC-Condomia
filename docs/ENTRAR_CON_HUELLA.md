@@ -35,7 +35,7 @@ Dos cosas que conviene saber:
    - Relying Party Display Name: `Condomia`
    - Relying Party ID: `condomia.mx`. **No cambiarlo después**: todas las llaves dejarían de servir.
    - Relying Party Origins: `https://condomia.mx,android:apk-key-hash:Dmxrb_KvSz4SX_K2D7nXD6zMBeWK2vt5Nw7PoL2-cf8`. Lo segundo es la app de Android; sale de la huella pública de su firma, que está en `assetlinks.json`.
-4. **App de Android 0.8.2** (código 13): como cualquier versión nueva ([APP_ANDROID.md](APP_ANDROID.md)). También hay que rehacer el paquete de Google Play.
+4. **App de Android 0.8.2** (código 13): como cualquier versión nueva ([APP_ANDROID.md](APP_ANDROID.md)). También hay que rehacer el paquete de Google Play. La librería de Android agrega dos permisos, `USE_BIOMETRIC` y `USE_FINGERPRINT`: Android los da al instalar, sin preguntar, y no dejan leer la huella.
 
 `PARA` en `src/lib/huella.ts` dice a quién se le ofrece: `"prueba"` (solo el superadministrador) o `"todos"`. **Apagarla:** quitar el interruptor en Supabase; los botones desaparecen y todos entran con contraseña.
 
