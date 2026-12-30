@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { Enlace as Link } from "@/app/enlace";
 import { Tarjeta } from "@/app/residente/tarjeta";
@@ -14,7 +15,7 @@ export default async function Huella() {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
-  const puede = await puedeUsarHuella(supabase, user.id);
+  const puede = await puedeUsarHuella(supabase, user.id, await cookies());
   return (
     <main className="mx-auto w-full max-w-md space-y-4 p-6 pt-[calc(1.5rem+env(safe-area-inset-top))]">
       <Link href="/panel" className="inline-flex min-h-11 items-center text-sm font-semibold underline">
@@ -27,7 +28,7 @@ export default async function Huella() {
             siNo={<p className="text-sm">Este aparato todavía no puede. Necesita huella, rostro o PIN configurado y, en la app de Android, la versión más nueva de Condomia.</p>}
           />
         ) : (
-          <p className="text-sm">Tu cuenta entra con contraseña. Las cuentas de vigilancia no usan huella, porque varias personas comparten el celular de la caseta.</p>
+          <p className="text-sm">Aquí se entra con contraseña. En el celular de la caseta y en las cuentas de vigilancia no se usa huella, porque lo comparten varias personas.</p>
         )}
       </Tarjeta>
     </main>

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Eye, EyeOff } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { llaveDeAqui, olvidarLlave } from "../huella/llave";
+import { llaveDeAqui, olvidarLlave, quitarTodas } from "../huella/llave";
 
 export default function Recuperar() {
   const router = useRouter();
@@ -71,6 +71,7 @@ export default function Recuperar() {
     const habia = !!llaveDeAqui();
     setHabiaHuella(habia);
     olvidarLlave();
+    void quitarTodas().catch(() => {});
     setGuardado(true);
     setTimeout(() => router.push("/seleccionar-condominio"), habia ? 3500 : 1200);
   }

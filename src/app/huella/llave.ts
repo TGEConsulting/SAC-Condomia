@@ -11,7 +11,7 @@ const cerrar = (b: ArrayBuffer) => btoa(String.fromCharCode(...new Uint8Array(b)
 /** ¿Este aparato puede guardar una llave que abra con la huella? No dice si la persona ya la activó. */
 export async function huellaDisponible(): Promise<boolean> {
   const { hostname } = location;
-  if (hostname !== DOMINIO && !hostname.endsWith(`.${DOMINIO}`) && hostname !== "localhost") return false;
+  if (hostname !== DOMINIO && hostname !== "localhost") return false;
   // Dentro de la app de Android solo sirve en las versiones que lo dicen (0.8.2 o más): en las anteriores el navegador de la app no puede.
   const app = appCelular();
   if (app && !(await app.estado().catch(() => null))?.huella) return false;
@@ -71,6 +71,12 @@ export async function entrarConHuella(): Promise<Fallo | null> {
   return mal ? deServidor(mal, "No se pudo entrar con tu huella. Entra con tu contraseña.", true) : null;
 }
 
+/** Quita las llaves de todos los aparatos. Al cambiar la contraseña ya lo hace la base; esto es por si allá no se pudo. */
+export async function quitarTodas() {
+  const { auth } = createClient();
+  for (const { id } of (await auth.passkey.list()).data ?? []) await auth.passkey.delete({ passkeyId: id });
+}
+
 /** Crea la llave en este celular. Pide otra vez la contraseña: una sesión abierta que alguien encuentre no basta para dejar su huella. */
 export async function activarHuella(correo: string, contrasena: string): Promise<{ llave: string } | Fallo> {
   const { auth } = createClient();
@@ -97,8 +103,10 @@ export async function activarHuella(correo: string, contrasena: string): Promise
   } catch (e) {
     // Este celular ya tenía una llave de la cuenta (por ejemplo, se borraron los datos del navegador, o Google la pasó de otro celular suyo).
     if ((e as Error).name === "InvalidStateError") {
-      const ultima = (await auth.passkey.list()).data?.[0]?.id;
-      if (ultima) return { llave: ultima };
+      const suyas = (await auth.passkey.list()).data ?? [];
+      if (suyas.length === 1) return { llave: suyas[0].id };
+      // Con varias no se sabe cuál es la de aquí, y nombrarla mal haría que quitara la equivocada.
+      if (suyas.length) return { texto: "Este celular ya tenía tu huella, pero no sabemos cuál de estas es. Quítalas todas y actívala de nuevo." };
     }
     llave = null;
   }

@@ -17,9 +17,9 @@ Es la función [Passkeys de Supabase Auth](https://supabase.com/docs/guides/auth
 ## Reglas
 
 - **No alarga la sesión.** Dura lo mismo que con contraseña: 24 horas, o 30 días si solo es residente. Después vuelve a pedir la huella.
-- **Pide la contraseña para activarla.** Una sesión abierta que alguien encuentre no basta.
+- **Pide la contraseña para activarla.** La base además exige haber entrado en los últimos 10 minutos, por si alguien encuentra una sesión abierta y se salta la página.
 - **Se quita sola** al cambiar la contraseña, al perder el último acceso y al volverse vigilante (`supabase/migrations/huella_quitar_al_cambiar.sql`). La persona también la quita desde su cuenta, en este aparato o en otro.
-- **A la caseta no se le ofrece**: varias personas comparten ese celular. El superadministrador sí, aunque tenga rol de vigilante para probar.
+- **A la caseta no se le ofrece**: varias personas comparten ese celular. Vale para las cuentas de vigilante y para cualquier otra que entre en un celular donde un vigilante entró en los últimos 7 días. El superadministrador sí, aunque tenga rol de vigilante para probar.
 - Los permisos y accesos se revisan en cada pantalla, igual que antes.
 
 Dos cosas que conviene saber:

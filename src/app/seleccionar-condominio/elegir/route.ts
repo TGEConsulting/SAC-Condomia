@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { COOKIE_CASETA, esCelularDeCaseta, opcionesCaseta } from "@/lib/huella";
 import { opcionesInscripcion } from "@/lib/sesion";
 
 /**
@@ -27,5 +28,6 @@ export async function GET(request: NextRequest) {
   await supabase.rpc("registrar_ingreso", { p_inscripcion: data.id });
   const respuesta = NextResponse.redirect(new URL("/panel", request.url));
   respuesta.cookies.set("inscripcion_activa", data.id, opcionesInscripcion(data.rol));
+  if (await esCelularDeCaseta(supabase, user.id, data.rol)) respuesta.cookies.set(COOKIE_CASETA, "1", opcionesCaseta);
   return respuesta;
 }

@@ -3,6 +3,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { COOKIE_CASETA, esCelularDeCaseta, opcionesCaseta } from "@/lib/huella";
 import { COOKIE_CELULAR, opcionesInscripcion } from "@/lib/sesion";
 
 /** Fija la inscripción activa de la sesión (validada contra la BD) y entra al panel. */
@@ -23,7 +24,9 @@ export async function elegirCondominio(inscripcionId: string) {
   if (!data) redirect("/seleccionar-condominio");
   await supabase.rpc("registrar_ingreso", { p_inscripcion: inscripcionId });
 
-  (await cookies()).set("inscripcion_activa", inscripcionId, opcionesInscripcion(data.rol));
+  const galletas = await cookies();
+  if (await esCelularDeCaseta(supabase, user.id, data.rol)) galletas.set(COOKIE_CASETA, "1", opcionesCaseta);
+  galletas.set("inscripcion_activa", inscripcionId, opcionesInscripcion(data.rol));
   redirect("/panel");
 }
 

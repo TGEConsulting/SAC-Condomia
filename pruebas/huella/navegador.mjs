@@ -78,8 +78,10 @@ if (todos) {
   vencer(vecino.id); await v.p.goto(base + "/residente/perfil"); di("  su sesión de 30 días sigue igual", v.p.url().endsWith("/residente/perfil"));
   sql(`update inscripciones set estado = 'revocado' where user_id = '${vecino.id}'`); await v.cx.clearCookies({ name: /^sb-/ }); await v.p.goto(base + "/login"); await boton(v.p).click();
   di("  si le quitan el acceso, su huella deja de abrir", (await seVe(v.p.getByText("Tu huella ya no está activa en Condomia."))) && cuantas(vecino.id) === 0);
-} else di("mientras se prueba, a un vecino no se le ofrece", (await seVe(v.p.getByText("Tu cuenta entra con contraseña."))));
+} else di("mientras se prueba, a un vecino no se le ofrece", (await seVe(v.p.getByText("Aquí se entra con contraseña."))));
 const caseta = await nueva("caseta", "vigilante"), k = await aparato(); await entrar(k.p, caseta.email); await k.p.waitForURL(/\/vigilante$/); await k.p.goto(base + "/huella");
-di("a la caseta no se le ofrece", (await seVe(k.p.getByText("varias personas comparten el celular de la caseta"))) && !(await k.p.getByText("Activar en este aparato").isVisible()));
+di("a la caseta no se le ofrece", (await seVe(k.p.getByText("lo comparten varias personas"))) && !(await k.p.getByText("Activar en este aparato").isVisible()));
 await k.p.goto(base + "/vigilante/cuenta"); di("  ni en su pantalla de cuenta", await noSale(k.p, k.p.locator("#huella")));
+await k.cx.clearCookies({ name: /^(sb-|inscripcion)/ }); await entrar(k.p, jefe.email, "OtraInventada55"); await k.p.goto(base + "/huella");
+di("  ni a otra cuenta que entre en ese mismo celular", await seVe(k.p.getByText("Aquí se entra con contraseña.")));
 await nav.close(); console.log(malas ? `${malas} fallas` : "Todo bien"); process.exit(malas ? 1 : 0);

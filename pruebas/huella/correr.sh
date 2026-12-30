@@ -20,7 +20,7 @@ curl -s --retry 30 --retry-delay 1 --retry-all-errors -fo /dev/null http://127.0
 psql -qX -v ON_ERROR_STOP=1 -f pruebas/huella/base.sql
 for i in 1 2; do psql -qX -1 -v ON_ERROR_STOP=1 -f supabase/migrations/huella_quitar_al_cambiar.sql 2>/dev/null; done
 psql -qXAt -v ON_ERROR_STOP=1 -f pruebas/huella/reglas.sql 2>/dev/null | grep . | tee /tmp/huella-sql.txt
-! grep -q FALLA /tmp/huella-sql.txt && [ "$(grep -c '^ok' /tmp/huella-sql.txt)" -eq 14 ]
+! grep -q FALLA /tmp/huella-sql.txt && [ "$(grep -c '^ok' /tmp/huella-sql.txt)" -eq 15 ]
 node pruebas/voz/puente.mjs >/tmp/huella-puente.txt 2>&1 &
 node pruebas/huella/intermedio.mjs &
 sleep 1
