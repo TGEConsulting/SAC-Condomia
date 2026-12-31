@@ -13,8 +13,8 @@ android {
     defaultConfig {
         applicationId "mx.condomia.app"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 12
-        versionName "0.8.1"
+        versionCode 13
+        versionName "0.8.2"
         // -Ptienda: la que se sube a Google Play. Ahí solo Google Play puede actualizarla, así que no lleva la descarga desde Condomia.
         buildConfigField "boolean", "TIENDA", project.hasProperty('tienda').toString()
         // Su número va siempre por encima del que se descarga de Condomia: así llega como actualización a quien ya tiene cualquiera de esas.
@@ -57,6 +57,10 @@ dependencies {
     implementation project(':capacitor-android')
     implementation "com.google.firebase:firebase-messaging:26.0.3"
     implementation "com.google.firebase:firebase-installations:20.0.1" // para borrar el identificador al cerrar la sesión
+    // Entrar con huella: el navegador de la app le pasa la llave a Android (y, antes de Android 14, a los servicios de Google Play).
+    implementation "androidx.webkit:webkit:$androidxWebkitVersion"
+    implementation "androidx.credentials:credentials:1.6.0"
+    implementation "androidx.credentials:credentials-play-services-auth:1.6.0"
     implementation "io.livekit:livekit-android:2.26.1" // la voz del interfón
     implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"

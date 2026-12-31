@@ -33,7 +33,7 @@ export async function proxy(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const { pathname } = request.nextUrl;
-  // La sesión dura como máximo 24 horas desde el inicio de sesión, o 30 días si la persona es solo residente.
+  // La sesión dura como máximo 24 horas desde el inicio de sesión (con contraseña o con huella), o 30 días si la persona es solo residente.
   // La renovación del token no la extiende. La fecha y los roles se leen de Supabase, no de algo que guarde el navegador.
   const inicio = user?.last_sign_in_at ? Date.parse(user.last_sign_in_at) : NaN;
   const horas = Number.isFinite(inicio) ? (Date.now() - inicio) / 3600_000 : 0;
@@ -78,5 +78,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|.*\\.(?:svg|png|jpg|jpeg|webp|mp4|apk)$).*)"],
+  matcher: ["/((?!_next/static|\\.well-known/assetlinks\\.json|_next/image|favicon.ico|manifest.webmanifest|.*\\.(?:svg|png|jpg|jpeg|webp|mp4|apk)$).*)"],
 };

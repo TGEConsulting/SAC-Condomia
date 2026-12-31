@@ -6,7 +6,8 @@ type Caseta = {
   /** `version`: el número de esta versión de la app. No lo dicen la app de prueba ni las anteriores a la 0.5.0. */
   /** `casa`: esta versión suena también cuando una casa llama a la caseta. */
   /** `callado`: por qué las llamadas no se van a oír en este celular (silencio, volumen en cero…). Solo viene si no se van a oír. */
-  estado(): Promise<{ avisos: boolean; timbre: boolean; version?: number; casa?: boolean; callado?: string }>;
+  /** `huella`: el navegador de la app puede guardar y usar la llave que se abre con la huella (0.8.2 o más). */
+  estado(): Promise<{ avisos: boolean; timbre: boolean; version?: number; casa?: boolean; callado?: string; huella?: boolean }>;
   /** El registro de este celular en Firebase, o vacío si esta versión de la app no lo tiene, y las claves para cifrarle los avisos. */
   registrar(): Promise<Celular>;
   pedirAvisos(): Promise<{ avisos: boolean }>;

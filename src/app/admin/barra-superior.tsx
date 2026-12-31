@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { Bell, CalendarDays, ChevronDown, Settings } from "lucide-react";
 import { Salir } from "@/app/salir";
+import { PARA as HUELLA_PARA } from "@/lib/huella";
 import { ITEMS } from "./menu";
 import { LogoCondominio } from "../navidad";
 import { Buscador } from "./buscador";
@@ -96,6 +97,11 @@ export function BarraSuperior({ condominio, logo, navidad, nombre, sinLeer, esSu
             {esSuperadmin && (
               <Link href="/maestro" className="flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold hover:bg-track">
                 Panel maestro
+              </Link>
+            )}
+            {(HUELLA_PARA === "todos" || esSuperadmin) && (
+              <Link href="/huella" className="flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold hover:bg-track">
+                Entrar con huella
               </Link>
             )}
             <Link href="/seleccionar-condominio?cambiar=1" className="flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold hover:bg-track">

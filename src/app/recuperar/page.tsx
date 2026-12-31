@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Eye, EyeOff } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { llaveDeAqui, olvidarLlave, quitarTodas } from "../huella/llave";
 
 export default function Recuperar() {
   const router = useRouter();
@@ -14,6 +15,7 @@ export default function Recuperar() {
   const [error, setError] = useState("");
   const [guardando, setGuardando] = useState(false);
   const [guardado, setGuardado] = useState(false);
+  const [habiaHuella, setHabiaHuella] = useState(false);
 
   useEffect(() => {
     const supabase = createClient();
@@ -65,8 +67,13 @@ export default function Recuperar() {
       setError(error.code === "same_password" ? "La contraseña nueva debe ser distinta de la anterior." : "No se pudo actualizar la contraseña. Solicita un enlace nuevo.");
       return;
     }
+    // Al cambiar la contraseña la base quita las huellas de todos los aparatos (huella_quitar_al_cambiar.sql).
+    const habia = !!llaveDeAqui();
+    setHabiaHuella(habia);
+    olvidarLlave();
+    void quitarTodas().catch(() => {});
     setGuardado(true);
-    setTimeout(() => router.push("/seleccionar-condominio"), 1200);
+    setTimeout(() => router.push("/seleccionar-condominio"), habia ? 3500 : 1200);
   }
 
   const alerta = error && (
@@ -150,7 +157,7 @@ export default function Recuperar() {
             {alerta}
             {guardado && (
               <p role="status" className="bg-green-soft p-3 text-sm font-semibold">
-                Contraseña actualizada. Entrando…
+                Contraseña actualizada.{habiaHuella ? " Por seguridad, activa de nuevo tu huella en tu cuenta." : ""} Entrando…
               </p>
             )}
             <button

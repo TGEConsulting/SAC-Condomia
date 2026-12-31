@@ -52,4 +52,4 @@ http.createServer(async (q, r) => {
     if (VACIO.has(e.code) && !/interfon|visitas|notificaciones/.test(e.message)) return fin(200, (q.headers.accept ?? "").includes("pgrst.object") ? "null" : "[]", { "content-range": "*/0" });
     console.error(q.method, u.pathname + u.search, e); fin(e.code === "42501" ? 403 : 400, { code: e.code ?? "XX000", message: e.message ?? String(e) });
   }
-}).listen(54321, "127.0.0.1", () => console.log("puente"));
+}).listen(Number(process.env.PUENTE_PUERTO ?? 54321), "127.0.0.1", () => console.log("puente"));

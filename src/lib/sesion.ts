@@ -1,4 +1,4 @@
-/** Horas que dura la sesión, contadas desde que se escribió la contraseña (usarla no la alarga). */
+/** Horas que dura la sesión, contadas desde que se escribió la contraseña o se puso la huella (usarla no la alarga). */
 export const HORAS_SESION = 24;
 /** Solo residentes: así el aviso de la caseta abre la app sin volver a iniciar sesión. */
 export const DIAS_SESION_RESIDENTE = 30;

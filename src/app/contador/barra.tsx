@@ -5,6 +5,7 @@ import { EnlaceMenu as Link } from "../enlace-menu";
 import { usePathname } from "next/navigation";
 import { CalendarDays, ChartColumn, ChevronDown, CreditCard, Wallet } from "lucide-react";
 import { Salir } from "@/app/salir";
+import { PARA as HUELLA_PARA } from "@/lib/huella";
 import { BotonEnvio } from "../admin/componentes";
 import { LogoCondominio } from "../navidad";
 import { tipoPestana, useDeslizarPestanas } from "../deslizar";
@@ -98,6 +99,11 @@ export function BarraContador({ condominio, logo, navidad, nombre, esSuperadmin 
               {esSuperadmin && (
                 <Link href="/maestro" className="flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold hover:bg-track">
                   Panel maestro
+                </Link>
+              )}
+              {(HUELLA_PARA === "todos" || esSuperadmin) && (
+                <Link href="/huella" className="flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold hover:bg-track">
+                  Entrar con huella
                 </Link>
               )}
               <Link href="/seleccionar-condominio?cambiar=1" className="flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold hover:bg-track">
