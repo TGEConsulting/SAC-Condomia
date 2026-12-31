@@ -1,5 +1,6 @@
 import { Enlace as Link } from "@/app/enlace";
 import { notFound } from "next/navigation";
+import { moduloActivo } from "@/lib/modulos";
 import { contextoAdmin } from "@/lib/contexto";
 import { fechaHora } from "@/lib/fechas";
 import {
@@ -21,7 +22,7 @@ const ESTADO: Record<string, [string, string]> = { programada: ["Programada", "a
 export default async function Asamblea({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { id } = await params;
   const { ok, error } = await searchParams;
-  const { supabase, condominioId } = await contextoAdmin();
+  const { supabase, condominioId, condominio } = await contextoAdmin();
   const { data: a } = await supabase.from("asambleas").select("*").eq("id", id).eq("condominio_id", condominioId).maybeSingle();
   if (!a) notFound();
 
@@ -307,9 +308,13 @@ export default async function Asamblea({ params, searchParams }: { params: Promi
           <BotonEnvio className="min-h-11 rounded-lg border border-line px-4 font-semibold" pendiente="…">
             Vincular
           </BotonEnvio>
-          <Link href="/admin/documentos" className="inline-flex min-h-11 items-center text-sm underline">
-            Subir el acta en Documentos
-          </Link>
+          {moduloActivo(condominio.modulos, "documentos") ? (
+            <Link href="/admin/documentos" className="inline-flex min-h-11 items-center text-sm underline">
+              Subir el acta en Documentos
+            </Link>
+          ) : (
+            <p className="text-sm text-mute">Para subir un acta nueva hace falta el módulo Documentos, que está apagado en este condominio.</p>
+          )}
         </form>
       </section>
     </>

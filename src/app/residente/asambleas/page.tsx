@@ -9,13 +9,13 @@ import { Regreso } from "../regreso";
 import { Aviso } from "@/app/admin/ui";
 import { Renglones } from "@/app/renglon";
 
-export const metadata = { title: "Asambleas · Residente" };
+export const metadata = { title: "Asambleas y votaciones · Residente" };
 
 const ESTADO: Record<string, [string, string]> = { programada: ["Programada", "ambar"], en_curso: ["En curso", "verde"], cerrada: ["Cerrada", "gris"], cancelada: ["Cancelada", "rojo"] };
 
 export default async function Asambleas({ searchParams }: { searchParams: Promise<{ id?: string; ok?: string; error?: string }> }) {
   const { id, ok, error } = await searchParams;
-  const { supabase, user, condominioId, unidad } = await contextoRol(["residente"]);
+  const { supabase, user, condominioId, condominio, unidad } = await contextoRol(["residente"]);
   const { data: lista } = await supabase.from("asambleas").select("id, titulo, tipo, fecha, estado").eq("condominio_id", condominioId).neq("estado", "cancelada").order("fecha", { ascending: false }).limit(20);
   const actual = id ? (lista ?? []).find((a) => a.id === id) : undefined;
 
@@ -23,7 +23,11 @@ export default async function Asambleas({ searchParams }: { searchParams: Promis
     return (
       <>
       <Regreso href="/residente/comunidad">Comunidad</Regreso>
-      <Tarjeta titulo="Asambleas" principal>
+      <h1 className="text-3xl">Asambleas y votaciones</h1>
+      <p className="text-sm">
+        Aquí están las asambleas de {condominio.nombre}. Toca una para ver el orden del día, confirmar tu asistencia y votar.
+      </p>
+      <Tarjeta titulo="Asambleas convocadas">
         {(lista ?? []).length === 0 ? (
           <p className="text-mute">Aún no hay asambleas convocadas.</p>
         ) : (

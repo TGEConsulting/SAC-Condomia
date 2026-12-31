@@ -18,7 +18,7 @@ const CLAVES: Record<string, string> = {
   "/admin/comunicados": "avisar publicar correo mensaje vecinos",
   "/admin/reservaciones": "apartar alberca salón áreas aprobar reembolso",
   "/admin/encuestas": "votar preguntar cuestionario",
-  "/admin/asambleas": "convocatoria acta votación quórum",
+  "/admin/asambleas": "convocatoria acta votación votar voto quórum junta orden del día",
   "/admin/mercado": "anuncios vender comprar",
   "/admin/cobranza": "cobrar cuotas pagar registrar pago recargo morosos adeudo estado de cuenta recibo",
   "/admin/gastos": "pagar gasto registrar aprobar factura comprobante egreso",
