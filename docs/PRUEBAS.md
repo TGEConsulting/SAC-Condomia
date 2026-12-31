@@ -143,6 +143,7 @@ Sitio: https://tge-comunidad.vercel.app · Marca cada paso con ✅ o ❌ y anota
 | H.6 | **Finanzas → Conciliación**: carga un estado de cuenta CSV/Excel de tu banco | Los depósitos con pago registrado salen como «Sugerido»; conciliar los mueve a «Conciliados» | |
 | H.7 | Invita a una persona con el rol **Contador** | Solo ve finanzas y bitácora; no puede registrar ni editar | |
 | H.8 | **Asambleas**: crea una con un punto que se vota, inicia, confirma asistencia como residente y vota | Se ve el quórum y el voto; al cerrar la votación aparece el resultado | |
+| H.8b | **Asamblea con videoconferencia** (con el módulo encendido en Demo): marca «Con videoconferencia», ábrela, entra desde otro celular como residente, pide la palabra y vota | La boleta aparece sin salir de la llamada; se ve y se oye en los dos equipos | |
 | H.9 | **Mantenimiento**: programa un mantenimiento con fecha de hoy | Al día siguiente (6:10 am) aparece su orden de trabajo | |
 | H.10 | **Reporte mensual → Enviarme una vista previa** | Llega el resumen del mes anterior a tu correo | |
 

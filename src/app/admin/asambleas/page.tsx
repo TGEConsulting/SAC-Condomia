@@ -1,6 +1,7 @@
 import { Enlace as Link } from "@/app/enlace";
 import { contextoAdmin } from "@/lib/contexto";
 import { fechaHora } from "@/lib/fechas";
+import { videoActivo } from "@/lib/asamblea-video";
 import { crearAsamblea } from "../asambleas-acciones";
 import { BotonEnvio } from "../componentes";
 import { Aviso, botonPrimario, campo, celda, Etiqueta, Tabla, Titulo } from "../ui";
@@ -12,7 +13,7 @@ const ESTADO: Record<string, [string, string]> = { programada: ["Programada", "a
 
 export default async function Asambleas({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { ok, error } = await searchParams;
-  const { supabase, condominioId } = await contextoAdmin();
+  const { supabase, condominioId, condominio } = await contextoAdmin();
   const { data } = await supabase.from("asambleas").select("id, titulo, tipo, fecha, estado, quorum_pct").eq("condominio_id", condominioId).order("fecha", { ascending: false });
 
   return (
@@ -51,6 +52,12 @@ export default async function Asambleas({ searchParams }: { searchParams: Promis
           Descripción (opcional)
           <input name="descripcion" className={campo} />
         </label>
+        {videoActivo(condominio.modulos) && (
+          <label className="flex min-h-11 items-center gap-2 text-sm font-semibold md:col-span-2">
+            <input type="checkbox" name="video" className="size-5 accent-green" />
+            Con videoconferencia: las casas entran y votan desde Condomia
+          </label>
+        )}
         <BotonEnvio className={`${botonPrimario} md:justify-self-start`} pendiente="Creando…">
           Crear asamblea
         </BotonEnvio>

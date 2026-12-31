@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { contextoAdmin } from "@/lib/contexto";
 import { fechaHora } from "@/lib/fechas";
+import { porcentaje, presentesDe } from "@/lib/asambleas";
 import { EncabezadoDocumento } from "@/app/encabezado-documento";
 import { BotonImprimir } from "../../../qr";
 
@@ -14,14 +15,14 @@ export default async function ActaResumen({ params }: { params: Promise<{ id: st
   if (!a) notFound();
   const [{ data: puntos }, { data: asistencia }, { count: totalUnidades }] = await Promise.all([
     supabase.from("asamblea_puntos").select("*").eq("asamblea_id", id).order("orden"),
-    supabase.from("asamblea_asistencia").select("unidad, asistente, presencial").eq("asamblea_id", id),
+    supabase.from("asamblea_asistencia").select("*").eq("asamblea_id", id),
     supabase.from("unidades").select("numero", { count: "exact", head: true }).eq("condominio_id", condominioId).eq("activa", true),
   ]);
   const ids = (puntos ?? []).map((p) => p.id);
   const { data: votos } = ids.length ? await supabase.from("asamblea_votos").select("punto_id, voto").in("punto_id", ids) : { data: [] };
-  const presentes = (asistencia ?? []).slice().sort((x, y) => x.unidad.localeCompare(y.unidad, "es", { numeric: true }));
+  const presentes = presentesDe(asistencia, !!a.video);
   const total = totalUnidades ?? 0;
-  const quorum = total ? Math.round((presentes.length / total) * 1000) / 10 : 0;
+  const quorum = porcentaje(presentes.length, total);
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -61,7 +62,7 @@ export default async function ActaResumen({ params }: { params: Promise<{ id: st
       </ol>
 
       <h2 className="mb-2 text-xl">Unidades presentes</h2>
-      <p className="text-sm">{presentes.map((x) => `${x.unidad}${x.asistente ? ` (${x.asistente})` : ""}`).join(" · ") || "Sin asistentes registrados."}</p>
+      <p className="text-sm">{presentes.map((x) => `${x.unidad}${x.asistente ? ` (${x.asistente})` : ""}${a.video && !x.presencial ? ", por videoconferencia" : ""}`).join(" · ") || "Sin asistentes registrados."}</p>
       </article>
     </div>
   );

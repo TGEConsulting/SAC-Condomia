@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { contextoRol } from "@/lib/contexto";
+import type { Resultado } from "@/app/asamblea/votacion";
 
 const ruta = (id: string) => `/residente/asambleas?id=${id}`;
 const aviso = (id: string, tipo: "ok" | "error", mensaje: string): never => redirect(`${ruta(id)}&${tipo}=${encodeURIComponent(mensaje)}`);
@@ -23,4 +24,12 @@ export async function votarPunto(asambleaId: string, puntoId: string, voto: "fav
   revalidatePath("/residente/asambleas");
   if (error) aviso(asambleaId, "error", mensajeDe(error));
   aviso(asambleaId, "ok", "Tu voto quedó registrado. Puedes cambiarlo mientras la votación siga abierta.");
+}
+
+/** Igual que votarPunto, sin cambiar de pantalla: se vota dentro de la videoconferencia. */
+export async function votarEnSala(asambleaId: string, _previo: Resultado, formData: FormData): Promise<Resultado> {
+  const { supabase, unidad } = await contextoRol(["residente"]);
+  const { error } = await supabase.rpc("votar", { p_punto: String(formData.get("punto")), p_unidad: unidad, p_voto: String(formData.get("voto")) });
+  revalidatePath(`/residente/asambleas/${asambleaId}/sala`);
+  return error ? { error: mensajeDe(error) } : null;
 }

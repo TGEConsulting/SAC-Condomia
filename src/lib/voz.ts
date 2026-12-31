@@ -8,7 +8,7 @@ import { moduloActivo } from "@/lib/modulos";
  * los condominios que tienen encendidos «Interfón de caseta» y «Voz del interfón» en el Panel maestro. Donde falte algo, el
  * interfón funciona como siempre, con botones. Va con supabase/migrations/interfon_voz.sql.
  */
-function servicio() {
+export function servicio() {
   const { LIVEKIT_URL: url, LIVEKIT_API_KEY: llave, LIVEKIT_API_SECRET: secreto } = process.env;
   return url && llave && secreto ? { url, llave, secreto } : null;
 }
