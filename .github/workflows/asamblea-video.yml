@@ -1,0 +1,64 @@
+# Prueba la videoconferencia de Asambleas: la administración y varias casas en navegadores, contra un servicio local. Sin cuentas, llaves ni datos reales.
+name: Videoconferencia en Asambleas
+
+on:
+  push:
+    paths:
+      - "src/app/asamblea/**"
+      - "src/app/**/asambleas/**"
+      - "src/app/**/asambleas-acciones.ts"
+      - "src/app/api/asamblea/**"
+      - "src/lib/asamblea*.ts"
+      - "src/lib/voz.ts"
+      - "supabase/migrations/asamblea_video.sql"
+      - "pruebas/asamblea/**"
+      - "pruebas/voz/puente.mjs"
+      - "pruebas/voz/base.sql"
+      - ".github/workflows/asamblea-video.yml"
+    branches-ignore:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: asamblea-video-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  asamblea:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: prueba
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 3s --health-retries 20
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: prueba
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm install --no-save --ignore-scripts playwright-core@1.63.0
+      - name: Encender el servicio de video local
+        run: docker run -d --name video --network host livekit/livekit-server:v1.14.1 --dev --bind 127.0.0.1 --node-ip 127.0.0.1
+      - run: npx next typegen && npx tsc --noEmit
+      - name: Una Asamblea completa con seis casas
+        run: bash pruebas/asamblea/correr.sh
+      - if: failure()
+        run: docker logs video 2>&1 | tail -60
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: asamblea
+          path: resultados

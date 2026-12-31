@@ -1,6 +1,8 @@
 import { Enlace as Link } from "@/app/enlace";
 import { contextoRol } from "@/lib/contexto";
 import { fechaHora } from "@/lib/fechas";
+import { videoActivo } from "@/lib/asamblea-video";
+import { buttonVariants } from "@/components/tge";
 import { Etiqueta } from "@/app/admin/ui";
 import { BotonEnvio } from "@/app/admin/componentes";
 import { Tarjeta } from "../tarjeta";
@@ -15,7 +17,7 @@ const ESTADO: Record<string, [string, string]> = { programada: ["Programada", "a
 
 export default async function Asambleas({ searchParams }: { searchParams: Promise<{ id?: string; ok?: string; error?: string }> }) {
   const { id, ok, error } = await searchParams;
-  const { supabase, user, condominioId, unidad } = await contextoRol(["residente"]);
+  const { supabase, user, condominioId, condominio, unidad } = await contextoRol(["residente"]);
   const { data: lista } = await supabase.from("asambleas").select("id, titulo, tipo, fecha, estado").eq("condominio_id", condominioId).neq("estado", "cancelada").order("fecha", { ascending: false }).limit(20);
   const actual = id ? (lista ?? []).find((a) => a.id === id) : undefined;
 
@@ -47,7 +49,7 @@ export default async function Asambleas({ searchParams }: { searchParams: Promis
   }
 
   const [{ data: det }, { data: puntos }, { data: asist }, { data: perfil }] = await Promise.all([
-    supabase.from("asambleas").select("lugar, descripcion, quorum_pct, acta_documento").eq("id", actual.id).single(),
+    supabase.from("asambleas").select("*").eq("id", actual.id).single(),
     supabase.from("asamblea_puntos").select("id, orden, titulo, descripcion, votacion, abierta, cerrado, resultado").eq("asamblea_id", actual.id).order("orden"),
     supabase.from("asamblea_asistencia").select("unidad").eq("asamblea_id", actual.id).eq("unidad", unidad ?? ""),
     supabase.from("perfiles").select("nombre").eq("id", user.id).single(),
@@ -68,6 +70,7 @@ export default async function Asambleas({ searchParams }: { searchParams: Promis
     if (d?.ruta) acta = (await supabase.storage.from("documentos").createSignedUrl(d.ruta, 3600)).data?.signedUrl ?? null;
   }
   const abierta = actual.estado === "en_curso" || actual.estado === "programada";
+  const video = abierta && !!unidad && !!det?.video && videoActivo(condominio.modulos);
 
   return (
     <>
@@ -80,6 +83,19 @@ export default async function Asambleas({ searchParams }: { searchParams: Promis
         </p>
         {det?.descripcion && <p className="mt-2 text-sm">{det.descripcion}</p>}
         <p className="mt-2 text-sm">Quórum requerido: {Number(det?.quorum_pct ?? 50)} % de las unidades. Cada unidad tiene un voto.</p>
+        {video && (
+          <div className="mt-3 space-y-2 rounded-lg border-2 border-navy p-3 text-sm">
+            <p className="font-extrabold">{det?.video_abierta_en ? "La videoconferencia está abierta" : "Esta Asamblea tiene videoconferencia"}</p>
+            {det?.video_abierta_en ? (
+              <Link href={`/residente/asambleas/${actual.id}/sala`} className={`${buttonVariants({ size: "lg" })} w-full`}>
+                Entrar y votar
+              </Link>
+            ) : (
+              <p>Cuando la administración la abra, aquí aparece el botón para entrar. Vas a poder votar en la misma pantalla.</p>
+            )}
+            <p className="text-mute">Tu casa cuenta como presente cuando entra a la videoconferencia, vota o se registra en persona.</p>
+          </div>
+        )}
         <div className="mt-3">
           {confirmada ? (
             <Etiqueta tono="verde">Asistencia de tu unidad confirmada</Etiqueta>

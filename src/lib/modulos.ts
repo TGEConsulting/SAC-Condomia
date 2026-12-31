@@ -23,6 +23,8 @@ export const MODULOS: { clave: string; etiqueta: string; rutas: string[]; apagad
   { clave: "proveedores", etiqueta: "Proveedores", rutas: ["/admin/proveedores", "/vigilante/proveedores"] },
   { clave: "mantenimiento", etiqueta: "Mantenimiento", rutas: ["/admin/mantenimiento"] },
   { clave: "asambleas", etiqueta: "Asambleas y votaciones", rutas: ["/admin/asambleas", "/residente/asambleas"] },
+  // Aparte de Asambleas, porque el video pasa por otro proveedor y gasta sus minutos. Solo cuenta con Asambleas encendido.
+  { clave: "asamblea_video", etiqueta: "Videoconferencia en Asambleas", rutas: [], apagadoSinDato: true, piloto: true },
   { clave: "documentos", etiqueta: "Documentos", rutas: ["/admin/documentos", "/residente/documentos"] },
   // Interfón: va desde Pro, pero está en piloto: por ahora ningún plan lo prende solo, se prende por condominio en Panel maestro.
   { clave: "interfon", etiqueta: "Interfón de caseta", rutas: ["/admin/interfon", "/residente/interfon", "/vigilante/interfon"], apagadoSinDato: true, piloto: true },

@@ -2,11 +2,13 @@ import { Enlace as Link } from "@/app/enlace";
 import { notFound } from "next/navigation";
 import { contextoAdmin } from "@/lib/contexto";
 import { fechaHora } from "@/lib/fechas";
+import { videoActivo } from "@/lib/asamblea-video";
+import { porcentaje, presentesDe } from "@/lib/asambleas";
 import {
-  abrirVotacion, agregarPunto, cambiarEstadoAsamblea, cerrarVotacion, editarAsamblea, quitarAsistencia, quitarPunto, registrarAsistencia, registrarVotoPresencial, vincularActa,
+  abrirVideo, abrirVotacion, agregarPunto, cambiarEstadoAsamblea, cerrarVideo, cerrarVotacion, editarAsamblea, quitarAsistencia, quitarPunto, registrarAsistencia, registrarVotoPresencial, vincularActa,
 } from "../../asambleas-acciones";
 import { BotonConfirmar, BotonEnvio } from "../../componentes";
-import { Aviso, botonPrimario, campo, Etiqueta, Titulo } from "../../ui";
+import { Aviso, botonPrimario, botonSecundario, campo, Etiqueta, Titulo } from "../../ui";
 
 export const metadata = { title: "Asamblea · Administración" };
 
@@ -21,13 +23,13 @@ const ESTADO: Record<string, [string, string]> = { programada: ["Programada", "a
 export default async function Asamblea({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { id } = await params;
   const { ok, error } = await searchParams;
-  const { supabase, condominioId } = await contextoAdmin();
+  const { supabase, condominioId, condominio } = await contextoAdmin();
   const { data: a } = await supabase.from("asambleas").select("*").eq("id", id).eq("condominio_id", condominioId).maybeSingle();
   if (!a) notFound();
 
   const [{ data: puntos }, { data: asistencia }, { data: unidades }, { data: actas }] = await Promise.all([
     supabase.from("asamblea_puntos").select("*").eq("asamblea_id", id).order("orden"),
-    supabase.from("asamblea_asistencia").select("unidad, asistente, presencial, creado_en").eq("asamblea_id", id),
+    supabase.from("asamblea_asistencia").select("*").eq("asamblea_id", id),
     supabase.from("unidades").select("numero, activa, propietario").eq("condominio_id", condominioId).eq("activa", true),
     supabase.from("documentos").select("id, titulo").eq("condominio_id", condominioId).eq("categoria", "acta").order("creado_en", { ascending: false }),
   ]);
@@ -35,9 +37,12 @@ export default async function Asamblea({ params, searchParams }: { params: Promi
   const bloqueadas = new Map(((bloq ?? []) as { unidad: string; por_morosidad: boolean; por_fondo: boolean }[]).filter((b) => b.por_morosidad || b.por_fondo).map((b) => [b.unidad, b]));
   const ids = (puntos ?? []).map((p) => p.id);
   const { data: votos } = ids.length ? await supabase.from("asamblea_votos").select("punto_id, unidad, voto").in("punto_id", ids) : { data: [] };
-  const presentes = (asistencia ?? []).slice().sort((x, y) => x.unidad.localeCompare(y.unidad, "es", { numeric: true }));
+  const conVideo = videoActivo(condominio.modulos);
+  const presentes = presentesDe(asistencia, !!a.video);
+  // Con videoconferencia, quien confirmó y aún no entra no cuenta para el quórum: se lista aparte.
+  const porEntrar = presentesDe(asistencia, false).filter((x) => !presentes.includes(x));
   const totalUnidades = (unidades ?? []).length;
-  const quorum = totalUnidades ? Math.round((presentes.length / totalUnidades) * 1000) / 10 : 0;
+  const quorum = porcentaje(presentes.length, totalUnidades);
   const hayQuorum = quorum >= Number(a.quorum_pct);
   const sinAsistir = (unidades ?? []).filter((u) => !presentes.some((p) => p.unidad === u.numero)).sort((x, y) => x.numero.localeCompare(y.numero, "es", { numeric: true }));
   const [etiqueta, tono] = ESTADO[a.estado] ?? [a.estado, "gris"];
@@ -109,6 +114,12 @@ export default async function Asamblea({ params, searchParams }: { params: Promi
               Descripción
               <textarea name="descripcion" rows={3} defaultValue={a.descripcion ?? ""} className={`${campo} py-2`} />
             </label>
+            {conVideo && (
+              <label className="flex min-h-11 items-center gap-2 text-sm font-semibold md:col-span-2">
+                <input type="checkbox" name="video" defaultChecked={!!a.video} className="size-5 accent-green" />
+                Con videoconferencia: las casas entran y votan desde Condomia
+              </label>
+            )}
             <div>
               <BotonEnvio className={botonPrimario} pendiente="Guardando…">
                 Guardar cambios
@@ -116,6 +127,37 @@ export default async function Asamblea({ params, searchParams }: { params: Promi
             </div>
           </form>
         </details>
+      )}
+
+      {conVideo && a.video && (a.estado === "programada" || a.estado === "en_curso") && (
+        <section className="mb-6 flex flex-wrap items-center justify-between gap-3 border-2 border-navy bg-surface p-4">
+          <div>
+            <h2 className="text-lg">Videoconferencia</h2>
+            <p className="text-sm text-mute">
+              {a.video_abierta_en ? "Está abierta: las casas ya pueden entrar desde su Asamblea." : "Está cerrada. Al abrirla, las casas ven el botón para entrar. No manda avisos."} Dura hasta 8 horas y no se graba.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {a.video_abierta_en ? (
+              <>
+                <Link href={`/admin/asambleas/${id}/sala`} className={botonPrimario}>
+                  Entrar a la videoconferencia
+                </Link>
+                <form action={cerrarVideo.bind(null, id)}>
+                  <BotonConfirmar className={botonSecundario} mensaje="¿Terminar la videoconferencia? Salen todas las personas conectadas. La Asamblea sigue abierta.">
+                    Terminar videoconferencia
+                  </BotonConfirmar>
+                </form>
+              </>
+            ) : (
+              <form action={abrirVideo.bind(null, id)}>
+                <BotonEnvio className={botonPrimario} pendiente="Abriendo…">
+                  Abrir videoconferencia
+                </BotonEnvio>
+              </form>
+            )}
+          </div>
+        </section>
       )}
 
       <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
@@ -272,7 +314,7 @@ export default async function Asamblea({ params, searchParams }: { params: Promi
           {presentes.map((x) => (
             <li key={x.unidad} className="flex items-center justify-between gap-2 rounded-lg border border-line px-3 py-1 text-sm">
               <span>
-                <strong>{x.unidad}</strong> {x.asistente ? `· ${x.asistente}` : ""} <span className="text-xs text-mute">{x.presencial ? "(en persona)" : "(app)"}</span>{" "}
+                <strong>{x.unidad}</strong> {x.asistente ? `· ${x.asistente}` : ""} <span className="text-xs text-mute">{x.presencial ? "(en persona)" : a.video ? "(videoconferencia)" : "(app)"}</span>{" "}
                 <Etiqueta tono={bloqueadas.has(x.unidad) ? "rojo" : "verde"}>{bloqueadas.has(x.unidad) ? "Bloqueada" : "Sin bloqueo"}</Etiqueta>
               </span>
               {a.estado !== "cerrada" && (
@@ -286,6 +328,9 @@ export default async function Asamblea({ params, searchParams }: { params: Promi
           ))}
           {presentes.length === 0 && <li className="text-mute">Aún no hay asistentes.</li>}
         </ul>
+        {a.video && porEntrar.length > 0 && (
+          <p className="mt-3 text-sm text-mute">Confirmaron y todavía no entran, así que no cuentan para el quórum: {porEntrar.map((x) => x.unidad).join(", ")}.</p>
+        )}
       </section>
 
       <section className="border-2 border-navy bg-surface p-5">
