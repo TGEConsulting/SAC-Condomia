@@ -3,5 +3,11 @@
   "version": "0.8.1",
   "codigo": 12,
   "sha256": "f538bb7380b6b35b6a8f87a848c30c0723dd294ab2ba33ba8d5508dce3cf0e51",
-  "bytes": 26159250
+  "bytes": 26159250,
+  "prueba": {
+    "version": "0.8.2",
+    "codigo": 13,
+    "sha256": "112cbcc520538402805fe2e9b5fd3a4c27a8027f0716cfc3125f54cccb9abe34",
+    "bytes": 26734264
+  }
 }

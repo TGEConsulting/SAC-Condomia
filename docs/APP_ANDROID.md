@@ -4,6 +4,8 @@ Quienes entran a Condomia desde Android, en condominios con interfón de caseta,
 
 Hoy **lo ven todos los roles** (`"para": "todos"` en `src/lib/instalador-android.json`), con la 0.8.1, que deja elegir entre seis tonos para las llamadas de la caseta y vuelve a entrar sola si no llega la voz de la caseta; la app se ofrece a todos los roles desde el 29 de diciembre de 2026. Las casas lo ven desde el 28, con la 0.6.1, la primera cuyo timbre se oyó en un Samsung real, también bloqueado. La 0.7.0, la 0.8.0 y la 0.8.1 salieron con pruebas en celulares simulados, sin probarse antes en uno real. Encenderlo o apagarlo solo cambia lo que se ve en pantalla: no manda avisos ni correos.
 
+La 0.8.2, que permite entrar con huella ([ENTRAR_CON_HUELLA.md](ENTRAR_CON_HUELLA.md)), está anotada en `prueba` desde el 30 de diciembre de 2026: solo se le ofrece al superadministrador.
+
 ## Qué ve cada quien
 
 | Equipo | Qué pasa |
