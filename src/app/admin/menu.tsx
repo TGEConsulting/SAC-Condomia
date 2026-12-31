@@ -116,8 +116,9 @@ export function Menu({ condominio, varios, apagados = [] }: { condominio: string
                     aria-current={activo ? "page" : undefined}
                     className={`flex min-h-11 items-center gap-3 px-3 font-semibold ${activo ? "bg-green text-tinta-fija" : ""}`}
                   >
-                    <Icono size={18} />
-                    {etiqueta}
+                    <Icono size={18} className="shrink-0" />
+                    {/* Los nombres largos ocupan dos renglones. */}
+                    <span className="py-1 leading-tight">{etiqueta}</span>
                   </Link>
                 );
               })}
