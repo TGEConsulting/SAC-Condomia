@@ -2,7 +2,7 @@ import { COLOR, DINERO_CORTO, fechaCelda, HojaDatos, LibroMarca, MILES, Tablero,
 import { etiquetaDe } from "@/lib/convenios";
 import { nombreMesLargo } from "@/lib/informe-residentes";
 import type { Marca } from "@/lib/logo";
-import type { Recuperacion, RecuperacionAnual } from "@/lib/recuperacion-cartera";
+import { ADEUDO_ALTO, GRUPOS, NOMBRE_TIPO, type Recuperacion, type RecuperacionAnual } from "@/lib/recuperacion-cartera";
 
 const METODO: Record<string, string> = { efectivo: "Efectivo", transferencia: "Transferencia", cheque: "Cheque", tarjeta: "Tarjeta", en_linea: "En línea", otro: "Otro" };
 
@@ -228,6 +228,31 @@ export async function libroCarteraAnual(r: RecuperacionAnual, marca: Marca): Pro
     total: ["Total", casas(r.casas.length), porCasa("inicio"), porCasa("nuevo"), porCasa("recuperado"), null, porCasa("cierre"), null, null, null],
     vacio: "Sin cartera vencida en el año.",
   });
+  const q = r.cuatrimestre;
+  type CasaCuatro = NonNullable<typeof q>["casas"][number];
+  if (q) {
+    const grupos = GRUPOS.filter(([g]) => g !== "otros" || q.casas.some((c) => c.grupos.otros.nuevo || c.grupos.otros.recuperado || c.grupos.otros.cierre));
+    const nombres = new Map(r.casas.map((c) => [c.unidad, c.propietario]));
+    const hoja = (nombre: string, titulo: string, color: string, lista: CasaCuatro[], debe: boolean) => {
+      const montos = ([["nuevo", "Nuevo"], ["recuperado", "Recuperado"], ["cierre", "Vencido"]] as const).filter(([k]) => debe || k !== "cierre");
+      const partes = montos.flatMap(([k, t]) => grupos.map(([g, grupo]) => ({ titulo: `${t} ${grupo.toLowerCase()}`, de: (c: CasaCuatro) => c.grupos[g][k] })));
+      if (debe) partes.push({ titulo: cierre, de: (c) => c.cierre });
+      const total = (f: (c: CasaCuatro) => number) => Math.round(lista.reduce((s, c) => s + f(c), 0) * 100) / 100;
+      L.hojaTabla(nombre, {
+        titulo: `${titulo} · ${nombreMesLargo(q.desde)} a ${nombreMesLargo(q.hasta)}`,
+        nota: "Acumulado de los cuatro meses, con cuota ordinaria y fondo de reserva por separado. Contiene nombres y adeudos: es para la administración",
+        color,
+        columnas: [{ titulo: "Casa", ancho: 10 }, { titulo: "Propietario", ancho: 32 }, dinero("Al inicio"), ...partes.map((p) => dinero(p.titulo)), { titulo: "Situación", ancho: 18, tipo: "estado" }],
+        filas: lista.map((c) => [c.unidad, nombres.get(c.unidad) ?? null, c.inicio, ...partes.map((p) => p.de(c)), c.situacion]),
+        total: ["Total", casas(lista.length), total((c) => c.inicio), ...partes.map((p) => total(p.de)), null],
+        vacio: "Ninguna casa.",
+      });
+    };
+    const limite = `$${ADEUDO_ALTO.toLocaleString("es-MX")}`;
+    hoja("Deben más de 5 mil", `Último cuatrimestre: casas que deben más de ${limite}`, COLOR.rojo, q.casas.filter((c) => c.cierre > ADEUDO_ALTO), true);
+    hoja("Deben hasta 5 mil", `Último cuatrimestre: casas que deben hasta ${limite}`, COLOR.naranja, q.casas.filter((c) => c.cierre > 0 && c.cierre <= ADEUDO_ALTO), true);
+    hoja("Ya no deben", "Último cuatrimestre: casas que ya no deben", COLOR.verde, q.casas.filter((c) => !c.cierre), false);
+  }
   L.hojaTabla("Pagos recuperados", {
     titulo: `Pagos de ${r.anio} a cuotas ya vencidas${medido}`,
     nota,
@@ -256,11 +281,14 @@ export async function libroCarteraAnual(r: RecuperacionAnual, marca: Marca): Pro
   });
   const D = new HojaDatos(L);
   const col = (titulo: string) => ({ titulo, ancho: 18, tipo: "dinero" as const });
-  const dMes = D.agregar("Evolución por mes", [{ titulo: "Mes", ancho: 44 }, col("Recuperado"), col("Vencido nuevo"), col("Al cierre")], r.porMes.map((m) => [m.mes, m.recuperado, m.nuevo, m.cierre]));
+  const dMes = D.agregar("Evolución por mes", [{ titulo: "Mes", ancho: 44 }, col("Recuperado ordinaria"), col("Nuevo ordinaria"), col("Recuperado fondo"), col("Nuevo fondo"), col("Al cierre")], r.porMes.map((m) => {
+    const [o, f] = ["ordinaria", "fondo_reserva"].map((t) => m.tipos.find((x) => x.nombre === NOMBRE_TIPO[t]));
+    return [m.mes, o?.recuperado ?? 0, o?.nuevo ?? 0, f?.recuperado ?? 0, f?.nuevo ?? 0, m.cierre];
+  }));
   const pesos = '"$"#,##0';
   T.renglon(17, [
-    { desde: 0, hasta: 3, tipo: "columnas", titulo: "Recuperado y vencido nuevo por mes", cat: dMes.col(1), series: [{ nombre: "Recuperado", ref: dMes.col(2), color: COLOR.verde }, { nombre: "Vencido nuevo", ref: dMes.col(3), color: COLOR.naranja }], formato: pesos, formatoEje: MILES, etiquetas: false },
-    { desde: 3, hasta: 6, tipo: "columnas", titulo: "Cartera vencida al cierre de cada mes", cat: dMes.col(1), series: [{ nombre: "Vencido", ref: dMes.col(4), color: COLOR.marino }], formato: pesos, formatoEje: MILES, maximo: tope(r.porMes.map((m) => m.cierre)) },
+    { desde: 0, hasta: 3, tipo: "columnas", titulo: "Recuperado y vencido nuevo por mes", cat: dMes.col(1), series: [{ nombre: "Recuperado ordinaria", ref: dMes.col(2), color: COLOR.verde }, { nombre: "Nuevo ordinaria", ref: dMes.col(3), color: COLOR.naranja }, { nombre: "Recuperado fondo", ref: dMes.col(4), color: COLOR.azul }, { nombre: "Nuevo fondo", ref: dMes.col(5), color: COLOR.rojo }], formato: pesos, formatoEje: MILES, etiquetas: false },
+    { desde: 3, hasta: 6, tipo: "columnas", titulo: "Cartera vencida al cierre de cada mes", cat: dMes.col(1), series: [{ nombre: "Vencido", ref: dMes.col(6), color: COLOR.marino }], formato: pesos, formatoEje: MILES, maximo: tope(r.porMes.map((m) => m.cierre)) },
   ]);
   const mayores = r.casas.filter((c) => c.cierre > 0).sort((a, b) => b.cierre - a.cierre).slice(0, 10);
   if (mayores.length) {

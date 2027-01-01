@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { fechaCorta } from "@/lib/fechas";
 import { mxn } from "@/lib/finanzas";
 import { nombreMesLargo } from "@/lib/informe-residentes";
-import { cargarRecuperacionAnual, type CasaAnual } from "@/lib/recuperacion-cartera";
+import { ADEUDO_ALTO, cargarRecuperacionAnual, GRUPOS, NOMBRE_TIPO, type CasaAnual } from "@/lib/recuperacion-cartera";
 import { EncabezadoDocumento } from "@/app/encabezado-documento";
 import { AZUL, Barras, BarrasPorMes, NARANJA, pesos, Seccion, Tarjeta } from "@/app/piezas-informe";
 import { CarteraPorTipo } from "./cartera-por-tipo";
@@ -34,8 +34,27 @@ export async function RecuperacionAnualVista({ supabase, condominioId, condomini
   const conAdeudo = r.casas.filter((c) => c.cierre > 0).sort((a, b) => b.cierre - a.cierre || a.unidad.localeCompare(b.unidad, "es", { numeric: true }));
   const alCorriente = r.casas.filter((c) => c.situacion === "Al corriente");
   const sumaCasas = (k: "inicio" | "nuevo" | "recuperado" | "cierre") => conAdeudo.reduce((s, c) => s + c[k], 0);
+  const q = r.cuatrimestre;
+  // «Otros» solo aparece si alguna casa de la lista tiene de esos cargos.
+  const grupos = GRUPOS.filter(([g]) => g !== "otros" || q?.casas.some((c) => c.grupos.otros.nuevo || c.grupos.otros.recuperado || c.grupos.otros.cierre));
+  const columnas = (["nuevo", "recuperado", "cierre"] as const).flatMap((k) => grupos.map(([g, nombre], i) => ({ id: `${k}-${g}`, nombre, k, grupo: { nuevo: "Vencido nuevo", recuperado: "Recuperado", cierre: "Vencido al corte" }[k], primera: i === 0, de: (c: { grupos: CasaAnual["grupos"] }) => c.grupos[g][k] })));
+  const delTipo = (m: (typeof r.porMes)[number], tipo: string) => m.tipos.find((t) => t.nombre === NOMBRE_TIPO[tipo]);
   const cierreTexto = r.enCurso ? "hoy" : "al cierre del año";
   const soloMes = (m: string) => nombreMesLargo(m).split(" ")[0];
+  // El último cuatrimestre va en tres tablas: las casas con adeudo alto, las demás que aún deben y las que ya no.
+  const altos = q?.casas.filter((c) => c.cierre > ADEUDO_ALTO) ?? [];
+  const bajos = q?.casas.filter((c) => c.cierre > 0 && c.cierre <= ADEUDO_ALTO) ?? [];
+  const yaNo = q?.casas.filter((c) => !c.cierre) ?? [];
+  const cuatrimestre = q
+    ? [
+        { titulo: `Último cuatrimestre · Deben más de ${pesos(ADEUDO_ALTO)}`, nota: `${casasDe(altos.length)}. Acumulado de ${soloMes(q.desde)} a ${nombreMesLargo(q.hasta)}.`, casas: altos, columnas, debe: true, total: null },
+        { titulo: `Último cuatrimestre · Deben hasta ${pesos(ADEUDO_ALTO)}`, nota: `${casasDe(bajos.length)}. Si bajó sin pago, fue por ajustes o cancelaciones.`, casas: bajos, columnas, debe: true, total: null },
+        {
+          titulo: "Último cuatrimestre · Ya no deben", nota: `${casasDe(yaNo.length)}. Tuvieron adeudo en esos meses y cerraron en cero, por pago, ajuste o cancelación.`, casas: yaNo, columnas: columnas.filter((x) => x.k !== "cierre"), debe: false,
+          total: `Entre las tres tablas: ${casasDe(q.casas.length)}, ${mxn(q.casas.reduce((s, c) => s + c.recuperado, 0))} recuperados y ${mxn(q.casas.reduce((s, c) => s + c.cierre, 0))} vencidos.`,
+        },
+      ]
+    : [];
   const alcance = r.historico
     ? `Empieza en ${nombreMesLargo(r.desde)}. De ${soloMes(r.historico.desde)} a ${soloMes(r.historico.hasta)} las cifras salen de los cortes de morosidad de esos meses; después, de los recibos de Condomia.`
     : r.desde.endsWith("-01") ? null : `Empieza en ${nombreMesLargo(r.desde)}, el primer mes completo de cobranza en Condomia.`;
@@ -55,7 +74,7 @@ export async function RecuperacionAnualVista({ supabase, condominioId, condomini
   ];
 
   return (
-    <div className="mx-auto max-w-[860px]">
+    <div className="mx-auto w-full max-w-[860px]">
       <div className="mb-4 space-y-3 print:hidden">
         {regreso}
         <form method="get" action={`${base}/anual`} className="grid gap-3 rounded-xl border border-line bg-surface p-4 sm:grid-cols-[1fr_auto] sm:items-end">
@@ -145,9 +164,11 @@ export async function RecuperacionAnualVista({ supabase, condominioId, condomini
         </Seccion>
 
         <div className={`grid gap-x-8 ${r.porMes.length > 6 ? "" : "sm:grid-cols-2 print:grid-cols-2"}`}>
-          <Seccion titulo="Recuperado y vencido nuevo">
-            <BarrasPorMes datos={r.porMes.map((m) => ({ mes: m.mes, valores: [m.recuperado, m.nuevo] }))} series={[["Recuperado", VERDE], ["Vencido nuevo", NARANJA]]} />
-          </Seccion>
+          {(["ordinaria", "fondo_reserva"] as const).filter((tipo) => r.porMes.some((m) => delTipo(m, tipo))).map((tipo) => (
+            <Seccion key={tipo} titulo={`Recuperado y vencido · ${tipo === "ordinaria" ? "Ordinaria" : "Fondo"}`}>
+              <BarrasPorMes datos={r.porMes.map((m) => ({ mes: m.mes, valores: [delTipo(m, tipo)?.recuperado ?? 0, delTipo(m, tipo)?.nuevo ?? 0] }))} series={[["Recuperado", VERDE], ["Vencido nuevo", NARANJA]]} />
+            </Seccion>
+          ))}
           <Seccion titulo="Cartera vencida al cierre de cada mes">
             <BarrasPorMes datos={r.porMes.map((m) => ({ mes: m.mes, valores: [m.cierre] }))} series={[["Vencido", MARINO]]} />
           </Seccion>
@@ -210,6 +231,53 @@ export async function RecuperacionAnualVista({ supabase, condominioId, condomini
             </table>
           )}
         </Seccion>
+
+        {cuatrimestre.map(({ titulo, nota, casas, columnas, debe, total }) => (
+          <div key={titulo} className={debe ? "" : "print:break-before-page"}>
+          <Seccion titulo={titulo} nota={nota}>
+            {casas.length === 0 ? (
+              <p className="text-sm">Ninguna casa.</p>
+            ) : (
+              <div className="overflow-x-auto print:overflow-visible">
+                <table className="sin-cajas w-full text-xs print:text-[9.5px]">
+                  <thead>
+                    <tr className="bg-[#132c4b] text-white">
+                      <th scope="col" rowSpan={2} className="sticky -left-1 bg-[#132c4b] px-1.5 py-1 text-left align-bottom print:static">Casa</th>
+                      <th scope="col" rowSpan={2} className="px-1.5 py-1 text-right align-bottom">Al inicio</th>
+                      {columnas.filter((x) => x.primera).map((x) => (
+                        <th key={x.k} scope="colgroup" colSpan={grupos.length} className="border-l border-white/40 px-1.5 pt-1 text-center">{x.grupo}</th>
+                      ))}
+                      {debe && <th scope="col" rowSpan={2} className="border-l border-white/40 px-1.5 py-1 text-right align-bottom">Debe</th>}
+                    </tr>
+                    <tr className="bg-[#132c4b] text-white">
+                      {columnas.map((x) => <th key={x.id} scope="col" className={`px-1.5 pb-1 text-right ${x.primera ? "border-l border-white/40" : ""}`}>{x.nombre}</th>)}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {casas.map((c) => (
+                      <tr key={c.unidad} className="break-inside-avoid border-b border-line">
+                        <td className="sticky -left-1 bg-surface px-1.5 py-1 font-extrabold print:static print:py-px">{c.unidad}</td>
+                        <td className="px-1.5 py-1 !text-right tabular-nums print:py-px">{c.inicio ? mxn(c.inicio) : ""}</td>
+                        {columnas.map((x) => <td key={x.id} className="px-1.5 py-1 !text-right tabular-nums print:py-px">{x.de(c) ? mxn(x.de(c)) : ""}</td>)}
+                        {debe && <td className="px-1.5 py-1 !text-right font-semibold tabular-nums print:py-px">{mxn(c.cierre)}</td>}
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot className="table-row-group">
+                    <tr className="border-t-2 border-navy font-extrabold">
+                      <td className="sticky -left-1 bg-surface px-1.5 py-1.5 print:static">Total</td>
+                      <td className="px-1.5 py-1.5 !text-right tabular-nums">{mxn(casas.reduce((s, c) => s + c.inicio, 0))}</td>
+                      {columnas.map((x) => <td key={x.id} className="px-1.5 py-1.5 !text-right tabular-nums">{mxn(casas.reduce((s, c) => s + x.de(c), 0))}</td>)}
+                      {debe && <td className="px-1.5 py-1.5 !text-right tabular-nums">{mxn(casas.reduce((s, c) => s + c.cierre, 0))}</td>}
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            )}
+            {total && <p className="mt-2 text-sm">{total}</p>}
+          </Seccion>
+          </div>
+        ))}
 
         <section className="mt-6 break-inside-avoid border-t border-line pt-3 text-xs text-mute print:mt-2 print:pt-1.5 print:text-[10.5px] print:leading-snug">
           <h2 className="text-sm font-extrabold">Qué criterio usa</h2>

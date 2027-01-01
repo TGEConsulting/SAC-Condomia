@@ -40,6 +40,16 @@ const diaAntes = (iso: string) => {
 };
 
 export const NOMBRE_TIPO: Record<string, string> = { ordinaria: "Cuota ordinaria", fondo_reserva: "Fondo de reserva", extraordinaria: "Cuota extraordinaria", otro: "Otros cargos" };
+/** Cómo se separa lo de cada casa: cuota ordinaria, fondo de reserva y lo demás. */
+export const GRUPOS = [["ordinaria", "Ordinaria"], ["fondo", "Fondo"], ["otros", "Otros"]] as const;
+type Grupo = (typeof GRUPOS)[number][0];
+type Montos = { inicio: number; nuevo: number; recuperado: number; cierre: number };
+/** En el último cuatrimestre, las casas que deben más de esto van en su propia tabla. */
+export const ADEUDO_ALTO = 5000;
+export type PorGrupo = Record<Grupo, Montos>;
+const CERO: Montos = { inicio: 0, nuevo: 0, recuperado: 0, cierre: 0 };
+const grupoDe = (tipo: string): Grupo => (tipo === "ordinaria" ? "ordinaria" : tipo === "fondo_reserva" ? "fondo" : "otros");
+const porGrupo = (f: (g: Grupo) => Montos): PorGrupo => ({ ordinaria: f("ordinaria"), fondo: f("fondo"), otros: f("otros") });
 export const ANTIGUEDAD: [string, number][] = [["1 mes", 1], ["2 a 3 meses", 3], ["4 a 6 meses", 6], ["7 a 12 meses", 12], ["Más de 12 meses", Infinity]];
 
 /**
@@ -134,8 +144,12 @@ export function calcularCartera(cuotas: CuotaCartera[], abonos: AbonoCartera[], 
     const situacion: EstadoCasa =
       inicio <= NADA ? "Nueva" : cierre <= NADA ? (recuperado > NADA ? "Al corriente" : "Sin cobro") : recuperado > NADA ? (r2(cierre - nuevo) <= NADA ? "Pagó lo anterior" : "Abonó") : "Sin pago";
     const meses = new Set(abiertas.map((f) => f.mesPago));
+    const grupos = porGrupo((g) => {
+      const de = suyas.filter((f) => grupoDe(f.c.tipo) === g);
+      return { inicio: suma("inicio", de), nuevo: suma("nuevo", de), recuperado: suma("recuperado", de), cierre: suma("cierre", de) };
+    });
     const ordinarias = new Set(abiertas.filter((f) => f.c.tipo === "ordinaria").map((f) => f.mesPago)).size;
-    return { unidad, inicio, nuevo, recuperado, cierre, situacion, meses: meses.size, desde: [...meses].sort()[0] ?? null, dosOMas: ordinarias >= 2 || abiertas.some((f) => f.c.tipo === "extraordinaria") };
+    return { unidad, inicio, nuevo, recuperado, cierre, grupos, situacion, meses: meses.size, desde: [...meses].sort()[0] ?? null, dosOMas: ordinarias >= 2 || abiertas.some((f) => f.c.tipo === "extraordinaria") };
   });
 
   // Meses de atraso de cada cuota el día siguiente al corte (o hoy, si el mes no ha terminado).
@@ -293,7 +307,7 @@ export async function cargarRecuperacion(supabase: SupabaseClient, condominioId:
   };
 }
 
-export type CasaAnual = { unidad: string; propietario: string | null; inicio: number; nuevo: number; recuperado: number; cierre: number; mesesConPago: number; meses: number; desde: string | null; situacion: "Al corriente" | "Abonó" | "Sin pago" | "Sin cobro" };
+export type CasaAnual = { unidad: string; propietario: string | null; inicio: number; nuevo: number; recuperado: number; cierre: number; grupos: PorGrupo; mesesConPago: number; meses: number; desde: string | null; situacion: "Al corriente" | "Abonó" | "Sin pago" | "Sin cobro" };
 
 type MesMedido = ReturnType<typeof calcularCartera>;
 /** Mes anterior a Condomia, reconstruido con los cortes de morosidad de entonces. `casas` es null si el corte no trae el detalle. */
@@ -316,7 +330,8 @@ function unirHistoricos(historicos: MesHistorico[], medidos: MesMedido[]): MesAn
     const despues = new Map(sig.casas.map((c) => [c.unidad, c.inicio]));
     const casas = [...new Set([...detalle.keys(), ...[...despues].filter(([, monto]) => monto > NADA).map(([u]) => u)])].map((unidad) => {
       const c = detalle.get(unidad);
-      return { unidad, inicio: c?.inicio ?? 0, nuevo: c?.nuevo ?? 0, recuperado: c?.recuperado ?? 0, cierre: despues.get(unidad) ?? 0, situacion: "Sin cobro" as const, meses: 0, desde: null, dosOMas: false };
+      const montos = { inicio: c?.inicio ?? 0, nuevo: c?.nuevo ?? 0, recuperado: c?.recuperado ?? 0, cierre: despues.get(unidad) ?? 0 };
+      return { unidad, ...montos, grupos: { ordinaria: montos, fondo: CERO, otros: CERO }, situacion: "Sin cobro" as const, meses: 0, desde: null, dosOMas: false };
     });
     meses.unshift({
       mes, corte: diaAntes(`${sig.mes}-01`), enCurso: false, inicio, nuevo, recuperado, sinRecibo: 0, canceladas: 0, porPlazo: 0, cierre,
@@ -342,14 +357,17 @@ export function sumarAnio(meses: MesAnual[]) {
   const conCasas = meses.slice(meses.findIndex((m) => m.porCasa));
   const historicos = meses.filter((m) => m.historico);
   const unidades = [...new Set(meses.flatMap((m) => m.casas.map((c) => c.unidad)))].sort(porNumero);
-  const casas = unidades.map((unidad) => {
-    const suyas = conCasas.map((m) => m.casas.find((c) => c.unidad === unidad));
+  const sumarCasas = (lista: MesAnual[]) => unidades.map((unidad) => {
+    const suyas = lista.map((m) => m.casas.find((c) => c.unidad === unidad));
     const fin = suyas[suyas.length - 1];
     const recuperado = r2(suyas.reduce((s, c) => s + (c?.recuperado ?? 0), 0));
     const cierre = fin?.cierre ?? 0;
     const situacion: CasaAnual["situacion"] = cierre > NADA ? (recuperado > NADA ? "Abonó" : "Sin pago") : recuperado > NADA ? "Al corriente" : "Sin cobro";
-    return { unidad, inicio: suyas[0]?.inicio ?? 0, nuevo: r2(suyas.reduce((s, c) => s + (c?.nuevo ?? 0), 0)), recuperado, cierre, mesesConPago: suyas.filter((c) => c && c.recuperado > NADA).length, meses: fin?.meses ?? 0, desde: fin?.desde ?? null, situacion };
+    return { unidad, inicio: suyas[0]?.inicio ?? 0, nuevo: r2(suyas.reduce((s, c) => s + (c?.nuevo ?? 0), 0)), recuperado, cierre, mesesConPago: suyas.filter((c) => c && c.recuperado > NADA).length, meses: fin?.meses ?? 0, desde: fin?.desde ?? null, situacion,
+      grupos: porGrupo((g) => ({ inicio: suyas[0]?.grupos[g].inicio ?? 0, nuevo: r2(suyas.reduce((s, c) => s + (c?.grupos[g].nuevo ?? 0), 0)), recuperado: r2(suyas.reduce((s, c) => s + (c?.grupos[g].recuperado ?? 0), 0)), cierre: fin?.grupos[g].cierre ?? 0 })) };
   });
+  const casas = sumarCasas(conCasas);
+  const cuatro = conCasas.slice(-4);
   const inicio = primero.inicio;
   const nuevo = suma((m) => m.nuevo);
   const recuperado = suma((m) => m.recuperado);
@@ -380,6 +398,8 @@ export function sumarAnio(meses: MesAnual[]) {
     sinIngreso: suma((m) => m.sinIngreso),
     cobrado: { vencido: suma((m) => m.cobrado.vencido), delMes: suma((m) => m.cobrado.delMes), antes: suma((m) => m.cobrado.antes), total: suma((m) => m.cobrado.total) },
     casas,
+    /** Todas las casas que tuvieron adeudo en los últimos cuatro meses, con lo acumulado: primero las que aún deben y luego las que ya no. Null si no hay cuatro meses con detalle por casa. */
+    cuatrimestre: cuatro.length === 4 ? { desde: cuatro[0].mes, hasta: ultimo.mes, casas: sumarCasas(cuatro).filter((c) => c.inicio > NADA || c.nuevo > NADA).sort((a, b) => b.cierre - a.cierre || b.recuperado - a.recuperado || porNumero(a.unidad, b.unidad)) } : null,
     casasInicio: primero.casasInicio,
     casasCierre: ultimo.casasCierre,
     casasDosOMas: ultimo.casasDosOMas,
@@ -392,7 +412,7 @@ export function sumarAnio(meses: MesAnual[]) {
       })
       .filter((t) => t.inicio || t.nuevo || t.recuperado || t.cierre),
     pagos: meses.flatMap((m) => m.pagos),
-    porMes: meses.map((m) => ({ clave: m.mes, mes: MESES[Number(m.mes.slice(5, 7)) - 1], inicio: m.inicio, nuevo: m.nuevo, recuperado: m.recuperado, otros: r2(m.sinRecibo + m.canceladas + m.porPlazo + m.ajustes), historico: m.historico, cierre: m.cierre, porcentaje: m.porcentaje, casas: m.casasCierre })),
+    porMes: meses.map((m) => ({ clave: m.mes, mes: MESES[Number(m.mes.slice(5, 7)) - 1], inicio: m.inicio, nuevo: m.nuevo, recuperado: m.recuperado, otros: r2(m.sinRecibo + m.canceladas + m.porPlazo + m.ajustes), historico: m.historico, tipos: m.tipos, cierre: m.cierre, porcentaje: m.porcentaje, casas: m.casasCierre })),
   };
 }
 
