@@ -3,18 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { contextoRol } from "@/lib/contexto";
+import { inicioPdf, tipoReal, type TipoComprobante } from "@/lib/tipo-archivo";
 
 const RUTA = "/residente/perfil";
 const aviso = (tipo: "ok" | "error", mensaje: string): never => redirect(`${RUTA}?aviso_${tipo}=${encodeURIComponent(mensaje)}#avisar-pago`);
-const TIPOS: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "application/pdf": "pdf" };
+const EXTENSION: Record<TipoComprobante, string> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "application/pdf": "pdf" };
 const MAX = 4 * 1024 * 1024;
-
-function firmaValida(b: Uint8Array, tipo: string) {
-  if (tipo === "image/png") return b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47;
-  if (tipo === "image/jpeg") return b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
-  if (tipo === "application/pdf") return b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44 && b[3] === 0x46;
-  return b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50;
-}
 
 /** El residente confirma su teléfono/celular y si es propietario o residente (se guarda en el directorio de su unidad). */
 export async function completarMisDatos(formData: FormData) {
@@ -55,13 +49,14 @@ export async function avisarPago(formData: FormData) {
   const archivo = formData.get("comprobante");
   if (!(archivo instanceof File) || archivo.size === 0) aviso("error", "Adjunta el comprobante de tu pago.");
   if (archivo instanceof File && archivo.size > 0) {
-    const ext = TIPOS[archivo.type];
-    if (!ext) aviso("error", "El comprobante debe ser una imagen (PNG, JPG, WebP) o un PDF.");
     if (archivo.size > MAX) aviso("error", "El comprobante pesa más de 4 MB.");
-    const bytes = new Uint8Array(await archivo.arrayBuffer());
-    if (!firmaValida(bytes, archivo.type)) aviso("error", "El archivo no es válido.");
-    ruta = `${condominioId}/avisos/${crypto.randomUUID()}.${ext}`;
-    const { error } = await supabase.storage.from("evidencias").upload(ruta, bytes, { contentType: archivo.type, upsert: false });
+    let bytes = new Uint8Array(await archivo.arrayBuffer());
+    // Manda el contenido, no el tipo que declara el teléfono: una captura PNG guardada como .jpg es válida
+    const tipo = tipoReal(bytes);
+    if (!tipo) return aviso("error", "No pudimos leer el comprobante. Envía una foto (JPG, PNG o WebP), una captura de pantalla o un PDF.");
+    if (tipo === "application/pdf") bytes = bytes.subarray(inicioPdf(bytes));
+    ruta = `${condominioId}/avisos/${crypto.randomUUID()}.${EXTENSION[tipo]}`;
+    const { error } = await supabase.storage.from("evidencias").upload(ruta, bytes, { contentType: tipo, upsert: false });
     if (error) aviso("error", "No se pudo subir el comprobante. Inténtalo de nuevo.");
   }
 

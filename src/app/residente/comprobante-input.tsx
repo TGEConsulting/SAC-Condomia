@@ -1,13 +1,13 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { BYTES_TIPO, tipoReal } from "@/lib/tipo-archivo";
 
 const MAX = 4 * 1024 * 1024;
-const TIPOS = ["image/png", "image/jpeg", "image/webp", "application/pdf"];
 const LADO = 1600;
 
-/** Reduce una foto en el teléfono (JPG, lado mayor de 1600 px). Devuelve null si el navegador no puede. */
-async function reducir(archivo: File): Promise<File | null> {
+/** Convierte una foto a JPG en el teléfono (lado mayor de 1600 px). Devuelve null si el navegador no puede o si, sin `siempre`, no queda más ligera. */
+async function reducir(archivo: File, siempre = false): Promise<File | null> {
   try {
     const img = await createImageBitmap(archivo);
     const escala = Math.min(1, LADO / Math.max(img.width, img.height));
@@ -20,7 +20,7 @@ async function reducir(archivo: File): Promise<File | null> {
     ctx.fillRect(0, 0, lienzo.width, lienzo.height);
     ctx.drawImage(img, 0, 0, lienzo.width, lienzo.height);
     const blob = await new Promise<Blob | null>((ok) => lienzo.toBlob(ok, "image/jpeg", 0.82));
-    if (!blob || blob.size >= archivo.size) return null;
+    if (!blob || (!siempre && blob.size >= archivo.size)) return null;
     return new File([blob], "comprobante.jpg", { type: "image/jpeg" });
   } catch {
     return null;
@@ -47,26 +47,40 @@ export function ComprobanteInput({ name = "comprobante" }: { name?: string }) {
     setNota("");
     let f = el.files?.[0];
     if (!f) return;
-    if (!TIPOS.includes(f.type)) return marcar("El comprobante debe ser una foto (JPG, PNG o WebP) o un PDF.");
-    if (f.type !== "application/pdf" && f.size > 1024 * 1024) {
+    const elegido = f;
+    el.setCustomValidity("Espera a que termine de revisarse el archivo.");
+    let tipo: ReturnType<typeof tipoReal>;
+    try {
+      tipo = tipoReal(new Uint8Array(await f.slice(0, BYTES_TIPO).arrayBuffer()));
+    } catch {
+      // Pasa con archivos que siguen en la nube (Google Fotos, Drive) y no se han bajado al teléfono
+      if (el.files?.[0] === elegido) marcar("El teléfono no pudo abrir ese archivo. Descárgalo primero o usa una captura de pantalla.");
+      return;
+    }
+    if (el.files?.[0] !== elegido) return; // la persona eligió otro archivo mientras tanto
+    el.setCustomValidity("");
+    if (tipo !== "application/pdf" && (!tipo || f.size > 1024 * 1024)) {
       el.setCustomValidity("Espera a que termine de prepararse la foto.");
       setNota("Preparando la foto…");
-      const menor = await reducir(f);
+      // Un formato distinto (HEIC, AVIF, GIF) se convierte a JPG si el teléfono sabe leerlo
+      const menor = await reducir(f, !tipo);
+      if (el.files?.[0] !== elegido) return;
       el.setCustomValidity("");
       setNota("");
-      if (el.files?.[0] !== f) return; // la persona eligió otro archivo mientras tanto
       if (menor) {
         try {
           const dt = new DataTransfer();
           dt.items.add(menor);
           el.files = dt.files;
           f = menor;
+          tipo = "image/jpeg";
           setNota("Foto lista para enviar.");
         } catch {
           /* el navegador no permite sustituir el archivo: se envía el original si cabe */
         }
       }
     }
+    if (!tipo) return marcar("No pudimos leer ese archivo. Elige una foto (JPG, PNG o WebP), una captura de pantalla o un PDF.");
     if (f.size > MAX) marcar(`El comprobante pesa ${(f.size / 1024 / 1024).toFixed(1)} MB y el máximo es 4 MB. Elige una foto más ligera o una captura de pantalla.`);
   }
 
