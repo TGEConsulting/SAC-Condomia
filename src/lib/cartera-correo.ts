@@ -23,8 +23,8 @@ function plantilla(o: { condominio: string; logoUrl: string | null; titulo: stri
     <p style="font-size:12px;color:#3b4660">Correo automático de SAC Condomia. Contiene nombres y adeudos: es para la administración, no para compartir con residentes.</p></div>`;
 }
 
-const ajustes = (r: { sinRecibo: number; canceladas: number; porPlazo: number }): [string, number][] =>
-  ([["− Marcado como pagado sin recibo", -r.sinRecibo], ["− Cuotas canceladas", -r.canceladas], ["− Resto del fondo de reserva que aún no vence", -r.porPlazo]] as [string, number][]).filter(([, n]) => n);
+const ajustes = (r: { sinRecibo: number; canceladas: number; porPlazo: number; recargosQuitados?: number; sinExplicar?: number; centavos?: number }): [string, number][] =>
+  ([["− Marcado como pagado sin recibo", -r.sinRecibo], ["− Cuotas canceladas", -r.canceladas], ["− Resto del fondo de reserva que aún no vence", -r.porPlazo], ["− Recargos quitados en los libros", -(r.recargosQuitados ?? 0)], ["− Diferencias sin recibo", -(r.sinExplicar ?? 0)], ["− Ajustes por centavos", -(r.centavos ?? 0)]] as [string, number][]).filter(([, n]) => n);
 
 export function correoCartera(condominio: string, logoUrl: string | null, r: Recuperacion) {
   const periodo = nombreMesLargo(r.mes);
@@ -51,7 +51,7 @@ export function correoCarteraAnual(condominio: string, logoUrl: string | null, r
       titulo: `Recuperación de cartera · Anual ${r.anio}`,
       intro: `Cierre al <strong>${diaMesAnio(r.corte)}</strong>.${r.porcentaje === null ? "" : ` Se recuperó el <strong>${r.porcentaje.toFixed(1)} %</strong> de todo lo que estuvo vencido en el periodo.`}`,
       filas: [[`Vencido al iniciar ${nombreMesLargo(r.desde)}`, r.inicio, true], ["+ Vencido nuevo", r.nuevo], ["− Recuperado", -r.recuperado], ...ajustes(r), ["Vencido al cierre del año", r.cierre, true]],
-      notas: [`${casas(r.casasCierre)} con adeudo al cierre.`, ...(r.completo ? [] : [`El reporte empieza en ${nombreMesLargo(r.desde)}, el primer mes completo de cobranza en Condomia.`])],
+      notas: [`${casas(r.casasCierre)} con adeudo al cierre.`, ...(r.historico ? [`El reporte empieza en ${nombreMesLargo(r.desde)}. De ${nombreMesLargo(r.historico.desde)} a ${nombreMesLargo(r.historico.hasta)} las cifras salen de los cortes de morosidad de esos meses.`] : r.completo ? [] : [`El reporte empieza en ${nombreMesLargo(r.desde)}, el primer mes completo de cobranza en Condomia.`])],
       ruta: `/admin/reportes/cartera/anual?anio=${r.anio}`,
     }),
   };

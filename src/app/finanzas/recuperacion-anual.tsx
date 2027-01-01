@@ -35,7 +35,12 @@ export async function RecuperacionAnualVista({ supabase, condominioId, condomini
   const alCorriente = r.casas.filter((c) => c.situacion === "Al corriente");
   const sumaCasas = (k: "inicio" | "nuevo" | "recuperado" | "cierre") => conAdeudo.reduce((s, c) => s + c[k], 0);
   const cierreTexto = r.enCurso ? "hoy" : "al cierre del año";
-  const alcance = r.desde.endsWith("-01") ? null : `Empieza en ${nombreMesLargo(r.desde)}, el primer mes completo de cobranza en Condomia.`;
+  const soloMes = (m: string) => nombreMesLargo(m).split(" ")[0];
+  const alcance = r.historico
+    ? `Empieza en ${nombreMesLargo(r.desde)}. De ${soloMes(r.historico.desde)} a ${soloMes(r.historico.hasta)} las cifras salen de los cortes de morosidad de esos meses; después, de los recibos de Condomia.`
+    : r.desde.endsWith("-01") ? null : `Empieza en ${nombreMesLargo(r.desde)}, el primer mes completo de cobranza en Condomia.`;
+  const medido = r.historico?.medidoDesde ? ` desde ${soloMes(r.historico.medidoDesde)}` : " en el periodo";
+  const casasDesde = r.casasDesde === r.desde ? "" : ` El inicio por casa es el de ${soloMes(r.casasDesde)}, el primer mes con ese detalle.`;
   const movimiento: [string, number, "+" | "-" | "="][] = [
     [`Vencido al iniciar ${nombreMesLargo(r.desde)}`, r.inicio, "="],
     ["Vencido nuevo en el periodo", r.nuevo, "+"],
@@ -43,6 +48,9 @@ export async function RecuperacionAnualVista({ supabase, condominioId, condomini
     ...(r.sinRecibo ? [["Marcado como pagado sin recibo", r.sinRecibo, "-"] as [string, number, "-"]] : []),
     ...(r.canceladas ? [["Cuotas canceladas", r.canceladas, "-"] as [string, number, "-"]] : []),
     ...(r.porPlazo ? [["Resto del fondo de reserva que aún no vencía", r.porPlazo, "-"] as [string, number, "-"]] : []),
+    ...([["Recargos quitados en los libros", r.recargosQuitados], ["Diferencias sin recibo", r.sinExplicar], ["Ajustes por centavos", r.centavos]] as [string, number][])
+      .filter(([, n]) => n)
+      .map(([t, n]): [string, number, "+" | "-"] => [t, Math.abs(n), n > 0 ? "-" : "+"]),
     [`Vencido ${cierreTexto}`, r.cierre, "="],
   ];
 
@@ -78,7 +86,7 @@ export async function RecuperacionAnualVista({ supabase, condominioId, condomini
         </p>
 
         <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4 print:grid-cols-4">
-          <Tarjeta rotulo="Vencido al inicio" valor={pesos(r.inicio)} nota={casasDe(r.casasInicio)} color={MARINO} />
+          <Tarjeta rotulo="Vencido al inicio" valor={pesos(r.inicio)} nota={r.casasInicio === null ? `al iniciar ${nombreMesLargo(r.desde)}` : casasDe(r.casasInicio)} color={MARINO} />
           <Tarjeta rotulo="Vencido nuevo" valor={pesos(r.nuevo)} nota="no se pagó en su mes" color={NARANJA} />
           <Tarjeta rotulo="Recuperado" valor={pesos(r.recuperado)} nota={r.porcentaje !== null ? `${r.porcentaje.toFixed(1)} % de lo vencido` : "nada que recuperar"} color={VERDE} />
           <Tarjeta rotulo={r.enCurso ? "Vencido hoy" : "Vencido al cierre"} valor={pesos(r.cierre)} nota={casasDe(r.casasCierre)} color={ROJO} />
@@ -95,7 +103,7 @@ export async function RecuperacionAnualVista({ supabase, condominioId, condomini
               ))}
             </dl>
           </Seccion>
-          <Seccion titulo="Todo lo cobrado en el periodo">
+          <Seccion titulo={`Todo lo cobrado${medido}`}>
             <Barras
               filas={[
                 { nombre: "Recuperado de meses anteriores", monto: r.cobrado.vencido },
@@ -126,14 +134,14 @@ export async function RecuperacionAnualVista({ supabase, condominioId, condomini
                     <td className="px-2 py-1 !text-right tabular-nums">{mxn(m.nuevo)}</td>
                     <td className="px-2 py-1 !text-right tabular-nums">{mxn(m.recuperado)}</td>
                     <td className="px-2 py-1 !text-right tabular-nums max-sm:hidden!">{m.porcentaje === null ? "" : `${m.porcentaje.toFixed(1)} %`}</td>
-                    <td className="px-2 py-1 !text-right tabular-nums max-sm:hidden!">{m.otros ? `− ${mxn(m.otros)}` : ""}</td>
+                    <td className="px-2 py-1 !text-right tabular-nums max-sm:hidden!">{m.otros ? `${m.otros > 0 ? "−" : "+"} ${mxn(Math.abs(m.otros))}` : ""}</td>
                     <td className="px-2 py-1 !text-right font-semibold tabular-nums">{mxn(m.cierre)}</td>
                     <td className="px-2 py-1 !text-right tabular-nums max-sm:hidden!">{m.casas}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
-          <p className="mt-2 text-xs text-mute max-sm:hidden">El % de cada mes es sobre lo vencido al empezarlo. «Otros» son cuotas canceladas, marcadas como pagadas sin recibo o con plazo pendiente.</p>
+          <p className="mt-2 text-xs text-mute max-sm:hidden">El % de cada mes es sobre lo vencido al empezarlo. «Otros» son cuotas canceladas, ajustadas, marcadas como pagadas sin recibo o con plazo pendiente.</p>
         </Seccion>
 
         <div className={`grid gap-x-8 ${r.porMes.length > 6 ? "" : "sm:grid-cols-2 print:grid-cols-2"}`}>
@@ -159,7 +167,7 @@ export async function RecuperacionAnualVista({ supabase, condominioId, condomini
           )}
         </Seccion>
 
-        <Seccion titulo={`Casas con adeudo ${cierreTexto}`} nota={`${casasDe(conAdeudo.length)}; ${r.casasDosOMas} ${r.casasDosOMas === 1 ? "debe" : "deben"} dos o más cuotas ordinarias, o una extraordinaria. El total suma solo las casas de esta lista.`}>
+        <Seccion titulo={`Casas con adeudo ${cierreTexto}`} nota={`${casasDe(conAdeudo.length)}; ${r.casasDosOMas} ${r.casasDosOMas === 1 ? "debe" : "deben"} dos o más cuotas ordinarias, o una extraordinaria. El total suma solo las casas de esta lista.${casasDesde}`}>
           {conAdeudo.length === 0 ? (
             <p className="text-sm">Ninguna casa tiene adeudos vencidos.</p>
           ) : (
@@ -203,12 +211,13 @@ export async function RecuperacionAnualVista({ supabase, condominioId, condomini
           )}
         </Seccion>
 
-        <section className="mt-6 break-inside-avoid border-t border-line pt-3 text-xs text-mute print:mt-3 print:pt-2">
+        <section className="mt-6 break-inside-avoid border-t border-line pt-3 text-xs text-mute print:mt-2 print:pt-1.5 print:text-[10.5px] print:leading-snug">
           <h2 className="text-sm font-extrabold">Qué criterio usa</h2>
           <ul className="mt-1 list-disc space-y-0.5 pl-4">
-            <li>Suma los reportes mensuales del año: empieza con lo vencido al iniciar el primer mes y termina con lo vencido al cerrar el último.</li>
+            <li>Suma los meses del año, de lo vencido al iniciar el primero a lo vencido al cerrar el último.</li>
             <li>Está vencida toda cuota que no se pagó completa al terminar su mes de pago. Recuperado son los pagos a cuotas que ya estaban vencidas al empezar el mes en que se pagaron.</li>
-            <li>El % del año es lo recuperado entre lo vencido al inicio más lo que venció después; por eso no es el promedio de los meses.</li>
+            {r.historico && <li>De {soloMes(r.historico.desde)} a {soloMes(r.historico.hasta)}, lo recuperado es lo que bajó lo vencido entre un corte y el siguiente, o los recibos si ya los había.</li>}
+            <li>El % del año es lo recuperado entre lo vencido al inicio más lo que venció después; no es el promedio de los meses.</li>
             <li>Si un pago o una cuota se corrige después, este reporte se recalcula.</li>
           </ul>
           <p className="mt-2">Contiene adeudos por casa: es para la administración de {condominio.nombre}, no para compartir con residentes. Generado por Condomia.</p>

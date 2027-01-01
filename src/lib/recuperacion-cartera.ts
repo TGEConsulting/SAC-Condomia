@@ -295,17 +295,55 @@ export async function cargarRecuperacion(supabase: SupabaseClient, condominioId:
 
 export type CasaAnual = { unidad: string; propietario: string | null; inicio: number; nuevo: number; recuperado: number; cierre: number; mesesConPago: number; meses: number; desde: string | null; situacion: "Al corriente" | "Abonó" | "Sin pago" | "Sin cobro" };
 
+type MesMedido = ReturnType<typeof calcularCartera>;
+/** Mes anterior a Condomia, reconstruido con los cortes de morosidad de entonces. `casas` es null si el corte no trae el detalle. */
+export type MesHistorico = { mes: string; inicio: number | string; nuevo: number | string; recuperado: number | string; recargos: number | string; centavos: number | string; casas: { unidad: string; inicio: number; nuevo: number; recuperado: number }[] | null };
+type MesAnual = Omit<MesMedido, "casasInicio" | "casas"> & { casas: (Omit<MesMedido["casas"][number], "desde"> & { desde: string | null })[]; casasInicio: number | null; ajustes: number; recargosQuitados: number; centavos: number; historico: boolean; porCasa: boolean };
+
+/**
+ * Pone los meses históricos con la forma de los medidos. Cada uno cierra con lo que inicia el siguiente (el último, con el primer mes
+ * medido en Condomia) y lo que no se explica con cuotas nuevas ni pagos queda como ajuste. El fondo de reserva aún no vencía: todo es cuota ordinaria.
+ */
+function unirHistoricos(historicos: MesHistorico[], medidos: MesMedido[]): MesAnual[] {
+  const meses: MesAnual[] = medidos.map((m) => ({ ...m, ajustes: 0, recargosQuitados: 0, centavos: 0, historico: false, porCasa: true }));
+  for (const h of historicos.slice().sort((a, b) => b.mes.localeCompare(a.mes))) {
+    const sig = meses[0];
+    const mes = h.mes.slice(0, 7);
+    // Sin el mes siguiente no hay con qué cerrar: un hueco corta la serie.
+    if (!sig || sumarMeses(mes, 1) !== sig.mes) break;
+    const [inicio, nuevo, recuperado, cierre] = [Number(h.inicio), Number(h.nuevo), Number(h.recuperado), sig.inicio];
+    const detalle = new Map((h.casas ?? []).map((c) => [c.unidad, c]));
+    const despues = new Map(sig.casas.map((c) => [c.unidad, c.inicio]));
+    const casas = [...new Set([...detalle.keys(), ...[...despues].filter(([, monto]) => monto > NADA).map(([u]) => u)])].map((unidad) => {
+      const c = detalle.get(unidad);
+      return { unidad, inicio: c?.inicio ?? 0, nuevo: c?.nuevo ?? 0, recuperado: c?.recuperado ?? 0, cierre: despues.get(unidad) ?? 0, situacion: "Sin cobro" as const, meses: 0, desde: null, dosOMas: false };
+    });
+    meses.unshift({
+      mes, corte: diaAntes(`${sig.mes}-01`), enCurso: false, inicio, nuevo, recuperado, sinRecibo: 0, canceladas: 0, porPlazo: 0, cierre,
+      ajustes: r2(inicio + nuevo - recuperado - cierre), recargosQuitados: Number(h.recargos), centavos: Number(h.centavos), historico: true, porCasa: !!h.casas,
+      porcentaje: inicio > NADA ? (recuperado / inicio) * 100 : null,
+      porVencer: 0, cobrado: { vencido: 0, delMes: 0, antes: 0, total: 0 }, sinIngreso: 0,
+      casas: h.casas ? casas : [], casasInicio: h.casas ? h.casas.filter((c) => c.inicio > NADA).length : null, casasCierre: casas.filter((c) => c.cierre > NADA).length, casasDosOMas: 0,
+      antiguedad: [], antiguedadPorTipo: [], tipos: [{ nombre: NOMBRE_TIPO.ordinaria, inicio, nuevo, recuperado, cierre }], pagos: [],
+    });
+  }
+  return meses;
+}
+
 /**
  * Movimiento de la cartera en un año: suma los meses ya medidos uno por uno, así que cuadra con los reportes mensuales.
  * Empieza con lo vencido al iniciar el primer mes y termina con lo vencido al cerrar el último.
  */
-export function sumarAnio(meses: ReturnType<typeof calcularCartera>[]) {
+export function sumarAnio(meses: MesAnual[]) {
   const primero = meses[0];
   const ultimo = meses[meses.length - 1];
   const suma = (f: (m: (typeof meses)[number]) => number) => r2(meses.reduce((s, m) => s + f(m), 0));
+  // Por casa se empieza en el primer mes que trae ese detalle.
+  const conCasas = meses.slice(meses.findIndex((m) => m.porCasa));
+  const historicos = meses.filter((m) => m.historico);
   const unidades = [...new Set(meses.flatMap((m) => m.casas.map((c) => c.unidad)))].sort(porNumero);
   const casas = unidades.map((unidad) => {
-    const suyas = meses.map((m) => m.casas.find((c) => c.unidad === unidad));
+    const suyas = conCasas.map((m) => m.casas.find((c) => c.unidad === unidad));
     const fin = suyas[suyas.length - 1];
     const recuperado = r2(suyas.reduce((s, c) => s + (c?.recuperado ?? 0), 0));
     const cierre = fin?.cierre ?? 0;
@@ -330,6 +368,14 @@ export function sumarAnio(meses: ReturnType<typeof calcularCartera>[]) {
     sinRecibo: suma((m) => m.sinRecibo),
     canceladas: suma((m) => m.canceladas),
     porPlazo: suma((m) => m.porPlazo),
+    ajustes: suma((m) => m.ajustes),
+    /** De qué se componen los ajustes: recargos que los libros quitaron, centavos redondeados y lo que bajó sin recibo. */
+    recargosQuitados: suma((m) => m.recargosQuitados),
+    centavos: suma((m) => m.centavos),
+    sinExplicar: suma((m) => m.ajustes - m.recargosQuitados - m.centavos),
+    /** Meses tomados de los cortes anteriores a Condomia, y desde cuándo hay detalle de lo cobrado (los medidos). */
+    historico: historicos.length ? { desde: historicos[0].mes, hasta: historicos[historicos.length - 1].mes, medidoDesde: meses.find((m) => !m.historico)?.mes ?? null } : null,
+    casasDesde: conCasas[0].mes,
     cierre: ultimo.cierre,
     sinIngreso: suma((m) => m.sinIngreso),
     cobrado: { vencido: suma((m) => m.cobrado.vencido), delMes: suma((m) => m.cobrado.delMes), antes: suma((m) => m.cobrado.antes), total: suma((m) => m.cobrado.total) },
@@ -346,7 +392,7 @@ export function sumarAnio(meses: ReturnType<typeof calcularCartera>[]) {
       })
       .filter((t) => t.inicio || t.nuevo || t.recuperado || t.cierre),
     pagos: meses.flatMap((m) => m.pagos),
-    porMes: meses.map((m) => ({ clave: m.mes, mes: MESES[Number(m.mes.slice(5, 7)) - 1], inicio: m.inicio, nuevo: m.nuevo, recuperado: m.recuperado, otros: r2(m.sinRecibo + m.canceladas + m.porPlazo), cierre: m.cierre, porcentaje: m.porcentaje, casas: m.casasCierre })),
+    porMes: meses.map((m) => ({ clave: m.mes, mes: MESES[Number(m.mes.slice(5, 7)) - 1], inicio: m.inicio, nuevo: m.nuevo, recuperado: m.recuperado, otros: r2(m.sinRecibo + m.canceladas + m.porPlazo + m.ajustes), historico: m.historico, cierre: m.cierre, porcentaje: m.porcentaje, casas: m.casasCierre })),
   };
 }
 
@@ -355,7 +401,11 @@ export type RecuperacionAnual = NonNullable<Awaited<ReturnType<typeof cargarRecu
 /** Reporte anual de recuperación de cartera. Sin año pedido, el último terminado. Null si no hay un mes que medir. */
 export async function cargarRecuperacionAnual(supabase: SupabaseClient, condominioId: string, pedido: string | null | undefined, acceso: AccesoConvenios) {
   const hoy = hoyISO();
-  const { cuotas, abonos, reglas, propietario } = await leerCartera(supabase, condominioId, acceso);
+  const [{ cuotas, abonos, reglas, propietario }, previos] = await Promise.all([
+    leerCartera(supabase, condominioId, acceso),
+    supabase.from("cartera_historica").select("mes, inicio, nuevo, recuperado, recargos, centavos, casas").eq("condominio_id", condominioId).order("mes"),
+  ]);
+  if (previos.error) throw new Error(`No se pudo leer la cartera: ${previos.error.message}`);
   const actual = hoy.slice(0, 7);
   const primero = primerMes(cuotas);
   if (!primero || primero > actual) return null;
@@ -365,6 +415,8 @@ export async function cargarRecuperacionAnual(supabase: SupabaseClient, condomin
   const anios = [...Array.from({ length: anioActual - anioPrimero }, (_, i) => String(anioActual - 1 - i)), String(anioActual)];
   const anio = pedido && anios.includes(pedido) ? pedido : anios[0];
   const claves = Array.from({ length: 12 }, (_, i) => sumarMeses(`${anio}-01`, i)).filter((m) => m >= primero && m <= actual);
-  const t = sumarAnio(claves.map((m) => calcularCartera(cuotas, abonos, reglas, m, hoy)));
-  return { ...t, anio, anios, hoy, primero, completo: claves.length === 12 && !t.enCurso, casas: t.casas.map((c): CasaAnual => ({ ...c, propietario: propietario.get(c.unidad) ?? null })) };
+  const historicos = ((previos.data ?? []) as MesHistorico[]).filter((h) => h.mes.startsWith(anio) && h.mes.slice(0, 7) < primero);
+  const meses = unirHistoricos(historicos, claves.map((m) => calcularCartera(cuotas, abonos, reglas, m, hoy)));
+  const t = sumarAnio(meses);
+  return { ...t, anio, anios, hoy, primero, completo: meses.length === 12 && !t.enCurso, casas: t.casas.map((c): CasaAnual => ({ ...c, propietario: propietario.get(c.unidad) ?? null })) };
 }

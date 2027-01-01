@@ -163,14 +163,18 @@ export async function libroCartera(r: Recuperacion, marca: Marca): Promise<Buffe
 export async function libroCarteraAnual(r: RecuperacionAnual, marca: Marca): Promise<Buffer> {
   const casas = (n: number) => `${n} ${n === 1 ? "casa" : "casas"}`;
   const cierre = r.enCurso ? "Vencido hoy" : "Vencido al cierre";
-  const alcance = r.desde.endsWith("-01") ? "" : `. Empieza en ${nombreMesLargo(r.desde)}, el primer mes completo en Condomia`;
+  const alcance = r.historico
+    ? `. De ${nombreMesLargo(r.historico.desde)} a ${nombreMesLargo(r.historico.hasta)}, según los cortes de morosidad`
+    : r.desde.endsWith("-01") ? "" : `. Empieza en ${nombreMesLargo(r.desde)}, el primer mes completo en Condomia`;
+  const medido = r.historico?.medidoDesde ? ` desde ${nombreMesLargo(r.historico.medidoDesde)}` : "";
+  const porCasa = (k: "inicio" | "nuevo" | "recuperado" | "cierre") => Math.round(r.casas.reduce((s, c) => s + c[k], 0) * 100) / 100;
   const nota = `Al ${r.corte.split("-").reverse().join("/")}${r.enCurso ? ", año en curso: cifras parciales" : ""}${alcance}`;
   const L = new LibroMarca(marca);
   const T = new Tablero(L, "Cartera anual", {
     titulo: `Recuperación de cartera · Anual ${r.anio}`,
     nota,
     tarjetas: [
-      { rotulo: "Vencido al inicio", valor: r.inicio, formato: DINERO_CORTO, nota: casas(r.casasInicio), color: COLOR.marino },
+      { rotulo: "Vencido al inicio", valor: r.inicio, formato: DINERO_CORTO, nota: r.casasInicio === null ? `al iniciar ${nombreMesLargo(r.desde)}` : casas(r.casasInicio), color: COLOR.marino },
       { rotulo: "Vencido nuevo", valor: r.nuevo, formato: DINERO_CORTO, nota: "sin pagar a tiempo", color: COLOR.naranja },
       { rotulo: "Recuperado", valor: r.recuperado, formato: DINERO_CORTO, nota: "de meses anteriores", color: COLOR.verde },
       { rotulo: "% recuperado", valor: r.porcentaje === null ? "Sin adeudo" : r.porcentaje / 100, formato: "0.0%", nota: "del inicio más lo nuevo", color: COLOR.verde },
@@ -201,33 +205,36 @@ export async function libroCarteraAnual(r: RecuperacionAnual, marca: Marca): Pro
       ["− Marcado como pagado sin recibo", -r.sinRecibo],
       ["− Cuotas canceladas", -r.canceladas],
       ["− Resto del fondo de reserva que aún no vence", -r.porPlazo],
+      ["− Recargos quitados en los libros", -r.recargosQuitados],
+      ["− Diferencias sin recibo", -r.sinExplicar],
+      ["− Ajustes por centavos", -r.centavos],
       [`= ${cierre}`, r.cierre],
       [null, null],
-      ["Cobrado de adeudos de meses anteriores", r.cobrado.vencido],
-      ["Cobrado de cuotas en su mes", r.cobrado.delMes],
-      ["Cobrado por adelantado", r.cobrado.antes],
-      ["Total cobrado de cuotas", r.cobrado.total],
-      ["De lo recuperado, sin ingreso nuevo (saldo a favor o depósito ya registrado)", r.sinIngreso],
+      [`Cobrado de adeudos de meses anteriores${medido}`, r.cobrado.vencido],
+      [`Cobrado de cuotas en su mes${medido}`, r.cobrado.delMes],
+      [`Cobrado por adelantado${medido}`, r.cobrado.antes],
+      [`Total cobrado de cuotas${medido}`, r.cobrado.total],
+      [`De lo recuperado, sin ingreso nuevo (saldo a favor o depósito ya registrado)${medido}`, r.sinIngreso],
       [null, null],
       ...r.tipos.flatMap((t) => [[`${t.nombre}: recuperado`, t.recuperado], [`${t.nombre}: ${cierre.toLowerCase()}`, t.cierre]]),
     ],
   });
   L.hojaTabla("Por casa", {
     titulo: `Movimiento por casa · ${r.anio}`,
-    nota: `${nota}. Contiene nombres y adeudos: es para la administración`,
+    nota: `${nota}${r.casasDesde === r.desde ? "" : `. Por casa, el inicio es el de ${nombreMesLargo(r.casasDesde)}`}. Contiene nombres y adeudos: es para la administración`,
     color: COLOR.rojo,
     columnas: [{ titulo: "Casa", ancho: 10 }, { titulo: "Propietario", ancho: 32 }, dinero("Al inicio"), dinero("Vencido nuevo"), dinero("Recuperado"), { titulo: "Meses con pago", ancho: 15, tipo: "entero" }, dinero(cierre), { titulo: "Meses que debe", ancho: 15, tipo: "entero" }, { titulo: "Debe desde", ancho: 14, tipo: "mes" }, { titulo: "Situación", ancho: 18, tipo: "estado" }],
     filas: r.casas.map((c) => [c.unidad, c.propietario, c.inicio, c.nuevo, c.recuperado, c.mesesConPago || null, c.cierre, c.meses || null, c.desde ? fechaCelda(`${c.desde}-01`) : null, c.situacion]),
-    total: ["Total", casas(r.casas.length), r.inicio, r.nuevo, r.recuperado, null, r.cierre, null, null, null],
+    total: ["Total", casas(r.casas.length), porCasa("inicio"), porCasa("nuevo"), porCasa("recuperado"), null, porCasa("cierre"), null, null, null],
     vacio: "Sin cartera vencida en el año.",
   });
   L.hojaTabla("Pagos recuperados", {
-    titulo: `Pagos de ${r.anio} a cuotas ya vencidas`,
+    titulo: `Pagos de ${r.anio} a cuotas ya vencidas${medido}`,
     nota,
     color: COLOR.verde,
     columnas: [{ titulo: "Fecha", ancho: 13, tipo: "fecha" }, { titulo: "Recibo", ancho: 16 }, { titulo: "Casa", ancho: 10 }, { titulo: "Cuota", ancho: 36 }, { titulo: "Tipo", ancho: 20 }, { titulo: "Meses de atraso", ancho: 16, tipo: "entero" }, { titulo: "Forma de pago", ancho: 18 }, { titulo: "Ingreso nuevo", ancho: 15 }, dinero("Recuperado")],
     filas: r.pagos.map((p) => [fechaCelda(p.fecha), p.folio, p.unidad, p.concepto, p.tipo, p.atraso, METODO[p.metodo] ?? p.metodo, p.sinIngreso ? "No" : "Sí", p.monto]),
-    total: ["Total", `${r.pagos.length} pagos`, null, null, null, null, null, null, r.recuperado],
+    total: ["Total", `${r.pagos.length} pagos`, null, null, null, null, null, null, r.cobrado.vencido],
     vacio: "No hubo pagos de adeudos anteriores.",
   });
   hojaAntiguedad(L, r, nota);
@@ -239,6 +246,7 @@ export async function libroCarteraAnual(r: RecuperacionAnual, marca: Marca): Pro
     columnas: [{ titulo: "Dato", ancho: 26 }, { titulo: "Cómo se calcula", ancho: 90 }],
     filas: [
       ["Periodo", `De ${nombreMesLargo(r.desde)} a ${nombreMesLargo(r.hasta)}. Es la suma de los reportes mensuales.`],
+      ...(r.historico ? [["Meses anteriores a Condomia", `De ${nombreMesLargo(r.historico.desde)} a ${nombreMesLargo(r.historico.hasta)}: lo recuperado es lo que bajó cada cuota vencida entre un corte de morosidad y el siguiente, o los recibos cuando ya los había. El fondo de reserva todavía no vencía.`]] : []),
       ["Vencido", "Toda cuota que no se pagó completa al terminar su mes de pago. Cuenta desde el primer mes, aunque el reglamento llame moroso a quien debe más."],
       ["Recuperado", "Pagos a cuotas que ya estaban vencidas al empezar el mes en que se pagaron."],
       ["% recuperado del año", "Lo recuperado entre lo vencido al inicio más lo que venció después. No es el promedio de los meses."],
