@@ -1,6 +1,7 @@
 import { contextoRol } from "@/lib/contexto";
 import { PanelFinanzas } from "@/app/finanzas/vistas";
 import { Titulo } from "@/app/admin/ui";
+import { Enlace as Link } from "@/app/enlace";
 
 export const metadata = { title: "Reportes financieros · Contador" };
 
@@ -10,7 +11,12 @@ export default async function FinanzasContador({ searchParams }: { searchParams:
   const a = Number(anio);
   return (
     <>
-      <Titulo>Reportes financieros</Titulo>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <Titulo>Reportes financieros</Titulo>
+        <Link href="/contador/estado-cuenta" className="flex min-h-11 items-center border-2 border-navy bg-surface px-4 font-extrabold">
+          Estado de cuenta bancario
+        </Link>
+      </div>
       <div className="space-y-5">
       <PanelFinanzas
         supabase={supabase}

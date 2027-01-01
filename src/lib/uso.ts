@@ -123,6 +123,8 @@ export const PANTALLAS: Record<string, string> = {
 
   "/contador": "Contador: inicio",
   "/contador/cartera": "Contador: recuperación de cartera",
+  "/contador/estado-cuenta": "Contador: estado de cuenta bancario",
+  "/admin/reportes/estado-cuenta": "Estado de cuenta bancario",
   "/contador/cobranza": "Contador: cobranza",
   "/contador/finanzas": "Contador: finanzas",
   "/contador/gastos": "Contador: gastos",
