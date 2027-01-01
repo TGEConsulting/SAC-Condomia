@@ -4,6 +4,8 @@ import { hoyISO } from "@/lib/fechas";
 export type MovimientoCuenta = {
   fecha: string;
   tipo: "pago" | "ingreso" | "gasto" | "devolucion" | "traspaso";
+  /** Tipo de ingreso o de egreso: Cuota ordinaria, Fondo de reserva, Gasto fijo… */
+  clase: string;
   concepto: string;
   detalle: string | null;
   referencia: string | null;
@@ -26,6 +28,9 @@ export type EstadoCuenta = {
   ingresos: number;
   egresos: number;
   saldoFinal: number;
+  /** Total por tipo, de mayor a menor. */
+  porTipoIngreso: { clase: string; monto: number; movimientos: number }[];
+  porTipoEgreso: { clase: string; monto: number; movimientos: number }[];
 };
 
 const SIN = "sin";
@@ -57,7 +62,7 @@ export async function cargarEstadoCuenta(supabase: SupabaseClient, condominioId:
 
   const { data, error } = await supabase.rpc("estado_cuenta_banco", { p_condominio: condominioId, p_cuenta: elegida?.id ?? null, p_mes: `${mes}-01` });
   if (error) throw new Error("No se pudo cargar el estado de cuenta.");
-  const filas = (data ?? []) as { fecha: string; orden: string | null; tipo: string; concepto: string; detalle: string | null; referencia: string | null; ingreso: number | string; egreso: number | string }[];
+  const filas = (data ?? []) as { fecha: string; orden: string | null; tipo: string; clase: string | null; concepto: string; detalle: string | null; referencia: string | null; ingreso: number | string; egreso: number | string }[];
   const saldoInicial = Number(filas.find((f) => f.tipo === "saldo_inicial")?.ingreso ?? 0);
   // En orden cronológico: por fecha y, el mismo día, en el orden en que se registraron.
   const ordenadas = filas.filter((f) => f.tipo !== "saldo_inicial").sort((a, b) => a.fecha.localeCompare(b.fecha) || (a.orden ?? "").localeCompare(b.orden ?? ""));
@@ -66,10 +71,21 @@ export async function cargarEstadoCuenta(supabase: SupabaseClient, condominioId:
     const ingreso = Number(f.ingreso);
     const egreso = Number(f.egreso);
     saldo = Math.round((saldo + ingreso - egreso) * 100) / 100;
-    return { fecha: f.fecha, tipo: f.tipo as MovimientoCuenta["tipo"], concepto: f.concepto, detalle: f.detalle, referencia: f.referencia, ingreso, egreso, saldo };
+    return { fecha: f.fecha, tipo: f.tipo as MovimientoCuenta["tipo"], clase: f.clase ?? "Otro", concepto: f.concepto, detalle: f.detalle, referencia: f.referencia, ingreso, egreso, saldo };
   });
   const ingresos = movimientos.reduce((s, m) => s + m.ingreso, 0);
   const egresos = movimientos.reduce((s, m) => s + m.egreso, 0);
+  const porTipo = (lado: "ingreso" | "egreso") => {
+    const mapa = new Map<string, { clase: string; monto: number; movimientos: number }>();
+    for (const m of movimientos) {
+      if (!m[lado]) continue;
+      const t = mapa.get(m.clase) ?? { clase: m.clase, monto: 0, movimientos: 0 };
+      t.monto += m[lado];
+      t.movimientos++;
+      mapa.set(m.clase, t);
+    }
+    return [...mapa.values()].sort((a, b) => b.monto - a.monto);
+  };
   return {
     cuentas: cuentas.map(({ id, nombre, tipo }) => ({ id, nombre, tipo })),
     cuenta: elegida?.id ?? SIN,
@@ -83,5 +99,7 @@ export async function cargarEstadoCuenta(supabase: SupabaseClient, condominioId:
     ingresos,
     egresos,
     saldoFinal: saldo,
+    porTipoIngreso: porTipo("ingreso"),
+    porTipoEgreso: porTipo("egreso"),
   };
 }

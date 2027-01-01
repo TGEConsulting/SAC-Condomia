@@ -8,7 +8,6 @@ import { EncabezadoDocumento } from "@/app/encabezado-documento";
 import { BotonImprimir } from "../admin/qr";
 import { botonPrimario, botonSecundario, campo } from "../admin/ui";
 
-const TIPO: Record<string, string> = { pago: "Pago", ingreso: "Ingreso", gasto: "Gasto", devolucion: "Devolución", traspaso: "Traspaso" };
 const dia = (iso: string) => fechaCorta(`${iso}T12:00:00`);
 
 /** Estado de cuenta bancario de un mes: cada ingreso y egreso en orden cronológico con su saldo. Para administración, Presidente y contador. */
@@ -82,11 +81,12 @@ export async function EstadoCuentaVista({ supabase, condominioId, condominio, ba
           <p className="rounded-lg border border-line p-4 text-sm">No hubo movimientos en {periodo}.</p>
         ) : (
           <div className="overflow-x-auto" tabIndex={0} role="group" aria-label="Movimientos del mes; se desplaza hacia los lados">
-            <table className="sin-cajas w-full min-w-[720px] text-sm">
+            <table className="sin-cajas w-full min-w-[860px] text-sm">
               <thead>
                 <tr className="bg-[#132c4b] text-xs text-white">
                   <th scope="col" className="px-2 py-1.5 text-left">Fecha</th>
                   <th scope="col" className="px-2 py-1.5 text-left">Concepto</th>
+                  <th scope="col" className="px-2 py-1.5 text-left">Tipo</th>
                   <th scope="col" className="px-2 py-1.5 text-left">Referencia</th>
                   <th scope="col" className="px-2 py-1.5 text-right">Ingreso</th>
                   <th scope="col" className="px-2 py-1.5 text-right">Egreso</th>
@@ -96,7 +96,7 @@ export async function EstadoCuentaVista({ supabase, condominioId, condominio, ba
               <tbody>
                 <tr className="border-b border-line bg-track font-semibold">
                   <td className="px-2 py-1.5 whitespace-nowrap">{dia(`${e.mes}-01`)}</td>
-                  <td className="px-2 py-1.5" colSpan={4}>Saldo inicial</td>
+                  <td className="px-2 py-1.5" colSpan={5}>Saldo inicial</td>
                   <td className="px-2 py-1.5 !text-right tabular-nums">{mxn(e.saldoInicial)}</td>
                 </tr>
                 {e.movimientos.map((m, k) => (
@@ -104,8 +104,9 @@ export async function EstadoCuentaVista({ supabase, condominioId, condominio, ba
                     <td className="px-2 py-1.5 whitespace-nowrap">{dia(m.fecha)}</td>
                     <td className="px-2 py-1.5">
                       <span className="font-semibold">{m.concepto}</span>
-                      <span className="block text-xs text-mute">{[TIPO[m.tipo], m.detalle].filter(Boolean).join(" · ")}</span>
+                      {m.detalle && <span className="block text-xs text-mute">{m.detalle}</span>}
                     </td>
+                    <td className="px-2 py-1.5 text-xs font-semibold">{m.clase}</td>
                     <td className="px-2 py-1.5 text-xs">{m.referencia ?? ""}</td>
                     <td className="px-2 py-1.5 !text-right tabular-nums">{m.ingreso ? mxn(m.ingreso) : ""}</td>
                     <td className="px-2 py-1.5 !text-right tabular-nums text-red">{m.egreso ? mxn(m.egreso) : ""}</td>
@@ -115,13 +116,51 @@ export async function EstadoCuentaVista({ supabase, condominioId, condominio, ba
               </tbody>
               <tfoot>
                 <tr className="border-t-2 border-navy font-extrabold">
-                  <td className="px-2 py-1.5" colSpan={3}>Totales del mes</td>
+                  <td className="px-2 py-1.5" colSpan={4}>Totales del mes</td>
                   <td className="px-2 py-1.5 !text-right tabular-nums">{mxn(e.ingresos)}</td>
                   <td className="px-2 py-1.5 !text-right tabular-nums text-red">{mxn(e.egresos)}</td>
                   <td className="px-2 py-1.5 !text-right tabular-nums">{mxn(e.saldoFinal)}</td>
                 </tr>
               </tfoot>
             </table>
+          </div>
+        )}
+
+        {e.movimientos.length > 0 && (
+          <div className="mt-6 grid gap-x-8 gap-y-4 sm:grid-cols-2 print:grid-cols-2">
+            {([["Ingresos por tipo", e.porTipoIngreso, e.ingresos, ""], ["Egresos por tipo", e.porTipoEgreso, e.egresos, "text-red"]] as const).map(([titulo, filas, total, tono]) => (
+              <section key={titulo} className="break-inside-avoid">
+                <h2 className="mb-2 text-lg">{titulo}</h2>
+                {filas.length === 0 ? (
+                  <p className="text-sm">Ninguno en el mes.</p>
+                ) : (
+                  <table className="sin-cajas w-full text-sm">
+                    <thead>
+                      <tr className="border-b-2 border-navy text-xs text-mute">
+                        <th scope="col" className="px-2 py-1 text-left">Tipo</th>
+                        <th scope="col" className="px-2 py-1 text-right">Movimientos</th>
+                        <th scope="col" className="px-2 py-1 text-right">Monto</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filas.map((f) => (
+                        <tr key={f.clase} className="border-b border-line">
+                          <td className="px-2 py-1.5">{f.clase}</td>
+                          <td className="px-2 py-1.5 !text-right tabular-nums">{f.movimientos}</td>
+                          <td className={`px-2 py-1.5 !text-right tabular-nums ${tono}`}>{mxn(f.monto)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                    <tfoot>
+                      <tr className="border-t-2 border-navy font-extrabold">
+                        <td className="px-2 py-1.5" colSpan={2}>Total</td>
+                        <td className={`px-2 py-1.5 !text-right tabular-nums ${tono}`}>{mxn(total)}</td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                )}
+              </section>
+            ))}
           </div>
         )}
 
