@@ -5,7 +5,7 @@ import { fechaCorta } from "@/lib/fechas";
 import { etiquetaMes, mesAnteriorMx, REPORTES_INCIDENCIAS } from "@/lib/reporte-incidencias";
 import { enviarVistaPrevia, guardarReporte } from "../reportes-acciones";
 import { BotonEnvio } from "../componentes";
-import { Aviso, botonPrimario, campo, Titulo } from "../ui";
+import { Aviso, botonPrimario, botonSecundario, campo, Titulo } from "../ui";
 
 export const metadata = { title: "Reportes mensuales · Administración" };
 
@@ -18,7 +18,7 @@ export default async function Reportes({ searchParams }: { searchParams: Promise
     const valor = d.toISOString().slice(0, 7);
     return { valor, etiqueta: etiquetaMes(`${valor}-01`) };
   });
-  const { data: r } = await supabase.from("reportes_config").select("activo, destinatarios, ultimo_envio").eq("condominio_id", condominioId).maybeSingle();
+  const { data: r } = await supabase.from("reportes_config").select("activo, destinatarios, ultimo_envio, cartera_mes_enviado, cartera_anio_enviado").eq("condominio_id", condominioId).maybeSingle();
 
   return (
     <>
@@ -36,7 +36,14 @@ export default async function Reportes({ searchParams }: { searchParams: Promise
         <p className="mb-3 text-sm text-mute">
           Cuánto se debía al iniciar el mes, cuánto se recuperó, qué venció nuevo y cómo cerró, con antigüedad, casas al corriente y convenios. Es para la administración, el Presidente y el contador; en PDF o Excel.
         </p>
-        <Link href="/admin/reportes/cartera" className={`${botonPrimario} inline-flex items-center`}>Ver recuperación de cartera</Link>
+        <p className="mb-3 text-sm text-mute">
+          El día 2 de cada mes se envía por correo con el cierre del último día del mes anterior, y cada 2 de enero también el reporte anual. Llega a los correos de «Resumen por correo», más abajo, si el envío está activo.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/admin/reportes/cartera" className={`${botonPrimario} inline-flex items-center`}>Ver recuperación de cartera</Link>
+          <Link href="/admin/reportes/cartera/anual" className={`${botonSecundario} inline-flex items-center`}>Ver reporte anual</Link>
+        </div>
+        {r?.cartera_mes_enviado && <p className="mt-3 text-sm text-mute">Último enviado: {etiquetaMes(r.cartera_mes_enviado)}{r.cartera_anio_enviado ? `; anual ${r.cartera_anio_enviado}` : ""}.</p>}
       </section>
       <section className="mb-8 max-w-2xl border-2 border-navy bg-surface p-4">
         <h2 className="mb-1 text-xl">Estado de cuenta bancario</h2>
@@ -53,7 +60,7 @@ export default async function Reportes({ searchParams }: { searchParams: Promise
       <form action={guardarReporte} className="mb-6 max-w-2xl space-y-3 border-2 border-navy bg-surface p-4">
         <label className="flex min-h-11 items-center gap-3 font-semibold">
           <input type="checkbox" name="activo" defaultChecked={r?.activo ?? false} className="size-5 accent-green" />
-          Enviar el resumen cada mes
+          Enviar el resumen y la recuperación de cartera cada mes
         </label>
         <label className="block text-sm font-semibold">
           Correos que lo reciben (separados por coma o espacio)

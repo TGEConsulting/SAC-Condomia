@@ -7,6 +7,7 @@ import { nombreMesLargo } from "@/lib/informe-residentes";
 import { cargarRecuperacion, type EstadoCasa } from "@/lib/recuperacion-cartera";
 import { EncabezadoDocumento } from "@/app/encabezado-documento";
 import { AZUL, Barras, BarrasPorMes, NARANJA, pesos, Seccion, Tarjeta } from "@/app/piezas-informe";
+import { CarteraPorTipo } from "./cartera-por-tipo";
 import { BotonImprimir } from "../admin/qr";
 import { botonPrimario, botonSecundario, campo } from "../admin/ui";
 
@@ -34,6 +35,7 @@ export async function RecuperacionVista({ supabase, condominioId, condominio, ba
   const cambio = r.cierre - r.inicio;
   const alCorriente = r.casas.filter((c) => c.situacion === "Al corriente");
   const conAdeudo = r.casas.filter((c) => c.cierre > 0).sort((a, b) => b.cierre - a.cierre || a.unidad.localeCompare(b.unidad, "es", { numeric: true }));
+  const sumaCasas = (k: "inicio" | "nuevo" | "recuperado" | "cierre") => conAdeudo.reduce((s, c) => s + c[k], 0);
   const cierreTexto = r.enCurso ? "hoy" : "al terminar el mes";
   const movimiento: [string, number, "+" | "-" | "="][] = [
     [`Vencido al iniciar ${periodo.split(" ")[0]}`, r.inicio, "="],
@@ -63,6 +65,7 @@ export async function RecuperacionVista({ supabase, condominioId, condominio, ba
         <div className="flex flex-wrap items-center gap-2">
           <BotonImprimir className={botonPrimario} />
           <a href={`/finanzas/cartera?mes=${r.mes}`} className={`${botonSecundario} inline-flex items-center`}>Descargar Excel</a>
+          <Link href={`${base}/anual`} className={`${botonSecundario} inline-flex items-center`}>Reporte anual</Link>
           <span className="text-sm text-mute">Para uso de la administración. El Excel lleva nombres.</span>
         </div>
       </div>
@@ -126,35 +129,7 @@ export async function RecuperacionVista({ supabase, condominioId, condominio, ba
           </Seccion>
         </div>
 
-        <div className="grid break-inside-avoid gap-x-8 sm:grid-cols-2 print:grid-cols-2">
-          <Seccion titulo="Antigüedad del adeudo" nota="Meses que lleva vencida cada cuota">
-            <Barras filas={r.antiguedad.filter((a) => a.monto > 0).map((a) => ({ nombre: `${a.nombre} (${casasDe(a.casas)})`, monto: a.monto }))} color={ROJO} total={["Total vencido", r.cierre]} />
-          </Seccion>
-          <Seccion titulo="Por tipo de cuota" nota="Lo recuperado y lo que sigue vencido">
-            {r.tipos.length === 0 ? (
-              <p className="text-sm">Sin adeudos.</p>
-            ) : (
-              <table className="sin-cajas w-full text-sm">
-                <thead>
-                  <tr className="border-b-2 border-navy text-xs text-mute">
-                    <th className="px-2 py-1 text-left">Tipo</th>
-                    <th className="px-2 py-1 text-right">Recuperado</th>
-                    <th className="px-2 py-1 text-right">Vencido</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {r.tipos.map((t) => (
-                    <tr key={t.nombre} className="border-b border-line">
-                      <td className="px-2 py-1.5">{t.nombre}</td>
-                      <td className="px-2 py-1.5 !text-right tabular-nums">{mxn(t.recuperado)}</td>
-                      <td className="px-2 py-1.5 !text-right font-semibold tabular-nums">{mxn(t.cierre)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </Seccion>
-        </div>
+        <CarteraPorTipo antiguedad={r.antiguedadPorTipo} tipos={r.tipos} total={r.cierre} corte={cierreTexto} />
 
         <Seccion titulo="Casas que se pusieron al corriente" nota="Debían al iniciar el mes y pagaron todo lo vencido">
           {alCorriente.length === 0 ? (
@@ -168,11 +143,11 @@ export async function RecuperacionVista({ supabase, condominioId, condominio, ba
           )}
         </Seccion>
 
-        <Seccion titulo={`Casas con adeudo ${cierreTexto}`} nota={`${casasDe(conAdeudo.length)}; ${r.casasDosOMas} ${r.casasDosOMas === 1 ? "debe" : "deben"} dos o más cuotas ordinarias, o una extraordinaria`}>
+        <Seccion titulo={`Casas con adeudo ${cierreTexto}`} nota={`${casasDe(conAdeudo.length)}; ${r.casasDosOMas} ${r.casasDosOMas === 1 ? "debe" : "deben"} dos o más cuotas ordinarias, o una extraordinaria. El total suma solo las casas de esta lista.`}>
           {conAdeudo.length === 0 ? (
             <p className="text-sm">Ninguna casa tiene adeudos vencidos.</p>
           ) : (
-            <table className="sin-cajas w-full text-sm">
+            <table className="sin-cajas w-full text-sm max-sm:text-[13px]">
               <thead>
                 <tr className="bg-[#132c4b] text-xs text-white">
                   <th className="px-2 py-1 text-left">Casa</th>
@@ -187,16 +162,27 @@ export async function RecuperacionVista({ supabase, condominioId, condominio, ba
               <tbody>
                 {conAdeudo.map((c) => (
                   <tr key={c.unidad} className="break-inside-avoid border-b border-line">
-                    <td className="px-2 py-1 font-extrabold">{c.unidad}{c.convenio ? " *" : ""}</td>
-                    <td className="px-2 py-1 !text-right tabular-nums max-sm:hidden!">{c.inicio ? mxn(c.inicio) : ""}</td>
-                    <td className="px-2 py-1 !text-right tabular-nums">{c.recuperado ? mxn(c.recuperado) : ""}</td>
-                    <td className="px-2 py-1 !text-right tabular-nums max-sm:hidden!">{c.nuevo ? mxn(c.nuevo) : ""}</td>
-                    <td className="px-2 py-1 !text-right font-semibold tabular-nums">{mxn(c.cierre)}</td>
-                    <td className="px-2 py-1 !text-right tabular-nums max-sm:hidden!">{c.meses}</td>
-                    <td className={`px-2 py-1 font-semibold ${TONO[c.situacion] ?? ""}`}>{c.situacion}</td>
+                    <td className="px-2 py-1 print:py-px font-extrabold">{c.unidad}{c.convenio ? " *" : ""}</td>
+                    <td className="px-2 py-1 print:py-px !text-right tabular-nums max-sm:hidden!">{c.inicio ? mxn(c.inicio) : ""}</td>
+                    <td className="px-2 py-1 print:py-px !text-right tabular-nums">{c.recuperado ? mxn(c.recuperado) : ""}</td>
+                    <td className="px-2 py-1 print:py-px !text-right tabular-nums max-sm:hidden!">{c.nuevo ? mxn(c.nuevo) : ""}</td>
+                    <td className="px-2 py-1 print:py-px !text-right font-semibold tabular-nums">{mxn(c.cierre)}</td>
+                    <td className="px-2 py-1 print:py-px !text-right tabular-nums max-sm:hidden!">{c.meses}</td>
+                    <td className={`px-2 py-1 print:py-px font-semibold sm:whitespace-nowrap ${TONO[c.situacion] ?? ""}`}>{c.situacion}</td>
                   </tr>
                 ))}
               </tbody>
+              <tfoot className="table-row-group">
+                <tr className="border-t-2 border-navy font-extrabold">
+                  <td className="px-2 py-1.5">Total</td>
+                  <td className="px-2 py-1.5 !text-right tabular-nums max-sm:hidden!">{mxn(sumaCasas("inicio"))}</td>
+                  <td className="px-2 py-1.5 !text-right tabular-nums">{mxn(sumaCasas("recuperado"))}</td>
+                  <td className="px-2 py-1.5 !text-right tabular-nums max-sm:hidden!">{mxn(sumaCasas("nuevo"))}</td>
+                  <td className="px-2 py-1.5 !text-right tabular-nums">{mxn(sumaCasas("cierre"))}</td>
+                  <td className="max-sm:hidden!" />
+                  <td />
+                </tr>
+              </tfoot>
             </table>
           )}
           {conAdeudo.some((c) => c.convenio) && <p className="mt-2 text-xs text-mute">* Hoy tiene convenio de pago.</p>}
@@ -243,7 +229,7 @@ export async function RecuperacionVista({ supabase, condominioId, condominio, ba
           )}
         </Seccion>
 
-        <section className="mt-6 break-inside-avoid border-t border-line pt-3 text-xs text-mute">
+        <section className="mt-6 break-inside-avoid border-t border-line pt-3 text-xs text-mute print:mt-3 print:pt-2">
           <h2 className="text-sm font-extrabold">Qué criterio usa</h2>
           <ul className="mt-1 list-disc space-y-0.5 pl-4">
             <li>Está vencida toda cuota que no se pagó completa al terminar su mes de pago: cuenta desde el primer mes, aunque el reglamento llame moroso a quien debe más.</li>

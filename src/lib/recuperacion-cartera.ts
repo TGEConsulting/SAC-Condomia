@@ -140,11 +140,20 @@ export function calcularCartera(cuotas: CuotaCartera[], abonos: AbonoCartera[], 
 
   // Meses de atraso de cada cuota el día siguiente al corte (o hoy, si el mes no ha terminado).
   const referencia = enCurso ? mes : sumarMeses(mes, 1);
-  const antiguedad = ANTIGUEDAD.map(([nombre, hasta], k) => {
-    const desde = k ? ANTIGUEDAD[k - 1][1] + 1 : 0;
-    const suyas = filas.filter((f) => f.cierre > 0 && distancia(f.mesPago, referencia) >= desde && distancia(f.mesPago, referencia) <= hasta);
-    return { nombre, monto: suma("cierre", suyas), casas: new Set(suyas.map((f) => f.c.unidad)).size };
-  });
+  const porAntiguedad = (de: Fila[]) =>
+    ANTIGUEDAD.map(([nombre, hasta], k) => {
+      const desde = k ? ANTIGUEDAD[k - 1][1] + 1 : 0;
+      const suyas = de.filter((f) => distancia(f.mesPago, referencia) >= desde && distancia(f.mesPago, referencia) <= hasta);
+      return { nombre, monto: suma("cierre", suyas), casas: new Set(suyas.map((f) => f.c.unidad)).size };
+    });
+  const conCierre = filas.filter((f) => f.cierre > 0);
+  const antiguedad = porAntiguedad(conCierre);
+  const antiguedadPorTipo = Object.entries(NOMBRE_TIPO)
+    .map(([tipo, nombre]) => {
+      const suyas = conCierre.filter((f) => f.c.tipo === tipo);
+      return { nombre, total: suma("cierre", suyas), casas: new Set(suyas.map((f) => f.c.unidad)).size, rangos: porAntiguedad(suyas).filter((a) => a.monto > 0) };
+    })
+    .filter((t) => t.total > 0);
   const tipos = Object.entries(NOMBRE_TIPO)
     .map(([tipo, nombre]) => {
       const suyas = filas.filter((f) => f.c.tipo === tipo);
@@ -177,6 +186,7 @@ export function calcularCartera(cuotas: CuotaCartera[], abonos: AbonoCartera[], 
     casasCierre: casas.filter((c) => c.cierre > NADA).length,
     casasDosOMas: casas.filter((c) => c.dosOMas).length,
     antiguedad,
+    antiguedadPorTipo,
     tipos,
     pagos,
   };
@@ -194,24 +204,54 @@ async function todas<T>(pedir: (a: number, b: number) => PromiseLike<{ data: unk
   }
 }
 
-export type Recuperacion = NonNullable<Awaited<ReturnType<typeof cargarRecuperacion>>>;
-
 /**
- * Reporte mensual de recuperación de cartera para administración y contador. Devuelve null si todavía no hay un mes que medir.
- * `conConvenios`: el detalle de los convenios registrados solo se lo entrega la base a la administración, no al contador.
+ * Quién pide los convenios: la administración ve el plan de pagos, el contador solo la marca, y el envío automático (sin sesión,
+ * con la llave de servicio) usa su propia función de la base.
  */
-export async function cargarRecuperacion(supabase: SupabaseClient, condominioId: string, pedido: string | null | undefined, conConvenios: boolean) {
-  const hoy = hoyISO();
-  const [cuotas, abonos, reglas, unidades, bloqueos, registrados] = await Promise.all([
+export type AccesoConvenios = boolean | "servicio";
+
+async function leerCartera(supabase: SupabaseClient, condominioId: string, acceso: AccesoConvenios) {
+  const [cuotas, abonos, reglas, unidades, marcas] = await Promise.all([
     todas<CuotaCartera>((a, b) => supabase.from("cuotas").select("id, unidad, concepto, tipo, periodo, vence, monto, recargo, monto_pagado, estado, creado_en, pagada_en, cancelada_en").eq("condominio_id", condominioId).order("id").range(a, b)),
     todas<AbonoCartera>((a, b) => supabase.from("abonos").select("cuota_id, monto, fecha, folio, metodo, sin_ingreso").eq("condominio_id", condominioId).order("id").range(a, b)),
     supabase.from("cobranza_reglas").select("bloqueo_fondo_desde, bloqueo_fondo_segunda_desde, bloqueo_fondo_umbral").eq("condominio_id", condominioId).maybeSingle(),
     supabase.from("unidades").select("numero, propietario").eq("condominio_id", condominioId),
-    supabase.rpc("unidades_bloqueadas", { p_condominio: condominioId }),
-    conConvenios ? supabase.rpc("convenios_lista", { p_condominio: condominioId }) : null,
+    leerConvenios(supabase, condominioId, acceso),
   ]);
-  const falla = reglas.error ?? unidades.error ?? bloqueos.error ?? registrados?.error;
+  const falla = reglas.error ?? unidades.error;
   if (falla) throw new Error(`No se pudo leer la cartera: ${falla.message}`);
+  return {
+    cuotas,
+    abonos,
+    reglas: reglas.data as ReglasFondo,
+    propietario: new Map(((unidades.data ?? []) as { numero: string; propietario: string | null }[]).map((u) => [u.numero, u.propietario])),
+    ...marcas,
+  };
+}
+
+/** Convenios registrados (null: quien consulta no puede ver el detalle) y casas con la marca manual vigente hoy. */
+async function leerConvenios(supabase: SupabaseClient, condominioId: string, acceso: AccesoConvenios): Promise<{ registrados: Convenio[] | null; marcadas: Set<string> }> {
+  if (acceso === "servicio") {
+    const { data, error } = await supabase.rpc("cartera_convenios_servicio", { p_condominio: condominioId });
+    if (error) throw new Error(`No se pudo leer la cartera: ${error.message}`);
+    const x = data as { registrados: Convenio[]; marcadas: string[] };
+    return { registrados: x.registrados, marcadas: new Set(x.marcadas) };
+  }
+  const [bloqueos, registrados] = await Promise.all([supabase.rpc("unidades_bloqueadas", { p_condominio: condominioId }), acceso ? supabase.rpc("convenios_lista", { p_condominio: condominioId }) : null]);
+  const falla = bloqueos.error ?? registrados?.error;
+  if (falla) throw new Error(`No se pudo leer la cartera: ${falla.message}`);
+  return {
+    registrados: registrados ? ((registrados.data ?? []) as Convenio[]) : null,
+    marcadas: new Set(((bloqueos.data ?? []) as { unidad: string; convenio: boolean; convenio_fondo: boolean }[]).filter((b) => b.convenio || b.convenio_fondo).map((b) => b.unidad)),
+  };
+}
+
+export type Recuperacion = NonNullable<Awaited<ReturnType<typeof cargarRecuperacion>>>;
+
+/** Reporte mensual de recuperación de cartera para administración y contador. Devuelve null si todavía no hay un mes que medir. */
+export async function cargarRecuperacion(supabase: SupabaseClient, condominioId: string, pedido: string | null | undefined, acceso: AccesoConvenios) {
+  const hoy = hoyISO();
+  const { cuotas, abonos, reglas, propietario, registrados, marcadas } = await leerCartera(supabase, condominioId, acceso);
 
   const actual = hoy.slice(0, 7);
   const primero = primerMes(cuotas);
@@ -219,14 +259,12 @@ export async function cargarRecuperacion(supabase: SupabaseClient, condominioId:
   // Del más reciente terminado hacia atrás (hasta doce) y al final el mes en curso.
   const meses = [...Array.from({ length: 12 }, (_, i) => sumarMeses(actual, -1 - i)).filter((m) => m >= primero), actual];
   const mes = pedido && meses.includes(pedido) ? pedido : meses[0];
-  const calcular = (m: string) => calcularCartera(cuotas, abonos, reglas.data as ReglasFondo, m, hoy);
+  const calcular = (m: string) => calcularCartera(cuotas, abonos, reglas, m, hoy);
   const r = calcular(mes);
 
-  const propietario = new Map(((unidades.data ?? []) as { numero: string; propietario: string | null }[]).map((u) => [u.numero, u.propietario]));
   // Convenio vigente hoy: el registrado y autorizado, o la marca manual mientras valga.
-  const lista = (registrados?.data ?? []) as Convenio[];
+  const lista = registrados ?? [];
   const autorizados = new Set(lista.filter((c) => c.estado === "autorizado").map((c) => c.unidad));
-  const marcadas = new Set(((bloqueos.data ?? []) as { unidad: string; convenio: boolean; convenio_fondo: boolean }[]).filter((b) => b.convenio || b.convenio_fondo).map((b) => b.unidad));
   const casas = r.casas.map((c) => ({ ...c, propietario: propietario.get(c.unidad) ?? null, convenio: autorizados.has(c.unidad) || marcadas.has(c.unidad) }));
   const conConvenio = casas.filter((c) => c.convenio);
   return {
@@ -253,4 +291,80 @@ export async function cargarRecuperacion(supabase: SupabaseClient, condominioId:
         return { clave: m, mes: MESES[Number(m.slice(5, 7)) - 1], inicio: x.inicio, nuevo: x.nuevo, recuperado: x.recuperado, cierre: x.cierre, porcentaje: x.porcentaje, casas: x.casasCierre };
       }),
   };
+}
+
+export type CasaAnual = { unidad: string; propietario: string | null; inicio: number; nuevo: number; recuperado: number; cierre: number; mesesConPago: number; meses: number; desde: string | null; situacion: "Al corriente" | "Abonó" | "Sin pago" | "Sin cobro" };
+
+/**
+ * Movimiento de la cartera en un año: suma los meses ya medidos uno por uno, así que cuadra con los reportes mensuales.
+ * Empieza con lo vencido al iniciar el primer mes y termina con lo vencido al cerrar el último.
+ */
+export function sumarAnio(meses: ReturnType<typeof calcularCartera>[]) {
+  const primero = meses[0];
+  const ultimo = meses[meses.length - 1];
+  const suma = (f: (m: (typeof meses)[number]) => number) => r2(meses.reduce((s, m) => s + f(m), 0));
+  const unidades = [...new Set(meses.flatMap((m) => m.casas.map((c) => c.unidad)))].sort(porNumero);
+  const casas = unidades.map((unidad) => {
+    const suyas = meses.map((m) => m.casas.find((c) => c.unidad === unidad));
+    const fin = suyas[suyas.length - 1];
+    const recuperado = r2(suyas.reduce((s, c) => s + (c?.recuperado ?? 0), 0));
+    const cierre = fin?.cierre ?? 0;
+    const situacion: CasaAnual["situacion"] = cierre > NADA ? (recuperado > NADA ? "Abonó" : "Sin pago") : recuperado > NADA ? "Al corriente" : "Sin cobro";
+    return { unidad, inicio: suyas[0]?.inicio ?? 0, nuevo: r2(suyas.reduce((s, c) => s + (c?.nuevo ?? 0), 0)), recuperado, cierre, mesesConPago: suyas.filter((c) => c && c.recuperado > NADA).length, meses: fin?.meses ?? 0, desde: fin?.desde ?? null, situacion };
+  });
+  const inicio = primero.inicio;
+  const nuevo = suma((m) => m.nuevo);
+  const recuperado = suma((m) => m.recuperado);
+  const exigible = r2(inicio + nuevo);
+  return {
+    desde: primero.mes,
+    hasta: ultimo.mes,
+    corte: ultimo.corte,
+    enCurso: ultimo.enCurso,
+    inicio,
+    nuevo,
+    recuperado,
+    exigible,
+    /** De todo lo que estuvo vencido en el año (lo del inicio más lo que venció), cuánto se recuperó. */
+    porcentaje: exigible > NADA ? (recuperado / exigible) * 100 : null,
+    sinRecibo: suma((m) => m.sinRecibo),
+    canceladas: suma((m) => m.canceladas),
+    porPlazo: suma((m) => m.porPlazo),
+    cierre: ultimo.cierre,
+    sinIngreso: suma((m) => m.sinIngreso),
+    cobrado: { vencido: suma((m) => m.cobrado.vencido), delMes: suma((m) => m.cobrado.delMes), antes: suma((m) => m.cobrado.antes), total: suma((m) => m.cobrado.total) },
+    casas,
+    casasInicio: primero.casasInicio,
+    casasCierre: ultimo.casasCierre,
+    casasDosOMas: ultimo.casasDosOMas,
+    antiguedad: ultimo.antiguedad,
+    antiguedadPorTipo: ultimo.antiguedadPorTipo,
+    tipos: Object.values(NOMBRE_TIPO)
+      .map((nombre) => {
+        const de = (m: (typeof meses)[number]) => m.tipos.find((t) => t.nombre === nombre);
+        return { nombre, inicio: de(primero)?.inicio ?? 0, nuevo: suma((m) => de(m)?.nuevo ?? 0), recuperado: suma((m) => de(m)?.recuperado ?? 0), cierre: de(ultimo)?.cierre ?? 0 };
+      })
+      .filter((t) => t.inicio || t.nuevo || t.recuperado || t.cierre),
+    pagos: meses.flatMap((m) => m.pagos),
+    porMes: meses.map((m) => ({ clave: m.mes, mes: MESES[Number(m.mes.slice(5, 7)) - 1], inicio: m.inicio, nuevo: m.nuevo, recuperado: m.recuperado, otros: r2(m.sinRecibo + m.canceladas + m.porPlazo), cierre: m.cierre, porcentaje: m.porcentaje, casas: m.casasCierre })),
+  };
+}
+
+export type RecuperacionAnual = NonNullable<Awaited<ReturnType<typeof cargarRecuperacionAnual>>>;
+
+/** Reporte anual de recuperación de cartera. Sin año pedido, el último terminado. Null si no hay un mes que medir. */
+export async function cargarRecuperacionAnual(supabase: SupabaseClient, condominioId: string, pedido: string | null | undefined, acceso: AccesoConvenios) {
+  const hoy = hoyISO();
+  const { cuotas, abonos, reglas, propietario } = await leerCartera(supabase, condominioId, acceso);
+  const actual = hoy.slice(0, 7);
+  const primero = primerMes(cuotas);
+  if (!primero || primero > actual) return null;
+  const anioActual = Number(hoy.slice(0, 4));
+  const anioPrimero = Number(primero.slice(0, 4));
+  // Del último terminado hacia atrás y al final el año en curso.
+  const anios = [...Array.from({ length: anioActual - anioPrimero }, (_, i) => String(anioActual - 1 - i)), String(anioActual)];
+  const anio = pedido && anios.includes(pedido) ? pedido : anios[0];
+  const claves = Array.from({ length: 12 }, (_, i) => sumarMeses(`${anio}-01`, i)).filter((m) => m >= primero && m <= actual);
+  const t = sumarAnio(claves.map((m) => calcularCartera(cuotas, abonos, reglas, m, hoy)));
+  return { ...t, anio, anios, hoy, primero, completo: claves.length === 12 && !t.enCurso, casas: t.casas.map((c): CasaAnual => ({ ...c, propietario: propietario.get(c.unidad) ?? null })) };
 }
