@@ -311,7 +311,7 @@ h1, h2, h3 {
 .papel {
   color-scheme: light;
   --ink: #132c4b; --navy: #132c4b; --surface: #ffffff; --white: #ffffff; --bg: #ffffff; --line: #d9dee7; --track: #eef1f6; --mute: #3b4660;
-  --blue: #1d6fa5; --blue-soft: #e3eef6; --red: #a1260f; --red-soft: #fde3de; --amber: #7a4b00; --amber-soft: #fde9c8;
+  --blue: #1d6fa5; --blue-soft: #e3eef6; --red: #a1260f; --red-soft: #fde3de; --amber: #7a4b00; --amber-soft: #fde9c8; --green-soft: #e7f5ec; --verde-texto: #087a37; --fila-resaltada: #eef1f6;
   color: #132c4b; background: #ffffff;
   -webkit-print-color-adjust: exact; print-color-adjust: exact;
 }
@@ -338,7 +338,8 @@ h1, h2, h3 {
 
 /* Controles nativos (listas, selector de hora, botón de archivo, barras) acordes al tema. */
 :root { color-scheme: light; }
-[data-theme="dark"] { color-scheme: dark; }
+/* Solo en pantalla: al imprimir, el esquema oscuro pinta de negro los márgenes de la hoja. */
+@media screen { [data-theme="dark"] { color-scheme: dark; } }
 
 /*
  * Tema «suave» para los paneles de administración y comité: mantiene los colores de la marca pero con

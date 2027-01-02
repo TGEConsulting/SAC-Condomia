@@ -92,6 +92,7 @@ export const PANTALLAS: Record<string, string> = {
   "/admin/proveedores": "Proveedores",
   "/admin/reportes": "Reportes",
   "/admin/reportes/cartera": "Recuperación de cartera",
+  "/admin/reportes/cartera/anual": "Recuperación de cartera anual",
   "/admin/reportes/residentes": "Informe para residentes",
   "/admin/reservaciones": "Reservaciones",
   "/admin/rondas": "Rondas",
@@ -123,6 +124,9 @@ export const PANTALLAS: Record<string, string> = {
 
   "/contador": "Contador: inicio",
   "/contador/cartera": "Contador: recuperación de cartera",
+  "/contador/cartera/anual": "Contador: recuperación de cartera anual",
+  "/contador/estado-cuenta": "Contador: estado de cuenta bancario",
+  "/admin/reportes/estado-cuenta": "Estado de cuenta bancario",
   "/contador/cobranza": "Contador: cobranza",
   "/contador/finanzas": "Contador: finanzas",
   "/contador/gastos": "Contador: gastos",

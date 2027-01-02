@@ -13,6 +13,14 @@
       "schedule": "0 14 1 * *"
     },
     {
+      "path": "/api/cron/cartera",
+      "schedule": "0 14 2 * *"
+    },
+    {
+      "path": "/api/cron/cartera",
+      "schedule": "0 16 2 * *"
+    },
+    {
       "path": "/api/cron/tags",
       "schedule": "30 12 * * *"
     },
