@@ -209,7 +209,7 @@ export default async function Perfil({
         <DatosDePago supabase={supabase} condominioId={condominioId} unidad={unidad} />
         {ofreceTags && (
           <p className="mt-3 border-t border-line pt-3 text-sm">
-            <span className="font-semibold">¿Necesitas un tag nuevo?</span> Cuesta {ofreceTags}. Súmalo a tu transferencia y elígelo en <a href="#avisar-pago" className="font-semibold underline">Avisar mi pago</a>.
+            <span className="font-semibold">¿Necesitas un tag nuevo?</span> Precio: {ofreceTags}. Súmalo a tu transferencia y elígelo en <a href="#avisar-pago" className="font-semibold underline">Avisar mi pago</a>.
           </p>
         )}
       </Tarjeta>
