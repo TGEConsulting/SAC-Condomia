@@ -2,7 +2,7 @@
 // No comprueba firmas: jamás usarlo fuera de una prueba.
 import http from "node:http";
 import { execFile } from "node:child_process";
-const lit = (v) => v === null || v === undefined ? "null" : typeof v === "object" ? (Array.isArray(v) ? `array[${v.map(lit).join(",")}]::text[]` : lit(JSON.stringify(v)) + "::jsonb") : typeof v === "boolean" ? String(v) : `'${String(v).replace(/'/g, "''")}'`;
+const lit = (v) => v === null || v === undefined ? "null" : typeof v === "object" ? (Array.isArray(v) ? lit(`{${v.map((x) => JSON.stringify(String(x))).join(",")}}`) : lit(JSON.stringify(v)) + "::jsonb") : typeof v === "boolean" ? String(v) : `'${String(v).replace(/'/g, "''")}'`;
 const id = (x) => { if (!/^[a-z_][a-z0-9_]*$/i.test(x)) throw new Error("id " + x); return `"${x}"`; };
 const correr = (sub, rol, sql) => new Promise((ok, mal) => execFile("psql", ["-X", "-q", "-A", "-t", "-v", "ON_ERROR_STOP=1", "-v", "VERBOSITY=verbose", "-c", `begin; set local role ${rol}; set local request.jwt.claim.sub = '${sub ?? ""}'; ${sql}; commit;`], { maxBuffer: 1e8 }, (e, out, err) => {
   if (!e) return ok(out.trim());
