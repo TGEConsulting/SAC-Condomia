@@ -10,6 +10,7 @@ import { AccionesUnidad } from "./acciones-unidad";
 import { EncabezadoDocumento } from "@/app/encabezado-documento";
 import { FilaCorta } from "@/app/renglon";
 import { Renglon, Renglones } from "@/app/renglon";
+import { tagsDeAviso, textoTags } from "@/lib/tags-aviso";
 
 export const metadata = { title: "Estado de cuenta · Unidad · Administración" };
 
@@ -47,7 +48,7 @@ export default async function EstadoDeCuenta({
     supabase.from("unidades").select("cuota_mensual, notas, propietario").eq("condominio_id", condominioId).eq("numero", numero).maybeSingle(),
     supabase.from("saldos_favor").select("monto, aplicado").eq("condominio_id", condominioId).eq("unidad", numero),
     supabase.from("cuentas").select("id, nombre").eq("condominio_id", condominioId).eq("activa", true).eq("recibe_pagos", true).order("nombre"),
-    supabase.from("avisos_pago").select("id, monto, fecha, referencia, nota, comprobante, estado, motivo, abono_folio, creado_en").eq("condominio_id", condominioId).eq("unidad", numero).order("creado_en", { ascending: false }).limit(50),
+    supabase.from("avisos_pago").select("id, monto, fecha, referencia, nota, comprobante, estado, motivo, abono_folio, creado_en, tags_peatonales, tags_vehiculares").eq("condominio_id", condominioId).eq("unidad", numero).order("creado_en", { ascending: false }).limit(50),
   ]);
   const aFavor = (favor ?? []).reduce((t, x) => t + Number(x.monto) - Number(x.aplicado), 0);
   const todas = conVenceEfectivo(cuotasBase) as Cuota[];
@@ -246,6 +247,7 @@ export default async function EstadoDeCuenta({
                     {[a.referencia && `Referencia ${a.referencia}`, a.abono_folio && `folio ${a.abono_folio}`].filter(Boolean).join(" · ") || "Sin referencia"}
                   </p>
                   {a.estado === "rechazado" && a.motivo && <p className="font-semibold text-red">Motivo: {a.motivo}</p>}
+                  {textoTags(tagsDeAviso(a)) && <p>Pide {textoTags(tagsDeAviso(a))}.</p>}
                   {a.nota && <p className="mt-1 break-words">«{a.nota}»</p>}
                   {comprobantes.get(a.id) && (
                     <a href={comprobantes.get(a.id)} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center font-semibold underline">

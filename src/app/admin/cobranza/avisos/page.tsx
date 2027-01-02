@@ -7,6 +7,7 @@ import { BotonConfirmar, BotonEnvio } from "../../componentes";
 import { CamposAviso } from "./monto-aviso";
 import { Aviso, campo, Etiqueta, Titulo } from "../../ui";
 import { Renglon, Renglones } from "@/app/renglon";
+import { preciosDe, tagsDeAviso, textoTags, totalTags } from "@/lib/tags-aviso";
 
 export const metadata = { title: "Avisos de pago de los residentes · Administración" };
 
@@ -17,7 +18,7 @@ export default async function Avisos({ searchParams }: { searchParams: Promise<{
   const [{ data: avisos }, { data: cuentas }] = await Promise.all([
     supabase
       .from("avisos_pago")
-      .select("id, unidad, cuota_id, cuotas, monto, fecha, referencia, nota, comprobante, estado, motivo, abono_folio, aplicado_sin_abono, creado_en")
+      .select("id, unidad, cuota_id, cuotas, monto, fecha, referencia, nota, comprobante, estado, motivo, abono_folio, aplicado_sin_abono, creado_en, tags_peatonales, tags_vehiculares, precio_tag_peatonal, precio_tag_vehicular, tag_cuotas")
       .eq("condominio_id", condominioId)
       .in("estado", resueltos ? ["aprobado", "rechazado"] : ["pendiente"])
       .order("creado_en", { ascending: !resueltos })
@@ -36,6 +37,10 @@ export default async function Avisos({ searchParams }: { searchParams: Promise<{
   const { data: aplicaciones } = resueltos && lista.length ? await supabase.from("avisos_pago_aplicaciones").select("aviso_id, folio").in("aviso_id", lista.map((a) => a.id)).order("creado_en") : { data: [] };
   const foliosDe = new Map<string, string[]>();
   for (const x of aplicaciones ?? []) foliosDe.set(x.aviso_id, [...(foliosDe.get(x.aviso_id) ?? []), x.folio]);
+  // Los tags que sí se registraron al confirmar (pueden ser menos de los pedidos)
+  const idsTags = lista.flatMap((a) => (a.tag_cuotas as string[] | null) ?? []);
+  const { data: cargosTag } = idsTags.length ? await supabase.from("cuotas").select("id, concepto").in("id", idsTags) : { data: [] };
+  const conceptoTag = new Map((cargosTag ?? []).map((c) => [c.id as string, c.concepto as string]));
   const duenio = new Map((propietarios ?? []).map((u) => [u.numero as string, u.propietario as string | null]));
   // Comprobantes: enlaces temporales de 1 hora
   const enlaces = new Map<string, string>();
@@ -75,13 +80,17 @@ export default async function Avisos({ searchParams }: { searchParams: Promise<{
           const suyas = (cuotas ?? []).filter((c) => c.unidad === a.unidad).map((c) => ({ id: c.id as string, concepto: c.concepto as string, saldo: Math.max(0, Number(c.monto) + Number(c.recargo) - Number(c.monto_pagado)) }));
           const marcadas = ((a.cuotas as string[] | null)?.length ? (a.cuotas as string[]) : a.cuota_id ? [a.cuota_id as string] : []);
           const varios = foliosDe.get(a.id) ?? [];
+          const tags = tagsDeAviso(a);
+          const pedido = textoTags(tags);
+          const precios = preciosDe({ peatonal: a.precio_tag_peatonal, vehicular: a.precio_tag_vehicular });
+          const registrados = ((a.tag_cuotas as string[] | null) ?? []).map((id) => conceptoTag.get(id)).filter(Boolean).join(" y ");
           const folios = varios.length > 1 ? `folios ${varios.join(", ")}` : `folio ${a.abono_folio}`;
           return (
             <Renglon
               key={a.id}
               abierto={!resueltos && lista.length === 1}
               titulo={`Unidad ${a.unidad}`}
-              detalle={`Transferencia del ${fechaCorta(`${a.fecha}T12:00:00`)}${enlaces.get(a.id) ? "" : " · sin comprobante"}`}
+              detalle={`Transferencia del ${fechaCorta(`${a.fecha}T12:00:00`)}${enlaces.get(a.id) ? "" : " · sin comprobante"}${pedido ? ` · pide ${pedido}` : ""}`}
               valor={mxn(Number(a.monto))}
               estado={a.estado === "pendiente" ? undefined : <Etiqueta tono={a.estado === "aprobado" ? "verde" : "rojo"}>{a.estado === "aprobado" ? (a.abono_folio ? "Registrado" : "Confirmado") : "Rechazado"}</Etiqueta>}
             >
@@ -92,6 +101,18 @@ export default async function Avisos({ searchParams }: { searchParams: Promise<{
                     {a.referencia ? ` · ref. ${a.referencia}` : ""}
                   </p>
                   {a.nota && <p className="mt-1 text-sm">«{a.nota}»</p>}
+                  {pedido && (
+                    <p className="mt-1 text-sm">
+                      <span className="font-semibold">Pide {pedido}</span> ({mxn(totalTags(tags, precios))}).
+                      {a.estado === "aprobado" && (registrados ? ` Se registró: ${registrados}.` : " No se registró ningún tag.")}
+                      {registrados && (
+                        <>
+                          {" "}
+                          <Link href="/admin/tags" className="font-semibold underline">Dar de alta en Tags de acceso</Link>
+                        </>
+                      )}
+                    </p>
+                  )}
                   {enlaces.get(a.id) ? (
                     <a href={enlaces.get(a.id)} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center text-sm font-semibold underline">
                       Ver comprobante
@@ -120,7 +141,7 @@ export default async function Avisos({ searchParams }: { searchParams: Promise<{
               {a.estado === "pendiente" && (
                 <div className="mt-4 grid gap-4 lg:grid-cols-[2fr_1fr]">
                   <form action={aprobarAviso.bind(null, a.id)} className="grid gap-3 sm:grid-cols-3 sm:items-end">
-                    <CamposAviso cuotas={suyas} marcadas={marcadas} avisado={Number(a.monto)} className={campo} />
+                    <CamposAviso cuotas={suyas} marcadas={marcadas} avisado={Number(a.monto)} tags={tags} precios={precios} className={campo} />
                     <label className="block text-sm font-semibold">
                       Fecha en que se hizo el pago
                       <input name="fecha" type="date" defaultValue={a.fecha} max={hoyISO()} required className={campo} />
