@@ -45,13 +45,14 @@ export async function RecuperacionAnualVista({ supabase, condominioId, condomini
   const altos = q?.casas.filter((c) => c.cierre > ADEUDO_ALTO) ?? [];
   const bajos = q?.casas.filter((c) => c.cierre > 0 && c.cierre <= ADEUDO_ALTO) ?? [];
   const yaNo = q?.casas.filter((c) => !c.cierre) ?? [];
+  const conDescuento = q?.casas.filter((c) => c.descuento > 0) ?? [];
   const cuatrimestre = q
     ? [
         { titulo: `Último cuatrimestre · Deben más de ${pesos(ADEUDO_ALTO)}`, nota: `${casasDe(altos.length)}. Acumulado de ${soloMes(q.desde)} a ${nombreMesLargo(q.hasta)}.`, casas: altos, columnas, debe: true, total: null },
         { titulo: `Último cuatrimestre · Deben hasta ${pesos(ADEUDO_ALTO)}`, nota: `${casasDe(bajos.length)}. Si bajó sin pago, fue por ajustes o cancelaciones.`, casas: bajos, columnas, debe: true, total: null },
         {
-          titulo: "Último cuatrimestre · Ya no deben", nota: `${casasDe(yaNo.length)}. Tuvieron adeudo en esos meses y cerraron en cero, por pago, ajuste o cancelación.`, casas: yaNo, columnas: columnas.filter((x) => x.k !== "cierre"), debe: false,
-          total: `Entre las tres tablas: ${casasDe(q.casas.length)}, ${mxn(q.casas.reduce((s, c) => s + c.recuperado, 0))} recuperados y ${mxn(q.casas.reduce((s, c) => s + c.cierre, 0))} vencidos.`,
+          titulo: "Último cuatrimestre · Ya no deben", nota: `${casasDe(yaNo.length)}. Tuvieron adeudo en esos meses y cerraron en cero, por pago, descuento, ajuste o cancelación.`, casas: yaNo, columnas: columnas.filter((x) => x.k !== "cierre"), debe: false,
+          total: `Entre las tres tablas: ${casasDe(q.casas.length)}, ${mxn(q.casas.reduce((s, c) => s + c.recuperado, 0))} recuperados y ${mxn(q.casas.reduce((s, c) => s + c.cierre, 0))} vencidos.${conDescuento.length ? ` Descuentos por convenio, aparte de lo recuperado: ${conDescuento.map((c) => `casa ${c.unidad}, ${mxn(c.descuento)}`).join("; ")}.` : ""}`,
         },
       ]
     : [];
@@ -64,6 +65,7 @@ export async function RecuperacionAnualVista({ supabase, condominioId, condomini
     [`Vencido al iniciar ${nombreMesLargo(r.desde)}`, r.inicio, "="],
     ["Vencido nuevo en el periodo", r.nuevo, "+"],
     ["Recuperado en el periodo", r.recuperado, "-"],
+    ...(r.descuentos ? [["Descuentos por convenio", r.descuentos, "-"] as [string, number, "-"]] : []),
     ...(r.sinRecibo ? [["Marcado como pagado sin recibo", r.sinRecibo, "-"] as [string, number, "-"]] : []),
     ...(r.canceladas ? [["Cuotas canceladas", r.canceladas, "-"] as [string, number, "-"]] : []),
     ...(r.porPlazo ? [["Resto del fondo de reserva que aún no vencía", r.porPlazo, "-"] as [string, number, "-"]] : []),
@@ -160,7 +162,7 @@ export async function RecuperacionAnualVista({ supabase, condominioId, condomini
                 ))}
               </tbody>
             </table>
-          <p className="mt-2 text-xs text-mute max-sm:hidden">El % de cada mes es sobre lo vencido al empezarlo. «Otros» son cuotas canceladas, ajustadas, marcadas como pagadas sin recibo o con plazo pendiente.</p>
+          <p className="mt-2 text-xs text-mute max-sm:hidden">El % de cada mes es sobre lo vencido al empezarlo. «Otros» son descuentos por convenio y cuotas canceladas, ajustadas, marcadas como pagadas sin recibo o con plazo pendiente.</p>
         </Seccion>
 
         <div className={`grid gap-x-8 ${r.porMes.length > 6 ? "" : "sm:grid-cols-2 print:grid-cols-2"}`}>
@@ -285,6 +287,7 @@ export async function RecuperacionAnualVista({ supabase, condominioId, condomini
             <li>Suma los meses del año, de lo vencido al iniciar el primero a lo vencido al cerrar el último.</li>
             <li>Está vencida toda cuota que no se pagó completa al terminar su mes de pago. Recuperado son los pagos a cuotas que ya estaban vencidas al empezar el mes en que se pagaron.</li>
             {r.historico && <li>De {soloMes(r.historico.desde)} a {soloMes(r.historico.hasta)}, lo recuperado es lo que bajó lo vencido entre un corte y el siguiente, o los recibos si ya los había.</li>}
+            {r.descuentos > 0 && <li>Los descuentos por convenio bajan la cartera sin que entre dinero: no cuentan como recuperado ni como cobrado. Tuvieron fecha límite y ya no se otorgan.</li>}
             <li>El % del año es lo recuperado entre lo vencido al inicio más lo que venció después; no es el promedio de los meses.</li>
             <li>Si un pago o una cuota se corrige después, este reporte se recalcula.</li>
           </ul>

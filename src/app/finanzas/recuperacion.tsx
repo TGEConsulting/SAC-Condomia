@@ -41,6 +41,7 @@ export async function RecuperacionVista({ supabase, condominioId, condominio, ba
     [`Vencido al iniciar ${periodo.split(" ")[0]}`, r.inicio, "="],
     ["Vencido nuevo en el mes", r.nuevo, "+"],
     ["Recuperado en el mes", r.recuperado, "-"],
+    ...(r.descuentos ? [["Descuentos por convenio", r.descuentos, "-"] as [string, number, "-"]] : []),
     ...(r.sinRecibo ? [["Marcado como pagado sin recibo", r.sinRecibo, "-"] as [string, number, "-"]] : []),
     ...(r.canceladas ? [["Cuotas canceladas", r.canceladas, "-"] as [string, number, "-"]] : []),
     ...(r.porPlazo ? [["Resto del fondo de reserva que aún no vence", r.porPlazo, "-"] as [string, number, "-"]] : []),
@@ -234,6 +235,7 @@ export async function RecuperacionVista({ supabase, condominioId, condominio, ba
           <ul className="mt-1 list-disc space-y-0.5 pl-4">
             <li>Está vencida toda cuota que no se pagó completa al terminar su mes de pago: cuenta desde el primer mes, aunque el reglamento llame moroso a quien debe más.</li>
             <li>Recuperado son los pagos del mes a cuotas que ya estaban vencidas al empezarlo. El pago de la cuota del propio mes va aparte.</li>
+            {r.descuentos > 0 && <li>Los descuentos por convenio bajan la cartera sin que entre dinero: no cuentan como recuperado ni como cobrado. Tuvieron fecha límite y ya no se otorgan.</li>}
             <li>El recargo se cuenta junto con su cuota desde que venció, porque Condomia no guarda el día en que se aplicó.</li>
             <li>Si un pago o una cuota de un mes pasado se corrige después, este reporte se recalcula.</li>
           </ul>

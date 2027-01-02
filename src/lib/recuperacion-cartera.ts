@@ -18,11 +18,13 @@ export type CuotaCartera = {
   pagada_en: string | null;
   cancelada_en: string | null;
 };
-export type AbonoCartera = { cuota_id: string; monto: number | string; fecha: string; folio: string; metodo: string; sin_ingreso: boolean };
+export type AbonoCartera = { cuota_id: string; monto: number | string; fecha: string; folio: string; metodo: string; sin_ingreso: boolean; nota: string | null };
 export type ReglasFondo = { bloqueo_fondo_desde: string | null; bloqueo_fondo_segunda_desde: string | null; bloqueo_fondo_umbral: number | string } | null;
 export type EstadoCasa = "Al corriente" | "Pagó lo anterior" | "Abonó" | "Sin pago" | "Nueva" | "Sin cobro";
 
 const NADA = 0.009;
+/** Recibo que solo aplica el descuento de un convenio: baja el adeudo sin que entre dinero. Se reconoce por su nota. */
+const esDescuento = (a: AbonoCartera) => a.sin_ingreso && /^(descuento por )?convenio$/i.test((a.nota ?? "").trim());
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const FECHA_MX = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" });
 const diaMx = (iso: string) => FECHA_MX.format(new Date(iso));
@@ -75,7 +77,7 @@ export function primerMes(cuotas: Pick<CuotaCartera, "creado_en">[]): string | n
  * Movimiento de la cartera vencida en un mes. Está vencido lo que no se pagó completo al terminar su mes de pago (igual que en
  * Morosidad); el recargo cuenta junto con su cuota. Lo recuperado son los pagos del mes a cuotas que ya estaban vencidas al empezarlo.
  *
- *   inicio + nuevo - recuperado - sinRecibo - canceladas - porPlazo = cierre
+ *   inicio + nuevo - recuperado - descuentos - sinRecibo - canceladas - porPlazo = cierre
  */
 export function calcularCartera(cuotas: CuotaCartera[], abonos: AbonoCartera[], reglas: ReglasFondo, mes: string, hoy: string) {
   const inicioMes = `${mes}-01`;
@@ -84,7 +86,7 @@ export function calcularCartera(cuotas: CuotaCartera[], abonos: AbonoCartera[], 
   const deCuota = new Map<string, AbonoCartera[]>();
   for (const a of abonos) deCuota.set(a.cuota_id, [...(deCuota.get(a.cuota_id) ?? []), a]);
 
-  type Fila = { c: CuotaCartera; inicio: number; nuevo: number; recuperado: number; sinRecibo: number; cancelada: number; porPlazo: number; cierre: number; mesPago: string; pagos: { a: AbonoCartera; monto: number }[] };
+  type Fila = { c: CuotaCartera; inicio: number; nuevo: number; recuperado: number; descuento: number; sinRecibo: number; cancelada: number; porPlazo: number; cierre: number; mesPago: string; pagos: { a: AbonoCartera; monto: number }[]; rebajas: { a: AbonoCartera; monto: number }[] };
   const filas: Fila[] = [];
   let cobradoVencido = 0, cobradoMes = 0, cobradoAntes = 0, porVencer = 0;
 
@@ -110,10 +112,13 @@ export function calcularCartera(cuotas: CuotaCartera[], abonos: AbonoCartera[], 
     if (enCurso && saldoFin > NADA && mesFin === mes) porVencer += saldoFin;
 
     const delMes = lista.filter((a) => a.fecha >= inicioMes && a.fecha <= finMes);
-    const abonado = r2(delMes.reduce((s, a) => s + Number(a.monto), 0));
+    const [conDinero, conDescuento] = [delMes.filter((a) => !esDescuento(a)), delMes.filter(esDescuento)];
+    const sumar = (de: AbonoCartera[]) => r2(de.reduce((s, a) => s + Number(a.monto), 0));
+    const abonado = sumar(conDinero);
     const sinRecibo = inicio && marcada && marcada >= inicioMes && marcada <= finMes ? inicio : 0;
     const recuperado = inicio && !sinRecibo ? Math.min(inicio, abonado) : 0;
-    const cancelada = inicio && canceladaYa ? r2(inicio - recuperado - sinRecibo) : 0;
+    const descuento = inicio && !sinRecibo ? r2(Math.min(inicio - recuperado, sumar(conDescuento))) : 0;
+    const cancelada = inicio && canceladaYa ? r2(inicio - recuperado - descuento - sinRecibo) : 0;
     const porPlazo = inicio && !cancelada && !cierre && saldoFin > NADA ? saldoFin : 0;
     const nuevo = inicio ? 0 : cierre;
 
@@ -122,21 +127,23 @@ export function calcularCartera(cuotas: CuotaCartera[], abonos: AbonoCartera[], 
     else cobradoMes += abonado - recuperado;
 
     if (inicio || nuevo) {
-      let falta = recuperado;
-      const pagos = delMes
-        .slice()
-        .sort((a, b) => a.fecha.localeCompare(b.fecha) || a.folio.localeCompare(b.folio))
-        .map((a) => {
-          const monto = r2(Math.min(falta, Number(a.monto)));
-          falta = r2(falta - monto);
-          return { a, monto };
-        })
-        .filter((p) => p.monto > NADA);
-      filas.push({ c, inicio, nuevo, recuperado, sinRecibo, cancelada, porPlazo, cierre, mesPago: inicio ? mesIni : mesFin, pagos });
+      const repartir = (de: AbonoCartera[], tope: number) => {
+        let falta = tope;
+        return de
+          .slice()
+          .sort((a, b) => a.fecha.localeCompare(b.fecha) || a.folio.localeCompare(b.folio))
+          .map((a) => {
+            const monto = r2(Math.min(falta, Number(a.monto)));
+            falta = r2(falta - monto);
+            return { a, monto };
+          })
+          .filter((p) => p.monto > NADA);
+      };
+      filas.push({ c, inicio, nuevo, recuperado, descuento, pagos: repartir(conDinero, recuperado), rebajas: repartir(conDescuento, descuento), sinRecibo, cancelada, porPlazo, cierre, mesPago: inicio ? mesIni : mesFin });
     }
   }
 
-  const suma = (k: "inicio" | "nuevo" | "recuperado" | "sinRecibo" | "cancelada" | "porPlazo" | "cierre", de = filas) => r2(de.reduce((s, f) => s + f[k], 0));
+  const suma = (k: "inicio" | "nuevo" | "recuperado" | "descuento" | "sinRecibo" | "cancelada" | "porPlazo" | "cierre", de = filas) => r2(de.reduce((s, f) => s + f[k], 0));
   const casas = [...new Set(filas.map((f) => f.c.unidad))].sort(porNumero).map((unidad) => {
     const suyas = filas.filter((f) => f.c.unidad === unidad);
     const [inicio, nuevo, recuperado, cierre] = [suma("inicio", suyas), suma("nuevo", suyas), suma("recuperado", suyas), suma("cierre", suyas)];
@@ -149,7 +156,7 @@ export function calcularCartera(cuotas: CuotaCartera[], abonos: AbonoCartera[], 
       return { inicio: suma("inicio", de), nuevo: suma("nuevo", de), recuperado: suma("recuperado", de), cierre: suma("cierre", de) };
     });
     const ordinarias = new Set(abiertas.filter((f) => f.c.tipo === "ordinaria").map((f) => f.mesPago)).size;
-    return { unidad, inicio, nuevo, recuperado, cierre, grupos, situacion, meses: meses.size, desde: [...meses].sort()[0] ?? null, dosOMas: ordinarias >= 2 || abiertas.some((f) => f.c.tipo === "extraordinaria") };
+    return { unidad, inicio, nuevo, recuperado, descuento: suma("descuento", suyas), cierre, grupos, situacion, meses: meses.size, desde: [...meses].sort()[0] ?? null, dosOMas: ordinarias >= 2 || abiertas.some((f) => f.c.tipo === "extraordinaria") };
   });
 
   // Meses de atraso de cada cuota el día siguiente al corte (o hoy, si el mes no ha terminado).
@@ -178,6 +185,10 @@ export function calcularCartera(cuotas: CuotaCartera[], abonos: AbonoCartera[], 
     .flatMap((f) => f.pagos.map((p) => ({ fecha: p.a.fecha, folio: p.a.folio, unidad: f.c.unidad, concepto: f.c.concepto, tipo: NOMBRE_TIPO[f.c.tipo] ?? f.c.tipo, atraso: Math.max(1, distancia(f.mesPago, p.a.fecha.slice(0, 7))), metodo: p.a.metodo, sinIngreso: p.a.sin_ingreso, monto: p.monto })))
     .sort((a, b) => a.fecha.localeCompare(b.fecha) || porNumero(a.unidad, b.unidad) || a.folio.localeCompare(b.folio));
 
+  const descuentosDetalle = filas
+    .flatMap((f) => f.rebajas.map((p) => ({ fecha: p.a.fecha, folio: p.a.folio, unidad: f.c.unidad, concepto: f.c.concepto, tipo: NOMBRE_TIPO[f.c.tipo] ?? f.c.tipo, monto: p.monto })))
+    .sort((a, b) => a.fecha.localeCompare(b.fecha) || porNumero(a.unidad, b.unidad) || a.folio.localeCompare(b.folio));
+
   const inicio = suma("inicio");
   const recuperado = suma("recuperado");
   return {
@@ -187,6 +198,9 @@ export function calcularCartera(cuotas: CuotaCartera[], abonos: AbonoCartera[], 
     inicio,
     nuevo: suma("nuevo"),
     recuperado,
+    /** Lo que se perdonó por convenio a cuotas ya vencidas: baja la cartera, pero no es dinero recuperado. */
+    descuentos: suma("descuento"),
+    descuentosDetalle,
     sinRecibo: suma("sinRecibo"),
     canceladas: suma("cancelada"),
     porPlazo: suma("porPlazo"),
@@ -227,7 +241,7 @@ export type AccesoConvenios = boolean | "servicio";
 async function leerCartera(supabase: SupabaseClient, condominioId: string, acceso: AccesoConvenios) {
   const [cuotas, abonos, reglas, unidades, marcas] = await Promise.all([
     todas<CuotaCartera>((a, b) => supabase.from("cuotas").select("id, unidad, concepto, tipo, periodo, vence, monto, recargo, monto_pagado, estado, creado_en, pagada_en, cancelada_en").eq("condominio_id", condominioId).order("id").range(a, b)),
-    todas<AbonoCartera>((a, b) => supabase.from("abonos").select("cuota_id, monto, fecha, folio, metodo, sin_ingreso").eq("condominio_id", condominioId).order("id").range(a, b)),
+    todas<AbonoCartera>((a, b) => supabase.from("abonos").select("cuota_id, monto, fecha, folio, metodo, sin_ingreso, nota").eq("condominio_id", condominioId).order("id").range(a, b)),
     supabase.from("cobranza_reglas").select("bloqueo_fondo_desde, bloqueo_fondo_segunda_desde, bloqueo_fondo_umbral").eq("condominio_id", condominioId).maybeSingle(),
     supabase.from("unidades").select("numero, propietario").eq("condominio_id", condominioId),
     leerConvenios(supabase, condominioId, acceso),
@@ -307,7 +321,7 @@ export async function cargarRecuperacion(supabase: SupabaseClient, condominioId:
   };
 }
 
-export type CasaAnual = { unidad: string; propietario: string | null; inicio: number; nuevo: number; recuperado: number; cierre: number; grupos: PorGrupo; mesesConPago: number; meses: number; desde: string | null; situacion: "Al corriente" | "Abonó" | "Sin pago" | "Sin cobro" };
+export type CasaAnual = { unidad: string; propietario: string | null; inicio: number; nuevo: number; recuperado: number; descuento: number; cierre: number; grupos: PorGrupo; mesesConPago: number; meses: number; desde: string | null; situacion: "Al corriente" | "Abonó" | "Sin pago" | "Sin cobro" };
 
 type MesMedido = ReturnType<typeof calcularCartera>;
 /** Mes anterior a Condomia, reconstruido con los cortes de morosidad de entonces. `casas` es null si el corte no trae el detalle. */
@@ -331,10 +345,10 @@ function unirHistoricos(historicos: MesHistorico[], medidos: MesMedido[]): MesAn
     const casas = [...new Set([...detalle.keys(), ...[...despues].filter(([, monto]) => monto > NADA).map(([u]) => u)])].map((unidad) => {
       const c = detalle.get(unidad);
       const montos = { inicio: c?.inicio ?? 0, nuevo: c?.nuevo ?? 0, recuperado: c?.recuperado ?? 0, cierre: despues.get(unidad) ?? 0 };
-      return { unidad, ...montos, grupos: { ordinaria: montos, fondo: CERO, otros: CERO }, situacion: "Sin cobro" as const, meses: 0, desde: null, dosOMas: false };
+      return { unidad, ...montos, descuento: 0, grupos: { ordinaria: montos, fondo: CERO, otros: CERO }, situacion: "Sin cobro" as const, meses: 0, desde: null, dosOMas: false };
     });
     meses.unshift({
-      mes, corte: diaAntes(`${sig.mes}-01`), enCurso: false, inicio, nuevo, recuperado, sinRecibo: 0, canceladas: 0, porPlazo: 0, cierre,
+      mes, corte: diaAntes(`${sig.mes}-01`), enCurso: false, inicio, nuevo, recuperado, descuentos: 0, descuentosDetalle: [], sinRecibo: 0, canceladas: 0, porPlazo: 0, cierre,
       ajustes: r2(inicio + nuevo - recuperado - cierre), recargosQuitados: Number(h.recargos), centavos: Number(h.centavos), historico: true, porCasa: !!h.casas,
       porcentaje: inicio > NADA ? (recuperado / inicio) * 100 : null,
       porVencer: 0, cobrado: { vencido: 0, delMes: 0, antes: 0, total: 0 }, sinIngreso: 0,
@@ -363,7 +377,7 @@ export function sumarAnio(meses: MesAnual[]) {
     const recuperado = r2(suyas.reduce((s, c) => s + (c?.recuperado ?? 0), 0));
     const cierre = fin?.cierre ?? 0;
     const situacion: CasaAnual["situacion"] = cierre > NADA ? (recuperado > NADA ? "Abonó" : "Sin pago") : recuperado > NADA ? "Al corriente" : "Sin cobro";
-    return { unidad, inicio: suyas[0]?.inicio ?? 0, nuevo: r2(suyas.reduce((s, c) => s + (c?.nuevo ?? 0), 0)), recuperado, cierre, mesesConPago: suyas.filter((c) => c && c.recuperado > NADA).length, meses: fin?.meses ?? 0, desde: fin?.desde ?? null, situacion,
+    return { unidad, inicio: suyas[0]?.inicio ?? 0, nuevo: r2(suyas.reduce((s, c) => s + (c?.nuevo ?? 0), 0)), recuperado, descuento: r2(suyas.reduce((s, c) => s + (c?.descuento ?? 0), 0)), cierre, mesesConPago: suyas.filter((c) => c && c.recuperado > NADA).length, meses: fin?.meses ?? 0, desde: fin?.desde ?? null, situacion,
       grupos: porGrupo((g) => ({ inicio: suyas[0]?.grupos[g].inicio ?? 0, nuevo: r2(suyas.reduce((s, c) => s + (c?.grupos[g].nuevo ?? 0), 0)), recuperado: r2(suyas.reduce((s, c) => s + (c?.grupos[g].recuperado ?? 0), 0)), cierre: fin?.grupos[g].cierre ?? 0 })) };
   });
   const casas = sumarCasas(conCasas);
@@ -383,6 +397,8 @@ export function sumarAnio(meses: MesAnual[]) {
     exigible,
     /** De todo lo que estuvo vencido en el año (lo del inicio más lo que venció), cuánto se recuperó. */
     porcentaje: exigible > NADA ? (recuperado / exigible) * 100 : null,
+    descuentos: suma((m) => m.descuentos),
+    descuentosDetalle: meses.flatMap((m) => m.descuentosDetalle),
     sinRecibo: suma((m) => m.sinRecibo),
     canceladas: suma((m) => m.canceladas),
     porPlazo: suma((m) => m.porPlazo),
@@ -412,7 +428,7 @@ export function sumarAnio(meses: MesAnual[]) {
       })
       .filter((t) => t.inicio || t.nuevo || t.recuperado || t.cierre),
     pagos: meses.flatMap((m) => m.pagos),
-    porMes: meses.map((m) => ({ clave: m.mes, mes: MESES[Number(m.mes.slice(5, 7)) - 1], inicio: m.inicio, nuevo: m.nuevo, recuperado: m.recuperado, otros: r2(m.sinRecibo + m.canceladas + m.porPlazo + m.ajustes), historico: m.historico, tipos: m.tipos, cierre: m.cierre, porcentaje: m.porcentaje, casas: m.casasCierre })),
+    porMes: meses.map((m) => ({ clave: m.mes, mes: MESES[Number(m.mes.slice(5, 7)) - 1], inicio: m.inicio, nuevo: m.nuevo, recuperado: m.recuperado, otros: r2(m.descuentos + m.sinRecibo + m.canceladas + m.porPlazo + m.ajustes), historico: m.historico, tipos: m.tipos, cierre: m.cierre, porcentaje: m.porcentaje, casas: m.casasCierre })),
   };
 }
 

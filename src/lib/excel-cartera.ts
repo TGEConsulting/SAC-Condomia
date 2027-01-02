@@ -73,6 +73,7 @@ export async function libroCartera(r: Recuperacion, marca: Marca): Promise<Buffe
       ["Cartera vencida al iniciar el mes", r.inicio],
       ["+ Cuotas que terminaron su mes sin pagarse", r.nuevo],
       ["− Recuperado en el mes", -r.recuperado],
+      ["− Descuentos por convenio", -r.descuentos],
       ["− Marcado como pagado sin recibo", -r.sinRecibo],
       ["− Cuotas canceladas", -r.canceladas],
       ["− Resto del fondo de reserva que aún no vence", -r.porPlazo],
@@ -105,6 +106,15 @@ export async function libroCartera(r: Recuperacion, marca: Marca): Promise<Buffe
     total: ["Total", `${r.pagos.length} pagos`, null, null, null, null, null, null, r.recuperado],
     vacio: "No hubo pagos de adeudos anteriores.",
   });
+  if (r.descuentosDetalle.length)
+    L.hojaTabla("Descuentos convenio", {
+      titulo: "Descuentos por convenio",
+      nota: "Bajan la cartera sin que entre dinero: no cuentan como recuperado. Tuvieron fecha límite y ya no se otorgan",
+      color: COLOR.violeta,
+      columnas: [{ titulo: "Fecha", ancho: 13, tipo: "fecha" }, { titulo: "Recibo", ancho: 16 }, { titulo: "Casa", ancho: 10 }, { titulo: "Cuota", ancho: 48 }, { titulo: "Tipo", ancho: 20 }, dinero("Descuento")],
+      filas: r.descuentosDetalle.map((p) => [fechaCelda(p.fecha), p.folio, p.unidad, p.concepto, p.tipo, p.monto]),
+      total: ["Total", `${r.descuentosDetalle.length} recibos`, null, null, null, r.descuentos],
+    });
   hojaAntiguedad(L, r, nota);
   if (r.convenios.registrados?.length)
     L.hojaTabla("Convenios", {
@@ -202,6 +212,7 @@ export async function libroCarteraAnual(r: RecuperacionAnual, marca: Marca): Pro
       [`Cartera vencida al iniciar ${nombreMesLargo(r.desde)}`, r.inicio],
       ["+ Cuotas que terminaron su mes sin pagarse", r.nuevo],
       ["− Recuperado", -r.recuperado],
+      ["− Descuentos por convenio", -r.descuentos],
       ["− Marcado como pagado sin recibo", -r.sinRecibo],
       ["− Cuotas canceladas", -r.canceladas],
       ["− Resto del fondo de reserva que aún no vence", -r.porPlazo],
@@ -223,9 +234,9 @@ export async function libroCarteraAnual(r: RecuperacionAnual, marca: Marca): Pro
     titulo: `Movimiento por casa · ${r.anio}`,
     nota: `${nota}${r.casasDesde === r.desde ? "" : `. Por casa, el inicio es el de ${nombreMesLargo(r.casasDesde)}`}. Contiene nombres y adeudos: es para la administración`,
     color: COLOR.rojo,
-    columnas: [{ titulo: "Casa", ancho: 10 }, { titulo: "Propietario", ancho: 32 }, dinero("Al inicio"), dinero("Vencido nuevo"), dinero("Recuperado"), { titulo: "Meses con pago", ancho: 15, tipo: "entero" }, dinero(cierre), { titulo: "Meses que debe", ancho: 15, tipo: "entero" }, { titulo: "Debe desde", ancho: 14, tipo: "mes" }, { titulo: "Situación", ancho: 18, tipo: "estado" }],
-    filas: r.casas.map((c) => [c.unidad, c.propietario, c.inicio, c.nuevo, c.recuperado, c.mesesConPago || null, c.cierre, c.meses || null, c.desde ? fechaCelda(`${c.desde}-01`) : null, c.situacion]),
-    total: ["Total", casas(r.casas.length), porCasa("inicio"), porCasa("nuevo"), porCasa("recuperado"), null, porCasa("cierre"), null, null, null],
+    columnas: [{ titulo: "Casa", ancho: 10 }, { titulo: "Propietario", ancho: 32 }, dinero("Al inicio"), dinero("Vencido nuevo"), dinero("Recuperado"), dinero("Descuento convenio"), { titulo: "Meses con pago", ancho: 15, tipo: "entero" }, dinero(cierre), { titulo: "Meses que debe", ancho: 15, tipo: "entero" }, { titulo: "Debe desde", ancho: 14, tipo: "mes" }, { titulo: "Situación", ancho: 18, tipo: "estado" }],
+    filas: r.casas.map((c) => [c.unidad, c.propietario, c.inicio, c.nuevo, c.recuperado, c.descuento, c.mesesConPago || null, c.cierre, c.meses || null, c.desde ? fechaCelda(`${c.desde}-01`) : null, c.situacion]),
+    total: ["Total", casas(r.casas.length), porCasa("inicio"), porCasa("nuevo"), porCasa("recuperado"), r.descuentos, null, porCasa("cierre"), null, null, null],
     vacio: "Sin cartera vencida en el año.",
   });
   const q = r.cuatrimestre;
@@ -262,6 +273,15 @@ export async function libroCarteraAnual(r: RecuperacionAnual, marca: Marca): Pro
     total: ["Total", `${r.pagos.length} pagos`, null, null, null, null, null, null, r.cobrado.vencido],
     vacio: "No hubo pagos de adeudos anteriores.",
   });
+  if (r.descuentosDetalle.length)
+    L.hojaTabla("Descuentos convenio", {
+      titulo: "Descuentos por convenio",
+      nota: "Bajan la cartera sin que entre dinero: no cuentan como recuperado. Tuvieron fecha límite y ya no se otorgan",
+      color: COLOR.violeta,
+      columnas: [{ titulo: "Fecha", ancho: 13, tipo: "fecha" }, { titulo: "Recibo", ancho: 16 }, { titulo: "Casa", ancho: 10 }, { titulo: "Cuota", ancho: 48 }, { titulo: "Tipo", ancho: 20 }, dinero("Descuento")],
+      filas: r.descuentosDetalle.map((p) => [fechaCelda(p.fecha), p.folio, p.unidad, p.concepto, p.tipo, p.monto]),
+      total: ["Total", `${r.descuentosDetalle.length} recibos`, null, null, null, r.descuentos],
+    });
   hojaAntiguedad(L, r, nota);
   L.hojaTabla("Criterio", {
     titulo: "Qué criterio usa este reporte",

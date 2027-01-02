@@ -23,8 +23,8 @@ function plantilla(o: { condominio: string; logoUrl: string | null; titulo: stri
     <p style="font-size:12px;color:#3b4660">Correo automático de SAC Condomia. Contiene nombres y adeudos: es para la administración, no para compartir con residentes.</p></div>`;
 }
 
-const ajustes = (r: { sinRecibo: number; canceladas: number; porPlazo: number; recargosQuitados?: number; sinExplicar?: number; centavos?: number }): [string, number][] =>
-  ([["− Marcado como pagado sin recibo", -r.sinRecibo], ["− Cuotas canceladas", -r.canceladas], ["− Resto del fondo de reserva que aún no vence", -r.porPlazo], ["− Recargos quitados en los libros", -(r.recargosQuitados ?? 0)], ["− Diferencias sin recibo", -(r.sinExplicar ?? 0)], ["− Ajustes por centavos", -(r.centavos ?? 0)]] as [string, number][]).filter(([, n]) => n);
+const ajustes = (r: { descuentos: number; sinRecibo: number; canceladas: number; porPlazo: number; recargosQuitados?: number; sinExplicar?: number; centavos?: number }): [string, number][] =>
+  ([["− Descuentos por convenio", -r.descuentos], ["− Marcado como pagado sin recibo", -r.sinRecibo], ["− Cuotas canceladas", -r.canceladas], ["− Resto del fondo de reserva que aún no vence", -r.porPlazo], ["− Recargos quitados en los libros", -(r.recargosQuitados ?? 0)], ["− Diferencias sin recibo", -(r.sinExplicar ?? 0)], ["− Ajustes por centavos", -(r.centavos ?? 0)]] as [string, number][]).filter(([, n]) => n);
 
 export function correoCartera(condominio: string, logoUrl: string | null, r: Recuperacion) {
   const periodo = nombreMesLargo(r.mes);
