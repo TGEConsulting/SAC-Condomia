@@ -21,6 +21,8 @@ import { Renglon, Renglones } from "@/app/renglon";
 export const metadata = { title: "Comunidad · Residente" };
 
 const ANCLA = "inline-flex min-h-11 touch-manipulation items-center rounded-lg border border-mute bg-surface px-3 text-sm font-extrabold active:bg-track";
+/** Botón de la tarjeta que lleva a la pantalla de un módulo. */
+const IR = "mt-3 flex min-h-11 items-center justify-center border-2 border-navy bg-green font-extrabold text-tinta-fija";
 const SALTO = "scroll-mt-[calc(6rem+env(safe-area-inset-top))]";
 
 export default async function Comunidad({ searchParams }: { searchParams: Promise<{ reserva_ok?: string; reserva_error?: string; cuestionario_ok?: string; inc_ok?: string; inc_error?: string; error?: string }> }) {
@@ -88,28 +90,30 @@ export default async function Comunidad({ searchParams }: { searchParams: Promis
           ¡Gracias! Recibimos tus respuestas.
         </p>
       )}
-      {(on("asambleas") || on("documentos")) && (
-        <Tarjeta titulo="Asambleas y documentos">
-          <div className="flex flex-wrap gap-4 text-sm font-semibold">
-            {on("asambleas") && (
-              <Link href="/residente/asambleas" className="inline-flex min-h-11 items-center underline">
-                Asambleas y votaciones
-              </Link>
-            )}
-            {on("documentos") && (
-              <Link href="/residente/documentos" className="inline-flex min-h-11 items-center underline">
-                Reglamento y documentos
-              </Link>
-            )}
-          </div>
+      {/* Cada módulo tiene su tarjeta: apagar uno no esconde a los demás. */}
+      {on("asambleas") && (
+        <Tarjeta titulo="Asambleas y votaciones">
+          <p className="text-sm">Consulta las asambleas de tu condominio, confirma tu asistencia y vota.</p>
+          <Link href="/residente/asambleas" className={IR}>
+            Ir a Asambleas y votaciones
+          </Link>
         </Tarjeta>
       )}
 
       {on("mercado") && (
         <Tarjeta titulo="Mercado vecinal">
           <p className="text-sm">Compra, vende, regala u ofrece tus servicios a tus vecinos.</p>
-          <Link href="/residente/mercado" className="mt-3 flex min-h-11 items-center justify-center border-2 border-navy bg-green font-extrabold text-tinta-fija">
+          <Link href="/residente/mercado" className={IR}>
             Ir al Mercado vecinal
+          </Link>
+        </Tarjeta>
+      )}
+
+      {on("documentos") && (
+        <Tarjeta titulo="Reglamento y documentos">
+          <p className="text-sm">Lee el reglamento, las actas y lo demás que publica tu administración.</p>
+          <Link href="/residente/documentos" className={IR}>
+            Ir a Documentos
           </Link>
         </Tarjeta>
       )}

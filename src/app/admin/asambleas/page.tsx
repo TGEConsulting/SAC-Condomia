@@ -19,6 +19,10 @@ export default async function Asambleas({ searchParams }: { searchParams: Promis
     <>
       <Titulo>Asambleas y votaciones</Titulo>
       <Aviso ok={ok} error={error} />
+      <p className="mb-4 max-w-3xl text-sm text-mute">
+        Crea la asamblea, agrega los puntos del orden del día y abre la votación de cada uno. Los residentes confirman su asistencia y votan en Comunidad,
+        en «Asambleas y votaciones».
+      </p>
       <details className="mb-6 max-w-4xl border-2 border-navy bg-surface" open={!data?.length}>
         <summary className="con-flecha flex min-h-11 cursor-pointer items-center px-4 font-extrabold">
           <h2 className="text-lg">Nueva asamblea</h2>
