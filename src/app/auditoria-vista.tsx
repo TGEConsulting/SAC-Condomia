@@ -33,6 +33,7 @@ const CAMPOS: Record<string, string> = {
   auto_recordatorios: "Recordatorios automáticos", motivo: "Motivo", atendida: "Atendida", rol: "Rol", unidad: "Unidad",
   convenio_max_pagos: "Convenios: pagos como máximo", convenio_dias_espera: "Convenios: días de espera", convenio_cuotas_revision: "Convenios: cuotas para revisión legal",
   anual_desc_enero: "Pago anual: descuento en enero (%)", anual_desc_febrero: "Pago anual: descuento en febrero (%)",
+  precio_tag_peatonal: "Precio del tag peatonal", precio_tag_vehicular: "Precio del tag vehicular",
   convenio_meses_renovar: "Convenios: meses para pedir otro", convenio_marca_hasta: "Convenios: último día de la marca manual",
 };
 const TONO: Record<string, string> = { crear: "verde", editar: "azul", eliminar: "rojo", cerrar: "gris", reabrir: "ambar", ingreso: "azul" };

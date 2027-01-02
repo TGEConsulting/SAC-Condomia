@@ -15,6 +15,8 @@ import { TarjetaHuella } from "@/app/huella/tarjeta";
 import { avisarPago, completarMisDatos } from "../avisos-acciones";
 import { BotonEnvio } from "@/app/admin/componentes";
 import { ComprobanteInput } from "../comprobante-input";
+import { MontoConTags } from "../monto-con-tags";
+import { preciosDe, tagsDeAviso, textoTags } from "@/lib/tags-aviso";
 import { Renglon, Renglones } from "@/app/renglon";
 import { OpcionesAnuales, type OpcionAnual } from "./opciones-anuales";
 
@@ -51,14 +53,17 @@ export default async function Perfil({
     pago = !r.ok ? "error" : r.estado === "aprobado" ? "ok" : r.estado === "pendiente" ? "pendiente" : "error";
   }
   const aviso = pago ? AVISOS[pago] : undefined;
-  const [{ data: perfil }, { data: cuotasBase }, { data: avisosPago }, { data: contactoFila }, { data: avisoPriv }, { data: firmasPriv }] = await Promise.all([
+  const [{ data: perfil }, { data: cuotasBase }, { data: avisosPago }, { data: contactoFila }, { data: avisoPriv }, { data: firmasPriv }, { data: preciosFila }] = await Promise.all([
     supabase.from("perfiles").select("nombre").eq("id", user.id).single(),
     supabase.from("cuotas").select("*, vence_efectiva").eq("condominio_id", condominioId).eq("unidad", unidad ?? "").neq("estado", "cancelada").order("vence", { ascending: false }).limit(12),
-    supabase.from("avisos_pago").select("id, monto, fecha, estado, motivo, abono_folio, creado_en").eq("user_id", user.id).eq("condominio_id", condominioId).order("creado_en", { ascending: false }).limit(5),
+    supabase.from("avisos_pago").select("id, monto, fecha, estado, motivo, abono_folio, creado_en, tags_peatonales, tags_vehiculares").eq("user_id", user.id).eq("condominio_id", condominioId).order("creado_en", { ascending: false }).limit(5),
     unidad ? supabase.rpc("mi_contacto", { p_condominio: condominioId, p_unidad: unidad }) : Promise.resolve({ data: null }),
     supabase.from("avisos_condominio").select("id").eq("condominio_id", condominioId).eq("vigente", true).maybeSingle(),
     supabase.from("firmas_aviso").select("aviso_id").eq("user_id", user.id).eq("unidad", unidad ?? "-"),
+    unidad ? supabase.rpc("precios_tags", { p_condominio: condominioId }) : Promise.resolve({ data: null }),
   ]);
+  const precios = preciosDe(((preciosFila ?? []) as { peatonal: number | null; vehicular: number | null }[])[0]);
+  const ofreceTags = [precios.peatonal !== null && `peatonal ${MXN.format(precios.peatonal)}`, precios.vehicular !== null && `vehicular ${MXN.format(precios.vehicular)}`].filter(Boolean).join(" y ");
   const contacto = ((contactoFila ?? []) as { tipo: string; telefono: string | null; celular: string | null; confirmado: boolean }[])[0];
   const propietario = contacto?.tipo === "propietario";
   const veEstadosBanco = propietario && !!avisoPriv && (firmasPriv ?? []).some((f) => f.aviso_id === avisoPriv.id);
@@ -202,6 +207,11 @@ export default async function Perfil({
       {!!unidad && (
       <Tarjeta titulo="Cómo pagar" id="como-pagar">
         <DatosDePago supabase={supabase} condominioId={condominioId} unidad={unidad} />
+        {ofreceTags && (
+          <p className="mt-3 border-t border-line pt-3 text-sm">
+            <span className="font-semibold">¿Necesitas un tag nuevo?</span> Precio: {ofreceTags}. Súmalo a tu transferencia y elígelo en <a href="#avisar-pago" className="font-semibold underline">Avisar mi pago</a>.
+          </p>
+        )}
       </Tarjeta>
       )}
 
@@ -229,16 +239,12 @@ export default async function Perfil({
               </ul>
             </fieldset>
           )}
-          <div className="grid grid-cols-2 gap-3">
-            <label className="block font-semibold">
-              Monto <span aria-hidden>*</span>
-              <input name="monto" type="number" inputMode="decimal" min={1} max={1000000} step="0.01" required placeholder="0.00" className="mt-1 min-h-11 w-full rounded-lg border border-line bg-bg px-3" />
-            </label>
+          <MontoConTags precios={precios}>
             <label className="block font-semibold">
               Fecha <span aria-hidden>*</span>
               <input name="fecha" type="date" max={hoyMx} defaultValue={hoyMx} required className="mt-1 min-h-11 w-full rounded-lg border border-line bg-bg px-3" />
             </label>
-          </div>
+          </MontoConTags>
           <label className="block font-semibold">
             Clave de rastreo o referencia (opcional)
             <input name="referencia" maxLength={80} autoComplete="off" className="mt-1 min-h-11 w-full rounded-lg border border-line bg-bg px-3" />
@@ -268,6 +274,7 @@ export default async function Perfil({
                   }
                 >
                   <p>Lo enviaste el {fechaCorta(a.creado_en)}.</p>
+                  {textoTags(tagsDeAviso(a)) && <p>Pediste {textoTags(tagsDeAviso(a))}.</p>}
                   {a.abono_folio && <p>Folio {a.abono_folio}</p>}
                   {a.estado === "rechazado" && a.motivo && <p className="font-semibold text-red">Motivo: {a.motivo}</p>}
                   {a.estado !== "aprobado" && a.estado !== "rechazado" && <p className="text-mute">La administración lo está revisando.</p>}

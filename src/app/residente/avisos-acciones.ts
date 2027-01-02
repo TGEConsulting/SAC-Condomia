@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { contextoRol } from "@/lib/contexto";
+import { CAMPO_TAG, tagsDeFormulario } from "@/lib/tags-aviso";
 import { inicioPdf, tipoReal, type TipoComprobante } from "@/lib/tipo-archivo";
 
 const RUTA = "/residente/perfil";
@@ -38,6 +39,8 @@ export async function avisarPago(formData: FormData) {
   if (!(monto > 0) || monto > 1000000) aviso("error", "Escribe el monto que transferiste.");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha) || Number.isNaN(Date.parse(fecha)) || fecha > new Date().toLocaleDateString("en-CA", { timeZone: "America/Mexico_City" })) aviso("error", "Revisa la fecha de la transferencia.");
 
+  const tags = tagsDeFormulario(formData);
+
   // Un pago puede cubrir varias cuotas: se guardan las que marcó (solo las de su unidad).
   let cuotas: string[] = [];
   if (cuotaIds.length) {
@@ -60,10 +63,11 @@ export async function avisarPago(formData: FormData) {
     if (error) aviso("error", "No se pudo subir el comprobante. Inténtalo de nuevo.");
   }
 
-  const { error } = await supabase.from("avisos_pago").insert({ condominio_id: condominioId, unidad, user_id: user.id, cuota_id: cuotas.length === 1 ? cuotas[0] : null, cuotas: cuotas.length ? cuotas : null, monto, fecha, referencia, nota, comprobante: ruta });
+  const { error } = await supabase.from("avisos_pago").insert({ condominio_id: condominioId, unidad, user_id: user.id, cuota_id: cuotas.length === 1 ? cuotas[0] : null, cuotas: cuotas.length ? cuotas : null, monto, fecha, referencia, nota, comprobante: ruta, ...(tags.peatonal + tags.vehicular > 0 ? { [CAMPO_TAG.peatonal]: tags.peatonal, [CAMPO_TAG.vehicular]: tags.vehicular } : {}) });
   if (error) {
     if (ruta) await supabase.storage.from("evidencias").remove([ruta]);
-    aviso("error", "No se pudo enviar el aviso.");
+    // P0001: lo que revisa la base (precio de los tags y que el monto los incluya)
+    aviso("error", error.code === "P0001" ? error.message : "No se pudo enviar el aviso.");
   }
   revalidatePath(RUTA);
   aviso("ok", "Aviso enviado. La administración lo revisará y registrará tu pago.");
