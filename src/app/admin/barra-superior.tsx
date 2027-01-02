@@ -67,7 +67,7 @@ export function BarraSuperior({ condominio, logo, navidad, nombre, sinLeer, esSu
         <Settings size={20} />
       </Link>
       {actual && Icono && (
-        <span className="hidden min-h-9 items-center gap-2 rounded-full bg-blue-soft px-3 text-sm font-bold text-blue lg:inline-flex" aria-current="page">
+        <span className="hidden min-h-9 items-center gap-2 whitespace-nowrap rounded-full bg-blue-soft px-3 text-sm font-bold text-blue lg:inline-flex" aria-current="page">
           <Icono size={16} /> {actual.etiqueta}
         </span>
       )}
